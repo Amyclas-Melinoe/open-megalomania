@@ -38,6 +38,7 @@ import { dismissFeaturePopup } from "../Selection/Features.jsx";
 import { OPEN_COUNTRY_STATS_EVENT, openCountryPanel } from "../Selection/CountryPanel.jsx";
 import { logDebugEvent, logSettingChange } from "../../runtime/debugLog.js";
 import {
+  DEFAULT_PROVIDER,
   describeProviderSetupNeed,
   getProviderMeta,
   getResolvedFallbackList,
@@ -56,7 +57,7 @@ import { MAP_SETTING_KEYS, useMapSettingDefaultOn } from "../../runtime/mapSetti
 // the list or a Connection changes (providerConfig.js announces it).
 const readAiSetup = () => {
   const [top] = getResolvedFallbackList();
-  return { ready: isFallbackListConfigured(), provider: top?.provider ?? "gemini" };
+  return { ready: isFallbackListConfigured(), provider: top?.provider ?? DEFAULT_PROVIDER };
 };
 
 // The advisor drawer is user-resizable — drag its left edge (see advisor.jsx).

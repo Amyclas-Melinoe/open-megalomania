@@ -57,7 +57,7 @@ const loaded = (() => {
       contents: [
         'export * from "./src/Game/GameUI/apiSetupPrompt.jsx";',
         'export { callAI } from "./src/Game/AI/main.jsx";',
-        'export { COMMANDCODE_TEMPLATE, COMMANDCODE_BASE_URL, COMMANDCODE_MODEL, COMMANDCODE_KEYS_URL, COMMANDCODE_PRICING_URL, CONNECTION_TEMPLATES, GEMINI_DEFAULT_CHAIN, getResolvedFallbackList, getConnections } from "./src/Game/AI/providerConfig.js";',
+        'export { COMMANDCODE_TEMPLATE, COMMANDCODE_BASE_URL, COMMANDCODE_MODEL, COMMANDCODE_KEYS_URL, COMMANDCODE_PRICING_URL, CONNECTION_TEMPLATES, GEMINI_DEFAULT_CHAIN, getResolvedFallbackList, getConnections, isFallbackListConfigured } from "./src/Game/AI/providerConfig.js";',
       ].join("\n"),
       resolveDir: ROOT,
       loader: "js",
@@ -132,20 +132,26 @@ test.beforeEach(() => {
   relayResponder = null;
 });
 
-test("the prompt opens on three cards: Gemini, Command Code, Custom", () => {
-  assert.deepEqual([...SETUP_CHOICES], ["gemini", "commandcode", "custom"]);
+test("the prompt opens on three cards: OpenAI Compatible, Command Code, Custom", () => {
+  assert.deepEqual([...SETUP_CHOICES], ["compatible", "commandcode", "custom"]);
   const html = render();
-  const [gemini, commandCode, custom] = cards(html);
-  assert.deepEqual(cards(html).map((card) => card.choice), ["gemini", "commandcode", "custom"]);
-  // Each with its mark: the two providers' own logos, Custom's three dots.
-  assert.match(gemini.inner, /<img src="\/brands\/gemini\.png" alt="" width="40" height="40"/);
+  const [compatible, commandCode, custom] = cards(html);
+  assert.deepEqual(cards(html).map((card) => card.choice), ["compatible", "commandcode", "custom"]);
+  // Each with its mark: the open protocol's neutral server glyph, Command
+  // Code's own logo, Custom's three dots.
+  assert.match(compatible.inner, /<svg width="40" height="40" viewBox="0 0 40 40"/);
+  assert.equal(count(compatible.inner, "<rect "), 3, "the server glyph's frame and two bays");
   assert.match(commandCode.inner, /<img src="\/brands\/commandcode\.svg" alt="" width="40" height="40"/);
   assert.equal(count(custom.inner, "<circle "), 3);
   assert.match(custom.inner, /<svg width="40" height="40"/);
   // And its words.
-  assert.equal(words(gemini.inner), "Gemini Best free option");
+  assert.equal(words(compatible.inner), "OpenAI Compatible Local servers and open models");
   assert.equal(words(commandCode.inner), "Command Code Best quality option");
-  assert.equal(words(custom.inner), "Custom Configure any provider and any model, or a local model");
+  assert.equal(words(custom.inner), "Custom Gemini, OpenAI, Anthropic, or any provider");
+  // Gemini is no longer a default card, no "free" claim is made, and its old
+  // mark is not preloaded by the chooser.
+  assert.equal(html.includes("Best free option"), false);
+  assert.equal(html.includes("gemini.png"), false);
   // Nothing to save until one is chosen; full settings stay one click away.
   assert.equal(html.includes("Save and play"), false);
   assert.match(html, /data-setup-action="full-settings"/);
@@ -173,22 +179,58 @@ test("side by side on a wide screen, one under another on a phone", () => {
   for (const card of cards(phone)) assert.match(card.whole, /flex-direction:row/);
 });
 
-test("the Gemini card leads into the free-key steps as they were", () => {
-  const html = render({ initialChoice: "gemini" });
+test("the OpenAI Compatible card leads into the endpoint-first steps", () => {
+  const html = render({ initialChoice: "compatible" });
+  assert.match(html, /value="http:\/\/localhost:11434\/v1"/, "a local server's address to start from");
+  assert.match(html, /API endpoint/);
+  assert.match(html, /Point the game at any server that speaks the OpenAI Chat Completions API: Ollama, LM Studio, vLLM, a local gateway or a hosted provider\./);
+  assert.match(html, /API key \(optional\)/);
+  assert.match(html, /Model \(optional\)/);
+  assert.match(html, /data-setup-no-request-limit="on"/, "a local server starts with no request limit");
+  assert.equal(html.includes("<select"), false, "OpenAI Compatible is chosen already");
+  assert.equal(html.includes("<iframe"), false);
+  assert.equal(html.includes("Gemini"), false, "Gemini is not on the default path");
+  assert.match(html, /Save and play/);
+  assert.match(html, /← Back/);
+});
+
+test("Gemini lives under Custom, with its key guide and tutorial", () => {
+  const html = render({ initialChoice: "custom", initialProvider: "gemini" });
+  assert.match(html, /<select id="[^"]+-provider" data-no-translate="true"/);
   assert.match(html, /href="https:\/\/aistudio\.google\.com\/app\/apikey" target="_blank" rel="noopener noreferrer"/);
-  assert.match(html, /Get a key at Google AI Studio ↗/);
+  assert.match(html, /Get a key at Google AI Studio/);
+  assert.match(html, /Google AI Studio issues Gemini API keys\./);
+  assert.equal(html.includes("A Gemini key is free"), false);
   assert.match(html, /Play the video \(loads YouTube\)/);
   assert.match(html, /Gemini API key/);
   assert.match(html, /placeholder="Paste your Gemini API key"/);
   assert.match(html, /Model \(optional\)/);
-  assert.equal(html.includes("<select"), false, "Gemini is chosen already");
   assert.equal(html.includes("<iframe"), false, "and YouTube is asked for nothing yet");
   assert.match(html, /Save and play/);
   assert.match(html, /← Back/);
 });
 
-test("saving the Gemini choice sets up Gemini as the one-step setup always did", async () => {
-  await saveSetupChoice("gemini", { apiKey: "AIzaFAKEKEYFORTHETEST000" });
+test("the fresh install asks for an endpoint and saving OpenAI Compatible completes it", async () => {
+  assert.equal(loaded.getResolvedFallbackList()[0].provider, "openai-compatible");
+  assert.equal(loaded.isFallbackListConfigured(), false, "no endpoint is assumed on a fresh install");
+  const html = render({ providerLabel: "OpenAI Compatible", missing: "a server endpoint" });
+  assert.match(html, /OpenAI Compatible has a server endpoint missing\./);
+  assert.equal(broker.calls.length, 0, "drawing the prompt asks nothing of the broker");
+
+  await saveSetupChoice("compatible", { provider: "openai-compatible", endpoint: "http://localhost:11434/v1", model: "llama3.3" });
+  const connections = loaded.getConnections();
+  assert.equal(connections.length, 1, "the fresh Connection is completed, not duplicated");
+  assert.equal(connections[0].provider, "openai-compatible");
+  assert.equal(connections[0].endpoint, "http://localhost:11434/v1");
+  const [top] = loaded.getResolvedFallbackList();
+  assert.deepEqual([top.provider, top.endpoint, top.model], ["openai-compatible", "http://localhost:11434/v1", "llama3.3"]);
+  assert.equal(loaded.isFallbackListConfigured(), true);
+  assert.equal(broker.calls.length, 0, "a local server with no key needs no broker write");
+  assert.equal(store.get("ai_no_request_limit"), "1", "a local server runs without the Gemini request limit");
+});
+
+test("setting up Gemini through Custom gives it the default Gemini list, not the default path", async () => {
+  await saveSetupChoice("custom", { provider: "gemini", apiKey: "AIzaFAKEKEYFORTHETEST000" });
   const list = loaded.getResolvedFallbackList();
   const ref = secretRefFor(list[0].connectionId);
   assert.deepEqual(list.slice(0, 2).map((entry) => [entry.provider, entry.model, entry.apiKey]), [
@@ -293,8 +335,9 @@ test("the logos ship with the game, and their sizes match", () => {
 // ---- My key has no request limit, set by the choice -----------------------
 //
 // Command Code's GOAT plan is a paid key and a server of the player's own a
-// local model: both turn Settings → AI → AI requests' switch on. Gemini's free
-// key leaves it off. Shown as already set, with no question to answer.
+// local model: both turn Settings → AI → AI requests' switch on. Local servers
+// through OpenAI Compatible or Custom do too; hosted keys leave it as it was.
+// Shown as already set, with no question to answer.
 
 const SWITCH_KEY = "ai_no_request_limit";
 const switchRow = /data-setup-no-request-limit="on"/;
@@ -312,6 +355,9 @@ test("Command Code turns the switch on, and its steps say so without asking", as
 });
 
 test("a local server through Custom turns it on; a hosted one leaves it as it was", async () => {
+  assert.equal(loaded.noRequestLimitFor("compatible", { provider: "openai-compatible", endpoint: "http://localhost:11434/v1" }), true);
+  assert.equal(loaded.noRequestLimitFor("compatible", { provider: "openai-compatible", endpoint: "192.168.1.20:1234/v1" }), true);
+  assert.equal(loaded.noRequestLimitFor("compatible", { provider: "openai-compatible", endpoint: "https://openrouter.ai/api/v1" }), null);
   assert.equal(loaded.noRequestLimitFor("custom", { provider: "openai-compatible", endpoint: "http://localhost:11434/v1" }), true);
   assert.equal(loaded.noRequestLimitFor("custom", { provider: "openai-compatible", endpoint: "192.168.1.20:1234/v1" }), true);
   assert.equal(loaded.noRequestLimitFor("custom", { provider: "anthropic-compatible", endpoint: "http://127.0.0.1:4000/v1" }), true);
@@ -321,7 +367,9 @@ test("a local server through Custom turns it on; a hosted one leaves it as it wa
   assert.equal(loaded.noRequestLimitFor("commandcode"), true);
   assert.equal(loaded.noRequestLimitFor("gemini"), false);
 
-  // The Custom card opens on a local server, so it shows the switch set.
+  // The OpenAI Compatible step and the Custom card open on a local server, so
+  // both show the switch set.
+  assert.match(render({ initialChoice: "compatible" }), switchRow);
   assert.match(render({ initialChoice: "custom" }), switchRow);
   await saveSetupChoice("custom", { provider: "openai-compatible", endpoint: "http://localhost:11434/v1", model: "llama3.3" });
   assert.equal(store.get(SWITCH_KEY), "1");
@@ -331,15 +379,16 @@ test("a local server through Custom turns it on; a hosted one leaves it as it wa
   assert.equal(store.get(SWITCH_KEY), "0", "a hosted provider says nothing about the limit");
 });
 
-test("Gemini's free key leaves it off, and its steps show nothing about it", async () => {
-  assert.equal(switchRow.test(render({ initialChoice: "gemini" })), false);
-  await saveSetupChoice("gemini", { apiKey: "AIzaFAKEKEYFORTHETEST000" });
-  assert.equal(store.get(SWITCH_KEY), "0");
+test("Gemini through Custom is a hosted provider: its step says nothing about the limit and leaves it as it was", async () => {
+  assert.equal(loaded.noRequestLimitFor("custom", { provider: "gemini" }), null);
+  assert.equal(switchRow.test(render({ initialChoice: "custom", initialProvider: "gemini" })), false);
+  await saveSetupChoice("custom", { provider: "gemini", apiKey: "AIzaFAKEKEYFORTHETEST000" });
+  assert.equal(store.get(SWITCH_KEY), undefined, "unset: the request budget's default follows the main provider (Gemini means limited)");
   assert.equal(store.get("ai_lookup_functions"), undefined, "nothing else is touched for a limited key");
-  // A player who had turned it on and then sets up a free key is back on the free key's settings.
+  // A value the player already set is not overwritten by a hosted provider.
   store.set(SWITCH_KEY, "1");
-  await saveSetupChoice("gemini", { apiKey: "AIzaFAKEKEYFORTHETEST000" });
-  assert.equal(store.get(SWITCH_KEY), "0");
+  await saveSetupChoice("custom", { provider: "gemini", apiKey: "AIzaFAKEKEYFORTHETEST000" });
+  assert.equal(store.get(SWITCH_KEY), "1");
 });
 
 test("a setup that could not be saved sets no switch", async () => {

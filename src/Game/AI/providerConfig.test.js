@@ -139,27 +139,33 @@ test("a player with several providers, profiles and per-task models keeps all of
   assert.equal(store.get("gemini_api_key"), "AIzaSPAREKEY1234567890", "left in storage, untouched");
 });
 
-test("a fresh install starts with an empty Gemini Connection and the default Gemini list", () => {
+test("a fresh install starts with a blank OpenAI Compatible connection and asks for an endpoint", () => {
   const list = resolved();
-  assert.deepEqual(list.map(({ model }) => model), [
-    "gemini-3.5-flash-lite",
-    "gemini-3.1-flash-lite",
-  ], "Flash-Lite, the older Flash-Lite its backup: no Flash model, those are the ones most often busy");
-  assert.deepEqual(config.GEMINI_DEFAULT_CHAIN, list.map(({ model }) => model));
+  assert.deepEqual(list.map(({ provider, endpoint, model }) => [provider, endpoint, model]), [
+    ["openai-compatible", "", ""],
+  ], "the open protocol is the default; no endpoint is assumed, so the first-run setup still asks for one");
   assert.deepEqual(list[0], {
-    provider: "gemini",
-    connectionName: "Gemini",
+    provider: "openai-compatible",
+    connectionName: "OpenAI Compatible",
     apiKey: "",
     endpoint: "",
-    model: "gemini-3.5-flash-lite",
+    model: "",
     customParams: "",
     structuredMode: "auto",
     toolStrict: false,
-    label: "gemini-3.5-flash-lite (Gemini)",
+    label: "default model (OpenAI Compatible)",
   });
-  assert.equal(new Set(config.getFallbackList().map(({ connectionId }) => connectionId)).size, 1, "all on the one Gemini Connection");
   assert.equal(config.getConnections().length, 1);
-  assert.equal(config.isFallbackListConfigured(), false, "so the start-of-game prompt still asks for a key");
+  assert.equal(config.isFallbackListConfigured(), false, "so the start-of-game prompt asks for a server endpoint");
+  assert.equal(config.DEFAULT_PROVIDER, "openai-compatible");
+});
+
+test("an untouched Gemini install still starts on the default Gemini list", () => {
+  store.set("api_provider", "gemini");
+  const list = resolved();
+  assert.deepEqual(list.map(({ model }) => model), [...config.GEMINI_DEFAULT_CHAIN]);
+  assert.equal(list[0].provider, "gemini");
+  assert.equal(config.isFallbackListConfigured(), false, "a key-less Gemini connection is still not configured");
 });
 
 // OpenAI serves dozens of models and used to be asked which one to use. The
@@ -351,12 +357,14 @@ test("a list migrated in the same read is this version's own: the harness keeps 
   assert.equal(store.get("ai_gemini_default_chain_v3"), "1", "the switch is marked done, not run");
   assert.equal(store.get("ai_fallback_list_before_gemini_lite_reset"), undefined);
 
-  // And a first launch with nothing stored starts on the default pair.
+  // And a Gemini first launch with nothing stored starts on the default pair.
   store.clear();
+  store.set("api_provider", "gemini");
   assert.deepEqual(config.getFallbackList().map(({ model }) => model), [...config.GEMINI_DEFAULT_CHAIN]);
 });
 
 test("Fill goes model first across the ticked Connections, appends, and never duplicates", () => {
+  store.set("api_provider", "gemini");
   store.set("gemini_api_key", "AIzaFIRSTKEY1234567890");
   store.set("gemini_model", "gemini-3.7-flash");
   const [first] = config.getConnections();
@@ -581,6 +589,7 @@ test("the rate-limit setting is one choice for the whole list, defaulting to the
 // Settings changes reach the Diagnostics log once each typed value settles,
 // and a key never does.
 test("a Connection edit is logged once it settles, and its key only as set or cleared", () => {
+  store.set("api_provider", "gemini");
   const [entry] = config.getFallbackList();
   clearDebugLog({ silent: true });
   test.mock.timers.enable({ apis: ["setTimeout"] });

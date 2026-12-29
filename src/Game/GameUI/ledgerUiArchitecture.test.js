@@ -276,7 +276,8 @@ test("the Ledger drawer follows the right-drawer pattern and stays flat and neut
 
 test("the new minor update notice tells players what the Ledger is and is not", () => {
   assert.ok(notes.includes('id: "2026-12-ledger-overview"'));
-  assert.equal(NOTICE_UPDATES[0].id, "2026-12-ledger-overview", "newest first");
+  // Later notices may sit above it; the Ledger notice still has to be there
+  // and be the newest of its batch.
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-ledger-overview");
   assert.ok(notice, "the notice entry exists");
   assert.equal(notice.kind, "minor");

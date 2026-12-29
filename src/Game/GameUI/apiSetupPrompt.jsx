@@ -27,26 +27,28 @@ import { useBrowserOnline } from "../../runtime/networkStatus.js";
 // went wrong. Mounted through Presence (GameUI/main.jsx), so it fades in with
 // the other surfaces and eases out when answered.
 //
-// The prompt is the setup, not a pointer to it. "update the popup to configure
-// a free Gemini api key to have 3 boxes one with a gemini logo and another with
-// an commandcode logo and another with that's custom and has 3 dots on it"
-// (the owner, 2026-11-07). It opens on three choices:
-//   Gemini        best free option: the tutorial video, a button to Google AI
-//                 Studio where the free key is made, and the key;
-//   Command Code  best quality option: its $10 GOAT plan and its
-//                 API keys page, then only the key — the address and GLM-5.3
-//                 Flash are filled in (providerConfig.js COMMANDCODE_TEMPLATE);
-//   Custom        any provider, any model or a local model: provider, key or
-//                 endpoint, and model, with full settings one click away.
+// The prompt is the setup, not a pointer to it. Fork: the open protocol leads,
+// and a fresh install opens asking for an endpoint (providerConfig.js
+// DEFAULT_PROVIDER is "openai-compatible"). It opens on three choices:
+//   OpenAI Compatible  local servers and open models: the endpoint, starting at
+//                      http://localhost:11434/v1, an optional key and a model.
+//                      Ollama, LM Studio, vLLM and hosted gateways all speak it;
+//   Command Code       best quality option: its $10 GOAT plan and its API keys
+//                      page, then only the key — the address and GLM-5.3 Flash
+//                      are filled in (providerConfig.js COMMANDCODE_TEMPLATE);
+//   Custom             any provider (Gemini, OpenAI, Anthropic, another gateway)
+//                      and any model, with full settings one click away. Picking
+//                      Gemini here shows its key guide and tutorial; it is not
+//                      the default and is not advertised as free.
 // Each is saved into the Connections and the Fallback list (providerConfig.js
 // applyQuickAiSetup, applyTemplateAiSetup), at the top, and main.jsx closes the
 // prompt once the list can answer.
 //
 // Each also sets Settings → AI → AI requests' one switch, "My key has no request
 // limit" (requestBudget.js), without asking: on for Command Code (the GOAT plan
-// is a paid key) and for a server on the player's own machine or network
-// through Custom (a local model), off for Gemini's free key. The steps show it
-// as already set. Any other Custom provider leaves it as it is.
+// is a paid key) and for a local server through OpenAI Compatible or Custom (a
+// model on the player's own machine or network); any hosted key leaves it as it
+// is. The steps show it as already set.
 
 const TUTORIAL_VIDEO_ID = "YdalQ8UqMR4";
 const TUTORIAL_VIDEO_URL = `https://www.youtube.com/watch?v=${TUTORIAL_VIDEO_ID}`;
@@ -58,13 +60,13 @@ const TUTORIAL_VIDEO_URL = `https://www.youtube.com/watch?v=${TUTORIAL_VIDEO_ID}
 const TUTORIAL_EMBED_URL = `https://www.youtube-nocookie.com/embed/${TUTORIAL_VIDEO_ID}?rel=0&autoplay=1`;
 const AI_STUDIO_KEY_URL = "https://aistudio.google.com/app/apikey";
 
-// The three cards, in the order they are shown.
-export const SETUP_CHOICES = Object.freeze(["gemini", "commandcode", "custom"]);
+// The three cards, in the order they are shown: the open protocol first.
+export const SETUP_CHOICES = Object.freeze(["compatible", "commandcode", "custom"]);
 
 // What the Custom card starts on: a server of the player's own (a local model,
 // a gateway); the list holds every other provider.
 const CUSTOM_START_PROVIDER = "openai-compatible";
-const providerFor = (choice) => (choice === "custom" ? CUSTOM_START_PROVIDER : choice === "commandcode" ? COMMANDCODE_TEMPLATE.provider : "gemini");
+const providerFor = (choice) => (choice === "commandcode" ? COMMANDCODE_TEMPLATE.provider : choice === "custom" ? CUSTOM_START_PROVIDER : "openai-compatible");
 
 const MODEL_PLACEHOLDERS = {
   // Blank keeps the default list: the default model first, its backup behind it.
@@ -97,6 +99,20 @@ const MoreMark = ({ size = LOGO_SIZE }) => (
     <circle cx="11" cy="20" r="3" fill="var(--oh-ui-text, #f4f4f5)" />
     <circle cx="20" cy="20" r="3" fill="var(--oh-ui-text, #f4f4f5)" />
     <circle cx="29" cy="20" r="3" fill="var(--oh-ui-text, #f4f4f5)" />
+  </svg>
+);
+
+// The open protocol's mark: a small neutral server/gateway glyph, the same
+// tile size as the brand marks. No brand logo, because the protocol is not one
+// company's product — any local server or gateway that speaks it will do.
+const ServerMark = ({ size = LOGO_SIZE }) => (
+  <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" style={{ display: "block", flexShrink: 0 }}>
+    <rect x="0.5" y="0.5" width="39" height="39" rx="11" fill="var(--oh-ui-raised, #2a2a2e)" stroke="var(--oh-ui-line, rgba(255,255,255,0.14))" />
+    <rect x="10" y="10" width="20" height="8" rx="2.2" fill="none" stroke="var(--oh-ui-text, #f4f4f5)" strokeWidth="1.8" />
+    <rect x="10" y="22" width="20" height="8" rx="2.2" fill="none" stroke="var(--oh-ui-text, #f4f4f5)" strokeWidth="1.8" />
+    <circle cx="14" cy="14" r="1.4" fill="var(--oh-ui-text, #f4f4f5)" />
+    <circle cx="14" cy="26" r="1.4" fill="var(--oh-ui-text, #f4f4f5)" />
+    <path d="M25 14h2M25 26h2" stroke="var(--oh-ui-text, #f4f4f5)" strokeWidth="1.8" strokeLinecap="round" />
   </svg>
 );
 
@@ -299,13 +315,15 @@ const KeyField = ({ id, label, value, onChange, onEnter, placeholder, helper }) 
 export const noRequestLimitFor = (choice, { provider = "", endpoint = "" } = {}) => {
   if (choice === "commandcode") return true;
   if (choice === "gemini") return false;
-  if (choice === "custom" && providerSetupRequirement(provider) === "endpoint" && endpointIsLocal(endpoint)) return true;
+  if ((choice === "custom" || choice === "compatible") && providerSetupRequirement(provider) === "endpoint" && endpointIsLocal(endpoint)) return true;
   return null;
 };
 
-// What saving each choice writes: Gemini and Custom the provider, key or
-// endpoint, and model typed; Command Code its template with the key. Then the
-// switch, once the setup itself was saved.
+// What saving each choice writes: OpenAI Compatible and Custom the provider,
+// key or endpoint, and model typed; Command Code its template with the key.
+// Then the switch, once the setup itself was saved. Gemini remains as a direct
+// save path for callers that set it up explicitly, though the prompt itself now
+// reaches it through Custom.
 export const saveSetupChoice = async (choice, { provider, apiKey = "", endpoint = "", model = "" } = {}) => {
   const saved = await (choice === "commandcode"
     ? applyTemplateAiSetup(COMMANDCODE_TEMPLATE, apiKey)
@@ -368,12 +386,19 @@ const groupedProviders = () => {
   return [...groups.entries()];
 };
 
-// `initialChoice` opens straight on one choice's steps (the tests draw each).
-export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missing = "an API key", onConfigure, onDismiss, initialChoice = null }) => {
+// `initialChoice` opens straight on one choice's steps (the tests draw each);
+// `initialProvider` lets a test draw a Custom provider's own steps (e.g. the
+// Gemini guide) without a click.
+export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missing = "an API key", onConfigure, onDismiss, initialChoice = null, initialProvider: initialProviderProp = null }) => {
+  const initialProvider = initialProviderProp || providerFor(initialChoice);
   const [choice, setChoice] = useState(SETUP_CHOICES.includes(initialChoice) ? initialChoice : null);
-  const [provider, setProvider] = useState(() => providerFor(initialChoice));
+  const [provider, setProvider] = useState(initialProvider);
   const [apiKey, setApiKey] = useState("");
-  const [endpoint, setEndpoint] = useState(initialChoice === "custom" ? ENDPOINT_PLACEHOLDERS[CUSTOM_START_PROVIDER] : "");
+  const [endpoint, setEndpoint] = useState(
+    (initialChoice === "custom" || initialChoice === "compatible") && providerSetupRequirement(initialProvider) === "endpoint"
+      ? ENDPOINT_PLACEHOLDERS[initialProvider] || ""
+      : "",
+  );
   const [model, setModel] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -382,7 +407,7 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
   // what the video needs instead, and show it when the network is back.
   const online = useBrowserOnline();
   const modelListId = useId();
-  const selfHosted = choice === "custom" && providerSetupRequirement(provider) === "endpoint";
+  const selfHosted = (choice === "custom" || choice === "compatible") && providerSetupRequirement(provider) === "endpoint";
   const meta = getProviderMeta(provider);
   const commandCode = { label: COMMANDCODE_TEMPLATE.name };
   const recentModels = useMemo(() => getRecentModels(provider), [provider]);
@@ -438,9 +463,9 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
           marginTop: isMobile ? "1.2rem" : "1.4rem",
         }}
       >
-        <ChoiceCard choice="gemini" stacked={isMobile} onChoose={open} mark={<BrandMark file="gemini.png" />} name="Gemini" brand label="Best free option" />
+        <ChoiceCard choice="compatible" stacked={isMobile} onChoose={open} mark={<ServerMark />} name="OpenAI Compatible" brand label="Local servers and open models" />
         <ChoiceCard choice="commandcode" stacked={isMobile} onChoose={open} mark={<BrandMark file="commandcode.svg" />} name={COMMANDCODE_TEMPLATE.name} brand label="Best quality option" />
-        <ChoiceCard choice="custom" stacked={isMobile} onChoose={open} mark={<MoreMark />} name="Custom" label="Configure any provider and any model, or a local model" />
+        <ChoiceCard choice="custom" stacked={isMobile} onChoose={open} mark={<MoreMark />} name="Custom" label="Gemini, OpenAI, Anthropic, or any provider" />
       </div>
     </>
   );
@@ -489,7 +514,7 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
           <div>
             <div style={{ fontSize: "0.86rem", fontWeight: 800 }}>New to API keys?</div>
             <div style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.72rem", lineHeight: 1.45, marginTop: "0.15rem" }}>
-              A Gemini key is free. The video walks through getting one; the button opens the page where it is made.
+              Google AI Studio issues Gemini API keys. The video walks through getting one; the button opens the page where it is made.
             </div>
           </div>
           <a href={AI_STUDIO_KEY_URL} target="_blank" rel="noopener noreferrer" className="oh-tap-row" style={linkButtonStyle}>
@@ -559,8 +584,18 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
 
   const customSteps = (
     <>
-      {stepHeading(<MoreMark size={28} />, "Custom", false)}
+      {stepHeading(
+        choice === "compatible" ? <ServerMark size={28} /> : <MoreMark size={28} />,
+        choice === "compatible" ? "OpenAI Compatible" : "Custom",
+        choice === "compatible",
+      )}
       <div style={{ display: "grid", gap: "0.75rem", marginTop: "0.95rem" }}>
+        {choice === "compatible" && (
+          <div style={helperStyle}>
+            Point the game at any server that speaks the OpenAI Chat Completions API: Ollama, LM Studio, vLLM, a local gateway or a hosted provider.
+          </div>
+        )}
+        {choice === "custom" && (
         <div>
           <label htmlFor={`${modelListId}-provider`} style={labelStyle}>Provider</label>
           <select
@@ -581,6 +616,7 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
             ))}
           </select>
         </div>
+        )}
         {selfHosted && (
           <div>
             <label htmlFor={`${modelListId}-endpoint`} style={labelStyle}>API endpoint</label>
@@ -601,15 +637,19 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
             </div>
           </div>
         )}
-        {keyField(
-          selfHosted ? "API key (optional)" : `${meta.label} API key`,
-          selfHosted ? "Leave empty if your server needs none" : `Paste your ${meta.label} API key`,
-          selfHosted
-            ? "Saved on this computer by the local server's secret store and never shown again. It reaches only the endpoint above."
-            : `Saved on this computer by the local server's secret store and never shown again. It is sent to ${meta.label} and nowhere else.`,
+        {choice === "custom" && provider === "gemini" ? geminiSteps : (
+          <>
+            {keyField(
+              selfHosted ? "API key (optional)" : `${meta.label} API key`,
+              selfHosted ? "Leave empty if your server needs none" : `Paste your ${meta.label} API key`,
+              selfHosted
+                ? "Saved on this computer by the local server's secret store and never shown again. It reaches only the endpoint above."
+                : `Saved on this computer by the local server's secret store and never shown again. It is sent to ${meta.label} and nowhere else.`,
+            )}
+            {modelField}
+            {noRequestLimitFor(choice, { provider, endpoint }) && <NoRequestLimitRow />}
+          </>
         )}
-        {modelField}
-        {noRequestLimitFor("custom", { provider, endpoint }) && <NoRequestLimitRow />}
       </div>
     </>
   );
@@ -667,9 +707,8 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
         )}
 
         {choice === null && chooser}
-        {choice === "gemini" && geminiSteps}
         {choice === "commandcode" && commandCodeSteps}
-        {choice === "custom" && customSteps}
+        {(choice === "compatible" || choice === "custom") && customSteps}
 
         {error && (
           <div style={{ color: "#fca5a5", fontSize: "0.76rem", marginTop: "0.7rem" }}>{error}</div>
@@ -684,7 +723,7 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
           <button type="button" className="oh-tap-row" onClick={onDismiss} style={quietButtonStyle}>
             Not now
           </button>
-          {(choice === null || choice === "custom") && (
+          {(choice === null || choice === "custom" || choice === "compatible") && (
             <button type="button" className="oh-tap-row" data-setup-action="full-settings" onClick={onConfigure} style={quietButtonStyle}>
               Open full settings
             </button>

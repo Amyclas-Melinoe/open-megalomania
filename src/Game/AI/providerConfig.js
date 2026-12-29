@@ -6,7 +6,12 @@ import { BACKGROUND_REQUEST, SKIP_SPENDERS, spenderBase } from "./requestBudget.
 import { isSecretRef, sameConnectionBinding, secretRefFor, secretRefId } from "../../../server/aiEndpoint.js";
 import { deleteConnectionSecret, listConnectionSecrets, saveConnectionSecret } from "./secretStore.js";
 
-export const DEFAULT_PROVIDER = "gemini";
+// Fork: the open protocol is the default. Most local servers and open models
+// speak the OpenAI-compatible API, and a hosted key is an explicit choice, not
+// something a first launch assumes. The provider catalog below already leads
+// with it; this makes the first-run Connection and setup prompt lead with it
+// too. Gemini remains available like any other provider through Custom.
+export const DEFAULT_PROVIDER = "openai-compatible";
 
 // Gemini's default Fallback list: gemini-3.5-flash-lite, with gemini-3.1-flash-lite
 // behind it as its backup. No Flash model is in it: the owner took them out
@@ -14,10 +19,9 @@ export const DEFAULT_PROVIDER = "gemini";
 // costs a turn its wait before the call moves on. Every call starts at the top,
 // and an entry that cannot answer — its allowance spent, the model unknown to
 // the key or overloaded — hands the call to the next one (fallbackRunner.js).
-// A first launch sets it up (migrateFromProviderSettings), and so does the
-// one-step key prompt for a new Gemini connection; a model the player names is
-// theirs instead. `GEMINI_DEFAULT_CHAIN[0]` is also the model an entry with a
-// blank model uses (main.jsx).
+// The one-step key prompt for a new Gemini connection sets it up; a model the
+// player names is theirs instead. `GEMINI_DEFAULT_CHAIN[0]` is also the model
+// an entry with a blank model uses (main.jsx).
 export const GEMINI_DEFAULT_CHAIN = Object.freeze([
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
@@ -153,11 +157,10 @@ const PROVIDER_SETTINGS = {
     },
     "openai-compatible": {
         apiKey: { storageKey: "openai_compatible_api_key", defaultValue: "" },
-        endpoint: {
-            storageKey: "openai_compatible_endpoint",
-            legacyKeys: ["custom_api_endpoint"],
-            defaultValue: "http://localhost:11434/v1",
-        },
+        // No default here: the first-run setup form offers http://localhost:11434/v1
+        // as its starting value, but a fresh install with no endpoint yet must
+        // read as unconfigured so the setup prompt still asks for one.
+        endpoint: { storageKey: "openai_compatible_endpoint", legacyKeys: ["custom_api_endpoint"], defaultValue: "" },
         model: {
             storageKey: "openai_compatible_model",
             legacyKeys: ["custom_api_model"],

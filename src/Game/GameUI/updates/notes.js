@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-openai-compatible-default",
+    kind: "minor",
+    date: "2026-12-29",
+    channel: "beta",
+    banners: [
+      {
+        title: "Start with your own model",
+        items: [
+          "New games now ask first for an OpenAI-compatible server — Ollama, LM Studio, vLLM, a local gateway, or a hosted provider that speaks the same protocol.",
+          "Enter its address, an optional key and a model; a server on this computer starts with no request limit.",
+          "Gemini is no longer the default and is no longer described as a free key. It is still available under Custom, with its key guide and video.",
+          "Existing connections and fallback lists are unchanged.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-ledger-overview",
     kind: "minor",
     date: "2026-12-29",

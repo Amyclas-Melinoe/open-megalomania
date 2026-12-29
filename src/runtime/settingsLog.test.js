@@ -18,32 +18,34 @@ const line = async (label) => {
     return report.split("\n").find((row) => row.trim().startsWith(`${label}:`))?.trim() ?? "";
 };
 
-test("AI lookup functions: the file says when a key with a request limit is keeping them off", async () => {
-    // A fresh install: the lookups are on and requests are saved, so no task
-    // declares a lookup.
-    assert.equal(await line("AI lookup functions"), "AI lookup functions: on (inactive: the key has a request limit)");
-    requestSettings.setNoRequestLimit(true);
+test("AI lookup functions: the file says when the open-protocol default is active, and when a limited key keeps them off", async () => {
+    // A fresh install now starts on the open protocol with no request limit, so
+    // the lookups are active; a key without that limit makes them inactive.
     assert.equal(await line("AI lookup functions"), "AI lookup functions: on");
+    requestSettings.setNoRequestLimit(false);
+    assert.equal(await line("AI lookup functions"), "AI lookup functions: on (inactive: the key has a request limit)");
     localStorage.setItem(MAP_SETTING_KEYS.lookupFunctions, "0");
     assert.equal(await line("AI lookup functions"), "AI lookup functions: off");
-    requestSettings.setNoRequestLimit(false);
+    localStorage.removeItem(MAP_SETTING_KEYS.lookupFunctions);
     assert.equal(await line("AI lookup functions"), "AI lookup functions: on (inactive: the key has a request limit)", "put back as it was before the switch");
+    requestSettings.setNoRequestLimit(true);
+    assert.equal(await line("AI lookup functions"), "AI lookup functions: on", "with no request limit, lookups are active again");
 });
 
-test("My key has no request limit: one line, off on a fresh install; on, the limits are marked unused", async () => {
-    assert.equal(await line("My key has no request limit"), "My key has no request limit: off");
+test("My key has no request limit: one line, on for the open-protocol default; off marks the limits used", async () => {
+    assert.equal(await line("My key has no request limit"), "My key has no request limit: on");
     assert.equal(await line("Save AI requests"), "", "the two old switches have no lines");
     assert.equal(await line("Unlimited requests"), "");
-    assert.equal(await line("Requests a day your key allows"), "Requests a day your key allows: 500");
-    assert.match(await line("Used today"), /^Used today: \d+ of 500 \(/);
-    requestSettings.setNoRequestLimit(true);
-    assert.equal(await line("My key has no request limit"), "My key has no request limit: on");
     assert.equal(await line("Requests a day your key allows"), "Requests a day your key allows: 500 (not used: no request limit)");
     assert.equal(await line("Background requests a day, at most"), "Background requests a day, at most: 30", "a fixed cap, with or without a limit");
     assert.equal(await line("Background AI"), "", "no switch any more");
     assert.match(await line("Used today"), /^Used today: \d+ \(background /);
     requestSettings.setNoRequestLimit(false);
     assert.equal(await line("My key has no request limit"), "My key has no request limit: off");
+    assert.equal(await line("Requests a day your key allows"), "Requests a day your key allows: 500");
+    assert.match(await line("Used today"), /^Used today: \d+ of 500 \(/);
+    requestSettings.setNoRequestLimit(true);
+    assert.equal(await line("My key has no request limit"), "My key has no request limit: on", "left at the fresh-install default");
 });
 
 test("Countries write to me between time skips: on unless the player turned it off", async () => {

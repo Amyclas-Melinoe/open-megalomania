@@ -1,0 +1,112 @@
+{
+  "ok": true,
+  "steps": [
+    {
+      "name": "setup-openai-chooser.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\setup-ux\\setup-openai-chooser.png"
+    },
+    {
+      "name": "setup-openai-chooser-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\setup-ux\\setup-openai-chooser-phone.png"
+    },
+    {
+      "name": "setup-openai-endpoint.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\setup-ux\\setup-openai-endpoint.png"
+    },
+    {
+      "name": "setup-openai-endpoint-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\setup-ux\\setup-openai-endpoint-phone.png"
+    },
+    {
+      "name": "setup-openai-saved.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\setup-ux\\setup-openai-saved.png"
+    },
+    {
+      "name": "update-notice-openai-compatible-default.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\setup-ux\\update-notice-openai-compatible-default.png"
+    },
+    {
+      "name": "update-notice-openai-compatible-default-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\setup-ux\\update-notice-openai-compatible-default-phone.png"
+    }
+  ],
+  "chooser": {
+    "open": true,
+    "intro": "Set up your AI provider Open Historia writes every turn, advisor reply and diplomatic message with an AI model, and OpenAI Compatible has a server endpoint missing. Until it is set, time skips fall back to canned events and the advisor cannot answer. OpenAI Compatible Local servers and open models Command Code Best qua",
+    "cards": [
+      {
+        "choice": "compatible",
+        "text": "OpenAI Compatible Local servers and open models"
+      },
+      {
+        "choice": "commandcode",
+        "text": "Command Code Best quality option"
+      },
+      {
+        "choice": "custom",
+        "text": "Custom Gemini, OpenAI, Anthropic, or any provider"
+      }
+    ],
+    "hasBestFreeOption": false,
+    "hasGeminiCard": false,
+    "bodyText": "Set up your AI provider Open Historia writes every turn, advisor reply and diplomatic message with an AI model, and OpenAI Compatible has a server endpoint missing. Until it is set, time skips fall back to canned events and the advisor cannot answer. OpenAI Compatible Local servers and open models Command Code Best quality option Custom Gemini, OpenAI, Anthropic, or any provider Not now Open full settings"
+  },
+  "chooserPhone": {
+    "innerWidth": 390,
+    "rect": {
+      "x": 0,
+      "width": 390,
+      "height": 844
+    },
+    "horizontalOverflow": false,
+    "viewportOverflow": false,
+    "bodyText": "Set up your AI provider ✕ Open Historia writes every turn, advisor reply and diplomatic message with an AI model, and OpenAI Compatible has a server endpoint missing. Until it is set, time skips fall back to canned events and the advisor cannot answer. OpenAI Compatible Local servers and open models Command Code Best quality option Custom Gemini, OpenAI, Anthropic, or any provider Not now Open full settings"
+  },
+  "endpointStep": {
+    "open": true,
+    "endpointValue": "http://localhost:11434/v1",
+    "endpointPlaceholder": "http://localhost:11434/v1",
+    "hasKeyOptional": true,
+    "hasModelOptional": true,
+    "hasProviderSelect": false,
+    "hasNoLimitOn": true,
+    "hasSaveAndPlay": true,
+    "mentionsFree": false,
+    "bodyText": "Set up your AI provider OpenAI Compatible Point the game at any server that speaks the OpenAI Chat Completions API: Ollama, LM Studio, vLLM, a local gateway or a hosted provider. API ENDPOINT Base URL that exposes /chat/completions and /models (Ollama, LM Studio, OpenRouter, a gateway). API KEY (OPTIONAL) Saved on this computer by the local server's secret store and never shown again. It reaches only the endpoint above. MODEL (OPTIONAL) Leave blank for the default. You can add more models and backup providers later under the game menu, Settings, AI. MY KEY HAS NO REQUEST LIMIT On ← Back Not now Open full settings Save and play"
+  },
+  "endpointPhone": {
+    "innerWidth": 390,
+    "rect": {
+      "x": 0,
+      "width": 390,
+      "height": 844
+    },
+    "horizontalOverflow": false,
+    "viewportOverflow": false
+  },
+  "saved": {
+    "promptClosed": true,
+    "connections": [
+      {
+        "provider": "openai-compatible",
+        "name": "OpenAI Compatible",
+        "endpoint": "http://localhost:11434/v1",
+        "hasKeyRef": false,
+        "suggestedModel": ""
+      }
+    ],
+    "fallback": [
+      {
+        "model": "",
+        "connectionId": "conn_my8wf15a_aazwxj"
+      }
+    ],
+    "noRequestLimit": "1",
+    "lookupFunctions": "1",
+    "rawSecretsInStorage": false
+  },
+  "notice": {
+    "title": true,
+    "excerpt": "Open Historia\nGames\nScenarios\nCommunity\nSettings\nGames\nRefresh\nImport Game\n▶\nContinue Playing\nPick up exactly where you left off.\nCURRENT GAME\nModern Day\nModern Day Session\nCOUNTRY\nSingapore\nDATE\nJan 31, 2016\nROUND\n2\nThe modern world: 3,662 regions, 202 polities, 2,500 cities.\nActions\n0\nEvents\n0\nCurrent\nAll Games\nOne library for every campaign. Search, sort or show archived saves without duplicating them into another shelf.\nActive\nAll\nArchived\nRecently played\nMost turns\nMost played\nName\nCURRENT GAME\nModern Day\nModern Day Session\nCOUNTRY\nSingapore\nDATE\nJan 31, 2016\nROUND\n2\nThe modern world: 3,662 regions, 202 polities, 2,500 cities.\nActions\n0\nEvents\n0\nCurrent\n☰\nUPDATE · DECEMBER 29, 2026\nStart with your own model\nNew games now ask first for an OpenAI-compatible server — Ollama, LM Studio, vLLM, a local gateway, or a hosted provider that speaks the same protocol.\nEnter its address, an opti"
+  }
+}
