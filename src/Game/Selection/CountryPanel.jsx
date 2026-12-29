@@ -16,7 +16,7 @@ import {
     resolvePanelPolity,
     sortEventsNewestFirst,
 } from "../../runtime/countryInfoPanel.js";
-import { readEventsState, readGameData, readWorldStateView } from "../../runtime/gameState.js";
+import { readEventsState, readGameData, readWorldStateView, targetsPlayerPolity } from "../../runtime/gameState.js";
 import { getStoredLanguage } from "../../runtime/i18n.js";
 import { getLibraryState } from "../../runtime/library.js";
 import { onMemoryPressure } from "../../runtime/memoryPressure.js";
@@ -278,6 +278,12 @@ const CountryInfoPanel = () => {
     const displayName = identity?.currentName || country?.name || "";
     const playerCountry = ready ? loaded.game?.country || "" : "";
     const aliases = useMemo(() => (Array.isArray(identity?.polity?.aliases) ? identity.polity.aliases : []), [identity]);
+    // Your own country is not a diplomatic counterpart: a chat's `countries`
+    // list only the other side (AI/chatVisibility.js), so a direct thread with
+    // Singapore alone left every message unanswered. Keep "Open Diplomacy" off
+    // the player's own country; the Advisor Report and Stats stay.
+    const isOwnCountry = Boolean(playerCountry)
+        && targetsPlayerPolity({ name: displayName, code: country?.code, polityKey }, playerCountry, worldState);
     // The author's starting tags unless the AI has since rewritten them.
     const tags = useMemo(
         () => (identity ? resolveCountryTags(loaded.baseTags, worldState, identity.stableKey) : []),
@@ -424,6 +430,7 @@ const CountryInfoPanel = () => {
     };
 
     const openDiplomacy = () => {
+        if (isOwnCountry) return;
         requestDiplomaticChat({
             name: displayName || country.name,
             code: country.code,
@@ -682,9 +689,11 @@ const CountryInfoPanel = () => {
         <button type="button" className="oh-tap-row" onClick={openStats} style={{ ...footerButtonStyle, flex: "1 1 auto", whiteSpace: "nowrap" }}>
         Stats
         </button>
+        {!isOwnCountry && (
         <button type="button" className="oh-tap-row" onClick={openDiplomacy} style={{ ...footerButtonStyle, background: "rgba(255,255,255,0.15)", border: "1px solid rgba(255,255,255,0.28)", flex: "1 1 auto", whiteSpace: "nowrap" }}>
         Open Diplomacy
         </button>
+        )}
         </div>
         {worldState && (
             <GameFlagPicker

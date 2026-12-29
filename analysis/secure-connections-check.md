@@ -25,6 +25,14 @@ Date: 2026-12-29
   **OpenAI Compatible** at the top, followed by Anthropic Compatible, then the
   native APIs and the subscription Agent. Its scroll box has an always-reserved,
   clearly visible scrollbar and a “Scroll the list to see every provider” cue.
+- Diplomatic chats no longer open on the player's own country: the region popup
+  and Country panel hide the chat control there (the Advisor Report, Stats and
+  country intel stay), and the chat opener refuses such a target from any other
+  caller. A direct thread's `countries` list holds only the non-player side, so
+  a self-addressed thread had nobody to answer and every line failed with
+  “This chat has no valid counterpart.” Existing self-only threads are closed
+  once the player's country is known, so they leave Contacts while the record
+  stays in storage as history.
 - Native OpenAI, Anthropic and Gemini requests go through the local relay when
   their key is stored; compatible zero-key local endpoints still work directly.
 - A player-facing update notice is in `src/Game/GameUI/updates/notes.js`
@@ -37,13 +45,14 @@ Run from the fork root on 2026-12-29:
 
 | Check | Result |
 |---|---|
-| `npm test` | **8871 tests, 8867 pass, 0 fail**, 2 skipped, 2 todo (54.6 s) |
+| `npm test` | **8875 tests, 8871 pass, 0 fail**, 2 skipped, 2 todo (51.5 s) |
 | `node --test server/aiEndpoint.test.js server/aiSecrets.test.js server/aiSecretRelay.test.js` | 50 pass, 0 fail |
 | `node --test src/Game/AI/compatibleRequest.test.js src/Game/AI/secretStore.test.js src/Game/AI/connectionTest.test.js` | 67 pass, 0 fail |
 | `node --test src/Game/AI/providerConfig.test.js src/Game/GameUI/apiSetupChoices.test.js src/Game/AI/promptNamesNotIds.test.js` | 63 pass, 0 fail |
-| `node --test src/Game/GameUI/updates/updateNotices.test.js src/noGradients.test.js src/runtime/i18nCatalog.test.js` | 13 pass, 0 fail |
-| `npm run build` | passed (41.9 s) |
-| ESLint on changed/new files | exit 0, one pre-existing `react-hooks/set-state-in-effect` warning at `settings.jsx` provider catalog |
+| `node --test src/runtime/gameState.chatCounterparts.test.js src/Game/GameUI/ownCountryChat.test.js` | 4 pass, 0 fail |
+| `node --test src/Game/GameUI/updates/updateNotices.test.js src/noGradients.test.js src/runtime/i18nCatalog.test.js` (with the own-country tests in the same run) | 28 pass, 0 fail |
+| `npm run build` | passed (92 s under simultaneous test-server load) |
+| ESLint on changed/new files | exit 0, no new warnings (pre-existing warnings only) |
 | `git diff --check` | clean |
 
 The server relay suite covers the real server process, a fake upstream, real
@@ -115,6 +124,44 @@ Headless Chrome checks of the built Settings panel recorded:
   present.
 
 Machine-readable output: `analysis/secure-ui/provider-panel-report.json`.
+
+### Diplomacy self-chat fix
+
+The report was “This chat has no valid counterpart.” every time the player wrote
+in a “Singapore — Direct diplomatic channel” thread. That thread's only
+participant was the player's own country: a chat's `countries` list is the
+non-player side of the table, and older builds allowed the chat button on the
+player's own country. No model was called, so the connection was not at fault.
+
+Verified with an isolated copy of the save served on port 3017, so the live
+campaign and its chat log stayed untouched:
+
+- The built UI entered the game on the copied save and opened Diplomacy; the old
+  self-chat (`chat-my8ku0hd-jea66`) was automatically marked `closed` and
+  Contacts showed “No diplomatic conversations yet. Start one below.”
+- From **Start New Chat** the run picked **Malaysia**, sent
+  “What variables in Singapore are currently tracked?”, and received the leader
+  reply **“Putrajaya asks Singapore to clarify what it means.”** in 5.75 s from
+  `glm-5.3-flash` through the saved z.ai connection.
+- Browser `ai_connections` still held only
+  `ohref-v1-conn_my8kv5sg_pbxy80`; no bearer key appeared in browser storage or
+  on screen. The relay resolved the reference against the copied vault.
+- The copied save afterwards held the open Malaysia thread (2 messages) and the
+  closed legacy Singapore thread; the live save's chat log was unchanged.
+
+The test copy and its temporary server were removed afterwards. The live game
+needs one refresh to load the rebuilt client; its existing self-chat closes the
+next time Diplomacy is opened.
+
+### Screenshots (diplomacy fix)
+
+- `analysis/secure-ui/diplomacy-selfchat-closed.png` — Contacts after the
+  self-chat was closed, with the new own-country guard active.
+- `analysis/secure-ui/diplomacy-glm-reply.png` — the new Malaysia thread with
+  the player question and GLM's leader reply.
+
+Machine-readable output: `analysis/secure-ui/diplomacy-selfchat-report.json`
+(`ok: true`, `selfChatClosed: true`, `replyElapsedMs: 5750`).
 
 ## Limits and follow-ups
 
