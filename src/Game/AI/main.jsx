@@ -32,6 +32,8 @@ import {
     requestChars,
 } from "./contextWindow.js";
 import { endpointIsLocal, isLocalHostname } from "./localEndpoint.js";
+import { collectSecretRefIds, isSecretRef, normalizeApiBaseUrl } from "../../../server/aiEndpoint.js";
+import { connectionRequestHeaders } from "./compatibleRequest.js";
 import { createKoboldCppMemory, endpointOriginOf, isKoboldCppModelName, saysKoboldCpp } from "./koboldCpp.js";
 import { MIN_CACHEABLE_PREFIX_CHARS, renderTemplateCached, splitSystemPromptForCache } from "./promptLayout.js";
 import { looksLikeModelFilePath, resolveServedModelId } from "./modelIds.js";
@@ -616,11 +618,15 @@ function isLocalEndpoint(url) {
 // here as the failure it is, the way fetch() itself fails on a server that is
 // not there: the relay's 502 used to reach the provider paths as a busy
 // gateway's, and each waited fifteen seconds to ask a dead server again.
-const relayFetch = async (url, { method = "POST", headers = {}, payload, signal } = {}) => {
+const relayFetch = async (url, { method = "POST", headers = {}, payload, body, signal } = {}) => {
+    let relayPayload = payload;
+    if (relayPayload === undefined && body !== undefined) {
+        try { relayPayload = JSON.parse(body); } catch { relayPayload = body; }
+    }
     const response = await fetch("/api/ai/relay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url, method, headers, payload }),
+        body: JSON.stringify({ url, method, headers, payload: relayPayload }),
         signal,
     });
     if (isRelayRefusal(response)) relayOnlyOrigins.delete(endpointOrigin(url));
@@ -630,11 +636,11 @@ const relayFetch = async (url, { method = "POST", headers = {}, payload, signal 
     return withRelayCutoffHint(response, signal);
 };
 
-const directFetch = (url, { method = "POST", headers = {}, payload, signal } = {}) =>
+const directFetch = (url, { method = "POST", headers = {}, payload, body, signal } = {}) =>
     fetch(url, {
         method,
         headers,
-        ...(payload !== undefined ? { body: JSON.stringify(payload) } : {}),
+        ...(payload !== undefined ? { body: JSON.stringify(payload) } : body !== undefined ? { body } : {}),
         signal,
     });
 
@@ -644,6 +650,12 @@ const directFetch = (url, { method = "POST", headers = {}, payload, signal } = {
 async function providerFetch(url, options = {}) {
     const origin = endpointOrigin(url);
 
+    // A stored key is represented only by an opaque reference. Never let that
+    // request go direct; the local relay resolves the reference after checking
+    // the endpoint binding.
+    if (collectSecretRefIds(String(url), options.headers ?? {}).size > 0) {
+        return relayFetch(url, options);
+    }
     if (PAGE_IS_LOCAL && relayOnlyOrigins.has(origin)) {
         return relayOnlyOrigins.remember(origin, await relayFetch(url, options));
     }
@@ -1202,7 +1214,7 @@ async function callGemini(systemPrompt, history, {
         let chatToolsRefused = false;
         for (let pass = 1; ; pass += 1) {
             const chatTools = chatLookupsFor(tool, onChunk, lookupTools, chatToolsRefused);
-            const response = await fetch(streamUrl, {
+            const response = await providerFetch(streamUrl, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -1270,7 +1282,7 @@ async function callGemini(systemPrompt, history, {
     // requests and their forms are geminiAnswer.js's (askGeminiAnswer), the
     // provider's own rules and errors handed to it here.
     return askGeminiAnswer({
-        fetch: (url, init) => fetch(url, init),
+        fetch: (url, init) => providerFetch(url, init),
         url: (stream) => (stream ? getGeminiStreamUrl(model, apiKey) : getGeminiUrl(model, apiKey)),
         retryOrFail: (response, attempt) => retryOrFail(response, attempt),
         sleep: (ms) => sleep(ms, signal),
@@ -1913,7 +1925,7 @@ async function callOpenAI(systemPrompt, history, opts = {}) {
 async function callOpenAICompatible(systemPrompt, history, opts = {}) {
     const { entrySettings, ...rest } = opts;
     const settings = entrySettings;
-    const endpoint = normalizeEndpoint(settings.endpoint);
+    const endpoint = normalizeApiBaseUrl(settings.endpoint, "openai-compatible");
 
     if (!endpoint) {
         throw missingSetupError("Go to **settings** and enter the OpenAI Compatible endpoint (for example http://localhost:11434/v1).", "no endpoint set");
@@ -1921,7 +1933,12 @@ async function callOpenAICompatible(systemPrompt, history, opts = {}) {
 
     const headers = {
         "Content-Type": "application/json",
-        ...(settings.apiKey.trim() ? { Authorization: `Bearer ${settings.apiKey.trim()}` } : {}),
+        ...connectionRequestHeaders({
+            provider: "openai-compatible",
+            apiKey: settings.apiKey,
+            authStyle: settings.authStyle,
+            extraHeaders: settings.extraHeaders,
+        }),
     };
 
     const model = await resolveModel("openai-compatible", {
@@ -2172,7 +2189,7 @@ async function callAnthropic(systemPrompt, history, {
         // The request goes out now: the skip's progress row starts its count
         // from here, again on every retry (requestActivity.js).
         onSend?.();
-        const response = await fetch(`${ANTHROPIC_API_ENDPOINT}/messages`, {
+        const response = await providerFetch(`${ANTHROPIC_API_ENDPOINT}/messages`, {
             method: "POST",
             headers,
             body: JSON.stringify(body),
@@ -2368,7 +2385,7 @@ async function callAnthropicCompatible(systemPrompt, history, {
     // refuses to so the call retries buffered.
     let streamingDisabled = false;
     const settings = entrySettings;
-    const endpoint = normalizeEndpoint(settings.endpoint);
+    const endpoint = normalizeApiBaseUrl(settings.endpoint, "anthropic-compatible");
 
     if (!endpoint) {
         throw missingSetupError("Go to **settings** and enter the Anthropic Compatible endpoint (a self-hosted Anthropic Messages API proxy).", "no endpoint set");
@@ -2393,7 +2410,12 @@ async function callAnthropicCompatible(systemPrompt, history, {
     const headers = {
         "Content-Type": "application/json",
         "anthropic-version": "2023-06-01",
-        ...(apiKey ? { "x-api-key": apiKey } : {}),
+        ...connectionRequestHeaders({
+            provider: "anthropic-compatible",
+            apiKey,
+            authStyle: settings.authStyle,
+            extraHeaders: settings.extraHeaders,
+        }),
     };
 
     const reasoning = getReasoningEnabled();
@@ -4380,7 +4402,9 @@ export async function submitAIBatch({ customId, systemPrompt, history, taskKey, 
         // Without the save the batch goes out as it was built.
     }
     const apiKey = entry.apiKey.trim();
-    if (!apiKey) return null;
+    // Stored-key connections use the local relay, which does not carry the
+    // Anthropic batch protocol; they fall back to synchronous requests.
+    if (!apiKey || isSecretRef(apiKey)) return null;
 
     let model;
     try {
@@ -4458,7 +4482,7 @@ export async function submitAIBatch({ customId, systemPrompt, history, taskKey, 
 export function restoreAIBatch(customId, { batchId, connectionId } = {}) {
     const connection = getConnections().find((candidate) => candidate.id === connectionId);
     const apiKey = String(connection?.apiKey ?? "").trim();
-    if (!customId || !batchId || connection?.provider !== "anthropic" || !apiKey) return false;
+    if (!customId || !batchId || connection?.provider !== "anthropic" || !apiKey || isSecretRef(apiKey)) return false;
     pendingBatchIds.set(customId, { batchId, apiKey });
     return true;
 }

@@ -15,6 +15,7 @@ import {
     addEntry,
     clearFallbackList,
     connectionDisplayName,
+    connectionHasStoredKey,
     entriesUsingConnection,
     fillFallbackList,
     getConnections,
@@ -35,6 +36,7 @@ import {
     setRateLimitPolicy,
     setReasoningEnabled,
     setTaskPick,
+    syncConnectionSecrets,
     updateConnection,
     updateEntry,
 } from "../AI/providerConfig.js";
@@ -62,6 +64,9 @@ import {
     STRUCTURED_MODE_LABELS,
     normalizeStructuredMode,
 } from "../AI/structuredMode.js";
+import { AUTH_STYLE_OPTIONS, normalizeAuthStyle, parseExtraHeaders } from "../AI/compatibleRequest.js";
+import { deleteConnectionSecret, saveConnectionSecret } from "../AI/secretStore.js";
+import { testAiConnection } from "../AI/connectionTest.js";
 import {
     getLanguageOptions,
     getUiLanguageOptions,
@@ -1089,11 +1094,75 @@ const AgentConnectionHelp = ({ connection = null }) => {
 };
 
 // A Connection's own fields: where it is and what reaches it. Shared by every
-// entry that uses it, which the editor says when it is more than one.
-const ConnectionFields = ({ connection, sharedBy = 1 }) => {
+// entry that uses it, which the editor says when it is more than one. API keys
+// are write-only here: a pasted key goes straight to the local secret broker
+// and the form never reads a saved key back.
+const ConnectionFields = ({ connection, sharedBy = 1, model = "" }) => {
     const set = (field) => (value) => updateConnection(connection.id, { [field]: value });
     const selfHosted = providerSetupRequirement(connection.provider) === "endpoint";
     const meta = getProviderMeta(connection.provider);
+    const compatible = connection.provider === "openai-compatible" || connection.provider === "anthropic-compatible";
+    const [keyDraft, setKeyDraft] = useState("");
+    const [keyBusy, setKeyBusy] = useState(false);
+    const [testState, setTestState] = useState({ status: "idle", message: "" });
+    const hasKey = connectionHasStoredKey(connection);
+    const headerCheck = compatible ? parseExtraHeaders(connection.extraHeaders ?? "") : { headers: {}, error: "" };
+
+    useEffect(() => {
+        setKeyDraft("");
+        setTestState({ status: "idle", message: "" });
+    }, [connection.id, connection.provider]);
+
+    const saveKey = async () => {
+        const draft = keyDraft.trim();
+        if (!draft) {
+            setTestState({ status: "error", message: "Paste an API key first." });
+            return;
+        }
+        setKeyBusy(true);
+        setTestState({ status: "idle", message: "" });
+        try {
+            const saved = await saveConnectionSecret(connection.id, draft, { provider: connection.provider, endpoint: connection.endpoint });
+            updateConnection(connection.id, { apiKey: saved.ref });
+            setKeyDraft("");
+            setTestState({
+                status: "ok",
+                message: saved.persisted
+                    ? "Key saved in this computer's credential store. It cannot be shown again."
+                    : "Key saved for this server session only; this system has no OS-backed credential store.",
+            });
+        } catch (error) {
+            setTestState({ status: "error", message: error?.message || "The key could not be saved." });
+        } finally {
+            setKeyBusy(false);
+        }
+    };
+
+    const removeKey = async () => {
+        if (!window.confirm(`Remove the saved API key for "${connectionDisplayName(connection)}"?`)) return;
+        setKeyBusy(true);
+        setTestState({ status: "idle", message: "" });
+        try {
+            await deleteConnectionSecret(connection.id);
+            updateConnection(connection.id, { apiKey: "" });
+            setKeyDraft("");
+            setTestState({ status: "ok", message: "Saved key removed." });
+        } catch (error) {
+            setTestState({ status: "error", message: error?.message || "The saved key could not be removed." });
+        } finally {
+            setKeyBusy(false);
+        }
+    };
+
+    const runTest = async () => {
+        setTestState({ status: "testing", message: "Testing the connection…" });
+        const result = await testAiConnection(connection, model);
+        setTestState({
+            status: result.ok ? "ok" : "error",
+            message: `${result.message}${result.latencyMs ? ` (${result.latencyMs} ms)` : ""}`,
+        });
+    };
+
     if (connection.provider === AGENT_PROVIDER) {
         return (
             <>
@@ -1103,6 +1172,8 @@ const ConnectionFields = ({ connection, sharedBy = 1 }) => {
             </>
         );
     }
+    const keyLabel = selfHosted ? "API key (optional)" : `${meta.label} API key`;
+    const keyHelp = `Stored on this computer by the local server's credential store, never in browser storage, and it cannot be shown again.${import.meta.env.VITE_OH_WEB ? " Saved keys need the local desktop/local-server build." : ""}${sharedBy > 1 ? ` Shared by ${sharedBy} entries in your list.` : ""}`;
     return (
         <>
         <ApiProviderSelector provider={connection.provider} onProviderChange={set("provider")} />
@@ -1119,23 +1190,57 @@ const ConnectionFields = ({ connection, sharedBy = 1 }) => {
             // Say so up front here rather than letting it surface as "Failed to fetch".
             // The Android app has no such limit (native HTTP, runtime/native/http.js),
             // but reaches the server over the network and without streaming.
-            helperText={connection.provider === "openai-compatible"
+            helperText={`${connection.provider === "openai-compatible"
                 ? (import.meta.env.VITE_OH_NATIVE
-                    ? "Base URL that exposes /chat/completions and /models. A server on your network (Ollama, LM Studio) works directly. Use the computer's network address, such as http://192.168.1.20:11434/v1, not localhost, which on a phone means the phone itself. The server has to listen on that address: start Ollama with OLLAMA_HOST=0.0.0.0. Its replies arrive whole rather than word by word."
+                    ? "Base URL or full /chat/completions URL; a server on your network (Ollama, LM Studio) works directly. Use the computer's network address, such as http://192.168.1.20:11434/v1, not localhost, which on a phone means the phone itself. Start Ollama with OLLAMA_HOST=0.0.0.0 so it listens there. Its replies arrive whole rather than word by word."
                     : import.meta.env.VITE_OH_WEB
-                    ? "Base URL that exposes /chat/completions and /models. A server on your own machine (Ollama, LM Studio) also has to allow this site: start Ollama with OLLAMA_ORIGINS set to this site's address, or use the desktop app."
-                    : "Base URL that exposes /chat/completions and /models.")
-                : "Base URL of a self-hosted proxy that speaks the Anthropic Messages API (POST /messages)."}
+                    ? "Base URL or full /chat/completions URL. A server on your own machine (Ollama, LM Studio) also has to allow this site: start Ollama with OLLAMA_ORIGINS set to this site's address, or use the desktop app."
+                    : "Base URL or full /chat/completions URL; the game also tries /models for model discovery.")
+                : "Base URL or full /messages URL of a self-hosted proxy that speaks the Anthropic Messages API."} Changing the endpoint removes any saved key.`}
             />
         )}
         <SettingsInput
-        label={selfHosted ? "API key (optional)" : `${meta.label} API key`}
+        label={keyLabel}
         type="password"
-        value={connection.apiKey}
-        onChange={set("apiKey")}
-        placeholder={selfHosted ? "Leave empty if your server needs none" : `Paste ${meta.label} API key`}
-        helperText={`Stored only in this browser.${sharedBy > 1 ? ` Shared by ${sharedBy} entries in your list.` : ""}`}
+        value={keyDraft}
+        onChange={setKeyDraft}
+        placeholder={hasKey ? "Stored — paste a new key to replace it" : selfHosted ? "Leave empty if your server needs none" : `Paste ${meta.label} API key`}
+        helperText={keyHelp}
         />
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.45rem", margin: "-0.2rem 0 0.65rem" }}>
+        <button type="button" className="oh-tap-row" onClick={saveKey} disabled={keyBusy || !keyDraft.trim()} style={{ ...primaryButtonStyle, opacity: keyBusy || !keyDraft.trim() ? 0.5 : 1 }}>
+        {keyBusy ? "Saving…" : hasKey ? "Replace key" : "Save key"}
+        </button>
+        {hasKey && (
+            <button type="button" className="oh-tap-row" onClick={removeKey} disabled={keyBusy} style={smallButtonStyle}>Remove saved key</button>
+        )}
+        <span style={{ ...helperStyle, marginTop: 0 }}>{hasKey ? "A key is saved on this computer." : "No key is saved."}</span>
+        </div>
+        {compatible && (
+            <>
+            <div style={fieldGroupStyle}>
+            <label style={labelStyle}>Auth style</label>
+            <select
+            value={normalizeAuthStyle(connection.authStyle, connection.provider)}
+            onChange={(event) => set("authStyle")(event.target.value)}
+            style={{ ...inputStyle, cursor: "pointer" }}
+            >
+            {AUTH_STYLE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value} style={{ color: "black" }}>{option.label}</option>
+            ))}
+            </select>
+            <div style={helperStyle}>Where the saved key goes on each request. Most gateways use “Authorization: Bearer”; Anthropic-compatible proxies usually use “x-api-key”.</div>
+            </div>
+            <SettingsInput
+            label="Custom headers (JSON)"
+            multiline
+            value={connection.extraHeaders ?? ""}
+            onChange={set("extraHeaders")}
+            placeholder='{"X-Title": "Open Megalomania"}'
+            helperText={`${headerCheck.error ? `${headerCheck.error} ` : ""}Optional non-secret headers for every request. Use {{API_KEY}} to put the saved key in a custom header; never paste a key here.`}
+            />
+            </>
+        )}
         <SettingsInput
         label="Custom parameters (JSON)"
         multiline
@@ -1154,6 +1259,16 @@ const ConnectionFields = ({ connection, sharedBy = 1 }) => {
             </div>
             </>
         )}
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.2rem" }}>
+        <button type="button" className="oh-tap-row" onClick={runTest} disabled={testState.status === "testing"} style={smallButtonStyle}>
+        {testState.status === "testing" ? "Testing…" : "Test connection"}
+        </button>
+        {testState.message && (
+            <span role={testState.status === "error" ? "alert" : "status"} style={{ ...helperStyle, marginTop: 0, color: testState.status === "error" ? "#fca5a5" : testState.status === "ok" ? "#86efac" : "rgba(255,255,255,0.72)" }}>
+            {testState.message}
+            </span>
+        )}
+        </div>
         </>
     );
 };
@@ -1181,7 +1296,7 @@ const EntryEditor = ({ entry, connections, entries }) => {
             </select>
             </div>
         )}
-        {connection && <ConnectionFields connection={connection} sharedBy={sharedBy} />}
+        {connection && <ConnectionFields connection={connection} sharedBy={sharedBy} model={entry.model} />}
         {provider !== AGENT_PROVIDER && (
         <>
         <SettingsInput
@@ -1353,6 +1468,7 @@ const FallbackListSection = () => {
 const ConnectionsSection = () => {
     const { connections, entries } = useFallbackView();
     const [editingId, setEditingId] = useState(null);
+    useEffect(() => { void syncConnectionSecrets(); }, []);
 
     // Names the entries that go with it, so a Connection that half the list
     // hangs off is never removed by surprise.
@@ -1371,7 +1487,7 @@ const ConnectionsSection = () => {
     };
 
     return (
-        <SettingsSection title="Connections" description="Saved ways to reach a provider: a name you choose, the key, and the endpoint if it needs one. Type a key once and use it in as many entries as you like.">
+        <SettingsSection title="Connections" description="Saved ways to reach a provider: a name you choose, the endpoint if it needs one, and a key held on this computer by the local secret broker. Type a key once and use it in as many entries as you like; a saved key cannot be shown again.">
         {connections.map((connection) => {
             const using = entries.filter((entry) => entry.connectionId === connection.id).length;
             const selfHosted = providerSetupRequirement(connection.provider) === "endpoint";
@@ -1382,7 +1498,7 @@ const ConnectionsSection = () => {
                 <div style={{ fontSize: "0.82rem", fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{connectionDisplayName(connection)}</div>
                 <div style={{ ...helperStyle, marginTop: "0.1rem" }}>
                 {getProviderMeta(connection.provider).label}
-                {connection.provider === AGENT_PROVIDER ? (connection.paused ? " · paused" : " · answers through /answer") : selfHosted ? ` · ${connection.endpoint || "no endpoint"}` : ` · key ${connection.apiKey.trim() ? "set" : "not set"}`}
+                {connection.provider === AGENT_PROVIDER ? (connection.paused ? " · paused" : " · answers through /answer") : selfHosted ? ` · ${connection.endpoint || "no endpoint"}${connectionHasStoredKey(connection) ? " · key stored" : ""}` : ` · key ${connectionHasStoredKey(connection) ? "stored" : "not set"}`}
                 {` · used by ${using} entr${using === 1 ? "y" : "ies"}`}
                 </div>
                 </div>

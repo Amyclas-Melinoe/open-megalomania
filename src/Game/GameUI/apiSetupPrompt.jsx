@@ -306,12 +306,12 @@ export const noRequestLimitFor = (choice, { provider = "", endpoint = "" } = {})
 // What saving each choice writes: Gemini and Custom the provider, key or
 // endpoint, and model typed; Command Code its template with the key. Then the
 // switch, once the setup itself was saved.
-export const saveSetupChoice = (choice, { provider, apiKey = "", endpoint = "", model = "" } = {}) => {
-  const saved = choice === "commandcode"
+export const saveSetupChoice = async (choice, { provider, apiKey = "", endpoint = "", model = "" } = {}) => {
+  const saved = await (choice === "commandcode"
     ? applyTemplateAiSetup(COMMANDCODE_TEMPLATE, apiKey)
     : choice === "gemini"
     ? applyQuickAiSetup({ provider: "gemini", apiKey, model })
-    : applyQuickAiSetup({ provider, apiKey, endpoint, model });
+    : applyQuickAiSetup({ provider, apiKey, endpoint, model }));
   const noLimit = noRequestLimitFor(choice, { provider, endpoint });
   if (noLimit !== null) setNoRequestLimit(noLimit);
   return saved;
@@ -376,6 +376,7 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
   const [endpoint, setEndpoint] = useState(initialChoice === "custom" ? ENDPOINT_PLACEHOLDERS[CUSTOM_START_PROVIDER] : "");
   const [model, setModel] = useState("");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
   const [showTutorial, setShowTutorial] = useState(true);
   // Offline the embed is the WebView's own "Webpage not available" page; say
   // what the video needs instead, and show it when the network is back.
@@ -408,15 +409,18 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
     chooseProvider(providerFor(next));
   };
 
-  const save = () => {
-    if (!canSave) return;
+  const save = async () => {
+    if (!canSave || saving) return;
+    setSaving(true);
     try {
       // Nothing to call back: main.jsx closes the prompt once the provider
       // it watches is ready.
-      saveSetupChoice(choice, { provider, apiKey, endpoint, model });
+      await saveSetupChoice(choice, { provider, apiKey, endpoint, model });
       setError("");
     } catch (failure) {
       setError(failure?.message || "The settings could not be saved.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -519,7 +523,7 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
         )}
       </div>
       <div style={{ display: "grid", gap: "0.75rem", marginTop: "0.95rem" }}>
-        {keyField(`${meta.label} API key`, `Paste your ${meta.label} API key`, `Stored only in this browser. It is sent to ${meta.label} and nowhere else.`)}
+        {keyField(`${meta.label} API key`, `Paste your ${meta.label} API key`, `Saved on this computer by the local server's secret store and never shown again. It is sent to ${meta.label} and nowhere else.`)}
         {modelField}
       </div>
     </>
@@ -543,7 +547,7 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
         </div>
       </div>
       <div style={{ display: "grid", gap: "0.75rem", marginTop: "0.95rem" }}>
-        {keyField(`${commandCode.label} API key`, `Paste your ${commandCode.label} API key`, `Stored only in this browser. It is sent to ${commandCode.label} and nowhere else.`)}
+        {keyField(`${commandCode.label} API key`, `Paste your ${commandCode.label} API key`, `Saved on this computer by the local server's secret store and never shown again. It is sent to ${commandCode.label} and nowhere else.`)}
         <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
           <span style={{ ...labelStyle, display: "inline", marginBottom: 0 }}>Model</span>
           <span data-no-translate style={{ fontSize: "0.84rem", fontWeight: 750 }}>GLM 5.3 Flash</span>
@@ -600,7 +604,9 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
         {keyField(
           selfHosted ? "API key (optional)" : `${meta.label} API key`,
           selfHosted ? "Leave empty if your server needs none" : `Paste your ${meta.label} API key`,
-          `Stored only in this browser. It is sent to ${meta.label} and nowhere else.`,
+          selfHosted
+            ? "Saved on this computer by the local server's secret store and never shown again. It reaches only the endpoint above."
+            : `Saved on this computer by the local server's secret store and never shown again. It is sent to ${meta.label} and nowhere else.`,
         )}
         {modelField}
         {noRequestLimitFor("custom", { provider, endpoint }) && <NoRequestLimitRow />}
@@ -688,11 +694,11 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
               type="button"
               className="oh-tap-row"
               onClick={save}
-              disabled={!canSave}
-              style={{ ...primaryButtonStyle, cursor: canSave ? "pointer" : "not-allowed", opacity: canSave ? 1 : 0.5 }}
-              title={canSave ? "Save these settings and start playing" : selfHosted ? "Enter the server endpoint first" : "Paste an API key first"}
+              disabled={!canSave || saving}
+              style={{ ...primaryButtonStyle, cursor: canSave && !saving ? "pointer" : "not-allowed", opacity: canSave && !saving ? 1 : 0.5 }}
+              title={saving ? "Saving the settings…" : canSave ? "Save these settings and start playing" : selfHosted ? "Enter the server endpoint first" : "Paste an API key first"}
             >
-              Save and play
+              {saving ? "Saving…" : "Save and play"}
             </button>
           )}
         </div>

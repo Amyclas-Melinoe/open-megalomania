@@ -19,12 +19,44 @@ globalThis.localStorage = {
 
 const config = await import("./providerConfig.js");
 const { clearDebugLog, getDebugLogEntries } = await import("../../runtime/debugLog.js");
+const { secretRefFor } = await import("../../../server/aiEndpoint.js");
+
+// The local secret broker as the browser sees it. It remembers which
+// connections have a key but never hands one back; the tests only ever see
+// opaque ohref references and the broker's own call log.
+const broker = { secrets: new Set(), fail: "", calls: [] };
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, init = {}) => {
+  const path = String(url);
+  const method = String(init.method || "GET").toUpperCase();
+  broker.calls.push({ path, method, body: init.body ? JSON.parse(init.body) : null });
+  if (!path.startsWith("/api/ai/secrets")) throw new Error(`unexpected fetch in providerConfig test: ${method} ${path}`);
+  if (broker.fail) {
+    return new Response(JSON.stringify({ error: broker.fail }), { status: 500, headers: { "content-type": "application/json" } });
+  }
+  const id = decodeURIComponent(path.slice("/api/ai/secrets/".length));
+  if (method === "PUT") {
+    broker.secrets.add(id);
+    return new Response(JSON.stringify({ configured: true, persisted: true }), { status: 200, headers: { "content-type": "application/json" } });
+  }
+  if (method === "DELETE") {
+    return new Response(JSON.stringify({ configured: false, removed: broker.secrets.delete(id) }), { status: 200, headers: { "content-type": "application/json" } });
+  }
+  return new Response(JSON.stringify({ secrets: [...broker.secrets].sort().map((secretId) => ({ id: secretId, persisted: true })) }), { status: 200, headers: { "content-type": "application/json" } });
+};
+test.after(() => { globalThis.fetch = realFetch; });
 
 // Every test starts AFTER the one-time switch to the default Gemini list has
 // run (resetToGeminiDefaultChain), the way an installed game has once it has
 // been opened once on this update; the tests of the switch itself clear the
 // marker to see it fire.
-test.beforeEach(() => { store.clear(); store.set("ai_gemini_default_chain_v3", "1"); });
+test.beforeEach(() => {
+  store.clear();
+  store.set("ai_gemini_default_chain_v3", "1");
+  broker.secrets.clear();
+  broker.fail = "";
+  broker.calls.length = 0;
+});
 
 // A one-entry list to start from, for the tests about how the list is worked:
 // a model the player chose is theirs alone. (With none — or with the old
@@ -49,7 +81,7 @@ test("the harness's old-style settings become one Connection and one entry on fi
   assert.deepEqual(resolved(), [{
     provider: "gemini",
     connectionName: "Gemini",
-    apiKey: "AIzaHARNESSKEY1234567890",
+    apiKey: "",
     endpoint: "",
     model: "gemini-3.5-flash",
     customParams: "",
@@ -57,7 +89,7 @@ test("the harness's old-style settings become one Connection and one entry on fi
     toolStrict: false,
     label: "gemini-3.5-flash (Gemini)",
   }]);
-  assert.equal(config.isFallbackListConfigured(), true);
+  assert.equal(config.isFallbackListConfigured(), false, "the old browser-stored key is dropped, never carried into a connection");
 });
 
 test("a player with several providers, profiles and per-task models keeps all of them", () => {
@@ -85,9 +117,9 @@ test("a player with several providers, profiles and per-task models keeps all of
 
   const connections = config.getConnections().map(({ id, ...rest }) => rest);
   assert.deepEqual(connections, [
-    { provider: "gemini", name: "Gemini", apiKey: "AIzaSPAREKEY1234567890", endpoint: "", customParams: "", toolStrict: false, suggestedModel: "" },
+    { provider: "gemini", name: "Gemini", apiKey: "", endpoint: "", customParams: "", toolStrict: false, suggestedModel: "" },
     { provider: "openai-compatible", name: "OpenAI Compatible", apiKey: "", endpoint: "http://localhost:1234/v1", customParams: '{"max_tokens":4096}', toolStrict: true, suggestedModel: "" },
-    { provider: "openai-compatible", name: "OpenRouter", apiKey: "sk-or-v1-OWNKEY", endpoint: "https://openrouter.ai/api/v1", customParams: "", toolStrict: false, suggestedModel: "deepseek/deepseek-v4" },
+    { provider: "openai-compatible", name: "OpenRouter", apiKey: "", endpoint: "https://openrouter.ai/api/v1", customParams: "", toolStrict: false, suggestedModel: "deepseek/deepseek-v4" },
   ]);
 
   const list = config.getResolvedFallbackList();
@@ -184,7 +216,7 @@ const storeList = ({ connections, list, picks = {} }) => {
 
 test("with this update every Gemini model in the list becomes the default list once, keeping what it can", () => {
   storeList({
-    connections: [{ id: "conn_g", provider: "gemini", name: "Gemini", apiKey: "AIzaPLAYERKEY" }],
+    connections: [{ id: "conn_g", provider: "gemini", name: "Gemini", apiKey: "ohref-v1-conn_g" }],
     list: [
       { id: "e38", connectionId: "conn_g", model: "gemini-3.8-flash" },
       { id: "e36", connectionId: "conn_g", model: "gemini-3.6-flash" },
@@ -211,13 +243,13 @@ test("the six-model Flash list the last update put in becomes the default pair o
   // What the _v2 reset left: the whole old default on one Gemini Connection.
   const flash = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
   storeList({
-    connections: [{ id: "conn_g", provider: "gemini", name: "Gemini", apiKey: "AIzaPLAYERKEY" }],
+    connections: [{ id: "conn_g", provider: "gemini", name: "Gemini", apiKey: "ohref-v1-conn_g" }],
     list: flash.map((model, index) => ({ id: `e${index}`, connectionId: "conn_g", model })),
   });
   const list = config.getResolvedFallbackList();
   assert.deepEqual(list.map(({ label }) => label), ["gemini-3.5-flash-lite (Gemini)", "gemini-3.1-flash-lite (Gemini)"]);
   assert.deepEqual(list.map(({ id }) => id), ["e4", "e5"]);
-  assert.ok(list.every(({ apiKey }) => apiKey === "AIzaPLAYERKEY"), "on the key the player already had");
+  assert.ok(list.every(({ apiKey }) => apiKey === "ohref-v1-conn_g"), "on the key the player already had");
 });
 
 test("a player whose calls go to another provider first keeps it first; only their Gemini entries change", () => {
@@ -256,9 +288,9 @@ test("two keyed Gemini Connections both keep answering, model first; a key-less 
   storeList({
     connections: [
       { id: "conn_blank", provider: "gemini", name: "Gemini", apiKey: "" },
-      { id: "conn_free", provider: "gemini", name: "Free Google", apiKey: "AIzaFREE" },
-      { id: "conn_paid", provider: "gemini", name: "Paid Google", apiKey: "AIzaPAID" },
-      { id: "conn_or", provider: "openai-compatible", name: "OpenRouter", apiKey: "sk-or-v1-KEY", endpoint: "https://openrouter.ai/api/v1" },
+      { id: "conn_free", provider: "gemini", name: "Free Google", apiKey: "ohref-v1-conn_free" },
+      { id: "conn_paid", provider: "gemini", name: "Paid Google", apiKey: "ohref-v1-conn_paid" },
+      { id: "conn_or", provider: "openai-compatible", name: "OpenRouter", apiKey: "ohref-v1-conn_or", endpoint: "https://openrouter.ai/api/v1" },
     ],
     list: [
       { id: "b1", connectionId: "conn_blank", model: "gemini-3.8-flash" },
@@ -357,27 +389,75 @@ test("entry states are kept apart from the settings, and survive a reload", () =
   assert.equal(config.fallbackStateStore.get(entry.id), undefined, "the reset button");
 });
 
-test("switching a Connection to another provider leaves its key behind", () => {
-  const gemini = config.addConnection({ provider: "gemini", apiKey: "AIzaSECRETSECRETSECRET1234" });
-  config.updateConnection(gemini, { provider: "openai-compatible" });
-  let connection = config.getConnections().find((candidate) => candidate.id === gemini);
-  assert.equal(connection.provider, "openai-compatible");
-  assert.equal(connection.apiKey, "", "the Gemini key is never sent to the new endpoint");
+test("browser settings never accept a raw key, and changing a Connection's provider or endpoint drops its stored key", () => {
+  store.set("ai_connections", JSON.stringify([
+    { id: "conn_g", provider: "gemini", name: "Gemini", apiKey: "ohref-v1-conn_g" },
+    { id: "conn_local", provider: "openai-compatible", name: "Local", endpoint: "http://192.168.1.5:4000/v1", apiKey: "ohref-v1-conn_local" },
+  ]));
+  store.set("ai_fallback_list", JSON.stringify([]));
+  broker.secrets.add("conn_g");
+  broker.secrets.add("conn_local");
 
-  // Between the two self-hosted kinds the key still goes to the same server.
-  const local = config.addConnection({ provider: "openai-compatible", endpoint: "http://192.168.1.5:4000/v1", apiKey: "sk-local" });
-  config.updateConnection(local, { provider: "anthropic-compatible" });
-  connection = config.getConnections().find((candidate) => candidate.id === local);
-  assert.equal(connection.apiKey, "sk-local");
-  assert.equal(connection.endpoint, "http://192.168.1.5:4000/v1");
+  // A raw key passed to any browser-side connection writer is dropped, never
+  // written to localStorage. Saving keys goes through the broker only.
+  const added = config.addConnection({ provider: "gemini", apiKey: "AIzaSECRETSECRETSECRET1234" });
+  assert.equal(config.getConnections().find((candidate) => candidate.id === added).apiKey, "", "addConnection keeps no raw key");
+  assert.throws(() => config.updateConnection("conn_g", { apiKey: "AIzaSECRETSECRETSECRET1234" }), /secret broker/i);
+  assert.throws(() => config.updateConnection("conn_g", { apiKey: "ohref-v1-conn_other" }), /secret broker/i, "a reference for another connection is refused");
 
-  // A patch that brings its own key keeps it, and other edits touch nothing.
-  config.updateConnection(local, { provider: "openai", apiKey: "sk-openai" });
-  config.updateConnection(local, { name: "Work" });
-  connection = config.getConnections().find((candidate) => candidate.id === local);
-  assert.equal(connection.apiKey, "sk-openai");
-  config.updateConnection(local, { provider: "openai" });
-  assert.equal(config.getConnections().find((candidate) => candidate.id === local).apiKey, "sk-openai", "the same provider again is no switch");
+  config.updateConnection("conn_g", { provider: "openai-compatible" });
+  assert.equal(config.getConnections().find((candidate) => candidate.id === "conn_g").apiKey, "", "a key never follows a provider switch");
+  assert.equal(broker.secrets.has("conn_g"), false, "and the old secret is deleted from the broker");
+
+  // A new provider and endpoint with no replacement key leaves the connection keyless.
+  config.updateConnection("conn_local", { endpoint: "http://192.168.1.5:4000/v2" });
+  assert.equal(config.getConnections().find((candidate) => candidate.id === "conn_local").apiKey, "", "moving the endpoint drops the reference");
+  assert.equal(broker.secrets.has("conn_local"), false);
+
+  // A replacement reference for the same binding replaces the key without deleting it.
+  broker.secrets.add("conn_local");
+  config.updateConnection("conn_local", { apiKey: "ohref-v1-conn_local" });
+  assert.equal(config.getConnections().find((candidate) => candidate.id === "conn_local").apiKey, "ohref-v1-conn_local");
+  config.updateConnection("conn_local", { name: "Work" });
+  assert.equal(config.getConnections().find((candidate) => candidate.id === "conn_local").apiKey, "ohref-v1-conn_local", "a name edit keeps the reference");
+  config.updateConnection("conn_local", { apiKey: "ohref-v1-conn_local" });
+  assert.equal(broker.secrets.has("conn_local"), true, "replacing the key with its own new reference keeps it");
+  assert.equal(broker.calls.filter((call) => call.method === "DELETE").length, 2, "one delete per binding change, none for the replacement");
+});
+
+test("legacy browser-stored keys and presets are purged, never migrated into browser storage", () => {
+  store.set("ai_connections", JSON.stringify([
+    { id: "conn_plain", provider: "gemini", name: "Gemini", apiKey: "AIzaLEGACYSECRET" },
+    { id: "conn_ref", provider: "gemini", name: "Saved", apiKey: "ohref-v1-conn_ref" },
+  ]));
+  store.set("gemini_api_key", "AIzaOLDLEGACY");
+  store.set("openai_api_key", "sk-old-legacy");
+  store.set("ai_provider_presets", JSON.stringify([{ id: "preset_1", settings: { apiKey: "sk-preset-secret" } }]));
+
+  const result = config.purgeLegacyBrowserSecrets();
+  assert.equal(result.changed, true);
+  assert.equal(result.removed, 3);
+  const stored = store.get("ai_connections");
+  assert.equal(stored.includes("AIzaLEGACYSECRET"), false, "raw connection key is gone");
+  assert.equal(stored.includes("ohref-v1-conn_ref"), true, "an opaque reference is not a secret and stays");
+  assert.equal(store.has("gemini_api_key"), false);
+  assert.equal(store.has("openai_api_key"), false);
+  assert.equal(store.has("ai_provider_presets"), false);
+  assert.equal([...store.values()].join("\n").includes("AIzaLEGACYSECRET"), false);
+});
+
+test("syncConnectionSecrets becomes the reference for a vault key and clears a stale one", async () => {
+  store.set("ai_connections", JSON.stringify([
+    { id: "conn_has", provider: "gemini", name: "Gemini", apiKey: "" },
+    { id: "conn_stale", provider: "openai", name: "OpenAI", apiKey: "ohref-v1-conn_stale" },
+  ]));
+  store.set("ai_fallback_list", JSON.stringify([]));
+  broker.secrets.add("conn_has");
+  assert.equal(await config.syncConnectionSecrets(), true);
+  const connections = config.getConnections();
+  assert.equal(connections.find((connection) => connection.id === "conn_has").apiKey, "ohref-v1-conn_has");
+  assert.equal(connections.find((connection) => connection.id === "conn_stale").apiKey, "", "a reference with no broker secret is dropped");
+  assert.equal(await config.syncConnectionSecrets(), true, "the second sync is a no-op but still succeeds");
 });
 
 test("editing an Unusable entry or its Connection clears the mark, so the fix is tried at once", () => {
@@ -385,7 +465,7 @@ test("editing an Unusable entry or its Connection clears the mark, so the fix is
   const [entry] = config.getFallbackList();
 
   config.fallbackStateStore.set(entry.id, { unusable: "key rejected (401)", lastAnsweredAt: 10 });
-  config.updateConnection(entry.connectionId, { apiKey: "AIzaGOODKEY1234567890123" });
+  config.updateConnection(entry.connectionId, { apiKey: secretRefFor(entry.connectionId) });
   assert.deepEqual(config.fallbackStateStore.get(entry.id), { lastAnsweredAt: 10 });
 
   config.fallbackStateStore.set(entry.id, { unusable: "model not found (404)", spentUntil: 99 });
@@ -505,9 +585,11 @@ test("a Connection edit is logged once it settles, and its key only as set or cl
   clearDebugLog({ silent: true });
   test.mock.timers.enable({ apis: ["setTimeout"] });
   try {
-    for (const typed of ["AIza", "AIzaSECRET", "AIzaSECRETSECRETSECRETSECRET12345"]) config.updateConnection(entry.connectionId, { apiKey: typed });
+    assert.throws(() => config.updateConnection(entry.connectionId, { apiKey: "AIzaSECRET" }), /secret broker/i);
+    config.updateConnection(entry.connectionId, { apiKey: secretRefFor(entry.connectionId) });
     const local = config.addConnection({ provider: "openai-compatible", name: "Home", endpoint: "http://user:pw@gateway.local:8080/v1?token=abc" });
     config.updateConnection(local, { customParams: "{\"headers\":{\"x-api-key\":\"zzzzzzzz\"}}" });
+    config.updateConnection(local, { extraHeaders: '{"X-Title":"zzzzzzzz"}' });
     for (const typed of ["gemini-3", "gemini-3.6-flash"]) config.updateEntry(entry.id, { model: typed });
     test.mock.timers.tick(5000);
   } finally {
@@ -517,9 +599,10 @@ test("a Connection edit is logged once it settles, and its key only as set or cl
   assert.equal(messages.filter((message) => message === 'AI connection "Gemini": key set.').length, 1, messages.join(" | "));
   assert.ok(messages.includes('AI connection "Home" (OpenAI Compatible) added.'));
   assert.ok(messages.includes('AI connection "Home": custom parameters set (36 characters).'), "never their contents");
+  assert.ok(messages.includes('AI connection "Home": custom headers set.'), "never their contents");
   assert.ok(messages.includes("Fallback list: entry 1 is now gemini-3.6-flash (Gemini)."));
   const all = JSON.stringify(getDebugLogEntries());
-  for (const secret of ["AIzaSECRET", "pw@", "token=abc", "zzzzzzzz"]) assert.equal(all.includes(secret), false, secret);
+  for (const secret of ["AIzaSECRET", "pw@", "token=abc", "zzzzzzzz", "ohref-v1-"]) assert.equal(all.includes(secret), false, secret);
   assert.ok(all.includes("gateway.local:8080"), "the endpoint by its host");
 });
 
@@ -539,18 +622,22 @@ test("recent models: newest first, no duplicates, capped at ten", () => {
 
 // ---- the start-of-game prompt's one-step setup (applyQuickAiSetup) ----------
 
-test("quick setup completes the migrated key-less connection and its entry answers first", () => {
+test("quick setup completes the migrated key-less connection and its entry answers first", async () => {
   store.set("api_provider", "gemini"); // migrated: one Gemini connection, no key, the default list
   assert.equal(config.getResolvedFallbackList().length, config.GEMINI_DEFAULT_CHAIN.length);
   assert.equal(config.isFallbackListConfigured(), false);
 
-  const { connectionId, entryId } = config.applyQuickAiSetup({ provider: "gemini", apiKey: " AIzaQUICK123 ", model: " gemini-3.5-flash " });
+  const { connectionId, entryId } = await config.applyQuickAiSetup({ provider: "gemini", apiKey: " AIzaQUICK123 ", model: " gemini-3.5-flash " });
 
   assert.equal(config.getConnections().length, 1, "completed, not duplicated");
   assert.equal(config.getConnections()[0].id, connectionId);
+  const ref = secretRefFor(connectionId);
+  assert.equal(config.getConnections()[0].apiKey, ref, "the connection carries only the broker's reference");
+  assert.equal(JSON.stringify([...store.entries()]).includes("AIzaQUICK123"), false, "the raw key is nowhere in browser storage");
+  assert.deepEqual(broker.calls.map((call) => [call.method, call.path, call.body.apiKey]), [["PUT", `/api/ai/secrets/${connectionId}`, "AIzaQUICK123"]]);
   const list = config.getResolvedFallbackList();
   assert.equal(list[0].id, entryId);
-  assert.ok(list.every(({ apiKey }) => apiKey === "AIzaQUICK123"), "the key reaches every entry of the Connection");
+  assert.ok(list.every(({ apiKey }) => apiKey === ref), "the reference reaches every entry of the Connection");
   assert.deepEqual(list.map(({ model }) => model), [
     "gemini-3.5-flash",
     "gemini-3.1-flash-lite",
@@ -558,61 +645,77 @@ test("quick setup completes the migrated key-less connection and its entry answe
   assert.equal(config.isFallbackListConfigured(), true);
 });
 
-test("quick setup with the backup's model typed does not ask it twice", () => {
+test("quick setup with the backup's model typed does not ask it twice", async () => {
   store.set("api_provider", "gemini");
-  config.applyQuickAiSetup({ provider: "gemini", apiKey: "AIzaTWICE", model: "gemini-3.1-flash-lite" });
+  await config.applyQuickAiSetup({ provider: "gemini", apiKey: "AIzaTWICE", model: "gemini-3.1-flash-lite" });
   assert.deepEqual(config.getResolvedFallbackList().map(({ model }) => model), ["gemini-3.1-flash-lite"]);
 });
 
-test("quick setup with no model keeps the whole default list, the key on all of it", () => {
+test("quick setup with no model keeps the whole default list, the key on all of it", async () => {
   store.set("api_provider", "gemini");
-  config.applyQuickAiSetup({ provider: "gemini", apiKey: "AIzaBLANK" });
+  const { connectionId } = await config.applyQuickAiSetup({ provider: "gemini", apiKey: "AIzaBLANK" });
   const list = config.getResolvedFallbackList();
   assert.deepEqual(list.map(({ model }) => model), [...config.GEMINI_DEFAULT_CHAIN]);
-  assert.ok(list.every(({ apiKey }) => apiKey === "AIzaBLANK"));
+  assert.ok(list.every(({ apiKey }) => apiKey === secretRefFor(connectionId)));
 });
 
-test("quick setup that adds a new Gemini connection gives it the default list, at the top", () => {
-  startWithOneEntry();
-  store.set("gemini_api_key", "AIzaFIRSTKEY"); // the migrated Gemini connection already has a key
-  const [before] = config.getFallbackList();
-  const { connectionId, entryId } = config.applyQuickAiSetup({ provider: "gemini", apiKey: "AIzaSECONDKEY" });
+test("quick setup that adds a new Gemini connection gives it the default list, at the top", async () => {
+  store.set("ai_connections", JSON.stringify([{ id: "conn_old", provider: "gemini", name: "Gemini", apiKey: "ohref-v1-conn_old" }]));
+  store.set("ai_fallback_list", JSON.stringify([{ id: "entry_old", connectionId: "conn_old", model: "gemini-3.5-flash", structuredMode: "auto" }]));
+  const { connectionId, entryId } = await config.applyQuickAiSetup({ provider: "gemini", apiKey: "AIzaSECONDKEY" });
   const list = config.getResolvedFallbackList();
   assert.equal(config.getConnections().length, 2, "a second Gemini connection");
   assert.equal(list[0].id, entryId);
   const size = config.GEMINI_DEFAULT_CHAIN.length;
   assert.deepEqual(list.slice(0, size).map(({ model, connectionId: id }) => `${model}@${id === connectionId ? "new" : "old"}`), config.GEMINI_DEFAULT_CHAIN.map((model) => `${model}@new`));
-  assert.equal(list[size].id, before.id, "the old entry follows the new list");
+  assert.equal(list[size].id, "entry_old", "the old entry follows the new list");
+  assert.equal(list[size].apiKey, "ohref-v1-conn_old", "and keeps the old connection's reference");
 });
 
-test("quick setup with no model keeps the entry's model", () => {
+test("quick setup with no model keeps the entry's model", async () => {
   store.set("api_provider", "gemini");
   store.set("gemini_model", "gemini-3.7-flash");
-  config.applyQuickAiSetup({ provider: "gemini", apiKey: "AIzaKEEP" });
+  await config.applyQuickAiSetup({ provider: "gemini", apiKey: "AIzaKEEP" });
   assert.equal(config.getResolvedFallbackList()[0].model, "gemini-3.7-flash");
 });
 
-test("quick setup for another provider adds a connection whose entry goes to the top", () => {
+test("quick setup for another provider adds a connection whose entry goes to the top", async () => {
   store.set("api_provider", "gemini"); // a key-less Gemini entry sits at the top
-  const { entryId } = config.applyQuickAiSetup({ provider: "anthropic", apiKey: "sk-ant-quick" });
+  const { entryId } = await config.applyQuickAiSetup({ provider: "anthropic", apiKey: "sk-ant-quick" });
   const list = config.getResolvedFallbackList();
   assert.equal(list.length, 1 + config.GEMINI_DEFAULT_CHAIN.length);
   assert.equal(list[0].id, entryId);
   assert.equal(list[0].provider, "anthropic");
-  assert.equal(list[0].apiKey, "sk-ant-quick");
+  assert.equal(list[0].apiKey, secretRefFor(list[0].connectionId));
+  assert.equal(JSON.stringify([...store.entries()]).includes("sk-ant-quick"), false, "the raw key never enters browser storage");
   assert.equal(list[1].provider, "gemini");
   assert.equal(config.getConnections().length, 2);
   assert.equal(config.isFallbackListConfigured(), true);
 });
 
-test("quick setup needs the provider's requirement, and a self-hosted one needs only its endpoint", () => {
-  assert.throws(() => config.applyQuickAiSetup({ provider: "gemini", apiKey: "   " }), /API key/);
-  assert.throws(() => config.applyQuickAiSetup({ provider: "openai-compatible", endpoint: "" }), /endpoint/);
-  const { entryId } = config.applyQuickAiSetup({ provider: "openai-compatible", endpoint: "http://localhost:11434/v1" });
+test("quick setup needs the provider's requirement, and a self-hosted one needs only its endpoint", async () => {
+  await assert.rejects(config.applyQuickAiSetup({ provider: "gemini", apiKey: "   " }), /API key/);
+  await assert.rejects(config.applyQuickAiSetup({ provider: "openai-compatible", endpoint: "" }), /endpoint/);
+  const { entryId } = await config.applyQuickAiSetup({ provider: "openai-compatible", endpoint: "http://localhost:11434/v1" });
   const [top] = config.getResolvedFallbackList();
   assert.equal(top.id, entryId);
   assert.equal(top.endpoint, "http://localhost:11434/v1");
   assert.equal(config.isFallbackListConfigured(), true);
+  assert.equal(broker.calls.length, 0, "no key was pasted, so the broker was not contacted");
+});
+
+test("quick setup that fails to store its key leaves no half-made connection or entry", async () => {
+  store.set("api_provider", "gemini"); // one key-less Gemini connection and its default list
+  broker.fail = "The operating-system credential store could not encrypt or unlock the saved key.";
+  await assert.rejects(config.applyQuickAiSetup({ provider: "gemini", apiKey: "AIzaFAIL" }), /credential store/);
+  assert.equal(config.getConnections().length, 1, "the existing key-less connection stays");
+  assert.equal(config.getConnections()[0].apiKey, "");
+  assert.equal(config.getResolvedFallbackList().every(({ apiKey }) => apiKey === ""), true, "no entry claims a key");
+  assert.equal(config.isFallbackListConfigured(), false);
+
+  await assert.rejects(config.applyQuickAiSetup({ provider: "anthropic", apiKey: "sk-ant-fail" }), /credential store/);
+  assert.equal(config.getConnections().length, 1, "a connection created only for the failed setup is removed");
+  assert.equal(config.getResolvedFallbackList().some(({ provider }) => provider === "anthropic"), false, "and so is its entry");
 });
 
 test("intelligence assessment is available for per-task model routing", () => {

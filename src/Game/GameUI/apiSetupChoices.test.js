@@ -84,7 +84,53 @@ const cards = (html) => [...html.matchAll(/<button type="button" class="oh-tap-r
   .map(([whole, choice, inner]) => ({ choice, inner, whole }));
 const words = (html) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
-test.beforeEach(() => { store.clear(); store.set("ai_gemini_default_chain_v3", "1"); phoneScreen = false; });
+// The local secret broker and relay as this page sees them. Keys are written to
+// the broker once and never come back; connections keep only ohref references.
+const broker = { secrets: new Set(), calls: [], fail: "" };
+const relayCalls = [];
+let relayResponder = null;
+const jsonResponse = (value, status = 200) => new Response(JSON.stringify(value), {
+  status,
+  headers: { "content-type": "application/json" },
+});
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, init = {}) => {
+  const path = String(url);
+  const method = String(init.method || "GET").toUpperCase();
+  if (path.startsWith("/api/ai/secrets")) {
+    const body = init.body ? JSON.parse(init.body) : null;
+    broker.calls.push({ path, method, body });
+    if (broker.fail) return jsonResponse({ error: broker.fail }, 500);
+    const id = decodeURIComponent(path.slice("/api/ai/secrets/".length));
+    if (method === "PUT") {
+      broker.secrets.add(id);
+      return jsonResponse({ configured: true, persisted: true });
+    }
+    if (method === "DELETE") return jsonResponse({ configured: false, removed: broker.secrets.delete(id) });
+    return jsonResponse({ secrets: [...broker.secrets].map((secretId) => ({ id: secretId, persisted: true })) });
+  }
+  if (path === "/api/ai/relay") {
+    const body = JSON.parse(init.body);
+    relayCalls.push({ body, init });
+    if (relayResponder) return relayResponder(body, init);
+    throw new Error("this test did not install a relay responder");
+  }
+  throw new Error(`unexpected fetch in apiSetupChoices test: ${method} ${path}`);
+};
+test.after(() => { globalThis.fetch = realFetch; });
+
+const secretRefFor = (connectionId) => `ohref-v1-${connectionId}`;
+
+test.beforeEach(() => {
+  store.clear();
+  store.set("ai_gemini_default_chain_v3", "1");
+  phoneScreen = false;
+  broker.secrets.clear();
+  broker.calls.length = 0;
+  broker.fail = "";
+  relayCalls.length = 0;
+  relayResponder = null;
+});
 
 test("the prompt opens on three cards: Gemini, Command Code, Custom", () => {
   assert.deepEqual([...SETUP_CHOICES], ["gemini", "commandcode", "custom"]);
@@ -141,13 +187,18 @@ test("the Gemini card leads into the free-key steps as they were", () => {
   assert.match(html, /← Back/);
 });
 
-test("saving the Gemini choice sets up Gemini as the one-step setup always did", () => {
-  saveSetupChoice("gemini", { apiKey: "AIzaFAKEKEYFORTHETEST000" });
+test("saving the Gemini choice sets up Gemini as the one-step setup always did", async () => {
+  await saveSetupChoice("gemini", { apiKey: "AIzaFAKEKEYFORTHETEST000" });
   const list = loaded.getResolvedFallbackList();
+  const ref = secretRefFor(list[0].connectionId);
   assert.deepEqual(list.slice(0, 2).map((entry) => [entry.provider, entry.model, entry.apiKey]), [
-    ["gemini", loaded.GEMINI_DEFAULT_CHAIN[0], "AIzaFAKEKEYFORTHETEST000"],
-    ["gemini", loaded.GEMINI_DEFAULT_CHAIN[1], "AIzaFAKEKEYFORTHETEST000"],
+    ["gemini", loaded.GEMINI_DEFAULT_CHAIN[0], ref],
+    ["gemini", loaded.GEMINI_DEFAULT_CHAIN[1], ref],
   ]);
+  assert.equal(JSON.stringify([...store.entries()]).includes("AIzaFAKEKEYFORTHETEST000"), false, "the raw key is not in browser storage");
+  assert.equal(broker.calls.length, 1);
+  assert.equal(broker.calls[0].body.apiKey, "AIzaFAKEKEYFORTHETEST000");
+  assert.equal(broker.calls[0].body.provider, "gemini");
 });
 
 test("the Command Code card: its plan, its key page, then only the key", () => {
@@ -165,50 +216,47 @@ test("the Command Code card: its plan, its key page, then only the key", () => {
   assert.equal(html.includes("data-setup-action=\"full-settings\""), false);
 });
 
-test("Command Code's key sets up its address and GLM-5.3 Flash at the top of the list", () => {
-  saveSetupChoice("gemini", { apiKey: "AIzaFAKEKEYFORTHETEST000" });
-  saveSetupChoice("commandcode", { apiKey: "  fake-command-code-key-1  " });
+test("Command Code's key sets up its address and GLM-5.3 Flash at the top of the list", async () => {
+  await saveSetupChoice("gemini", { apiKey: "AIzaFAKEKEYFORTHETEST000" });
+  await saveSetupChoice("commandcode", { apiKey: "  fake-command-code-key-1  " });
   const [top] = loaded.getResolvedFallbackList();
+  const ref = secretRefFor(top.connectionId);
   assert.deepEqual(
     { provider: top.provider, connectionName: top.connectionName, endpoint: top.endpoint, model: top.model, apiKey: top.apiKey },
-    { provider: "openai-compatible", connectionName: "Command Code", endpoint: "https://api.commandcode.ai/provider/v1", model: "z-ai/glm-5.3-flash", apiKey: "fake-command-code-key-1" },
+    { provider: "openai-compatible", connectionName: "Command Code", endpoint: "https://api.commandcode.ai/provider/v1", model: "z-ai/glm-5.3-flash", apiKey: ref },
   );
+  assert.equal(broker.calls.at(-1).body.apiKey, "fake-command-code-key-1", "the key is trimmed and goes to the broker");
+  assert.equal(JSON.stringify([...store.entries()]).includes("fake-command-code-key-1"), false, "the raw key is not in browser storage");
   assert.equal(loaded.COMMANDCODE_BASE_URL, "https://api.commandcode.ai/provider/v1");
   assert.equal(loaded.COMMANDCODE_MODEL, "z-ai/glm-5.3-flash");
   // A new key later replaces the old one on the same Connection, with no twin.
-  saveSetupChoice("commandcode", { apiKey: "fake-command-code-key-2" });
+  await saveSetupChoice("commandcode", { apiKey: "fake-command-code-key-2" });
   const commandCodeConnections = loaded.getConnections().filter((connection) => connection.endpoint === loaded.COMMANDCODE_BASE_URL);
   assert.equal(commandCodeConnections.length, 1);
-  assert.equal(commandCodeConnections[0].apiKey, "fake-command-code-key-2");
+  assert.equal(commandCodeConnections[0].apiKey, ref, "the same connection keeps its reference");
+  assert.equal(broker.calls.at(-1).body.apiKey, "fake-command-code-key-2", "the broker received the replacement key");
   assert.equal(loaded.getResolvedFallbackList().filter((entry) => entry.connectionName === "Command Code").length, 1);
   // Without a key nothing is written.
-  assert.throws(() => saveSetupChoice("commandcode", { apiKey: "  " }), /Paste an API key first/);
+  await assert.rejects(saveSetupChoice("commandcode", { apiKey: "  " }), /Paste an API key first/);
   // Settings → AI offers it as a starting point too.
   assert.equal(loaded.CONNECTION_TEMPLATES[0], loaded.COMMANDCODE_TEMPLATE);
 });
 
 test("a call after the Command Code setup goes to Command Code, with the key and the model", async () => {
-  saveSetupChoice("commandcode", { apiKey: "fake-command-code-key-3" });
-  const calls = [];
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = async (url, init = {}) => {
-    calls.push({ url: String(url), init });
-    return new Response(JSON.stringify({ choices: [{ message: { content: "An answer from the stub." }, finish_reason: "stop" }] }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    });
-  };
-  try {
-    const answer = await loaded.callAI("You are a test.", [{ role: "user", parts: [{ text: "Say hello." }] }], {});
-    assert.match(JSON.stringify(answer), /An answer from the stub\./);
-  } finally {
-    globalThis.fetch = realFetch;
-  }
-  const call = calls.find((entry) => entry.url.startsWith("https://api.commandcode.ai/"));
-  assert.ok(call, `no call reached Command Code: ${calls.map((entry) => entry.url).join(", ")}`);
-  assert.equal(call.url, "https://api.commandcode.ai/provider/v1/chat/completions");
-  assert.equal(call.init.headers.Authorization, "Bearer fake-command-code-key-3");
-  assert.equal(JSON.parse(call.init.body).model, "z-ai/glm-5.3-flash");
+  await saveSetupChoice("commandcode", { apiKey: "fake-command-code-key-3" });
+  const connectionId = loaded.getConnections().find((connection) => connection.endpoint === loaded.COMMANDCODE_BASE_URL).id;
+  const ref = secretRefFor(connectionId);
+  relayResponder = () => jsonResponse({ choices: [{ message: { content: "An answer from the stub." }, finish_reason: "stop" }] });
+  const answer = await loaded.callAI("You are a test.", [{ role: "user", parts: [{ text: "Say hello." }] }], {});
+  assert.match(JSON.stringify(answer), /An answer from the stub\./);
+  assert.equal(relayCalls.length, 1, "the call went through the local relay");
+  const [{ body }] = relayCalls;
+  assert.equal(body.url, "https://api.commandcode.ai/provider/v1/chat/completions");
+  assert.equal(body.headers.Authorization, `Bearer ${ref}`);
+  assert.equal(body.payload.model, "z-ai/glm-5.3-flash");
+  assert.equal(JSON.stringify(body).includes("fake-command-code-key-3"), false, "the raw key never leaves the server");
+  assert.equal(JSON.stringify([...store.entries()]).includes("fake-command-code-key-3"), false, "nor is it in browser storage");
+  assert.ok(broker.calls.some((call) => call.method === "PUT" && call.body.apiKey === "fake-command-code-key-3"), "the broker received the raw key once");
 });
 
 test("the Custom card: any provider, a local server to start with, and full settings", () => {
@@ -227,10 +275,11 @@ test("the Custom card: any provider, a local server to start with, and full sett
   assert.match(main, /<ApiSetupPrompt[\s\S]{0,400}onConfigure=\{\(\) => \{\s*answerApiPrompt\(\);\s*setSettingsScope\("game"\);\s*setSettingsInitialSection\("ai"\);\s*setIsSettingsOpen\(true\);/);
 });
 
-test("saving the Custom choice writes what was typed", () => {
-  saveSetupChoice("custom", { provider: "openai-compatible", endpoint: "http://localhost:11434/v1", model: "llama3.3" });
+test("saving the Custom choice writes what was typed", async () => {
+  await saveSetupChoice("custom", { provider: "openai-compatible", endpoint: "http://localhost:11434/v1", model: "llama3.3" });
   const [top] = loaded.getResolvedFallbackList();
   assert.deepEqual([top.provider, top.endpoint, top.model], ["openai-compatible", "http://localhost:11434/v1", "llama3.3"]);
+  assert.equal(broker.calls.length, 0, "a local server with no key needs no broker write");
 });
 
 test("the logos ship with the game, and their sizes match", () => {
@@ -250,19 +299,19 @@ test("the logos ship with the game, and their sizes match", () => {
 const SWITCH_KEY = "ai_no_request_limit";
 const switchRow = /data-setup-no-request-limit="on"/;
 
-test("Command Code turns the switch on, and its steps say so without asking", () => {
+test("Command Code turns the switch on, and its steps say so without asking", async () => {
   const html = render({ initialChoice: "commandcode" });
   assert.match(html, switchRow);
   assert.match(words(html), /My key has no request limit On/);
   assert.equal(/<input[^>]*type="checkbox"/.test(html), false, "nothing to answer");
   assert.equal(store.get(SWITCH_KEY), undefined, "drawing the steps sets nothing");
-  saveSetupChoice("commandcode", { apiKey: "fake-command-code-key-4" });
+  await saveSetupChoice("commandcode", { apiKey: "fake-command-code-key-4" });
   assert.equal(store.get(SWITCH_KEY), "1");
   assert.equal(store.get("ai_lookup_functions"), "1", "with what it turns on");
   assert.equal(store.get("ai_background_activity"), undefined, "Background AI is no switch any more");
 });
 
-test("a local server through Custom turns it on; a hosted one leaves it as it was", () => {
+test("a local server through Custom turns it on; a hosted one leaves it as it was", async () => {
   assert.equal(loaded.noRequestLimitFor("custom", { provider: "openai-compatible", endpoint: "http://localhost:11434/v1" }), true);
   assert.equal(loaded.noRequestLimitFor("custom", { provider: "openai-compatible", endpoint: "192.168.1.20:1234/v1" }), true);
   assert.equal(loaded.noRequestLimitFor("custom", { provider: "anthropic-compatible", endpoint: "http://127.0.0.1:4000/v1" }), true);
@@ -274,26 +323,29 @@ test("a local server through Custom turns it on; a hosted one leaves it as it wa
 
   // The Custom card opens on a local server, so it shows the switch set.
   assert.match(render({ initialChoice: "custom" }), switchRow);
-  saveSetupChoice("custom", { provider: "openai-compatible", endpoint: "http://localhost:11434/v1", model: "llama3.3" });
+  await saveSetupChoice("custom", { provider: "openai-compatible", endpoint: "http://localhost:11434/v1", model: "llama3.3" });
   assert.equal(store.get(SWITCH_KEY), "1");
 
   store.set(SWITCH_KEY, "0");
-  saveSetupChoice("custom", { provider: "openai", apiKey: "sk-fake-key-for-the-test-000" });
+  await saveSetupChoice("custom", { provider: "openai", apiKey: "sk-fake-key-for-the-test-000" });
   assert.equal(store.get(SWITCH_KEY), "0", "a hosted provider says nothing about the limit");
 });
 
-test("Gemini's free key leaves it off, and its steps show nothing about it", () => {
+test("Gemini's free key leaves it off, and its steps show nothing about it", async () => {
   assert.equal(switchRow.test(render({ initialChoice: "gemini" })), false);
-  saveSetupChoice("gemini", { apiKey: "AIzaFAKEKEYFORTHETEST000" });
+  await saveSetupChoice("gemini", { apiKey: "AIzaFAKEKEYFORTHETEST000" });
   assert.equal(store.get(SWITCH_KEY), "0");
   assert.equal(store.get("ai_lookup_functions"), undefined, "nothing else is touched for a limited key");
   // A player who had turned it on and then sets up a free key is back on the free key's settings.
   store.set(SWITCH_KEY, "1");
-  saveSetupChoice("gemini", { apiKey: "AIzaFAKEKEYFORTHETEST000" });
+  await saveSetupChoice("gemini", { apiKey: "AIzaFAKEKEYFORTHETEST000" });
   assert.equal(store.get(SWITCH_KEY), "0");
 });
 
-test("a setup that could not be saved sets no switch", () => {
-  assert.throws(() => saveSetupChoice("commandcode", { apiKey: "  " }), /Paste an API key first/);
+test("a setup that could not be saved sets no switch", async () => {
+  await assert.rejects(saveSetupChoice("commandcode", { apiKey: "  " }), /Paste an API key first/);
+  assert.equal(store.get(SWITCH_KEY), undefined);
+  broker.fail = "The encrypted key could not be written to disk.";
+  await assert.rejects(saveSetupChoice("commandcode", { apiKey: "fake-command-code-key-5" }), /could not be written/);
   assert.equal(store.get(SWITCH_KEY), undefined);
 });

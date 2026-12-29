@@ -14,6 +14,7 @@ import {
     withConsoleCaptureMuted,
 } from "./runtime/debugLog.js";
 import { buildLabel } from "./runtime/buildLabel.js";
+import { purgeLegacyBrowserSecrets, syncConnectionSecrets } from "./Game/AI/providerConfig.js";
 import { countVisit } from "./runtime/visitCount.js";
 import { startMusic } from "./runtime/ambientMusic.js";
 // Registers the Logging file's settings snapshot (every setting's current value).
@@ -38,6 +39,11 @@ const registerServiceWorker = () => {
 };
 
 const mount = () => {
+    // Keys from builds that stored them in the browser are cleared before any
+    // screen reads the connection list. They must be pasted again in Settings,
+    // where the local secret broker keeps them outside browser storage.
+    purgeLegacyBrowserSecrets();
+    void syncConnectionSecrets();
     // Before the first render: every panel sizes itself from the visible height
     // (runtime/mobileUi.js), which on a phone is not 100vh.
     installAppHeight();

@@ -146,8 +146,14 @@ const ORIGIN = "http://127.0.0.1:9";
 const storage = new MemoryStorage();
 for (const [key, value] of Object.entries({
   api_provider: "anthropic",
-  anthropic_api_key: "prompt-size-dummy-key",
-  anthropic_model: "claude-sonnet-4-5",
+  ai_gemini_default_chain_v3: "1",
+  ai_connections: JSON.stringify([
+    { id: "conn_prompt_size", provider: "anthropic", name: "Anthropic", apiKey: "ohref-v1-conn_prompt_size" },
+  ]),
+  ai_fallback_list: JSON.stringify([
+    { id: "entry_prompt_size", connectionId: "conn_prompt_size", model: "claude-sonnet-4-5", structuredMode: "auto" },
+  ]),
+  ai_task_picks: "{}",
   ai_reasoning_enabled: "0",
   // A skip asks once (requestBudget.js); the setting decides only the retry.
   ...JSON.parse(process.env.PROMPT_SIZE_STORAGE || "{}"),
@@ -168,6 +174,18 @@ const fetchStandIn = async (input, init = {}) => {
   const method = String(init?.method || "GET").toUpperCase();
   if (process.env.PROMPT_SIZE_TRACE) process.stderr.write(`fetch ${method} ${absolute.href.slice(0, 160)}\n`);
   if (absolute.origin === ORIGIN) {
+    if (absolute.pathname === "/api/ai/relay") {
+      const request = JSON.parse(String(init?.body ?? "{}"));
+      const target = new URL(String(request.url ?? ""));
+      if (target.hostname === "api.anthropic.com") {
+        captured = request.payload && typeof request.payload === "object"
+          ? request.payload
+          : JSON.parse(String(request.payload ?? "{}"));
+        report();
+        process.exit(0);
+      }
+      throw new Error(`prompt-size: unexpected relay target (${target.host})`);
+    }
     const runtime = /^\/api\/runtime\/json\/([^/?]+)/.exec(absolute.pathname);
     if (runtime) {
       const key = runtime[1];
