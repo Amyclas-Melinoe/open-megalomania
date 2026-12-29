@@ -4,6 +4,27 @@
 >
 > **Network source link (AGPL-3.0 §13).** Any public interactive web build of this fork must display a prominent link to its corresponding source repository: <https://github.com/Amyclas-Melinoe/open-megalomania>.
 
+## Fork build
+
+**Current build:** [`v2.5.6-open-megalomania.1`](https://github.com/Amyclas-Melinoe/open-megalomania/releases/tag/v2.5.6-open-megalomania.1) — the first beta build of the fork, based on Open Historia **2.5.6**.
+
+- AI provider keys go to the local server's encrypted vault (Windows DPAPI) and never into browser storage. Settings has write-only Save / Replace / Remove and a **Test connection** button.
+- OpenAI-compatible and Anthropic-compatible connections accept a base URL or a full endpoint, with a choice of auth style and room for non-secret custom headers and parameters. OpenAI Compatible leads the provider catalog.
+- Diplomatic chats open only with other countries; old self-addressed chats close when the game loads.
+
+Run the fork locally (Node 22 LTS or newer):
+
+```bash
+git clone --branch v2.5.6-open-megalomania.1 https://github.com/Amyclas-Melinoe/open-megalomania.git
+cd open-megalomania
+npm ci --no-audit --no-fund
+node scripts/fetch-map-assets.mjs
+npm run build
+node server/server.js
+```
+
+Then open <http://localhost:3000>. No fork desktop installer or hosted website is published yet; the upstream Play links below install upstream Open Historia and do not include these fork changes. Verification notes and screenshots: [`analysis/secure-connections-check.md`](analysis/secure-connections-check.md).
+
 <!-- Fork modification notice added 2026-12-29. Everything below is the upstream Open Historia README, retained with its original copyright and licence notices. -->
 
 ---

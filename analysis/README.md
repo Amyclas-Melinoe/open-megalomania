@@ -10,5 +10,6 @@ These documents are fork-specific planning material, not upstream Open Historia 
 - [Fork plan](open-megalomania-fork-plan.md) — the Open Megalomania direction: abundant vs. constrained ledger, map-agnostic generation, scoped task execution, endgame milestones, and licensing rules.
 - [M0 baseline flight check](m0-baseline-flight-check.md) — measured install/build/test/server/FMG/local-model baseline and remaining caveats.
 - [M0 local-model skip evidence](m0-local-skip-summary.json) — persisted round 2 / event / simulation-history evidence from the six-hour local Erebus skip.
+- [Secure connections verification](secure-connections-check.md) — the encrypted local key vault, compatible endpoints, provider catalog, diplomacy self-chat fix, test results and screenshots.
 
 Full local test/build logs were retained in the working workspace during M0 and are deliberately not committed.
