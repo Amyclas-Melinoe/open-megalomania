@@ -1,0 +1,326 @@
+{
+  "map": {
+    "regions": 3662,
+    "fingerprint": "mf1-08hmcyc0eurjvy"
+  },
+  "tokenTypes": [
+    {
+      "id": "grainland",
+      "role": "source",
+      "output": "grain",
+      "variables": [
+        "harvested",
+        "outputPerCapacityNow"
+      ]
+    },
+    {
+      "id": "fuelland",
+      "role": "source",
+      "output": "fuel",
+      "variables": []
+    },
+    {
+      "id": "mill",
+      "role": "transform",
+      "output": "grain",
+      "variables": [
+        "processed"
+      ]
+    }
+  ],
+  "tokens": [
+    {
+      "id": "sgp-grainland-1",
+      "type": "grainland",
+      "region": "SGP.1_1",
+      "label": "Singapore Farmland",
+      "mapsToRegion": "Central"
+    },
+    {
+      "id": "sgp-mill-1",
+      "type": "mill",
+      "region": "SGP.2_1",
+      "label": "Singapore Processing Plant",
+      "mapsToRegion": "East"
+    },
+    {
+      "id": "mys-grainland-1",
+      "type": "grainland",
+      "region": "MYS.10_1",
+      "label": "Malaysia Farmland",
+      "mapsToRegion": "Perlis"
+    },
+    {
+      "id": "mys-fuelland-1",
+      "type": "fuelland",
+      "region": "MYS.11_1",
+      "label": "Malaysia Oil and Gas Field",
+      "mapsToRegion": "Pulau Pinang"
+    },
+    {
+      "id": "idn-fuelland-1",
+      "type": "fuelland",
+      "region": "AUS.1_1",
+      "label": "Indonesia Oil and Gas Field",
+      "mapsToRegion": "Ashmore and Cartier Islands"
+    },
+    {
+      "id": "tha-grainland-1",
+      "type": "grainland",
+      "region": "THA.10_1",
+      "label": "Thailand Farmland",
+      "mapsToRegion": "Chiang Mai"
+    }
+  ],
+  "afterTick1": {
+    "stocks": {
+      "Singapore": {
+        "grain": 32,
+        "fuel": 0
+      },
+      "Malaysia": {
+        "grain": 0,
+        "fuel": 4.5
+      },
+      "Indonesia": {
+        "grain": 0,
+        "fuel": 6
+      },
+      "Thailand": {
+        "grain": 0,
+        "fuel": 0
+      }
+    },
+    "tokens": {
+      "sgp-grainland-1": {
+        "owner": "Singapore",
+        "capacity": 2,
+        "reserve": 6,
+        "output": 24,
+        "inputs": {},
+        "variables": {
+          "harvested": 24,
+          "outputPerCapacityNow": 12
+        }
+      },
+      "sgp-mill-1": {
+        "owner": "Singapore",
+        "capacity": 2,
+        "reserve": null,
+        "output": 12,
+        "inputs": {
+          "fuel": 2
+        },
+        "variables": {
+          "processed": 12
+        }
+      },
+      "mys-grainland-1": {
+        "owner": "Malaysia",
+        "capacity": 2,
+        "reserve": null,
+        "output": 24,
+        "inputs": {},
+        "variables": {
+          "harvested": 24,
+          "outputPerCapacityNow": 12
+        }
+      },
+      "mys-fuelland-1": {
+        "owner": "Malaysia",
+        "capacity": 2,
+        "reserve": null,
+        "output": 16,
+        "inputs": {},
+        "variables": {}
+      },
+      "idn-fuelland-1": {
+        "owner": "Indonesia",
+        "capacity": 2,
+        "reserve": null,
+        "output": 16,
+        "inputs": {},
+        "variables": {}
+      },
+      "tha-grainland-1": {
+        "owner": "Thailand",
+        "capacity": 1,
+        "reserve": null,
+        "output": 12,
+        "inputs": {},
+        "variables": {
+          "harvested": 12,
+          "outputPerCapacityNow": 12
+        }
+      }
+    }
+  },
+  "afterTick2": {
+    "stocks": {
+      "Singapore": {
+        "grain": 14,
+        "fuel": 0
+      },
+      "Malaysia": {
+        "grain": 0,
+        "fuel": 4.125
+      },
+      "Indonesia": {
+        "grain": 0,
+        "fuel": 2
+      },
+      "Thailand": {
+        "grain": 0,
+        "fuel": 0
+      }
+    },
+    "tokens": {
+      "sgp-grainland-1": {
+        "owner": "Singapore",
+        "capacity": 2,
+        "reserve": 0,
+        "output": 6,
+        "capacityUsed": 0.5,
+        "lostToReserve": 1.5,
+        "variables": {
+          "harvested": 30,
+          "outputPerCapacityNow": 3
+        }
+      },
+      "sgp-mill-1": {
+        "owner": "Singapore",
+        "capacity": 2,
+        "reserve": null,
+        "output": 0,
+        "capacityUsed": 0,
+        "lostToReserve": 0,
+        "variables": {
+          "processed": 12
+        }
+      },
+      "mys-grainland-1": {
+        "owner": "Malaysia",
+        "capacity": 2,
+        "reserve": null,
+        "output": 24,
+        "capacityUsed": 2,
+        "lostToReserve": 0,
+        "variables": {
+          "harvested": 48,
+          "outputPerCapacityNow": 12
+        }
+      },
+      "mys-fuelland-1": {
+        "owner": "Malaysia",
+        "capacity": 2,
+        "reserve": null,
+        "output": 16,
+        "capacityUsed": 2,
+        "lostToReserve": 0,
+        "variables": {}
+      },
+      "idn-fuelland-1": {
+        "owner": "Indonesia",
+        "capacity": 2,
+        "reserve": null,
+        "output": 16,
+        "capacityUsed": 2,
+        "lostToReserve": 0,
+        "variables": {}
+      },
+      "tha-grainland-1": {
+        "owner": "Thailand",
+        "capacity": 1,
+        "reserve": null,
+        "output": 12,
+        "capacityUsed": 1,
+        "lostToReserve": 0,
+        "variables": {
+          "harvested": 24,
+          "outputPerCapacityNow": 12
+        }
+      }
+    }
+  },
+  "projection": [
+    {
+      "polity": "Singapore",
+      "sites": [
+        {
+          "id": "sgp-grainland-1",
+          "role": "source",
+          "region": "SGP.1_1",
+          "output": 6,
+          "reserve": 0,
+          "tracked": [
+            "harvested=30",
+            "outputPerCapacityNow=3"
+          ]
+        },
+        {
+          "id": "sgp-mill-1",
+          "role": "transform",
+          "region": "SGP.2_1",
+          "output": 0,
+          "reserve": null,
+          "tracked": [
+            "processed=12"
+          ]
+        }
+      ]
+    },
+    {
+      "polity": "Malaysia",
+      "sites": [
+        {
+          "id": "mys-grainland-1",
+          "role": "source",
+          "region": "MYS.10_1",
+          "output": 24,
+          "reserve": null,
+          "tracked": [
+            "harvested=48",
+            "outputPerCapacityNow=12"
+          ]
+        },
+        {
+          "id": "mys-fuelland-1",
+          "role": "source",
+          "region": "MYS.11_1",
+          "output": 16,
+          "reserve": null,
+          "tracked": []
+        }
+      ]
+    },
+    {
+      "polity": "Indonesia",
+      "sites": [
+        {
+          "id": "idn-fuelland-1",
+          "role": "source",
+          "region": "AUS.1_1",
+          "output": 16,
+          "reserve": null,
+          "tracked": []
+        }
+      ]
+    },
+    {
+      "polity": "Thailand",
+      "sites": [
+        {
+          "id": "tha-grainland-1",
+          "role": "source",
+          "region": "THA.10_1",
+          "output": 12,
+          "reserve": null,
+          "tracked": [
+            "harvested=24",
+            "outputPerCapacityNow=12"
+          ]
+        }
+      ]
+    }
+  ]
+}

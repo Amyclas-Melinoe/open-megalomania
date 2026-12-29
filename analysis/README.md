@@ -13,5 +13,6 @@ These documents are fork-specific planning material, not upstream Open Historia 
 - [Secure connections verification](secure-connections-check.md) — the encrypted local key vault, compatible endpoints, provider catalog, diplomacy self-chat fix, test results and screenshots.
 - [M1 vertical slice](m1-vertical-slice.md) — MapFacts v1, the pure economy ledger engine, engine-only time skip, and the read-only Ledger workspace with desktop/phone screenshots and reports.
 - [OpenAI Compatible default setup](openai-compatible-default.md) — why Gemini was the first-run default, the endpoint-first onboarding that replaced it, and desktop/phone evidence.
+- [Map-bound tokens v0](map-token-layer.md) — resource nodes and production buildings on MapFacts regions, token-scoped tracked variables, reserve depletion, ownership transfer, forecast/commit and a real-map demo.
 
 Full local test/build logs were retained in the working workspace during M0 and M1 and are deliberately not committed.

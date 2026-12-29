@@ -58,7 +58,12 @@ export const SYNTHETIC_WORLD = Object.freeze({
   builtInMap: "synthetic-freeform-m1",
 });
 
-export const syntheticRegionsFeatureCollection = () => ({ type: "FeatureCollection", features: SYNTHETIC_REGIONS.map((entry) => ({ ...entry })) });
+export const syntheticRegionsFeatureCollection = () => ({
+  type: "FeatureCollection",
+  // Copy properties too: a test or caller that changes an owner must not
+  // rewrite the frozen fixture every later caller receives.
+  features: SYNTHETIC_REGIONS.map((entry) => ({ ...entry, properties: { ...entry.properties } })),
+});
 
 // The M1 fixture definition: two resources, two sectors, labour, one hard unit
 // of account, three active polities and region endowments. The tick only sees

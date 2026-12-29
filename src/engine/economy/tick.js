@@ -32,9 +32,9 @@ import {
   roundQty,
 } from "./schema.js";
 import { assertEconomyDefinitionMatchesMap, normalizeEconomyDefinition } from "./definitions.js";
-import { emptyFlows, normalizeEconomyState } from "./state.js";
+import { emptyFlows, emptyTokenFlows, normalizeEconomyState } from "./state.js";
 import { applyLedgerCommands, validateLedgerCommands } from "./commands.js";
-import { computePolityVariables } from "./context.js";
+import { computePolityVariables, computeTokenVariables } from "./context.js";
 
 const clampMoney = (value) => roundMoney(Math.max(0, Math.min(LIMITS.maxMoney, value)));
 const clampQty = (value) => roundQty(Math.max(0, Math.min(LIMITS.maxAmount, value)));
@@ -110,8 +110,11 @@ export const tickEconomy = ({
   }
 
   // 2. Produce ------------------------------------------------------------
-  // Sector capacity comes from the endowments of the regions each active
-  // polity currently owns according to MapFacts (ownership moves with land).
+  // Production units are the legacy sector aggregates (capacity from region
+  // endowments) and map-bound token instances: resource nodes and buildings.
+  // All units draw from the same polity labour pool in priority order. A token
+  // with an explicit owner stays with that polity; otherwise its owner follows
+  // the MapFacts owner of the region it sits on, so conquest moves it.
   const capacities = Object.fromEntries(polityNames.map((name) => [name, Object.fromEntries(definition.sectors.map((sector) => [sector.id, 0]))]));
   for (const [regionId, entry] of Object.entries(definition.regions ?? {})) {
     const region = mapFacts.regions?.[regionId];
@@ -123,14 +126,51 @@ export const tickEconomy = ({
       capacities[owner][sectorId] += amount;
     }
   }
-  const sectorOrder = definition.sectors
-    .map((sector, index) => ({ sector, index }))
-    .sort((left, right) => left.sector.priority - right.sector.priority || left.index - right.index)
-    .map((entry) => entry.sector);
-  const sectorLabels = new Map(definition.sectors.map((sector) => [sector.id, sector.label]));
   const resourceById = new Map(definition.resources.map((resource) => [resource.id, resource]));
   const unitSymbol = definition.unit.symbol || definition.unit.label;
-
+  const tokenTypes = new Map((definition.tokens?.types ?? []).map((type) => [type.id, type]));
+  const tokenInstances = definition.tokens?.instances ?? [];
+  for (const instance of tokenInstances) {
+    const type = tokenTypes.get(instance.type);
+    const tokenState = state.tokens?.[instance.id];
+    if (!type || !tokenState) continue;
+    tokenState.flows = emptyTokenFlows(type);
+    tokenState.owner = instance.owner || mapFacts.regions?.[instance.region]?.owner || "";
+  }
+  const unitsByPolity = Object.fromEntries(polityNames.map((name) => [name, []]));
+  for (const polity of definition.polities) {
+    const name = polity.polity;
+    for (const [index, sector] of definition.sectors.entries()) {
+      unitsByPolity[name].push({
+        kind: "sector",
+        order: index,
+        priority: sector.priority,
+        recipe: sector,
+        label: sector.label,
+        tokenId: "",
+        capacity: capacities[name][sector.id],
+        row: state.polities[name].flows.production[sector.id],
+        tokenState: null,
+      });
+    }
+    for (const [index, instance] of tokenInstances.entries()) {
+      const type = tokenTypes.get(instance.type);
+      const tokenState = state.tokens?.[instance.id];
+      if (!type || !tokenState || tokenState.owner !== name) continue;
+      unitsByPolity[name].push({
+        kind: "token",
+        order: definition.sectors.length + index,
+        priority: type.priority,
+        recipe: type,
+        label: instance.label || type.label,
+        tokenId: instance.id,
+        capacity: tokenState.capacity,
+        row: tokenState.flows,
+        tokenState,
+      });
+    }
+    unitsByPolity[name].sort((left, right) => left.priority - right.priority || left.order - right.order);
+  }
   for (const polity of definition.polities) {
     const name = polity.polity;
     const current = state.polities[name];
@@ -138,13 +178,23 @@ export const tickEconomy = ({
     const availableLabor = clampQty(current.population * definition.labor.participation);
     let remainingLabor = availableLabor;
     flows.labor.available = availableLabor;
-    for (const sector of sectorOrder) {
-      const row = flows.production[sector.id];
-      const capacity = clampQty(capacities[name][sector.id]);
+    for (const unit of unitsByPolity[name]) {
+      const { recipe, row, kind, tokenState } = unit;
+      const tokenMeta = kind === "token" ? { sector: recipe.id, token: unit.tokenId } : { sector: recipe.id };
+      let capacity = clampQty(unit.capacity);
       row.capacity = capacity;
       if (capacity <= 0) continue;
-      // Labour is allocated by sector priority (higher priority first).
-      const laborPerCapacity = sector.laborPerCapacity * profile.laborRequirementMultiplier;
+      const reserveLimited = kind === "token" && recipe.role === "source" && tokenState?.reserve !== undefined;
+      const yieldPerCapacity = recipe.outputPerCapacity * profile.outputMultiplier;
+      if (reserveLimited && yieldPerCapacity > 0) {
+        const maxByReserve = tokenState.reserve / yieldPerCapacity;
+        if (maxByReserve < capacity) {
+          row.lostToReserve = clampQty(capacity - maxByReserve);
+          capacity = maxByReserve;
+        }
+      }
+      // Labour is allocated by priority (higher priority first).
+      const laborPerCapacity = recipe.laborPerCapacity * profile.laborRequirementMultiplier;
       let usedCapacity = capacity;
       if (laborPerCapacity > 0) {
         const maxByLabor = remainingLabor / laborPerCapacity;
@@ -160,13 +210,13 @@ export const tickEconomy = ({
       if (row.lostToLabor > 0) {
         addBottleneck(name, {
           code: "labor_shortage",
-          sector: sector.id,
+          ...tokenMeta,
           amount: row.lostToLabor,
-          message: `${name}: ${sector.label} lost ${row.lostToLabor} capacity for want of labour.`,
+          message: `${name}: ${unit.label} lost ${row.lostToLabor} capacity for want of labour.`,
         });
       }
-      // Scarce inputs, in the order the sector declares them.
-      for (const input of sector.inputs) {
+      // Scarce inputs, in the order the recipe declares them.
+      for (const input of recipe.inputs) {
         const needPerCapacity = input.perCapacity * profile.inputRequirementMultiplier;
         if (needPerCapacity <= 0) continue;
         const available = current.stocks[input.resource] ?? 0;
@@ -179,16 +229,16 @@ export const tickEconomy = ({
           addBottleneck(name, {
             code: "input_shortage",
             resource: input.resource,
-            sector: sector.id,
+            ...tokenMeta,
             amount: row.lostToInputs[input.resource],
-            message: `${name}: ${sector.label} lost ${row.lostToInputs[input.resource]} capacity for want of ${resource?.label ?? input.resource}.`,
+            message: `${name}: ${unit.label} lost ${row.lostToInputs[input.resource]} capacity for want of ${resource?.label ?? input.resource}.`,
           });
         }
       }
       usedCapacity = clampQty(Math.max(0, usedCapacity));
       row.capacityUsed = usedCapacity;
       // Consume inputs and add output.
-      for (const input of sector.inputs) {
+      for (const input of recipe.inputs) {
         if (usedCapacity <= 0) break;
         const needPerCapacity = input.perCapacity * profile.inputRequirementMultiplier;
         const consumed = clampQty(usedCapacity * needPerCapacity);
@@ -197,11 +247,12 @@ export const tickEconomy = ({
         row.inputs[input.resource] = consumed;
         flows.consumed[input.resource] = clampQty((flows.consumed[input.resource] ?? 0) + consumed);
       }
-      const produced = clampQty(usedCapacity * sector.outputPerCapacity * profile.outputMultiplier);
+      const produced = clampQty(usedCapacity * recipe.outputPerCapacity * profile.outputMultiplier);
       row.output = produced;
       if (produced > 0) {
-        current.stocks[sector.output] = clampQty((current.stocks[sector.output] ?? 0) + produced);
-        flows.output[sector.output] = clampQty((flows.output[sector.output] ?? 0) + produced);
+        current.stocks[recipe.output] = clampQty((current.stocks[recipe.output] ?? 0) + produced);
+        flows.output[recipe.output] = clampQty((flows.output[recipe.output] ?? 0) + produced);
+        if (reserveLimited) tokenState.reserve = clampQty(Math.max(0, tokenState.reserve - produced));
       }
     }
     flows.labor.used = clampQty(availableLabor - remainingLabor);
@@ -387,6 +438,22 @@ export const tickEconomy = ({
       });
     }
   }
+  for (const instance of definition.tokens?.instances ?? []) {
+    const type = tokenTypes.get(instance.type);
+    const tokenState = state.tokens?.[instance.id];
+    if (!type || !tokenState) continue;
+    const computed = computeTokenVariables({ type, tokenState, tick: tickNumber, applyStockUpdates: true, strict: false });
+    tokenState.variables = computed.values;
+    if (state.polities[tokenState.owner]) {
+      for (const error of computed.errors) {
+        addBottleneck(tokenState.owner, {
+          code: "variable_error",
+          token: instance.id,
+          message: `Tracked value "${error.variableId}" on ${instance.label || type.label} could not be computed: ${error.message}`,
+        });
+      }
+    }
+  }
 
   // 8. Report, events, history --------------------------------------------
   state.ticks = tickNumber;
@@ -454,6 +521,7 @@ export const tickEconomy = ({
       }];
     })),
     events,
+    tokens: JSON.parse(JSON.stringify(state.tokens ?? {})),
   };
   return { state, report, events };
 };

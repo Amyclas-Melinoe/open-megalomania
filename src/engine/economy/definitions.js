@@ -34,6 +34,7 @@ export const ECONOMY_TOP_LEVEL_KEYS = Object.freeze([
   "trade",
   "profiles",
   "variables",
+  "tokens",
 ]);
 
 const RESERVED_VARIABLE_KEYS = new Set(["treasury", "debt", "population", "value", "tick"]);
@@ -111,7 +112,7 @@ const normalizeResources = (value) => {
 };
 
 const normalizeSectors = (value, resources) => {
-  if (!Array.isArray(value) || value.length === 0) fail("sectors must be a non-empty array.");
+  if (!Array.isArray(value)) fail("sectors must be an array.");
   if (value.length > LIMITS.sectors) fail(`sectors may not have more than ${LIMITS.sectors} entries.`);
   const resourceIds = new Set(resources.map((resource) => resource.id));
   const seen = new Set();
@@ -419,6 +420,179 @@ const normalizeVariables = (value, definitionBase, mapFacts) => {
   return ordered;
 };
 
+// Token types are data-defined recipes for map-bound things: a resource node
+// (role "source") or a processing/production building (role "transform"). A
+// type carries the recipe and optional tracked variables; instances carry
+// identity, location, capacity, an optional finite reserve and links. Nothing
+// here hard-codes a factory, farm, mine or route.
+const TOKEN_FORMULA_KEYS = Object.freeze(["capacity", "reserve", "output", "tick", "value"]);
+
+const normalizeTokenVariables = (value, label) => {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) fail(`${label}.variables must be an array.`);
+  if (value.length > LIMITS.tokenVariables) fail(`${label}.variables may not have more than ${LIMITS.tokenVariables} entries.`);
+  const seen = new Set(TOKEN_FORMULA_KEYS.map((key) => key.toLowerCase()));
+  const rawVariables = value.map((raw, index) => {
+    const item = requireRecord(raw, `${label}.variables[${index}]`);
+    const id = requireId(item.id, `${label}.variables[${index}].id`);
+    if (seen.has(id.toLowerCase())) fail(`${label}.variables has a duplicate or reserved id "${id}".`);
+    seen.add(id.toLowerCase());
+    const kind = cleanText(item.kind).toLowerCase();
+    if (kind !== "stock" && kind !== "derived") fail(`${label}.variables[${index}] (${id}) kind must be "stock" or "derived".`);
+    const min = item.bounds?.min === undefined ? (kind === "stock" ? 0 : undefined) : requireFinite(item.bounds.min, `${label}.variables[${index}].bounds.min`, { min: -LIMITS.maxAmount, max: LIMITS.maxAmount });
+    const max = item.bounds?.max === undefined ? (kind === "stock" ? LIMITS.maxAmount : undefined) : requireFinite(item.bounds.max, `${label}.variables[${index}].bounds.max`, { min: -LIMITS.maxAmount, max: LIMITS.maxAmount });
+    if (min !== undefined && max !== undefined && min > max) fail(`${label}.variables[${index}] (${id}) has bounds.min greater than bounds.max.`);
+    const entry = {
+      id,
+      label: cleanText(item.label).slice(0, LIMITS.labelChars) || id,
+      kind,
+      unit: cleanText(item.unit).slice(0, LIMITS.unitChars) || "units",
+      ...(min === undefined ? {} : { min }),
+      ...(max === undefined ? {} : { max }),
+    };
+    let compiled = null;
+    if (kind === "stock") {
+      entry.initial = requireFinite(item.initial, `${label}.variables[${index}].initial`, { min: min ?? 0, max: max ?? LIMITS.maxAmount, fallback: 0 });
+      if (item.update !== undefined && item.update !== null && cleanText(item.update) !== "") {
+        entry.update = cleanText(item.update);
+        compiled = compileFormula(entry.update, { label: `${label}.variables[${index}] (${id}) update` });
+      }
+    } else {
+      if (item.formula === undefined || item.formula === null || cleanText(item.formula) === "") fail(`${label}.variables[${index}] (${id}) is derived and needs a formula.`);
+      entry.formula = cleanText(item.formula);
+      compiled = compileFormula(entry.formula, { label: `${label}.variables[${index}] (${id}) formula` });
+    }
+    entry.references = compiled ? compiled.references : [];
+    return entry;
+  });
+  const allowed = new Set([...TOKEN_FORMULA_KEYS, ...rawVariables.map((variable) => variable.id)]);
+  for (const [index, variable] of rawVariables.entries()) {
+    const unknown = (variable.references ?? []).filter((ref) => !allowed.has(ref));
+    if (unknown.length) fail(`${label}.variables[${index}] (${variable.id}) reads unknown value(s): ${unknown.join(", ")}.`);
+  }
+  const ordered = orderEconomyVariables(rawVariables);
+  const smoke = { capacity: 1, reserve: 0, output: 0, tick: 0, value: 0 };
+  for (const variable of ordered) {
+    try {
+      if (variable.kind === "stock") {
+        const initial = variable.initial ?? 0;
+        smoke.value = initial;
+        smoke[variable.id] = initial;
+        if (variable.update) compileFormula(variable.update, { label: `${label} (${variable.id}) update` }).evaluate(smoke);
+      } else {
+        smoke[variable.id] = compileFormula(variable.formula, { label: `${label} (${variable.id}) formula` }).evaluate(smoke);
+      }
+    } catch (error) {
+      fail(`${label} (${variable.id}) formula fails at its starting values: ${error instanceof Error ? error.message : String(error)}.`);
+    }
+  }
+  return ordered;
+};
+
+const normalizeTokens = (value, { resources, polities, mapFacts }) => {
+  if (value === undefined || value === null) return { types: [], instances: [] };
+  const record = requireRecord(value, "tokens");
+  const resourceIds = new Set(resources.map((resource) => resource.id));
+  const polityNames = new Set(polities.map((polity) => polity.polity));
+  const rawTypes = record.types === undefined ? [] : record.types;
+  if (!Array.isArray(rawTypes)) fail("tokens.types must be an array.");
+  if (rawTypes.length > LIMITS.tokenTypes) fail(`tokens.types may not have more than ${LIMITS.tokenTypes} entries.`);
+  const seenTypes = new Set();
+  const types = rawTypes.map((raw, index) => {
+    const item = requireRecord(raw, `tokens.types[${index}]`);
+    const id = requireId(item.id, `tokens.types[${index}].id`);
+    if (seenTypes.has(id.toLowerCase())) fail(`tokens.types has a duplicate id "${id}".`);
+    seenTypes.add(id.toLowerCase());
+    const role = cleanText(item.role).toLowerCase() || "transform";
+    if (role !== "source" && role !== "transform") fail(`tokens.types[${index}] (${id}) role must be "source" or "transform".`);
+    const output = requireId(item.output, `tokens.types[${index}].output`);
+    if (!resourceIds.has(output)) fail(`tokens.types[${index}] (${id}) outputs unknown resource "${output}".`);
+    const inputs = [];
+    const inputSeen = new Set();
+    for (const [inputIndex, rawInput] of (Array.isArray(item.inputs) ? item.inputs : []).entries()) {
+      const input = requireRecord(rawInput, `tokens.types[${index}].inputs[${inputIndex}]`);
+      const resource = requireId(input.resource, `tokens.types[${index}].inputs[${inputIndex}].resource`);
+      if (!resourceIds.has(resource)) fail(`tokens.types[${index}] (${id}) uses unknown input resource "${resource}".`);
+      if (inputSeen.has(resource)) fail(`tokens.types[${index}] (${id}) lists input "${resource}" more than once.`);
+      inputSeen.add(resource);
+      const perCapacity = requireFinite(input.perCapacity, `tokens.types[${index}].inputs[${inputIndex}].perCapacity`, { min: 0, max: LIMITS.maxAmount });
+      if (perCapacity > 0) inputs.push({ resource, perCapacity });
+    }
+    return {
+      id,
+      label: cleanText(item.label).slice(0, LIMITS.labelChars) || id,
+      role,
+      output,
+      outputPerCapacity: requireFinite(item.outputPerCapacity, `tokens.types[${index}].outputPerCapacity`, { min: 0, max: LIMITS.maxAmount }),
+      inputs,
+      laborPerCapacity: requireFinite(item.laborPerCapacity, `tokens.types[${index}].laborPerCapacity`, { min: 0, max: LIMITS.maxAmount, fallback: 0 }),
+      priority: requireFinite(item.priority, `tokens.types[${index}].priority`, { min: -1e6, max: 1e6, fallback: (index + 1) * 10 }),
+      variables: normalizeTokenVariables(item.variables, `tokens.types[${index}] (${id})`),
+    };
+  });
+  const typesById = new Map(types.map((type) => [type.id, type]));
+  const rawInstances = record.instances === undefined ? [] : record.instances;
+  if (!Array.isArray(rawInstances)) fail("tokens.instances must be an array.");
+  if (rawInstances.length > LIMITS.tokens) fail(`tokens.instances may not have more than ${LIMITS.tokens} entries.`);
+  const seenInstances = new Set();
+  const instances = rawInstances.map((raw, index) => {
+    const item = requireRecord(raw, `tokens.instances[${index}]`);
+    const id = requireId(item.id, `tokens.instances[${index}].id`);
+    if (seenInstances.has(id.toLowerCase())) fail(`tokens.instances has a duplicate id "${id}".`);
+    seenInstances.add(id.toLowerCase());
+    const typeId = requireId(item.type, `tokens.instances[${index}].type`);
+    const type = typesById.get(typeId);
+    if (!type) fail(`tokens.instances[${index}] (${id}) uses unknown token type "${typeId}".`);
+    const region = cleanText(item.region);
+    if (!region) fail(`tokens.instances[${index}] (${id}) must name a region.`);
+    if (region.length > LIMITS.regionIdChars) fail(`tokens.instances[${index}] (${id}) region id is too long.`);
+    if (mapFacts?.regions && !Object.prototype.hasOwnProperty.call(mapFacts.regions, region)) {
+      fail(`tokens.instances[${index}] (${id}) is placed on region "${region}", which is not on this map.`);
+    }
+    const owner = cleanText(item.owner);
+    if (owner && !polityNames.has(owner)) fail(`tokens.instances[${index}] (${id}) is owned by unknown polity "${owner}".`);
+    const capacity = requireFinite(item.capacity, `tokens.instances[${index}].capacity`, { min: 0, max: LIMITS.maxAmount, fallback: 0 });
+    let reserve;
+    if (item.reserve !== undefined && item.reserve !== null && item.reserve !== "") {
+      if (type.role !== "source") fail(`tokens.instances[${index}] (${id}) declares a reserve, but token type "${typeId}" is not a source.`);
+      reserve = requireFinite(item.reserve, `tokens.instances[${index}].reserve`, { min: 0, max: LIMITS.maxAmount });
+    }
+    const variables = {};
+    if (item.variables !== undefined && item.variables !== null) {
+      const overrides = requireRecord(item.variables, `tokens.instances[${index}].variables`);
+      for (const [key, rawValue] of Object.entries(overrides)) {
+        const variable = type.variables.find((candidate) => candidate.id === key);
+        if (!variable) fail(`tokens.instances[${index}] (${id}) sets unknown variable "${key}" for type "${typeId}".`);
+        if (variable.kind !== "stock") fail(`tokens.instances[${index}] (${id}) may only seed stock variables; "${key}" is derived.`);
+        variables[key] = requireFinite(rawValue, `tokens.instances[${index}].variables.${key}`, { min: variable.min ?? -LIMITS.maxAmount, max: variable.max ?? LIMITS.maxAmount });
+      }
+    }
+    const rawLinks = item.links === undefined ? [] : item.links;
+    if (!Array.isArray(rawLinks)) fail(`tokens.instances[${index}].links must be an array.`);
+    if (rawLinks.length > LIMITS.tokenLinks) fail(`tokens.instances[${index}].links may not have more than ${LIMITS.tokenLinks} entries.`);
+    const links = [...new Set(rawLinks.map((rawLink, linkIndex) => requireId(rawLink, `tokens.instances[${index}].links[${linkIndex}]`)))];
+    return {
+      id,
+      type: typeId,
+      label: cleanText(item.label).slice(0, LIMITS.labelChars) || type.label,
+      owner,
+      region,
+      capacity,
+      ...(reserve === undefined ? {} : { reserve }),
+      variables,
+      links,
+    };
+  });
+  const instanceIds = new Set(instances.map((instance) => instance.id));
+  for (const instance of instances) {
+    for (const link of instance.links) {
+      if (link === instance.id) fail(`tokens.instances (${instance.id}) cannot link to itself.`);
+      if (!instanceIds.has(link)) fail(`tokens.instances (${instance.id}) links to unknown token "${link}".`);
+    }
+  }
+  return { types, instances };
+};
+
 export const economyDefinitionFingerprint = (definition) => {
   const normalized = normalizeEconomyDefinition(definition);
   const { variables = [], ...rest } = normalized;
@@ -445,6 +619,13 @@ export const assertEconomyDefinitionMatchesMap = (definition, mapFacts) => {
       );
     }
   }
+  for (const token of definition.tokens?.instances ?? []) {
+    if (!Object.prototype.hasOwnProperty.call(mapFacts.regions, token.region)) {
+      throw new EconomyDefinitionError(
+        `Economy definition "${definition.id}" places token "${token.id}" on region "${token.region}", which is not on map ${mapFacts.fingerprint}.`,
+      );
+    }
+  }
 };
 
 export const normalizeEconomyDefinition = (input, { mapFacts = null } = {}) => {
@@ -462,6 +643,7 @@ export const normalizeEconomyDefinition = (input, { mapFacts = null } = {}) => {
   const regions = normalizeRegions(raw.regions, sectors, mapFacts);
   const fiscal = normalizeFiscal(raw.fiscal);
   const polities = normalizePolities(raw.polities, resources, fiscal);
+  const tokens = normalizeTokens(raw.tokens, { resources, polities, mapFacts });
   const base = {
     version: ECONOMY_SCHEMA_VERSION,
     id,
@@ -479,6 +661,7 @@ export const normalizeEconomyDefinition = (input, { mapFacts = null } = {}) => {
     fiscal,
     trade: normalizeTrade(raw.trade, resources),
     profiles: normalizeProfiles(raw.profiles),
+    tokens,
   };
   const variables = raw.variables === undefined
     ? []
@@ -495,6 +678,9 @@ export const isNormalizedEconomyDefinition = (value) =>
   && Array.isArray(value.sectors)
   && Array.isArray(value.polities)
   && Array.isArray(value.variables)
+  && isRecord(value.tokens)
+  && Array.isArray(value.tokens.types)
+  && Array.isArray(value.tokens.instances)
   && isRecord(value.regions)
   && isRecord(value.fiscal)
   && isRecord(value.trade)

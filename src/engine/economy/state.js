@@ -17,7 +17,7 @@ import {
   roundQty,
 } from "./schema.js";
 import { normalizeEconomyDefinition } from "./definitions.js";
-import { computePolityVariables } from "./context.js";
+import { computePolityVariables, computeTokenVariables } from "./context.js";
 
 const emptyFlowMap = (resources) => Object.fromEntries(resources.map((resource) => [resource.id, 0]));
 
@@ -61,6 +61,43 @@ export const emptyFlows = (definition) => ({
   trade: { spend: 0, income: 0 },
 });
 
+// A map-bound token's per-tick flows, mirroring a sector production row plus a
+// reserve-limited field for extractive sources.
+export const emptyTokenFlows = (type) => ({
+  capacity: 0,
+  capacityUsed: 0,
+  output: 0,
+  inputs: Object.fromEntries((type?.inputs ?? []).map((input) => [input.resource, 0])),
+  laborUsed: 0,
+  lostToLabor: 0,
+  lostToInputs: Object.fromEntries((type?.inputs ?? []).map((input) => [input.resource, 0])),
+  lostToReserve: 0,
+});
+
+const tokenTypeById = (definition) => new Map((definition.tokens?.types ?? []).map((type) => [type.id, type]));
+
+const emptyTokenState = (definition, instance) => {
+  const types = tokenTypeById(definition);
+  const type = types.get(instance.type);
+  const tokenState = {
+    owner: instance.owner || "",
+    capacity: roundQty(instance.capacity ?? 0),
+    ...(instance.reserve === undefined ? {} : { reserve: roundQty(instance.reserve) }),
+    variables: {},
+    flows: emptyTokenFlows(type),
+  };
+  for (const variable of type?.variables ?? []) {
+    if (variable.kind === "stock") {
+      tokenState.variables[variable.id] = instance.variables?.[variable.id] ?? variable.initial ?? 0;
+    }
+  }
+  const computed = computeTokenVariables({ type, tokenState, tick: 0, applyStockUpdates: false, strict: false });
+  for (const variable of type?.variables ?? []) {
+    if (tokenState.variables[variable.id] === undefined) tokenState.variables[variable.id] = computed.values[variable.id] ?? variable.initial ?? 0;
+  }
+  return tokenState;
+};
+
 const initialPolityState = (definition, polity) => {
   const state = {
     population: polity.population,
@@ -95,6 +132,8 @@ export const createEconomyState = (definitionInput, { startDate = "" } = {}) => 
     history: [],
   };
   for (const polity of definition.polities) state.polities[polity.polity] = initialPolityState(definition, polity);
+  state.tokens = {};
+  for (const instance of definition.tokens?.instances ?? []) state.tokens[instance.id] = emptyTokenState(definition, instance);
   return state;
 };
 
@@ -104,6 +143,21 @@ const numberIn = (value, min, max, fallback = 0) => clamp(finiteOr(value, fallba
 const normalizeFlowMap = (raw, resources, { max = LIMITS.maxAmount } = {}) => {
   const source = isRecord(raw) ? raw : {};
   return Object.fromEntries(resources.map((resource) => [resource.id, numberIn(source[resource.id], 0, max, 0)]));
+};
+
+const normalizeTokenFlows = (raw, type) => {
+  const base = emptyTokenFlows(type);
+  if (!isRecord(raw)) return base;
+  return {
+    capacity: numberIn(raw.capacity, 0, LIMITS.maxAmount),
+    capacityUsed: numberIn(raw.capacityUsed, 0, LIMITS.maxAmount),
+    output: numberIn(raw.output, 0, LIMITS.maxAmount),
+    inputs: Object.fromEntries((type?.inputs ?? []).map((input) => [input.resource, numberIn(raw.inputs?.[input.resource], 0, LIMITS.maxAmount)])),
+    laborUsed: numberIn(raw.laborUsed, 0, LIMITS.maxAmount),
+    lostToLabor: numberIn(raw.lostToLabor, 0, LIMITS.maxAmount),
+    lostToInputs: Object.fromEntries((type?.inputs ?? []).map((input) => [input.resource, numberIn(raw.lostToInputs?.[input.resource], 0, LIMITS.maxAmount)])),
+    lostToReserve: numberIn(raw.lostToReserve, 0, LIMITS.maxAmount),
+  };
 };
 
 const normalizeFlows = (raw, definition) => {
@@ -155,6 +209,7 @@ const normalizeBottlenecks = (raw) => {
       ...(Number.isFinite(Number(item.amount)) ? { amount: numberIn(item.amount, 0, LIMITS.maxAmount) } : {}),
       ...(item.resource ? { resource: cleanText(item.resource).slice(0, 48) } : {}),
       ...(item.sector ? { sector: cleanText(item.sector).slice(0, 48) } : {}),
+      ...(item.token ? { token: cleanText(item.token).slice(0, 48) } : {}),
     };
   });
 };
@@ -202,6 +257,7 @@ export const normalizeEconomyState = (raw, definitionInput, { startDate = "" } =
     ticks: Math.trunc(numberIn(raw.ticks, 0, 1e9)),
     lastCommittedKey: cleanText(raw.lastCommittedKey).slice(0, 240),
     polities: {},
+    tokens: {},
     lastTick: isRecord(raw.lastTick) ? {
       date: cleanText(raw.lastTick.date).slice(0, 10),
       mode: cleanText(raw.lastTick.mode).slice(0, 20),
@@ -248,6 +304,32 @@ export const normalizeEconomyState = (raw, definitionInput, { startDate = "" } =
     }
     state.polities[polity.polity] = merged;
   }
+  const types = tokenTypeById(definition);
+  for (const instance of definition.tokens?.instances ?? []) {
+    const type = types.get(instance.type);
+    const rawToken = isRecord(raw.tokens?.[instance.id]) ? raw.tokens[instance.id] : {};
+    const initial = emptyTokenState(definition, instance);
+    const merged = {
+      owner: cleanText(rawToken.owner).slice(0, LIMITS.polityChars) || initial.owner,
+      capacity: roundQty(numberIn(rawToken.capacity, 0, LIMITS.maxAmount, initial.capacity)),
+      ...(instance.reserve === undefined ? {} : { reserve: roundQty(numberIn(rawToken.reserve, 0, LIMITS.maxAmount, initial.reserve ?? 0)) }),
+      variables: {},
+      flows: normalizeTokenFlows(rawToken.flows, type),
+    };
+    const savedVariables = isRecord(rawToken.variables) ? rawToken.variables : {};
+    for (const variable of type?.variables ?? []) {
+      const min = Number.isFinite(variable.min) ? variable.min : -LIMITS.maxAmount;
+      const max = Number.isFinite(variable.max) ? variable.max : LIMITS.maxAmount;
+      if (isFiniteNumber(Number(savedVariables[variable.id]))) {
+        merged.variables[variable.id] = numberIn(savedVariables[variable.id], min, max, 0);
+      }
+    }
+    const computed = computeTokenVariables({ type, tokenState: merged, tick: state.ticks, applyStockUpdates: false, strict: false });
+    for (const variable of type?.variables ?? []) {
+      if (merged.variables[variable.id] === undefined) merged.variables[variable.id] = computed.values[variable.id] ?? variable.initial ?? 0;
+    }
+    state.tokens[instance.id] = merged;
+  }
   return state;
 };
 
@@ -288,6 +370,7 @@ export const addRuntimeVariable = (definitionInput, stateInput, variableInput, {
   const nextState = {
     ...state,
     polities: Object.fromEntries(Object.entries(state.polities).map(([name, polity]) => [name, { ...polity }])),
+    tokens: Object.fromEntries(Object.entries(state.tokens ?? {}).map(([id, token]) => [id, { ...token, variables: { ...token.variables }, flows: { ...token.flows } }])),
   };
   for (const polity of nextDefinition.polities) {
     const polityState = nextState.polities[polity.polity];

@@ -120,6 +120,7 @@ export const projectLedger = ({ definition: definitionInput = null, state = null
     ordered.splice(ordered.indexOf(focus), 1);
     ordered.unshift(focus);
   }
+  const tokenTypes = new Map((definition.tokens?.types ?? []).map((type) => [type.id, type]));
   const polities = ordered.map((name) => {
     const initial = initialPolityFor(definition, definition.polities.find((polity) => polity.polity === name));
     const current = ledger?.polities?.[name] ?? initial;
@@ -178,6 +179,60 @@ export const projectLedger = ({ definition: definitionInput = null, state = null
         })).filter((entry) => entry.amount > 0),
       };
     });
+    const tokens = (definition.tokens?.instances ?? []).filter((instance) => {
+      const owner = ledger?.tokens?.[instance.id]?.owner || instance.owner;
+      return owner === name;
+    }).map((instance) => {
+      const type = tokenTypes.get(instance.type);
+      const tokenState = ledger?.tokens?.[instance.id];
+      const row = tokenState?.flows ?? {};
+      const capacity = tokenState?.capacity ?? instance.capacity ?? 0;
+      const capacityUsed = row.capacityUsed ?? 0;
+      const outputResource = type?.output ?? "";
+      const outputMeta = definition.resources.find((resource) => resource.id === outputResource);
+      return {
+        id: instance.id,
+        label: instance.label,
+        typeId: instance.type,
+        typeLabel: type?.label ?? instance.type,
+        role: type?.role ?? "transform",
+        region: instance.region,
+        owner: tokenState?.owner || instance.owner || "",
+        links: [...(instance.links ?? [])],
+        capacity,
+        capacityUsed,
+        utilisation: capacity > 0 ? capacityUsed / capacity : 0,
+        output: row.output ?? 0,
+        outputResource,
+        outputLabel: outputMeta?.label ?? outputResource,
+        outputUnit: outputMeta?.unit ?? "units",
+        inputs: (type?.inputs ?? []).map((input) => {
+          const meta = definition.resources.find((resource) => resource.id === input.resource);
+          return {
+            resourceId: input.resource,
+            label: meta?.label ?? input.resource,
+            unit: meta?.unit ?? "units",
+            amount: row.inputs?.[input.resource] ?? 0,
+          };
+        }),
+        laborUsed: row.laborUsed ?? 0,
+        lostToLabor: row.lostToLabor ?? 0,
+        lostToInputs: (type?.inputs ?? []).map((input) => ({
+          resourceId: input.resource,
+          label: definition.resources.find((resource) => resource.id === input.resource)?.label ?? input.resource,
+          amount: row.lostToInputs?.[input.resource] ?? 0,
+        })).filter((entry) => entry.amount > 0),
+        lostToReserve: row.lostToReserve ?? 0,
+        reserve: tokenState?.reserve ?? null,
+        variablesList: (type?.variables ?? []).map((variable) => ({
+          id: variable.id,
+          label: variable.label,
+          kind: variable.kind,
+          unit: variable.unit,
+          value: tokenState?.variables?.[variable.id] ?? (variable.kind === "stock" ? variable.initial : 0),
+        })),
+      };
+    });
     return {
       polity: name,
       isPlayer: Boolean(player && name === player),
@@ -189,6 +244,7 @@ export const projectLedger = ({ definition: definitionInput = null, state = null
       variables: current.variables ?? {},
       resources,
       sectors,
+      tokens,
       fiscal: flows.fiscal ?? emptyFlowsFor(definition).fiscal,
       trade: flows.trade ?? { spend: 0, income: 0 },
       labor: flows.labor ?? { available: 0, used: 0 },
@@ -218,6 +274,10 @@ export const projectLedger = ({ definition: definitionInput = null, state = null
       unit: definition.unit,
       resources: definition.resources.map((resource) => ({ id: resource.id, label: resource.label, unit: resource.unit, category: resource.category, storable: resource.storable !== false })),
       sectors: definition.sectors.map((sector) => ({ id: sector.id, label: sector.label, output: sector.output, priority: sector.priority })),
+      tokens: {
+        types: (definition.tokens?.types ?? []).map((type) => ({ id: type.id, label: type.label, role: type.role, output: type.output, priority: type.priority })),
+        instanceCount: definition.tokens?.instances?.length ?? 0,
+      },
       variables: (definition.variables ?? []).map((variable) => ({ id: variable.id, label: variable.label, kind: variable.kind, unit: variable.unit })),
     },
     mode: narrative ? "narrative" : profile.mode,

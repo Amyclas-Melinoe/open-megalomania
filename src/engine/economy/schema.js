@@ -25,6 +25,10 @@ export const LEDGER_ENGINE_PHRASE = "These quantities are computed by the engine
 export const LIMITS = Object.freeze({
   resources: 32,
   sectors: 32,
+  tokenTypes: 32,
+  tokens: 512,
+  tokenVariables: 16,
+  tokenLinks: 16,
   polities: 96,
   regions: 200000,
   variables: 32,

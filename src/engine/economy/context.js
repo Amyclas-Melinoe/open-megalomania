@@ -103,3 +103,67 @@ export const computePolityVariables = ({
   }
   return { values, errors };
 };
+
+// A token's formula context is its own small world: the built-in stocks
+// `capacity` and `reserve`, the output it made this tick, the tick number and
+// its tracked variables. Token formulas never read another polity or token.
+export const buildTokenFormulaContext = ({ tokenState, tick = 0, variableValues = null, output = null }) => {
+  const context = {
+    capacity: flowNumber(tokenState?.capacity),
+    reserve: flowNumber(tokenState?.reserve),
+    output: flowNumber(output ?? tokenState?.flows?.output),
+    tick: flowNumber(tick),
+    value: 0,
+  };
+  const values = isRecord(variableValues) ? variableValues : (isRecord(tokenState?.variables) ? tokenState.variables : {});
+  for (const [id, value] of Object.entries(values)) {
+    if (Number.isFinite(Number(value))) context[id] = Number(value);
+  }
+  return context;
+};
+
+export const computeTokenVariables = ({
+  type,
+  tokenState,
+  tick = 0,
+  applyStockUpdates = false,
+  strict = false,
+}) => {
+  const variables = Array.isArray(type?.variables) ? type.variables : [];
+  const previous = isRecord(tokenState?.variables) ? tokenState.variables : {};
+  const values = {};
+  const errors = [];
+  const context = buildTokenFormulaContext({ tokenState, tick, variableValues: previous });
+  for (const variable of variables) {
+    const oldValue = Number.isFinite(Number(previous[variable.id])) ? Number(previous[variable.id]) : undefined;
+    let value;
+    try {
+      if (variable.kind === "stock") {
+        const base = oldValue ?? variable.initial ?? 0;
+        context.value = base;
+        context[variable.id] = base;
+        if (applyStockUpdates && variable.update) {
+          value = compiledFormula(variable.update, `token ${type.id} variable ${variable.id} update`).evaluate(context);
+        } else {
+          value = base;
+        }
+      } else {
+        context.value = oldValue ?? 0;
+        value = compiledFormula(variable.formula, `token ${type.id} variable ${variable.id} formula`).evaluate(context);
+      }
+      const min = Number.isFinite(variable.min) ? variable.min : -Infinity;
+      const max = Number.isFinite(variable.max) ? variable.max : Infinity;
+      value = clamp(value, min, max);
+      context[variable.id] = value;
+      values[variable.id] = value;
+    } catch (error) {
+      errors.push({ variableId: variable.id, message: error instanceof Error ? error.message : String(error) });
+      if (strict) throw error;
+      if (oldValue !== undefined) {
+        values[variable.id] = oldValue;
+        context[variable.id] = oldValue;
+      }
+    }
+  }
+  return { values, errors };
+};
