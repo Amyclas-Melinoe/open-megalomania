@@ -1,0 +1,29 @@
+Open Megalomania — Modification Notice
+======================================
+
+Open Megalomania is a modified fork of Open Historia.
+
+- Upstream project: Open Historia — https://github.com/Open-Historia/open-historia
+- Fork / corresponding source: https://github.com/Amyclas-Melinoe/open-megalomania
+- Modifications began: 2026-12-29
+- Fork licence: GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later)
+- Root LICENSE: the original upstream LICENSE file is retained unchanged.
+
+All existing copyright, attribution, and licence notices in upstream files are
+retained. The entire modified work is distributed under AGPL-3.0-or-later.
+
+New or heavily rewritten source files should begin with a brief notice such as:
+
+    /*! Open Megalomania — modified fork of Open Historia, 2026-12-29. AGPL-3.0-or-later; see LICENSE. */
+
+Existing upstream headers must not be removed or replaced by that notice.
+
+Network use (AGPL-3.0 section 13): if this fork is operated as a public
+interactive network service, the interface must include a prominent, visible
+link to the corresponding source repository:
+https://github.com/Amyclas-Melinoe/open-megalomania
+
+The upstream statements about scenarios (CC BY 4.0 for scenarios posted or
+shared in the way described upstream) and third-party assets (maps, music, and
+other material keep their own licences) continue to apply. See README.md and
+LICENSE for the full upstream notices.

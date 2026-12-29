@@ -1,0 +1,14 @@
+<!-- Open Megalomania — modified fork of Open Historia, 2026-12-29. Licensed AGPL-3.0-or-later; see LICENSE. -->
+
+# Open Megalomania — Fork Planning and M0 Evidence
+
+> **Open Megalomania fork document (modified 2026-12-29).** Part of a modified fork of Open Historia. The entire modified work is licensed under AGPL-3.0-or-later; see [LICENSE](../LICENSE).
+
+These documents are fork-specific planning material, not upstream Open Historia documentation.
+
+- [System analysis](open-historia-system-analysis.md) — architecture, turn/AI pipeline, world state, authoring seams, and fork attachment points in the upstream code.
+- [Fork plan](open-megalomania-fork-plan.md) — the Open Megalomania direction: abundant vs. constrained ledger, map-agnostic generation, scoped task execution, endgame milestones, and licensing rules.
+- [M0 baseline flight check](m0-baseline-flight-check.md) — measured install/build/test/server/FMG/local-model baseline and remaining caveats.
+- [M0 local-model skip evidence](m0-local-skip-summary.json) — persisted round 2 / event / simulation-history evidence from the six-hour local Erebus skip.
+
+Full local test/build logs were retained in the working workspace during M0 and are deliberately not committed.

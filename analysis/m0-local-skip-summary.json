@@ -1,0 +1,63 @@
+{
+  "notice": "Open Megalomania — modified fork of Open Historia, 2026-12-29. AGPL-3.0-or-later; see LICENSE.",
+  "testedAt": "2026-12-28T21:08:04.138Z",
+  "endpoint": "http://127.0.0.1:11447/v1",
+  "model": "Erebus-RP-Engine-26B-A4B-Q8",
+  "contextLength": 100096,
+  "skip": "6 hours",
+  "uiElapsed": "~5m35s",
+  "promptTokens": 34113,
+  "requestCount": 1,
+  "game": {
+    "round": 2,
+    "gameDate": "2016-01-01",
+    "country": "United States",
+    "difficulty": "standard"
+  },
+  "libraryGame": {
+    "round": 2,
+    "currentDate": "2016-01-01",
+    "eventCount": 1,
+    "pendingActions": 0
+  },
+  "events": [
+    {
+      "id": "event-ai-r0002-20160101-001",
+      "date": "2016-01-01",
+      "title": "World Rings in New Year with Global Celebrations",
+      "kind": "culture",
+      "importance": "minor",
+      "source": "ai",
+      "createdAt": "2026-12-28T21:07:43.120Z"
+    }
+  ],
+  "simulationHistoryCount": 1,
+  "lastSimulationHistory": {
+    "round": 2,
+    "fromDate": "2016-01-01",
+    "toDate": "2016-01-01",
+    "mode": "jump",
+    "source": "ai",
+    "summary": "The first six hours of 2016 were defined by global New Year celebrations as festivities moved through Asia and Europe before reaching the Americas.",
+    "eventIds": [
+      "event-ai-r0002-20160101-001"
+    ],
+    "receiptApplied": {
+      "events": 1,
+      "regionTransfers": 0,
+      "regionControlOps": 0,
+      "regionClaims": 0,
+      "strikes": 0,
+      "groupOps": 0,
+      "polityChanges": 0,
+      "politicalActorOps": 0,
+      "institutionLifecycleOps": 0,
+      "unitOps": 0,
+      "markerOps": 0,
+      "spyOps": 0,
+      "projectOps": 0,
+      "createdChats": 0,
+      "reports": 0
+    }
+  }
+}
