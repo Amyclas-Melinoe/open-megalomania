@@ -21,6 +21,10 @@ Date: 2026-12-29
   Remove), a Test connection button, configurable auth style, and non-secret
   custom headers. OpenAI-compatible and Anthropic-compatible endpoints accept a
   base URL or a full `/chat/completions` / `/messages` URL.
+- The provider catalog now puts **Gateways and self-hosted** first, with
+  **OpenAI Compatible** at the top, followed by Anthropic Compatible, then the
+  native APIs and the subscription Agent. Its scroll box has an always-reserved,
+  clearly visible scrollbar and a “Scroll the list to see every provider” cue.
 - Native OpenAI, Anthropic and Gemini requests go through the local relay when
   their key is stored; compatible zero-key local endpoints still work directly.
 - A player-facing update notice is in `src/Game/GameUI/updates/notes.js`
@@ -33,12 +37,12 @@ Run from the fork root on 2026-12-29:
 
 | Check | Result |
 |---|---|
-| `npm test` | **8870 tests, 8866 pass, 0 fail**, 2 skipped, 2 todo (51.9 s) |
+| `npm test` | **8871 tests, 8867 pass, 0 fail**, 2 skipped, 2 todo (54.6 s) |
 | `node --test server/aiEndpoint.test.js server/aiSecrets.test.js server/aiSecretRelay.test.js` | 50 pass, 0 fail |
 | `node --test src/Game/AI/compatibleRequest.test.js src/Game/AI/secretStore.test.js src/Game/AI/connectionTest.test.js` | 67 pass, 0 fail |
 | `node --test src/Game/AI/providerConfig.test.js src/Game/GameUI/apiSetupChoices.test.js src/Game/AI/promptNamesNotIds.test.js` | 63 pass, 0 fail |
 | `node --test src/Game/GameUI/updates/updateNotices.test.js src/noGradients.test.js src/runtime/i18nCatalog.test.js` | 13 pass, 0 fail |
-| `npm run build` | passed (39.3 s) |
+| `npm run build` | passed (41.9 s) |
 | ESLint on changed/new files | exit 0, one pre-existing `react-hooks/set-state-in-effect` warning at `settings.jsx` provider catalog |
 | `git diff --check` | clean |
 
@@ -89,6 +93,28 @@ Machine-readable output: `analysis/secure-ui/evidence-report.json`.
   desktop width.
 - `analysis/secure-ui/update-notice-secure-connections-phone.png` — update
   notice at 390 px.
+- `analysis/secure-ui/provider-panel-top.png` — provider catalog at the top:
+  OpenAI Compatible first, visible scrollbar, scroll cue.
+- `analysis/secure-ui/provider-panel-bottom.png` — the same catalog scrolled to
+  the end: OpenAI, Anthropic and Your own Agent.
+- `analysis/secure-ui/provider-panel-phone.png` — the catalog at 390 px, with
+  the scrollbar and cue still visible.
+
+### Provider catalog measurements
+
+Headless Chrome checks of the built Settings panel recorded:
+
+- provider order: OpenAI Compatible, Anthropic Compatible, Gemini, OpenAI,
+  Anthropic, Your own Agent;
+- group order: Gateways and self-hosted, Native APIs, Your subscription;
+- the first provider is OpenAI Compatible and marked Active;
+- the catalog is 444 px tall inside a 208 px viewport, and scrolls its full
+  236 px range;
+- computed `scrollbar-width` is `auto` with a visible track/thumb colour
+  (`rgba(255, 255, 255, 0.42)` on `rgba(255, 255, 255, 0.07)`), and the cue is
+  present.
+
+Machine-readable output: `analysis/secure-ui/provider-panel-report.json`.
 
 ## Limits and follow-ups
 

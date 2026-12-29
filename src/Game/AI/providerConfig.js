@@ -39,7 +39,24 @@ export const OPENAI_DEFAULT_MODEL = "gpt-6-luna";
 // since the queue lives on the local server.
 export const AGENT_PROVIDER = "agent";
 
+// Open and self-hosted first: the compatible gateway speaks the open protocol
+// and reaches Ollama, LM Studio, OpenRouter and local servers, so it leads the
+// provider catalog (and the groups follow this order).
 export const PROVIDER_OPTIONS = [
+    {
+        value: "openai-compatible",
+        label: "OpenAI Compatible",
+        group: "Gateways and self-hosted",
+        description: "Ollama, LM Studio, OpenRouter, local gateways",
+        searchTerms: ["ollama", "lm studio", "openrouter", "vllm", "gateway", "proxy"],
+    },
+    {
+        value: "anthropic-compatible",
+        label: "Anthropic Compatible",
+        group: "Gateways and self-hosted",
+        description: "Self-hosted proxy that speaks the Anthropic Messages API",
+        searchTerms: ["claude", "anthropic", "messages api", "proxy", "gateway", "self-hosted"],
+    },
     {
         value: "gemini",
         label: "Gemini",
@@ -60,20 +77,6 @@ export const PROVIDER_OPTIONS = [
         group: "Native APIs",
         description: "Claude via Messages API",
         searchTerms: ["claude", "haiku", "sonnet", "opus"],
-    },
-    {
-        value: "openai-compatible",
-        label: "OpenAI Compatible",
-        group: "Gateways and self-hosted",
-        description: "Ollama, LM Studio, OpenRouter, local gateways",
-        searchTerms: ["ollama", "lm studio", "openrouter", "vllm", "gateway", "proxy"],
-    },
-    {
-        value: "anthropic-compatible",
-        label: "Anthropic Compatible",
-        group: "Gateways and self-hosted",
-        description: "Self-hosted proxy that speaks the Anthropic Messages API",
-        searchTerms: ["claude", "anthropic", "messages api", "proxy", "gateway", "self-hosted"],
     },
     {
         value: AGENT_PROVIDER,

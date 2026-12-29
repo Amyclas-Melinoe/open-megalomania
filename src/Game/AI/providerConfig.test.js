@@ -860,3 +860,23 @@ test("the Agent Connection kind is offered only where a local server runs", () =
   assert.equal(config.providerOptionsFor({ localServer: true }).some((option) => option.value === "agent"), true);
   assert.equal(config.providerOptionsFor({ localServer: false }).some((option) => option.value === "agent"), false);
 });
+
+test("provider choices put open and self-hosted gateways first, with OpenAI Compatible at the top", () => {
+  const local = config.providerOptionsFor({ localServer: true });
+  assert.deepEqual(local.map((option) => option.value), [
+    "openai-compatible",
+    "anthropic-compatible",
+    "gemini",
+    "openai",
+    "anthropic",
+    "agent",
+  ]);
+  assert.deepEqual([...new Set(local.map((option) => option.group))], [
+    "Gateways and self-hosted",
+    "Native APIs",
+    "Your subscription",
+  ]);
+  const web = config.providerOptionsFor({ localServer: false });
+  assert.equal(web[0].value, "openai-compatible", "the open gateway still leads on the website");
+  assert.equal(web.some((option) => option.value === "agent"), false);
+});

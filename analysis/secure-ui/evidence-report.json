@@ -5,7 +5,7 @@
     "keyInputValue": "",
     "keyPlaceholder": "Stored — paste a new key to replace it"
   },
-  "testMessage": "Connection works (stub-local-model). 1 model visible; reply: “STUB OK”. (4 ms)",
+  "testMessage": "Connection works (stub-local-model). 1 model visible; reply: “STUB OK”. (9 ms)",
   "browserHasRawDemoKey": false,
   "browserConnections": [
     {
@@ -33,7 +33,7 @@
       {
         "id": "conn_stub_demo",
         "persisted": true,
-        "updatedAt": "2026-12-29T09:43:09.991Z"
+        "updatedAt": "2026-12-29T10:21:31.530Z"
       }
     ]
   },

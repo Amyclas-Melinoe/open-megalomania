@@ -67,6 +67,7 @@ const NEW_UPDATES = [
           "OpenAI-compatible and Anthropic-compatible connections accept a base address or a full endpoint, with a choice of how the key is sent and room for custom non-secret headers.",
           "Keys saved in the browser by earlier versions are removed. Paste them again in Settings.",
           "Saved keys need the desktop app or the local server. On the website, local models still work without a key.",
+          "Choosing an AI provider now lists OpenAI Compatible and self-hosted gateways first, with a clearly visible scrollbar for the rest.",
         ],
       },
     ],

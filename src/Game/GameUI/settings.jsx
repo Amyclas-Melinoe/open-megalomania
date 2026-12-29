@@ -724,7 +724,12 @@ const ApiProviderSelector = ({ provider, onProviderChange }) => {
             }}
             />
 
-            <div style={{ maxHeight: "12rem", overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", gap: "0.7rem" }}>
+            <div
+            className="oh-provider-catalog"
+            role="region"
+            aria-label="Providers"
+            style={{ maxHeight: "13rem", overflowY: "auto", display: "flex", flexDirection: "column", gap: "0.7rem" }}
+            >
             {groupedProviders.length > 0 ? groupedProviders.map((group) => (
                 <div key={group.name}>
                 <div style={{ marginBottom: "0.35rem", fontSize: "0.68rem", fontWeight: 700, color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
@@ -774,6 +779,12 @@ const ApiProviderSelector = ({ provider, onProviderChange }) => {
                 </div>
             )}
             </div>
+            {!normalizedQuery && (
+                <div style={{ ...helperStyle, marginTop: "0.55rem", marginBottom: 0, display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                <span aria-hidden="true">↕</span>
+                <span>Scroll the list to see every provider.</span>
+                </div>
+            )}
             </div>
         )}
         </div>
