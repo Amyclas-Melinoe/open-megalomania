@@ -172,7 +172,10 @@ test("a scenario's fronts are authored in the Workshop and built when its game i
   assert.match(body, /scenarioFronts: \[\],/, "the list is cleared once it has been built");
   assert.match(body, /beginSimulation\(\);[\s\S]*finally \{\s*endSimulation\(\);/);
   for (const file of ["../../../server/libraryStore.js", "../../runtime/web/storeConstants.js"]) {
-    assert.match(read(file), /"prehistory",\s*\/\/[^\n]*\n\s*\/\/[^\n]*\n\s*"scenarioFronts",/, `${file} carries a scenario's fronts into its games`);
+    // A scenario's fronts are still carried into its games; the engine-economy
+    // keys now sit between the pre-history and the fronts in this list, so the
+    // check asks for both keys in order rather than for neighbouring lines.
+    assert.match(read(file), /"prehistory",[\s\S]*?"scenarioFronts",/, `${file} carries a scenario's fronts into its games`);
   }
 });
 

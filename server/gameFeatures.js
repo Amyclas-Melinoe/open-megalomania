@@ -208,6 +208,43 @@ export const FEATURE_DEFINITIONS = Object.freeze([
       }),
     ]),
   }),
+  // Open Megalomania fork: the engine-owned hard-economy ledger
+  // (src/engine/economy/). Off keeps upstream Open Historia's narrative economy
+  // and AI-assessed stat sheet. A scenario that ships an economy definition can
+  // run the same ledger in shadow, constrained or abundant mode; it adds no AI
+  // request (M1 plan: engine-only). The mode in force is stamped into
+  // world.worldRules.economy when the ledger advances.
+  Object.freeze({
+    key: "economy",
+    label: "Economy ledger",
+    toggleable: false,
+    description: "The engine-owned resource ledger: region endowments, production, stocks, household demand, land-neighbour trade, treasury and shortages, computed natively with no AI request. Off: legacy Open Historia narrative economy and AI-assessed statistics. A scenario needs an economy definition for the ledger to run.",
+    settings: Object.freeze([
+      Object.freeze({
+        key: "mode",
+        type: "choice",
+        label: "Ledger mode",
+        defaultValue: "off",
+        options: Object.freeze([
+          Object.freeze({ value: "off", label: "Off (narrative)", description: "Legacy behaviour: no engine ledger; statistics stay as the AI-assessed stat sheet." }),
+          Object.freeze({ value: "shadow", label: "Shadow ledger", description: "Compute and show the hard ledger, but shortages and gaps are advisory only and never binding. No engine events are added to the timeline." }),
+          Object.freeze({ value: "constrained", label: "Constrained ledger", description: "Shortages, budgets and production limits bind. Binding shortages and financing gaps become native engine events on the timeline." }),
+          Object.freeze({ value: "abundant", label: "Abundant ledger", description: "The same ledger with visible sandbox modifiers: output x1.25, inputs and labour x0.5, a treasury subsidy for any shortfall, and shortage immunity." }),
+        ]),
+        description: "How the engine ledger is enforced when the scenario provides an economy definition.",
+      }),
+      Object.freeze({
+        key: "plan",
+        type: "choice",
+        label: "Turn plan",
+        defaultValue: "engine-only",
+        options: Object.freeze([
+          Object.freeze({ value: "engine-only", label: "Engine only", description: "Every ledger step runs natively; the economy spends zero AI requests." }),
+        ]),
+        description: "Who executes the ledger steps. This first build supports engine-only.",
+      }),
+    ]),
+  }),
 ]);
 
 export const FEATURE_KEYS = Object.freeze(FEATURE_DEFINITIONS.map((definition) => definition.key));
@@ -587,6 +624,15 @@ export const worldDirectionOf = (features) => {
 export const playerFocusOf = (features) => {
   const level = features?.playerFocus?.level;
   return typeof level === "string" && level ? level : "balanced";
+};
+
+// The Open Megalomania ledger mode this game plays with: "off" in the feature
+// is the legacy narrative economy; shadow/constrained/abundant run the engine.
+export const economyOf = (features) => {
+  const raw = features?.economy;
+  const mode = ["shadow", "constrained", "abundant"].includes(raw?.mode) ? raw.mode : "narrative";
+  const plan = raw?.plan === "engine-only" ? "engine-only" : "engine-only";
+  return { mode, plan, enabled: mode !== "narrative" };
 };
 
 // Idle diplomacy rolls once a minute while the game is on screen; an average

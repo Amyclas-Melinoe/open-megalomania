@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import {
   idleDiplomacyChancePerMinute as chancePerMinute,
+  economyOf,
   isFeatureEnabled,
   playerFocusOf,
   resolveFeatures,
@@ -14,6 +15,7 @@ export {
   FEATURE_DEFINITIONS,
   FEATURE_KEYS,
   featureDefaults,
+  economyOf,
   isFeatureEnabled,
   normalizeFeatureOverrides,
   normalizeFeatureSettings,
@@ -62,6 +64,12 @@ export const getActiveWorldDirection = () => worldDirectionOf(activeFeatures);
 // How much of a time skip belongs to the player (src/Game/AI/playerFocus.js):
 // the scenario's default under this game's own choice. Always a level.
 export const getActivePlayerFocus = () => playerFocusOf(activeFeatures);
+
+// The engine ledger mode this game plays with (src/engine/economy/): narrative
+// when the Economy ledger feature is off, else shadow / constrained / abundant
+// plus the engine-only plan. A scenario without an economy definition still
+// resolves to narrative at the adapter, because there is nothing to tick.
+export const getActiveEconomy = () => economyOf(activeFeatures);
 
 // What of its wars this game fights itself: { battlefields, air, navies } (the Wars feature).
 export const activeWars = () => warsOf(activeFeatures);

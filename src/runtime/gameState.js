@@ -29,6 +29,7 @@ import { normalizeEventAgency } from "./eventAgency.js";
 import { buildOwnerAliasMap, createOwnerResolver, isRealCountryName, toCountryName } from "./ownerNames.js";
 import { foundPolityIfUnknown } from "./polityFounding.js";
 import { normalizeTerritoryBasis, screenTerritoryBasis } from "./territoryBasis.js";
+import { normalizeWorldLedgerFields } from "../engine/economy/integrate.js";
 import { normalizeApplicationReceipt } from "./applicationReceipt.js";
 import { hasMalformedRelationSummary } from "./relationSummary.js";
 import { normalizeFiledEvents } from "./filedEvents.js";
@@ -344,6 +345,12 @@ export const WORLD_DEFAULTS = {
   simulationRules: "",
   startingTimelineText: "",
   units: [],
+  // Open Megalomania engine ledger (src/engine/economy/): normalized rules in
+  // force, the scenario-owned economy definition, and the mutable ledger
+  // state. Normalized explicitly below; a world without them is narrative.
+  worldRules: null,
+  economyDefinition: null,
+  economy: null,
 };
 
 // Military units that ride along inside world state (world.units[]). Stored here
@@ -3854,6 +3861,19 @@ export const normalizeEventEntry = (entry, index = 0) => {
   // map (runtime/eventPlaces.js): what its card links to.
   const places = normalizeEventPlaces(entry.places);
   const digest = normalizeEventDigest(entry.digest);
+  const source = normalizeOptionalString(entry.source) || "scenario";
+  // Fork: native engine ledger events ("economy"/"engine") carry a small typed
+  // receipt (what ran short, where, how much) so the timeline and later reads
+  // can still tell what the engine did. Bounded and present only on those
+  // events, so every ordinary event saves exactly as before.
+  const ledgerRawKind = normalizeOptionalString(entry.kind);
+  const ledgerEvent = source === "economy" || source === "engine" || ledgerRawKind === "engine" || entry.economy === true;
+  const ledgerCode = ledgerEvent ? normalizeOptionalString(entry.code ?? entry.economyCode).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48) : "";
+  const ledgerPolity = ledgerEvent ? normalizeOptionalString(entry.polity).slice(0, 120) : "";
+  const ledgerResource = ledgerEvent ? normalizeOptionalString(entry.resource).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48) : "";
+  const ledgerSector = ledgerEvent ? normalizeOptionalString(entry.sector).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48) : "";
+  const ledgerAmount = ledgerEvent && Number.isFinite(Number(entry.amount)) ? Number(entry.amount) : undefined;
+  const ledgerRound = ledgerEvent && Number.isFinite(Number(entry.round)) ? Math.max(0, Math.trunc(Number(entry.round))) : undefined;
 
   return {
     createdAt: normalizeOptionalString(entry.createdAt) || new Date().toISOString(),
@@ -3886,7 +3906,13 @@ export const normalizeEventEntry = (entry, index = 0) => {
         .map((name) => toCountryName(normalizeOptionalString(name)) || normalizeOptionalString(name))
         .filter(Boolean),
     )].slice(0, 8),
-    source: normalizeOptionalString(entry.source) || "scenario",
+    ...(ledgerCode ? { code: ledgerCode } : {}),
+    ...(ledgerPolity ? { polity: ledgerPolity } : {}),
+    ...(ledgerResource ? { resource: ledgerResource } : {}),
+    ...(ledgerSector ? { sector: ledgerSector } : {}),
+    ...(ledgerAmount === undefined ? {} : { amount: ledgerAmount }),
+    ...(ledgerRound === undefined ? {} : { round: ledgerRound }),
+    source,
     title,
   };
 };
@@ -4436,6 +4462,10 @@ export const normalizeWorldState = (world) => {
   // (What the Stats pane's Politics tab kept apart, world.politics, is the Political World's now: folded into it
   // once, and gone. runtime/politicalLandscapeFold.js.)
   const { politics: formerPolitics = null, ...nextWorld } = withWarIdFrontsRenamed(withFormerSceneKeyMoved(world && typeof world === "object" ? world : {}));
+  // Fork: scenario-owned economy definition, engine rules in force and the
+  // mutable ledger state. Malformed definitions/states are dropped rather than
+  // crashing every world read; adapters validate strictly when the ledger runs.
+  const ledgerFields = normalizeWorldLedgerFields(nextWorld);
   const polityOverrides = Object.fromEntries(
     Object.entries(nextWorld.polityOverrides ?? {})
       .map(([key, value]) => [key, normalizePolityOverride(key, value)])
@@ -4750,6 +4780,10 @@ export const normalizeWorldState = (world) => {
     // an order clears itself the moment its unit actually arrives — see
     // pruneSatisfiedUnitOrders.
     pendingUnitOrders: pruneSatisfiedUnitOrders(units, normalizePendingUnitOrders(nextWorld.pendingUnitOrders)),
+    // Open Megalomania engine ledger state (fork; docs: src/engine/economy/).
+    worldRules: ledgerFields.worldRules,
+    economyDefinition: ledgerFields.economyDefinition,
+    economy: ledgerFields.economy,
     // Which unit system last took a turn on this save: "beta", "classic", or ""
     // for a save written before the two were distinguishable. Stamped by
     // applyEventImpactsToWorld, never by a normalizer — this module has no idea

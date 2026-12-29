@@ -41,7 +41,8 @@ import { RELAY_CUT_OFF_MESSAGE, isRelayRefusal, isRelayUnreachable, relayUnreach
 import { attachLookupRound, attachCallMetrics, attachRequestOutcome, finishAiRecord, isTelemetryEnabled, startAiRecord  } from "./telemetry.js";
 import { JSON_URLS, loadRegionCatalog, readJson } from "../../runtime/assets.js";
 import { describePlayerGroupForPrompt, normalizeGroups } from "../../runtime/groups.js";
-import { isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
+import { getActiveEconomy, isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
+import { ledgerBriefForWorld } from "../../engine/economy/integrate.js";
 import { describePuppetBriefing, describeRole, livePuppetsFor, puppetBriefingFor } from "../../runtime/puppets.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 import {
@@ -3767,6 +3768,22 @@ async function buildAdvisorSystemPrompt({ recipient = null } = {}) {
         loadRegionCatalog,
         [gameData?.country || ""],
     );
+    // Fork: the engine-owned economy ledger as the player has been shown the
+    // world (viewAsSeen above), so the advisor's numbers match the ledger
+    // workspace and the time-skip brief. Gated on the active Economy feature; ""
+    // when the game is narrative or has no economy definition.
+    const advisorEconomy = getActiveEconomy();
+    const advisorLedgerBrief = advisorEconomy?.enabled && worldData?.economyDefinition
+        ? ledgerBriefForWorld({
+            ...worldData,
+            // The active feature decides the mode the player is shown, even before
+            // the first tick stamps world.worldRules.
+            worldRules: { schemaVersion: 1, economy: { mode: advisorEconomy.mode, plan: advisorEconomy.plan } },
+        }, {
+            player: gameData?.country || "",
+            focusPolity: gameData?.country || "",
+        })
+        : "";
     const directives = [
         advisorPoliticalDiplomacy.text,
         // The government's reputation and intelligence rating, then its own
@@ -3810,6 +3827,7 @@ async function buildAdvisorSystemPrompt({ recipient = null } = {}) {
         // never told a government's aims.
         describeGoalForAdvisor(playerGoalOf(worldData, gameData?.country)),
         describeWorldLedgersForAdvisor(worldData, chatData, gameData?.country || ""),
+        advisorLedgerBrief,
         // The Game Master's standing reminders (runtime/gmChanges.js): what is
         // true now, whatever the record says. Empty — and so absent — without any.
         renderReminders(worldData?.simulationReminders, { formatDate: formatDateReadable }),

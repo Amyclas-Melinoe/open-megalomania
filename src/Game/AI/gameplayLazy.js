@@ -30,6 +30,10 @@ export const prefetchGameplay = () => {
 
 // --- Timeline ---------------------------------------------------------------
 export const simulateTimelineJump = async (...args) => (await gameplay()).simulateTimelineJump(...args);
+// A time skip with no model answering: the engine ledger runs the period
+// natively (zero AI calls). Used only when nothing can answer and the Economy
+// ledger is enabled for a world with a definition (economyTurn.js).
+export const simulateEngineOnlyJump = async (...args) => (await gameplay()).simulateEngineOnlyJump(...args);
 // The War Room's rehearsal of the days ahead, and the next period thought through while the player reads (both fight
 // a period ahead of time and write nothing).
 export const warRoomRehearse = async (...args) => (await gameplay()).warRoomRehearse(...args);

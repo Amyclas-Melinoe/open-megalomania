@@ -12,6 +12,7 @@ import {
   withFeatureOverride,
   worldDirectionOf,
   normalizeScriptedEvents,
+  economyOf,
 } from "./gameFeatures.js";
 
 // A feature this file is not about, at its defaults: a complete configuration
@@ -22,6 +23,7 @@ const groups = featureDefaults().groups;
 const fronts = featureDefaults().fronts;
 const pregameHistory = featureDefaults().pregameHistory;
 const socialMedia = featureDefaults().socialMedia;
+const economy = featureDefaults().economy;
 
 test("the defaults switch every feature on with its settings at their defaults", () => {
   const defaults = featureDefaults();
@@ -49,6 +51,7 @@ test("a scenario's configuration is made complete, with malformed values replace
     pregameHistory,
     worldDirection,
     playerFocus,
+    economy,
   });
   // The boolean shorthand and clamping to the setting's range.
   assert.deepEqual(normalizeFeatureSettings({ espionage: false, idleDiplomacy: { averageMinutes: 100000 } }), {
@@ -60,6 +63,7 @@ test("a scenario's configuration is made complete, with malformed values replace
     pregameHistory,
     worldDirection,
     playerFocus,
+    economy,
   });
   assert.deepEqual(normalizeFeatureSettings("garbage"), featureDefaults());
 });
@@ -107,6 +111,20 @@ test("isFeatureEnabled and the idle diplomacy chance read the resolved configura
   assert.equal(idleDiplomacyChancePerMinute(resolved), 0.25);
   assert.equal(idleDiplomacyChancePerMinute(resolveFeatures({ idleDiplomacy: false }, {})), 0);
   assert.equal(idleDiplomacyChancePerMinute(null), 0);
+});
+
+test("the economy ledger feature defaults off (narrative) and resolves explicit modes with engine-only", () => {
+  assert.equal(featureDefaults().economy.mode, "off");
+  assert.equal(featureDefaults().economy.plan, "engine-only");
+  assert.deepEqual(economyOf(featureDefaults()), { mode: "narrative", plan: "engine-only", enabled: false });
+  assert.deepEqual(economyOf(resolveFeatures({ economy: { mode: "shadow" } }, {})), { mode: "shadow", plan: "engine-only", enabled: true });
+  assert.deepEqual(economyOf({ economy: { mode: "constrained" } }), { mode: "constrained", plan: "engine-only", enabled: true });
+  assert.deepEqual(economyOf({ economy: { mode: "abundant" } }), { mode: "abundant", plan: "engine-only", enabled: true });
+  assert.deepEqual(economyOf({ economy: { mode: "nonsense" } }), { mode: "narrative", plan: "engine-only", enabled: false });
+  // A scenario can set the mode; a game can override it, like any other setting.
+  assert.equal(resolveFeatures({ economy: { mode: "shadow" } }, { economy: { mode: "constrained" } }).economy.mode, "constrained");
+  assert.equal(resolveFeatures({ economy: { mode: "shadow" } }, {}).economy.mode, "shadow");
+  assert.equal(normalizeFeatureOverrides({ economy: { mode: "bad", plan: "staged" } }).economy, undefined);
 });
 
 // Groups ship on; a scenario switches them off for every game made from it, and

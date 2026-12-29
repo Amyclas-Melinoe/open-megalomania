@@ -1,0 +1,95 @@
+{
+  "ok": true,
+  "steps": [
+    {
+      "name": "ledger-overview.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\ledger-ui\\ledger-overview.png"
+    },
+    {
+      "name": "ledger-overview-lower.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\ledger-ui\\ledger-overview-lower.png"
+    },
+    {
+      "name": "ledger-overview-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\ledger-ui\\ledger-overview-phone.png"
+    },
+    {
+      "name": "ledger-overview-phone-lower.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\ledger-ui\\ledger-overview-phone-lower.png"
+    },
+    {
+      "name": "update-notice-ledger-overview.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\ledger-ui\\update-notice-ledger-overview.png"
+    },
+    {
+      "name": "update-notice-ledger-overview-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\ledger-ui\\update-notice-ledger-overview-phone.png"
+    }
+  ],
+  "beforeOpen": {
+    "ledgerButton": true,
+    "dismissedSetup": true,
+    "bodyTail": "Open Historia\nModern Day Session / Singapore / 2016-01-31\n⌂ Exit Game\nTimeline\n1/31/2016\n1/31/2016\n6 hours\n2/1/2016\n1 day\n2/3/2016\n3 days\n2/7/2016\n1 week\n3/1/2016\n1 month\n4/30/2016"
+  },
+  "desktop": {
+    "view": "ledger",
+    "rect": {
+      "x": 1104,
+      "width": 320,
+      "height": 905
+    },
+    "header": [
+      "Ledger",
+      "✕",
+      "Engine-computed · read only",
+      "Constrained ledger",
+      "Unit Credits",
+      "Ticks 1",
+      "Last tick 2016-01-31",
+      "Carry (days) 0",
+      "YOUR COUNTRY",
+      "Singapore",
+      "TREASURY",
+      "2,800 Credits",
+      "Revenue 2,400 Credits",
+      "Spending 600 Credits of 600 Credits planned"
+    ],
+    "hasTreasury": true,
+    "hasStocks": false,
+    "hasProduction": false,
+    "hasBottlenecks": false,
+    "hasOtherPolities": false,
+    "modeLabel": "Constrained ledger",
+    "excerpt": "Ledger\n✕\nEngine-computed · read only\nConstrained ledger\nUnit Credits\nTicks 1\nLast tick 2016-01-31\nCarry (days) 0\nYOUR COUNTRY\nSingapore\nTREASURY\n2,800 Credits\nRevenue 2,400 Credits\nSpending 600 Credits of 600 Credits planned\nTOP BOTTLENECKS\n3\nShortage\n2\nInput shortage\n1\nSTOCKS & DEMAND\nGrain\nt\nStock\n56\nt\nDemand 24\nSupplied 24\nFuel\nt\nShort supply\nStock\n0\nt\nDemand 12\nSupplied 0\nUnmet 12\nPRODUCTION\nLabour 32 / 6,000\nFuel works\n0%\nutilised\nCapacity used 0 / 0\nOutput 0 Fuel\nFarms\n63%\nutilised\nCapacity used 5 / 8\nOutput 60 Grain\nInputs used 5 t Fuel\nLost 3 capacity for want of Fuel.\nBOTTLENECKS\n3\nSingapore\nShortage\nSingapore is short 12 t of Fuel: 0 of 12 supplied.\nThailand\nShortage\nThailand is short 1.5 t of Fuel: 4.5 of 6 supplied.\nSingapore\nInput shortage\nSingapore: Farms lost 3 capacity for want of Fuel.\nOTHER POLITIES\nSelect one to view its books\nMalaysia\n›\nTreasury 2,563.5 Credits\nNo sho",
+    "scroll": {
+      "scrollHeight": 1188,
+      "clientHeight": 820,
+      "scrollWidth": 309,
+      "clientWidth": 309
+    },
+    "bodyOverflowX": 0,
+    "hasHorizontalOverflow": false
+  },
+  "scrolled": {
+    "scrollTop": 368,
+    "max": 368
+  },
+  "phone": {
+    "rect": {
+      "x": 0,
+      "width": 390,
+      "height": 844
+    },
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "horizontalOverflow": false,
+    "hasScroller": true,
+    "scrollHeight": 1100,
+    "clientHeight": 759
+  },
+  "notice": {
+    "title": true,
+    "excerpt": "Open Historia\nGames\nScenarios\nCommunity\nSettings\nGames\nRefresh\nImport Game\n▶\nContinue Playing\nPick up exactly where you left off.\nCURRENT GAME\nModern Day\nModern Day Session\nCOUNTRY\nSingapore\nDATE\nJan 31, 2016\nROUND\n2\nThe modern world: 3,662 regions, 202 polities, 2,500 cities.\nActions\n0\nEvents\n0\nCurrent\nAll Games\nOne library for every campaign. Search, sort or show archived saves without duplicating them into another shelf.\nActive\nAll\nArchived\nRecently played\nMost turns\nMost played\nName\nCURRENT GAME\nModern Day\nModern Day Session\nCOUNTRY\nSingapore\nDATE\nJan 31, 2016\nROUND\n2\nThe modern world: 3,662 regions, 202 polities, 2,500 cities.\nActions\n0\nEvents\n0\nCurrent\n☰\nUPDATE · DECEMBER 29, 2026\nA le"
+  }
+}

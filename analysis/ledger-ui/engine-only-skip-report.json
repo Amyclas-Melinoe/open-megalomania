@@ -1,0 +1,1591 @@
+{
+  "ok": true,
+  "steps": [
+    {
+      "name": "engine-only-skip-after.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\ledger-ui\\engine-only-skip-after.png"
+    },
+    {
+      "name": "engine-only-skip-events.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\ledger-ui\\engine-only-skip-events.png"
+    },
+    {
+      "name": "engine-only-skip-ledger.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\ledger-ui\\engine-only-skip-ledger.png"
+    }
+  ],
+  "requests": [
+    {
+      "method": "DELETE",
+      "url": "/api/agent/skips"
+    },
+    {
+      "method": "GET",
+      "url": "/api/app-kind"
+    },
+    {
+      "method": "GET",
+      "url": "/api/ai/secrets"
+    },
+    {
+      "method": "GET",
+      "url": "/api/ui-settings"
+    },
+    {
+      "method": "GET",
+      "url": "/logo.png"
+    },
+    {
+      "method": "GET",
+      "url": "/loading_screen.jpg"
+    },
+    {
+      "method": "GET",
+      "url": "/loading_screen_2.jpg"
+    },
+    {
+      "method": "GET",
+      "url": "/loading_screen_3.jpg"
+    },
+    {
+      "method": "GET",
+      "url": "/loading_screen_4.jpg"
+    },
+    {
+      "method": "GET",
+      "url": "/loading_screen_5.webp"
+    },
+    {
+      "method": "GET",
+      "url": "data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' s"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/cinzel-latin-400-normal-DnUIPmzd.woff2"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/cinzel-latin-500-normal-B-2dbOfA.woff2"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/cinzel-latin-700-normal-Dkw14w9r.woff2"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/eb-garamond-latin-400-italic-DSEbMgZu.woff2"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/eb-garamond-latin-400-normal-BCNrxLz_.woff2"
+    },
+    {
+      "method": "GET",
+      "url": "/api/app-update?track=desktop"
+    },
+    {
+      "method": "GET",
+      "url": "/api/app-kind"
+    },
+    {
+      "method": "GET",
+      "url": "/api/library"
+    },
+    {
+      "method": "GET",
+      "url": "/consent.js"
+    },
+    {
+      "method": "GET",
+      "url": "/logo.png"
+    },
+    {
+      "method": "GET",
+      "url": "/icon-192.png"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/afterAction-DIO5SJs5.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/warRoomTheme--d581NC-.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/FirstSetup-C_fwz56n.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/greetings-DvGKF5z3.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/FirstSetup-Dk-KIYq1.css"
+    },
+    {
+      "method": "GET",
+      "url": "/logo.png"
+    },
+    {
+      "method": "GET",
+      "url": "/api/scenarios/default/assets/cover?v=default-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/scenario-placeholder.webp"
+    },
+    {
+      "method": "GET",
+      "url": "/api/trash"
+    },
+    {
+      "method": "GET",
+      "url": "/"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/index-BxBrqAi5.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/vendor-react-C6Febm84.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/index-CFZoD1sd.css"
+    },
+    {
+      "method": "GET",
+      "url": "/manifest.json"
+    },
+    {
+      "method": "DELETE",
+      "url": "/api/agent/skips"
+    },
+    {
+      "method": "GET",
+      "url": "/api/app-kind"
+    },
+    {
+      "method": "GET",
+      "url": "/api/ai/secrets"
+    },
+    {
+      "method": "GET",
+      "url": "/api/ui-settings"
+    },
+    {
+      "method": "GET",
+      "url": "/logo.png"
+    },
+    {
+      "method": "GET",
+      "url": "/loading_screen.jpg"
+    },
+    {
+      "method": "GET",
+      "url": "/loading_screen_2.jpg"
+    },
+    {
+      "method": "GET",
+      "url": "/loading_screen_3.jpg"
+    },
+    {
+      "method": "GET",
+      "url": "/loading_screen_4.jpg"
+    },
+    {
+      "method": "GET",
+      "url": "/loading_screen_5.webp"
+    },
+    {
+      "method": "GET",
+      "url": "data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' s"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/cinzel-latin-400-normal-DnUIPmzd.woff2"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/cinzel-latin-500-normal-B-2dbOfA.woff2"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/cinzel-latin-700-normal-Dkw14w9r.woff2"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/eb-garamond-latin-400-italic-DSEbMgZu.woff2"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/eb-garamond-latin-400-normal-BCNrxLz_.woff2"
+    },
+    {
+      "method": "GET",
+      "url": "/api/app-update?track=desktop"
+    },
+    {
+      "method": "GET",
+      "url": "/api/app-kind"
+    },
+    {
+      "method": "GET",
+      "url": "/api/library"
+    },
+    {
+      "method": "GET",
+      "url": "/consent.js"
+    },
+    {
+      "method": "GET",
+      "url": "/logo.png"
+    },
+    {
+      "method": "GET",
+      "url": "/icon-192.png"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/afterAction-DIO5SJs5.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/warRoomTheme--d581NC-.js"
+    },
+    {
+      "method": "GET",
+      "url": "/api/scenarios/default/assets/cover?v=default-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/scenario-placeholder.webp"
+    },
+    {
+      "method": "GET",
+      "url": "blob:/501b76b5-7dbd-4069-8c29-9fdf46c94331"
+    },
+    {
+      "method": "GET",
+      "url": "blob:/482fb843-cdad-4254-9fd9-a666475731ae"
+    },
+    {
+      "method": "GET",
+      "url": "/logo.png"
+    },
+    {
+      "method": "GET",
+      "url": "/api/trash"
+    },
+    {
+      "method": "POST",
+      "url": "/api/presence"
+    },
+    {
+      "method": "PUT",
+      "url": "/api/games/active"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/World-DTisu9_W.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/TiledBasemapOffer-4kdNJ7Hx.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/vendor-maplibre-DFIR7-Ey.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/cityPopulation-CcMgkUhc.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/groupAreas-Angxkw5Q.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/politicalBoundaryTopology-B7UDDTyk.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/warRoomMarks-B15lNuk7.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/airStrikeOps-B7C4E5hr.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/engine-aoeBNr81.js"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/pmtiles/countries?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/world?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/game?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/events?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/pmtiles/regions?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/gameplay-9HWyc2J0.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/frontPlans-Bh9tS0mh.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/gameplaySchemas-Cs1sJ5ZY.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/historyConsolidation-DVNiXnHr.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/scenarioHistoryAuthority-D1AuKdSH.js"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/chat?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/flags?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/flags/sg.svg"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/snapshotsIndex?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/prompts?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/colors?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/actions?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/advisor?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/pmtiles/cities?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/0/0/0"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/1/0/0"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/1/1/0"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/1/0/1"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/1/1/1"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/0/0"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/1/0"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/2/0"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/3/0"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/0/1"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/1/1"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/2/1"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/pmtiles/countries?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/pmtiles/regions?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/games/modern-day-session/parked-turn"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/game?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/pmtiles/countries?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/pmtiles/countries?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/pmtiles/regions?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/pmtiles/regions?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/snapshots?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/index-CVZzHPsi.js"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/index-vTTVRgcI.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/3/1"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/0/2"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/1/2"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/2/2"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/3/2"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/0/3"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/1/3"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/2/3"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/3/3"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/3/3/3"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/3/4/3"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/3/5/3"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/3/3/4"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/3/4/4"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/3/5/4"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/3/3/5"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/3/4/5"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/3/5/5"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/7/6"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/8/6"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/9/6"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/7/7"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/8/7"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/9/7"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/7/8"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/8/8"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/9/8"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/7/9"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/8/9"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/9/9"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/7/10"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/8/10"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/9/10"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/0/0/0.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/1/0/0.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/1/0/1.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/1/1/0.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/1/1/1.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/0/0.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/0/1.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/0/2.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/0/3.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/1/0.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/1/1.png"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/maplibre-gl-worker-DHDZ8Vou.mjs"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/maplibre-gl-worker-DHDZ8Vou.mjs"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/maplibre-gl-worker-DHDZ8Vou.mjs"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/maplibre-gl-worker-DHDZ8Vou.mjs"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/maplibre-gl-worker-DHDZ8Vou.mjs"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/maplibre-gl-worker-DHDZ8Vou.mjs"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/polityBoundariesWorker-B4_Nw--w.js"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/citiesGeojson?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/world?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/actions?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/2/2"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/2/1"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/1/2"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/1/1"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/16/16"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/16/15"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/15/16"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/15/15"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/17/16"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/16/17"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/17/15"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/16/14"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/15/17"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/14/16"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/15/14"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/14/15"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/17/17"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/17/14"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/14/17"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/14/14"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/18/16"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/16/18"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/18/15"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/16/13"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/1/2.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/15/18"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/13/16"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/15/13"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/13/15"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/18/17"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/17/18"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/18/14"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/17/13"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/14/18"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/13/17"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/14/13"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/13/14"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/16/19"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/16/12"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/15/19"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/15/12"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/17/19"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/17/12"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/14/19"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/14/12"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/9/9"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/9/6"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/6/9"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/6/6"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/pmtiles/regions?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/4/4.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/3/4.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/4/3.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/3/3.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/2/2.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/1/2.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/2/1.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/1/1.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/2/3"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/2/1/3"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/16/25"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/16/24"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/15/25"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/15/24"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/17/25"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/16/26"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/17/24"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/15/26"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/17/26"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/16/23"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/14/25"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/15/23"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/14/24"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/17/23"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/18/25"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/14/26"
+    },
+    {
+      "method": "POST",
+      "url": "/api/presence"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/1/3.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/2/0.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/2/1.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/2/2.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/2/3.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/3/0.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/3/1.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/3/2.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/3/3.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/16/27"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/18/24"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/15/27"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/14/23"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/18/26"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/17/27"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/16/22"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/18/23"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/3/3.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/13/25"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/15/22"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/14/27"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/13/24"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/17/22"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/13/26"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/18/27"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/14/22"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/18/22"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/5/13/27"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/3/4.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/3/5.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/4/3.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/4/4.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/9/14"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/8/14"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/7/14"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/6/14"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/9/10"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/8/10"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/4/5.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/5/3.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/6/11"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/7/10"
+    },
+    {
+      "method": "GET",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/4/6/10"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/6/4.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/6/3.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/5/4.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/5/3.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/7/4.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/7/3.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/3/2.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/2/3/1.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/5/4.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/3/5/5.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/6/7.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/6/8.png"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/events?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/6/9.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/7/7.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/7/8.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/7/9.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/8/7.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/8/8.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/8/9.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/9/7.png"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/polityTextPlacementWorker-UcYpislZ.js"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/chat?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/game?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/world?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/9/8.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/9/9.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/10/7.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/10/8.png"
+    },
+    {
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/10/9.png"
+    },
+    {
+      "method": "GET",
+      "url": "/brands/gemini.png"
+    },
+    {
+      "method": "GET",
+      "url": "/brands/commandcode.svg"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/actions?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/chat?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/events?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/game?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/world?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/colors?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/regionsGeojson?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/frontWorker-ByPVPJEV.js"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/citiesGeojson?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/tags?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/chat?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/actions?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/intercepts?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "PUT",
+      "url": "/api/runtime/json/snapshots?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/snapshotsIndex?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/game?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "PUT",
+      "url": "/api/runtime/turn-commit"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/snapshotsIndex?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/game?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/events?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/actions?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/chat?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/game?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/world?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/embeddingModel-BUuA9SBP.js"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/actions?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/chat?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/events?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/game?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/world?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/embeddingWorker-Ddi2_GPa.js"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/actions?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/chat?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/events?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/game?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/world?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/chat?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/game?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/api/runtime/json/world?v=modern-day-session-2026-12-29T14%3A21%3A59.773Z-2026-05-31T10%3A06%3A08.381Z"
+    },
+    {
+      "method": "GET",
+      "url": "/assets/ledger-DHoJ-uNO.js"
+    }
+  ],
+  "aiRequests": [],
+  "consoleErrors": [],
+  "modal": {
+    "dismissed": true,
+    "stillOpen": false
+  },
+  "before": {
+    "presetText": "3/1/20161 month",
+    "header": "Open Historia Modern Day Session / Singapore / 2016-01-31 ⌂ Exit Game Timeline 1/31/2016 1/31/2016 6 hours 2/1/2016 1 day 2/3/2016 3 days 2/7/2016 1 week 3/1/2016 1 month 4/30/2016",
+    "body": "Open Historia Modern Day Session / Singapore / 2016-01-31 ⌂ Exit Game Timeline 1/31/2016 1/31/2016 6 hours 2/1/2016 1 day 2/3/2016 3 days 2/7/2016 1 week 3/1/2016 1 month 4/30/2016 3 months 7/29/2016 6 months 1/30/2017 1 year Auto-jump hours days weeks months years Go 0 of 500 AI requests used today a skip uses 1 request Events No event chain is available yet. « SINGAPORE January 31st, 2016 » Political Diplomatic ☰"
+  },
+  "aiRequestsBefore": 0,
+  "requestCountBefore": 325,
+  "landed": true,
+  "errorSeen": "",
+  "after": {
+    "header": "Open Historia Modern Day Session / Singapore / 2016-01-31 ⌂ Exit Game Timeline ↩ Undo last turn 1 turn can be undone 3/1/2016 3/1/2016 6 hours 3/2/2016 1 day 3/4/2016 3 days 3/8/2016 1 week 3/31/2016 1 month 5/30/2016 3 months 8/28/2016 6 m",
+    "body": "Open Historia Modern Day Session / Singapore / 2016-01-31 ⌂ Exit Game Timeline ↩ Undo last turn 1 turn can be undone 3/1/2016 3/1/2016 6 hours 3/2/2016 1 day 3/4/2016 3 days 3/8/2016 1 week 3/31/2016 1 month 5/30/2016 3 months 8/28/2016 6 months 3/1/2017 1 year Auto-jump hours days weeks months years Go 0 of 500 AI requests used today a skip uses 1 request Events Jan 31, 2016 -> Mar 1, 2016 Economy Mar 1, 2016 Economy LEDGER INPUT SHORTAGE Singapore: Farms lost 8 capacity for want of Fuel. Mar 1, 2016 Economy LEDGER SHORTAGE Singapore is short 12 t of Fuel: 0 of 12 supplied. Mar 1, 2016 Economy LEDGER INPUT SHORTAGE Thailand: Farms lost 2 capacity for want of Fuel. Next event Skip to end (1 more) « SINGAPORE March 1st, 2016 » Political Diplomatic ☰"
+  },
+  "outcome": {
+    "fallbackWarning": false,
+    "ledgerEventsShown": true,
+    "setPanelHistory": true
+  },
+  "aiRequestsAfterSkip": 0,
+  "requestsAfterSkip": 361,
+  "saved": {
+    "gameDate": "2016-03-01",
+    "round": 3,
+    "ledger": {
+      "ticks": 2,
+      "lastTickDate": "2016-03-01",
+      "carryDays": 0,
+      "treasury": 4600
+    },
+    "simulationHistory": [
+      {
+        "date": "2016-03-01",
+        "summary": "1 ledger tick (constrained), 4 engine events",
+        "eventIds": [
+          "engine-econ-20160301-01",
+          "engine-econ-20160301-02",
+          "engine-econ-20160301-03",
+          "engine-econ-20160301-04"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "engine-econ-20160301-01",
+        "date": "2016-03-01",
+        "source": "economy",
+        "kind": "engine",
+        "title": "Ledger input shortage",
+        "code": "input_shortage",
+        "amount": 8,
+        "tags": [
+          "Economy"
+        ]
+      },
+      {
+        "id": "engine-econ-20160301-02",
+        "date": "2016-03-01",
+        "source": "economy",
+        "kind": "engine",
+        "title": "Ledger shortage",
+        "code": "shortage",
+        "amount": 12,
+        "tags": [
+          "Economy"
+        ]
+      },
+      {
+        "id": "engine-econ-20160301-03",
+        "date": "2016-03-01",
+        "source": "economy",
+        "kind": "engine",
+        "title": "Ledger input shortage",
+        "code": "input_shortage",
+        "amount": 2,
+        "tags": [
+          "Economy"
+        ]
+      },
+      {
+        "id": "engine-econ-20160301-04",
+        "date": "2016-03-01",
+        "source": "economy",
+        "kind": "engine",
+        "title": "Ledger shortage",
+        "code": "shortage",
+        "amount": 5.375,
+        "tags": [
+          "Economy"
+        ]
+      }
+    ]
+  },
+  "eventsClicked": true,
+  "eventsView": "Open Historia Modern Day Session / Singapore / 2016-01-31 ⌂ Exit Game Timeline ↩ Undo last turn 1 turn can be undone 3/1/2016 3/1/2016 6 hours 3/2/2016 1 day 3/4/2016 3 days 3/8/2016 1 week 3/31/2016 1 month 5/30/2016 3 months 8/28/2016 6 months 3/1/2017 1 year Auto-jump hours days weeks months years Go 0 of 500 AI requests used today a skip uses 1 request Events Jan 31, 2016 -> Mar 1, 2016 Economy Mar 1, 2016 Economy LEDGER INPUT SHORTAGE Singapore: Farms lost 8 capacity for want of Fuel. Mar 1, 2016 Economy LEDGER SHORTAGE Singapore is short 12 t of Fuel: 0 of 12 supplied. Mar 1, 2016 Economy LEDGER INPUT SHORTAGE Thailand: Farms lost 2 capacity for want of Fuel. Next event Skip to end (1 more) « SINGAPORE March 1st, 2016 » Political Diplomatic ☰",
+  "ledgerClicked": true,
+  "ledger": {
+    "header": "Ledger ✕ Engine-computed · read only Constrained ledger Unit Credits Ticks 2 Last tick 2016-03-01 Carry (days) 0 YOUR COUNTRY Singapore TREASURY 4,600 Credits Revenue 2,400 Credits Spending 600 Credits of 600 Credits planned TOP BOTTLENECKS 4 Shortage 2 Input shortage 2 STOCKS & DEMAND Grain t Stock 32 t Demand 24 Supplied 24 Fuel t Short supply Stock 0 t Demand 12 Supplied 0 Unmet 12 PRODUCTION Labour 32 / 6,000 Fuel works 0% utilised Capacity used 0 / 0 Output 0 Fuel Farms 0% utilised Capacity used 0 / 8 Output 0 Grain Inputs used 0 t Fuel Lost 8 capacity for want of Fuel. BOTTLENECKS 4 Singapore Shortage Singapore is short 12 t of Fuel: 0 of 12 supplied. Thailand Shortage Thailand is short 5.375 t of Fuel: 0.625 of 6 supplied. Singapore Input shortage Singapore: Farms lost 8 capacity fo",
+    "scrollHeight": 905
+  },
+  "verdict": {
+    "landed": true,
+    "noFallback": true,
+    "engineEvents": 4,
+    "noAiRequests": true,
+    "modalGone": true
+  }
+}

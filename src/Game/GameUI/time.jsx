@@ -14,20 +14,20 @@ import {
     loadRollbackSnapshotIndex,
 } from "../../runtime/assets.js";
 import { undoableTurns } from "../../runtime/turnCommit.js";
-import { applyParkedTurn, canInterveneInLastTurn, declineInteractiveOffer, discardKeptTurn, heldSkipToRerun, interveneAfterEvent, loadParkedTurn, maybeGeneratePregameHistory, maybeOpenScenarioFronts, retryHeldPlayerEvents, retryPendingJumpSegment, retryPendingProjectsJump, retryPendingChecksJump, rollBackToSnapshot, simulateAutoJump, simulateTimelineJump } from "../AI/gameplayLazy.js";
+import { applyParkedTurn, canInterveneInLastTurn, declineInteractiveOffer, discardKeptTurn, heldSkipToRerun, interveneAfterEvent, loadParkedTurn, maybeGeneratePregameHistory, maybeOpenScenarioFronts, retryHeldPlayerEvents, retryPendingJumpSegment, retryPendingProjectsJump, retryPendingChecksJump, rollBackToSnapshot, simulateAutoJump, simulateEngineOnlyJump, simulateTimelineJump } from "../AI/gameplayLazy.js";
 import { HELD_TURN, PARKED_TURN_STALE_NOTE, discardHeldTurn, discardParkedTurn, getHeldTurn, getParkedTurn, isResponseBodyNote } from "../AI/simulationStatus.js";
 import { checksHeldError } from "../AI/turnChecks.js";
 import { describePlayerTurnFailures } from "../AI/playerTurnFailures.js";
 import { EVENT_IMPACT_KEYS } from "../../runtime/eventImpactKeys.js";
 import { AI_REQUEST_CONTROL_EVENT } from "../AI/aiRequestControl.js";
 import { acceptStructuredModeSuggestion, declineStructuredModeSuggestion, getStructuredModeSuggestion } from "../AI/main.jsx";
-import { agentHasEntryBelow, fallbackStateStore, getResolvedFallbackList } from "../AI/providerConfig.js";
+import { agentHasEntryBelow, fallbackStateStore, getResolvedFallbackList, isFallbackListConfigured } from "../AI/providerConfig.js";
 import { describeUnavailable, fallbackAvailability } from "../AI/fallbackRunner.js";
 import { describeJumpCost, requestDay, savingRequests, unlimitedRequests } from "../AI/requestBudget.js";
 import { REQUEST_AGENT, describeRequestActivity, formatElapsedClock, requestActivity } from "../AI/requestActivity.js";
 import { agentClient, openAgentFolder } from "../AI/agentConnection.js";
 import { AGENT_BUTTON_STYLE } from "./agentWaitingNotice.jsx";
-import { getActivePlayerFocus, useActiveFeatures } from "../../runtime/gameFeatures.js";
+import { getActiveEconomy, getActivePlayerFocus, useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { logDebugEvent, setDebugLogContext } from "../../runtime/debugLog.js";
 import { useFailureReportButton } from "../../runtime/saveDebugLog.js";
 import { EVENT_TAG_ENUM } from "../../runtime/eventTags.js";
@@ -2784,11 +2784,26 @@ const DateWidget = ({
 
         // Nothing in the Fallback list can answer — every model Spent or
         // Unusable: say when the first comes back, or what to fix, rather than
-        // spend the turn finding out and falling back to canned events. An
-        // empty list is left to the start-of-game prompt, as a missing key is.
+        // spend the turn finding out and falling back to canned events. With
+        // no active ledger an empty list or a missing key is still left to the
+        // start-of-game prompt, as before (below, useEngineOnly is false then).
         const fallbackEntries = getResolvedFallbackList();
         const availability = fallbackAvailability({ entries: fallbackEntries, store: fallbackStateStore });
-        if (fallbackEntries.length && !availability.canAnswer) {
+        // Fork: a list of entries is not the same as a model that can answer:
+        // the start-of-game default has entries with no API key yet, and
+        // availability only tracks Spent/Unusable state. With no configured
+        // entry there is no model to answer either, so an active economy
+        // ledger can run the skip itself instead of falling back to canned
+        // events. With a configured entry (or the ledger off) nothing changes.
+        const noModelCanAnswer = !fallbackEntries.length || !availability.canAnswer || !isFallbackListConfigured();
+        // Fork: with the Economy ledger on for a world that has an economy
+        // definition, a skip with no model to answer it lands natively — the
+        // engine ledger runs the period with zero AI calls (gameplay.js
+        // simulateEngineOnlyJump). With a model available the normal AI skip
+        // still runs, now with its ledger forecast, brief and commit.
+        const engineOnlyAvailable = Boolean(getActiveEconomy()?.enabled && worldState?.economyDefinition);
+        const useEngineOnly = noModelCanAnswer && engineOnlyAvailable;
+        if (fallbackEntries.length && !availability.canAnswer && !useEngineOnly) {
             const reason = describeUnavailable({ entries: fallbackEntries, store: fallbackStateStore });
             setPanel("skip");
             setError(availability.nextEntry ? `${reason} Add a backup in Settings → AI to keep playing now.` : reason);
@@ -2842,6 +2857,7 @@ const DateWidget = ({
         setProgressStartedAt(startedAt);
         logDebugEvent("turn", `Timeline ${mode === "auto" ? "auto-jump" : "jump"} started: ${days} day(s) from ${gameData.gameDate || "unknown"}.`, {
             round: gameData.round ?? 0,
+            ...(useEngineOnly ? { engineOnly: true } : {}),
         });
 
         const controller = new AbortController();
@@ -2850,7 +2866,15 @@ const DateWidget = ({
         try {
             // No onEvents with the setting off: nothing streams anywhere.
             const onEvents = live ? showStreamedEvents : undefined;
-            const result = mode === "auto"
+            const result = useEngineOnly
+            ? await simulateEngineOnlyJump({
+                days,
+                mode,
+                signal: controller.signal,
+                onProgress: showSkipPhase,
+                onEvents,
+            })
+            : mode === "auto"
             ? await simulateAutoJump({ days, signal: controller.signal, onProgress: showSkipPhase, onEvents, retryDirective })
             : await simulateTimelineJump({
                 days,

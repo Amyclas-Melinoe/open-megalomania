@@ -106,6 +106,11 @@ export const TEMPLATE_WORLD_OVERRIDE_KEYS = [
   // The scenario's pre-history (src/runtime/scenarioPrehistory.js): applied by
   // the game the first time it is opened, then dropped from its world.
   "prehistory",
+  // Open Megalomania fork: the scenario's engine-economy definition (and any
+  // rules in force). Runtime ledger state (world.economy) is deliberately not
+  // inherited by a fresh game and starts on its own clock.
+  "economyDefinition",
+  "worldRules",
   // The fronts the scenario begins with (src/runtime/fronts/scenarioFronts.js):
   // built into battlefields the first time the game is opened, then dropped.
   "scenarioFronts",

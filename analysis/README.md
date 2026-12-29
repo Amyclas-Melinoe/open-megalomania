@@ -1,6 +1,6 @@
 <!-- Open Megalomania — modified fork of Open Historia, 2026-12-29. Licensed AGPL-3.0-or-later; see LICENSE. -->
 
-# Open Megalomania — Fork Planning and M0 Evidence
+# Open Megalomania — Fork Planning and Evidence
 
 > **Open Megalomania fork document (modified 2026-12-29).** Part of a modified fork of Open Historia. The entire modified work is licensed under AGPL-3.0-or-later; see [LICENSE](../LICENSE).
 
@@ -11,5 +11,6 @@ These documents are fork-specific planning material, not upstream Open Historia 
 - [M0 baseline flight check](m0-baseline-flight-check.md) — measured install/build/test/server/FMG/local-model baseline and remaining caveats.
 - [M0 local-model skip evidence](m0-local-skip-summary.json) — persisted round 2 / event / simulation-history evidence from the six-hour local Erebus skip.
 - [Secure connections verification](secure-connections-check.md) — the encrypted local key vault, compatible endpoints, provider catalog, diplomacy self-chat fix, test results and screenshots.
+- [M1 vertical slice](m1-vertical-slice.md) — MapFacts v1, the pure economy ledger engine, engine-only time skip, and the read-only Ledger workspace with desktop/phone screenshots and reports.
 
-Full local test/build logs were retained in the working workspace during M0 and are deliberately not committed.
+Full local test/build logs were retained in the working workspace during M0 and M1 and are deliberately not committed.

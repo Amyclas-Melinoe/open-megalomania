@@ -496,6 +496,7 @@ import { HELD_TURN_STALE_NOTE, heldTurnOutdated, mergeActionsAtCommit, restorePo
 import { getLibraryState, readGameParkedTurn, removeGameParkedTurn, writeGameParkedTurn } from "../../runtime/library.js";
 import { getActivePlayerFocus, getActiveWorldDirection, idleDiplomacyChancePerMinute, isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
 import { describeIntervention, journalTurn, truncateTurn } from "./intervene.js";
+import { buildLedgerPromptBlock, buildTurnMapFacts, commitLedgerForTurn, engineEventsForTimeline, forecastLedgerForSkip, isEngineEconomyEvent, ledgerForecastForTurn, ledgerTurnSettings, prepareEngineOnlyTurn } from "./economyTurn.js";
 import { applyChatActionBatch, describeChatActionFeedback } from "./chatActions.js";
 import { partitionInstitutionChatActions } from "./institutionChatActions.js";
 import { parseInstitutionLifecycleResponsesJson, partitionInstitutionLifecycleChatActions } from "./institutionLifecycleChatActions.js";
@@ -3165,6 +3166,12 @@ ${brief}`);
   // What its wars are fought without (the Wars feature): "" when the scenario has air units and navies.
   const warParts = warPartsOffBlock();
   if (warParts) blocks.push(warParts);
+  // The engine-owned economy ledger as this skip leaves it (economyTurn.js,
+  // forecast before the prompt, zero AI). A live record rather than a static
+  // rule: the numbers move every skip. "" with the Economy feature off, no
+  // definition, or no forecast for this turn.
+  const ledgerBrief = buildLedgerPromptBlock(variables.economyBrief);
+  if (ledgerBrief) blocks.push(ledgerBrief);
   // What the game itself does about alliances, weariness, peace and reparations (peacePrompt.js): "" in a world with none of them.
   const peace = buildPeaceBlock({ world, game, players: humanCountriesOf(game) });
   if (peace) blocks.push(peace);
@@ -9279,6 +9286,11 @@ const applySimulationResult = async ({
   replay = null,
   baseWorld,
   result,
+  // Fork: a time skip run by the engine ledger alone, with no model answering
+  // (economyTurn.js / simulateEngineOnlyJump). The same canonical apply path
+  // runs, but nothing that could ask a model: no conflict-sheet background
+  // requests and no post-turn institution ballots (the caller skips those too).
+  engineOnly = false,
 }) => {
   replay?.rewind();
   // Only a jump keeps one: a resolved interactive event comes through here too, and it is
@@ -9287,7 +9299,13 @@ const applySimulationResult = async ({
   // function a second time with the same arguments, and the tally must not count
   // the turn twice.
   const receipt = result.receipt ? mergeReceipts(createApplicationReceipt(), result.receipt) : null;
-  const generatedEvents = normalizeArray(result.events)
+  // Fork: native engine ledger events ride result.events too, but they are not
+  // model output. They skip dedupe/curation/canonical id allocation here and are
+  // appended once the ledger is committed below, with their engine ids and
+  // receipt fields intact (economyTurn.js engineEventsForTimeline).
+  const resultEvents = normalizeArray(result.events);
+  const generatedEvents = resultEvents
+    .filter((entry) => !isEngineEconomyEvent(entry))
     .map((entry, index) => {
       const normalized = normalizeGeneratedEvent({
         ...entry,
@@ -9552,6 +9570,64 @@ const applySimulationResult = async ({
     scriptedEventState: normalizeScriptedEventState(result.scriptedEventState ?? baseGame.scriptedEventState),
   });
   const plannedActionSnapshot = normalizeActions(baseActions).filter((action) => action.status === "planned");
+  // Fork: decide the engine ledger advance for the span this round actually
+  // takes. The skip's forecast is reused only when it covers that exact span
+  // (origin, stop date and mode); otherwise — an auto-jump stopped short, an
+  // Intervene that closed the round on its last kept event, or a turn written
+  // without a forecast — it is re-forecast deterministically for origin ->
+  // nextGame.gameDate with the same mode and MapFacts, zero AI calls. Nothing
+  // is committed here: the ledger is committed after every other world impact,
+  // before the restore point and the canonical write (below).
+  const ledgerOriginDate = normalizeString(baseGame?.gameDate);
+  const ledgerToDate = normalizeString(nextGame?.gameDate);
+  const attachedLedgerForecast = result.economyForecast && typeof result.economyForecast === "object"
+    ? (result.economyForecast.key ? result.economyForecast : (result.economyForecast.forecast?.key ? result.economyForecast.forecast : null))
+    : null;
+  const ledgerStampedMode = normalizeString(result.economyMode) || normalizeString(attachedLedgerForecast?.mode);
+  const appliedLedgerSettings = ledgerTurnSettings(ledgerStampedMode ? { mode: ledgerStampedMode, plan: result.economyPlan } : null);
+  let ledgerPlan = null;
+  const ledgerEventIds = [];
+  // Only a time skip moves the ledger clock: a Scene (mode "interactive") does
+  // not pass game time, and its apply must not read the map or tick the ledger.
+  const ledgerTimePasses = result.mode === "jump" || result.mode === "auto";
+  if (ledgerTimePasses && appliedLedgerSettings.enabled && baseWorld?.economyDefinition && ledgerOriginDate && ledgerToDate) {
+    try {
+      ledgerPlan = ledgerForecastForTurn({
+        world: baseWorld,
+        game: baseGame,
+        fromDate: ledgerOriginDate,
+        toDate: ledgerToDate,
+        forecast: attachedLedgerForecast,
+        mode: appliedLedgerSettings.mode,
+        plan: result.economyPlan ?? attachedLedgerForecast?.plan,
+        round: baseGame?.round,
+      });
+      if (!ledgerPlan) {
+        // No forecast for this span (Intervene's journal carries none) or a
+        // forecast for another span: build MapFacts for the base world and
+        // re-forecast the span actually applied, with no AI call.
+        const mapResult = await buildTurnMapFacts(baseWorld, createRenderedRegionsReader(), { signal: projects?.signal });
+        if (mapResult?.mapFacts) {
+          ledgerPlan = ledgerForecastForTurn({
+            world: baseWorld,
+            game: baseGame,
+            fromDate: ledgerOriginDate,
+            toDate: ledgerToDate,
+            forecast: attachedLedgerForecast,
+            mode: appliedLedgerSettings.mode,
+            plan: result.economyPlan ?? attachedLedgerForecast?.plan,
+            mapFacts: mapResult.mapFacts,
+            round: baseGame?.round,
+          });
+        }
+      }
+    } catch (error) {
+      ledgerPlan = null;
+      logDebugEvent("turn", "Economy ledger could not be forecast for this turn; the ledger state is left as it stands.", {
+        message: normalizeString(error?.message),
+      }, { problem: true });
+    }
+  }
   // An order is resolved by the event that answered it, not by the turn having
   // run (AI/playerFocus.js settleOrders). One the skip passed over stays queued
   // and is marked overdue, so the next skip is told to answer it first — the
@@ -9597,6 +9673,27 @@ const applySimulationResult = async ({
   // Everything that could keep an event or an operation out has now run, so what
   // is left is what the world is about to receive.
   tallyAppliedEvents(receipt, freshEvents);
+
+  // Fork: the native engine ledger events of this round join the timeline here,
+  // after canonical ids were allocated to the model's events and after the
+  // receipt counted the answer, and before the impacts and the round's
+  // simulationHistory are built. Their engine ids are kept (never re-minted),
+  // repeats of events already on the record are skipped, and the merged list is
+  // put back in calendar order. They carry no impacts: the ledger state itself
+  // is committed below.
+  if (ledgerPlan?.forecast) {
+    const onRecord = new Set(priorEvents.map((event) => normalizeString(event?.id)).filter(Boolean));
+    const engineEntries = engineEventsForTimeline(ledgerPlan.events ?? ledgerPlan.forecast.events ?? [], { round: baseGame?.round })
+      .filter((entry) => !onRecord.has(entry.id));
+    if (engineEntries.length) {
+      freshEvents.push(...engineEntries);
+      ledgerEventIds.push(...engineEntries.map((entry) => entry.id));
+      const ledgerOrder = { events: [...freshEvents] };
+      if (sortTimelineEventsChronologically(ledgerOrder)) {
+        freshEvents.splice(0, freshEvents.length, ...ledgerOrder.events);
+      }
+    }
+  }
 
   // The land war (frontApply.js): the front engine is run over the days this
   // turn covers, from the orders the events carry, and each region that changed
@@ -10573,7 +10670,11 @@ const applySimulationResult = async ({
   // read only on a turn when some country is due.
   nextWorld = await citiesFollowCountries({ world: nextWorld, baseWorld, game: nextGame, campaignId, loadRegions: createRenderedRegionsReader() });
   // And a country the player has come into conflict with is asked for its sheet, so that the war has its people and its economy to go by.
-  requestConflictSheets(nextWorld, nextGame);
+  // (Not for an engine-only skip: that path makes no AI request of any kind,
+  // background or otherwise. A later AI skip can still bring the sheets in.)
+  if (!engineOnly) {
+    requestConflictSheets(nextWorld, nextGame);
+  }
 
   const lifecycleEventIds = [];
   // Native institution lifecycle clock: withdrawal notice periods and other
@@ -10707,6 +10808,48 @@ const applySimulationResult = async ({
   throwIfAborted(projects?.signal, "Timeline jump cancelled.");
   assertCampaignUnchanged(campaignId, activeCampaignId());
 
+  // Fork: commit the forecast ledger state ONCE, after every other world impact
+  // and before the restore point and the canonical write. The state is
+  // absolute and keyed by forecast.key: a held retry or a kept turn applies the
+  // same forecast to the same base (committed once); a re-apply on an already
+  // committed base is a no-op (alreadyCommitted, no new events); a rollback
+  // restores the pre-turn world from the snapshot, so the ledger replays
+  // identically. If the base no longer matches (stale), the ledger state is
+  // left as it stands and the native events are withdrawn with it, never
+  // half-applied. Commit needs no MapFacts: the forecast already carries the
+  // absolute state it produces.
+  if (ledgerPlan?.forecast) {
+    let committedLedger = null;
+    try {
+      committedLedger = commitLedgerForTurn(nextWorld, ledgerPlan.forecast);
+    } catch (error) {
+      committedLedger = null;
+      logDebugEvent("turn", "Economy ledger commit for this turn failed; the ledger state and its events are left as they stood.", {
+        message: normalizeString(error?.message),
+      }, { problem: true });
+    }
+    if (committedLedger) {
+      nextWorld = committedLedger.world;
+      if (committedLedger.alreadyCommitted) {
+        // A retry / re-apply on a world that already holds this forecast key:
+        // state is already the forecast's absolute state and no new events are
+        // appended (the engine returns none; any already on the record were
+        // skipped by the prior-event check above).
+        logDebugEvent("turn", "Economy ledger already holds this forecast; the commit is a no-op.", undefined, { verbose: true });
+      }
+    } else if (ledgerEventIds.length) {
+      // Never leave native ledger events on the timeline for a ledger that did
+      // not advance: take them out of the turn's events and its history entry.
+      const lost = new Set(ledgerEventIds);
+      for (const list of [freshEvents, nextEvents]) {
+        for (let index = list.length - 1; index >= 0; index -= 1) {
+          if (lost.has(list[index]?.id)) list.splice(index, 1);
+        }
+      }
+      nextWorld = withLatestTurnEventIds(nextWorld, (ids) => ids.filter((id) => !lost.has(id)));
+    }
+  }
+
   // A time skip is shown one event at a time (time.jsx), its first on screen as
   // it lands; until the reveal reaches an event, nothing the player or the AI
   // speaking to them is shown may contain it (runtime/unseenEvents.js). Marked
@@ -10744,7 +10887,11 @@ const applySimulationResult = async ({
     turn: result.mode === "jump" || result.mode === "auto"
       ? journalTurn({
         events: freshEvents,
-        excludeEventIds: [...espionageEventIds, ...lifecycleEventIds],
+        // Engine ledger events are deterministic from the restored world and the
+        // span applied: an Intervene closes the round on a different date and
+        // applySimulationResult re-forecasts them for the actual span, so they
+        // are kept out of the journal rather than replayed from a longer span.
+        excludeEventIds: [...espionageEventIds, ...lifecycleEventIds, ...ledgerEventIds],
         warUpdates,
         relationUpdates,
         agreementUpdates,
@@ -18202,6 +18349,60 @@ const finishTimelineJump = async ({ context, signal, state }) => {
     ? foldedTurnReview({ context, merged, state })
     : { asked: false, folded: false, parts: {}, reasons: [], boardShownEvents: [], agentReports: [], actionOutcomePlan: null };
 
+  // Fork: the engine ledger forecast this skip is written with. An auto-jump may
+  // stop short of the date it asked for; the ledger then covers the span the
+  // round actually takes (re-forecast deterministically, zero AI, reusing the
+  // MapFacts built before the prompt) so its committed state and its events
+  // match stopDate. Intervene closes a round later, in applySimulationResult.
+  const jumpOriginDate = normalizeString(context.originDate) || normalizeString(bundle.game?.gameDate);
+  const actualStopDate = normalizeString(merged.stopDate) || targetDate;
+  let economyForecast = context.economyForecast?.forecast ?? null;
+  let economyMode = context.economyForecast?.mode ?? null;
+  let economyEventInput = context.economyForecast?.events ?? [];
+  if (economyForecast && (normalizeString(economyForecast.fromDate) !== jumpOriginDate || normalizeString(economyForecast.toDate) !== actualStopDate)) {
+    try {
+      // MapFacts are not held on the jump context; economyTurn.js's per-world
+      // cache hands back the ones already built before the prompt.
+      const refitMap = await buildTurnMapFacts(bundle.world, createRenderedRegionsReader());
+      const refit = forecastLedgerForSkip({
+        world: bundle.world,
+        game: bundle.game,
+        fromDate: jumpOriginDate,
+        toDate: actualStopDate,
+        mode: economyMode,
+        plan: context.economySettings?.plan,
+        mapFacts: context.economyForecast?.mapFacts ?? refitMap?.mapFacts ?? null,
+        round: bundle.game?.round,
+      });
+      if (refit?.forecast) {
+        economyForecast = refit.forecast;
+        economyMode = refit.mode;
+        economyEventInput = refit.events;
+      } else {
+        economyForecast = null;
+        economyMode = null;
+        economyEventInput = [];
+      }
+    } catch (error) {
+      economyForecast = null;
+      economyMode = null;
+      economyEventInput = [];
+      logDebugEvent("turn", "Economy ledger re-forecast for the shortened span failed; the skip lands without a ledger advance.", {
+        message: normalizeString(error?.message),
+      }, { problem: true });
+    }
+  }
+  // Native engine events ride the timeline like the model's. They are added
+  // after the review numbered the skip's own candidates (so its board/agent
+  // numbering stays the model's) and before the map consequences and result.
+  // applySimulationResult keeps them out of the model-event pipeline (their ids
+  // and receipt fields survive) and appends them once the ledger commits.
+  const economyTimelineEvents = economyForecast ? engineEventsForTimeline(economyEventInput, { round: bundle.game?.round }) : [];
+  if (economyTimelineEvents.length) {
+    merged.events = [...normalizeArray(merged.events), ...economyTimelineEvents];
+    sortTimelineEventsChronologically(merged);
+  }
+
   // The surviving military events then make the persistent order of battle
   // move: the unit director proposes ops for existing units, native rules keep
   // only the plausible ones, and they ride the same application path as the
@@ -18262,6 +18463,12 @@ const finishTimelineJump = async ({ context, signal, state }) => {
     // And the orders players' actions gave through the skip's function, which
     // that period was fought again with (frontOrderFunction.js).
     frontsGiven: normalizeArray(context.variables?.frontsForecast?.given),
+    // Fork: the native ledger forecast this round commits (economyTurn.js).
+    // Absolute state keyed by forecast.key, so a held retry or kept turn
+    // recomputes nothing and commits once; applySimulationResult re-forecasts
+    // only when the span actually applied differs (early stop, Intervene).
+    economyForecast,
+    economyMode,
     storylineUpdates: merged.storylineUpdates,
     breadthRepairContext: selectBreadthRepairContext(state, context),
     generation: state.generation,
@@ -18412,19 +18619,52 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   // copy: what that function learns is this skip's, not the kept forecast's.)
   // (A phase of its own: where there is a war, it is most of the time a skip takes before its request is sent.)
   phases.enter("fighting");
+  // One read of the rendered map for the whole opening: the land war's forecast
+  // and the ledger's MapFacts both build from it (the reader holds one read).
+  const renderedRegionsForForecast = createRenderedRegionsReader();
   const foughtBefore = await forecastTurnFronts({
     world: bundle.world,
     game: bundle.game,
     campaignId: activeCampaignId(),
     toDate: targetDate,
     requestedDays: safeDays,
-    loadRegions: createRenderedRegionsReader(),
+    loadRegions: renderedRegionsForForecast,
     signal,
   });
   phases.enter("reading");
   // (For the map, which plays it at each event while the story is written: foreseenFronts.js.)
   foreseeFronts(foughtBefore);
   const frontsForecast = foughtBefore ? { ...foughtBefore } : null;
+  // Fork: the engine-owned economy ledger is forecast for the same span BEFORE
+  // the skip is asked for, beside the land war and with zero AI calls, so the
+  // story is written knowing the numbers the engine will commit (economyTurn.js).
+  // MapFacts are built once here and reused by the finish/apply of this skip;
+  // no AI in it, and a failure never costs the skip its turn.
+  const economySettings = ledgerTurnSettings();
+  let economyTurn = null;
+  if (economySettings.enabled && bundle.world?.economyDefinition) {
+    try {
+      const mapResult = await buildTurnMapFacts(bundle.world, renderedRegionsForForecast, { signal });
+      if (mapResult?.mapFacts) {
+        economyTurn = forecastLedgerForSkip({
+          world: bundle.world,
+          game: bundle.game,
+          fromDate: originDate,
+          toDate: targetDate,
+          mode: economySettings.mode,
+          plan: economySettings.plan,
+          mapFacts: mapResult.mapFacts,
+          round: bundle.game?.round,
+        });
+      }
+    } catch (error) {
+      economyTurn = null;
+      console.warn("[economy] the ledger forecast for this skip failed; the skip runs without it.", error);
+      logDebugEvent("turn", "Economy ledger forecast failed; the skip runs without a ledger forecast.", {
+        message: normalizeString(error?.message),
+      }, { problem: true });
+    }
+  }
   // Guarantee at least one event per queued action, so each planned action has a
   // slot to resolve into (bounded so a huge queue can't demand absurd counts).
   const plannedActionCount = normalizeActions(bundle.actions).filter((action) => action.status === "planned").length;
@@ -18470,12 +18710,27 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
     segmentDays,
     targetDate,
     variables: frontsForecast ? { ...variables, frontsForecast } : variables,
+    // The native ledger forecast, its brief and the settings it was made under
+    // (economyTurn.js). Kept on the jump context so a held segment's retry and
+    // the finish/apply read the same forecast, never re-forecast mid-skip.
+    // MapFacts stay in economyTurn.js's per-world cache, never on a held turn.
+    economyForecast: economyTurn ? {
+      forecast: economyTurn.forecast,
+      events: economyTurn.events,
+      brief: economyTurn.brief,
+      mode: economyTurn.mode,
+    } : null,
+    economySettings,
     // Settings, AI: "Stop when my events fail" (playerTurnFailures.js). Read
     // once, at the start, so a toggle mid-skip does not change the skip.
     stopOnPlayerFailures: getMapSetting(MAP_SETTING_KEYS.stopOnPlayerFailures),
     // A whole skip run again from that notice: what failed the first time.
     retryDirective: normalizeString(retryDirective),
   };
+  // A live record, not a rule: the brief is appended to the variables beside
+  // the front forecast (the pinned `variables:` line above is left untouched for
+  // the existing prompt-pipeline guards).
+  if (economyTurn?.brief) jumpContext.variables = { ...jumpContext.variables, economyBrief: economyTurn.brief };
   const jumpState = {
     generatedSoFar: [],
     generation: { source: "ai", fallbackReason: "" },
@@ -18520,6 +18775,117 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
 
   await runJumpSegments({ context: jumpContext, onEvents, onProgress, signal, state: jumpState });
   return await finishTimelineJump({ context: jumpContext, signal, state: jumpState });
+  } finally {
+    endSimulation();
+  }
+};
+
+// ---- Engine-only time skip (zero AI) --------------------------------------------
+// A time skip with no model answering. The engine ledger forecasts the period
+// natively and the shared canonical apply commits it, advances the date and
+// round, appends the native engine events to the timeline and writes a restore
+// point, so rollback and Intervene work exactly as for an AI-written skip.
+//
+// ZERO AI calls on this path: no runJsonTask, no provider request, no post-turn
+// institution ballots (afterJumpWritten is deliberately not called) and no
+// background conflict-sheet requests (applySimulationResult is passed
+// engineOnly). Used by time.jsx when nothing in the Fallback list can answer
+// and the Economy ledger is enabled for a world with an economy definition.
+export const simulateEngineOnlyJump = async ({ days, mode = "jump", signal, onEvents, onProgress } = {}) => {
+  // Starting a fresh turn abandons a jump held on a failed segment and a kept
+  // skip, exactly as simulateTimelineJump does: this one starts from the
+  // campaign as it stands and a new round makes an older held turn stale.
+  discardHeldTurns();
+  if (discardParkedTurn()) void forgetStoredParkedTurn(activeCampaignId());
+  beginSimulation();
+  const phases = createSkipPhases({ onChange: onProgress });
+  phases.enter("reading");
+  try {
+    const bundle = withDiplomaticLedgerMigration(await readGameStateBundle({ force: true }));
+    const baseColors = await readJson(JSON_URLS.colors, { defaultValue: {}, force: true });
+    // The same date and interactivity rules as simulateTimelineJump.
+    const safeDays = Math.max(0, Number(days) || 0);
+    if (safeDays <= 0) {
+      throw new Error("Choose a time-skip amount greater than zero.");
+    }
+    if (hasSceneInProgress(bundle.world)) {
+      throw new Error("An interactive event is in progress: end it or set it aside before skipping time.");
+    }
+    const dateStep = jumpDayStep(safeDays);
+    const originDate = normalizeString(bundle.game.gameDate);
+    const targetDate = jumpTargetDate(originDate, safeDays);
+    if (dateStep >= 1 && parseIsoDate(originDate) && targetDate === originDate) {
+      throw new Error("The requested jump exceeds the supported date range.");
+    }
+    const ledgerSettings = ledgerTurnSettings();
+    if (!ledgerSettings.enabled || !bundle.world?.economyDefinition) {
+      throw new Error("The engine ledger is not active for this game: switch on Economy ledger in Features for a scenario with an economy definition.");
+    }
+    const campaignId = activeCampaignId();
+    // MapFacts once for the skip; the forecast is pure and makes no AI call.
+    const mapResult = await buildTurnMapFacts(bundle.world, createRenderedRegionsReader(), { signal });
+    if (!mapResult?.mapFacts) {
+      throw new Error("The engine ledger could not read the map for this time skip.");
+    }
+    const prepared = prepareEngineOnlyTurn({
+      world: bundle.world,
+      game: bundle.game,
+      fromDate: originDate,
+      toDate: targetDate,
+      turnMode: mode,
+      economyMode: ledgerSettings.mode,
+      plan: ledgerSettings.plan,
+      mapFacts: mapResult.mapFacts,
+      round: bundle.game?.round,
+      requestedDays: safeDays,
+    });
+    if (!prepared?.forecast) {
+      throw new Error("The engine ledger could not forecast this time skip.");
+    }
+    if (typeof onEvents === "function") {
+      try { onEvents(prepared.timelineEvents); } catch { /* the panel's problem, never the turn's */ }
+    }
+    throwIfAborted(signal, "Timeline jump cancelled.");
+    const result = { ...prepared.result, receipt: createApplicationReceipt() };
+    const applyArgs = {
+      baseActions: bundle.actions,
+      baseChats: bundle.chats,
+      baseColors,
+      baseEvents: bundle.events,
+      baseGame: bundle.game,
+      baseWorld: bundle.world,
+      campaignId,
+      result,
+      // A folded review with no board part: the curator fails open, the board
+      // stands still and no breadth repair is asked, so the apply makes no
+      // request (checked by economyTurn.test.js).
+      projects: {
+        bundle,
+        signal,
+        review: { asked: false, folded: true, parts: {}, reasons: [], boardShownEvents: [], agentReports: [], actionOutcomePlan: null },
+        requests: null,
+        checks: createTurnChecks(),
+      },
+      phases,
+      replay: createTurnReplay(),
+      engineOnly: true,
+    };
+    const applied = await applySimulationResult(applyArgs);
+    // NOT afterJumpWritten: it runs post-turn autonomous institution ballots,
+    // which are AI requests. The ledger events are already in `applied.events`
+    // and the round's simulationHistory[0].eventIds.
+    const phaseSummary = phases.finish();
+    if (phaseSummary?.phases?.length) {
+      logDebugEvent("turn", `Engine-only time skip: ${prepared.mode} ledger, ${normalizeArray(prepared.timelineEvents).length} engine event(s), zero AI requests.`, {
+        fromDate: originDate,
+        toDate: targetDate,
+        mode: prepared.mode,
+        ticks: prepared.forecast?.ticks ?? 0,
+        events: normalizeArray(prepared.timelineEvents).length,
+        requests: 0,
+      });
+    }
+    return applied;
   } finally {
     endSimulation();
   }

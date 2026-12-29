@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-ledger-overview",
+    kind: "minor",
+    date: "2026-12-29",
+    channel: "beta",
+    banners: [
+      {
+        title: "A ledger the engine keeps",
+        items: [
+          "A new Ledger button sits beside the Advisor. It opens a read-only overview of your country's books.",
+          "See your treasury, stocks against demand, each industry's production, and anything that came up short.",
+          "Bottlenecks, values the game tracks, and a short look at other countries' books are there too.",
+          "The figures are worked out by the game engine itself, not by the AI, so they can update without asking the model.",
+          "Scenarios that include an economy can run it in shadow, constrained or abundant mode; games without one simply say there is no ledger.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-secure-connections",
     kind: "minor",
     date: "2026-12-29",
