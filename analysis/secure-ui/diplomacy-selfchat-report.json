@@ -1,0 +1,271 @@
+{
+  "steps": [
+    {
+      "at": "2026-12-29T10:59:22.719Z",
+      "name": "storage-seeded",
+      "detail": {
+        "connections": [
+          {
+            "name": "z.ai-Amy",
+            "keyRef": "ohref-v1-conn_my8kv5sg_pbxy80",
+            "endpoint": "https://api.z.ai/api/coding/paas/v4"
+          }
+        ],
+        "entries": [
+          {
+            "connectionId": "conn_my8kv5sg_pbxy80",
+            "model": "glm-5.3-flash"
+          }
+        ],
+        "rawKeyPresent": false
+      }
+    },
+    {
+      "at": "2026-12-29T10:59:28.834Z",
+      "name": "entered-game",
+      "detail": "Open Historia\nModern Day Session / Singapore / 2016-01-01\n⌂ Exit Game\nTimeline\n1/1/2016\n1/1/2016\n6 hours\n1/2/2016\n1 day\n1/4/2016\n3 days\n1/8/2016\n1 week\n1/31/2016\n1 month\n3/31/2016\n"
+    },
+    {
+      "at": "2026-12-29T10:59:30.739Z",
+      "name": "self-chat-closed",
+      "detail": {
+        "closed": true,
+        "stillOpen": false,
+        "noError": true,
+        "chats": [
+          {
+            "id": "chat-my8ku0hd-jea66",
+            "status": "closed",
+            "title": "",
+            "countries": [
+              "Singapore"
+            ],
+            "messages": [
+              {
+                "role": "user",
+                "speaker": "Singapore",
+                "text": "What variables in singapore are currently tracked?"
+              },
+              {
+                "role": "error",
+                "speaker": "System",
+                "text": "This chat has no valid counterpart."
+              },
+              {
+                "role": "user",
+                "speaker": "Singapore",
+                "text": "What variables in singapore are currently tracked?"
+              },
+              {
+                "role": "error",
+                "speaker": "System",
+                "text": "This chat has no valid counterpart."
+              },
+              {
+                "role": "user",
+                "speaker": "Singapore",
+                "text": "What variables in singapore are currently tracked?"
+              },
+              {
+                "role": "error",
+                "speaker": "System",
+                "text": "This chat has no valid counterpart."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-29T10:59:32.080Z",
+      "name": "after-start-click",
+      "detail": {
+        "hasTitle": true,
+        "hasSearch": true,
+        "inputs": [
+          "Custom",
+          "Search countries...",
+          "Search place..."
+        ],
+        "tail": "Tonga\nTransnistria\nTrinidad an…\nTunisia\nTurkey\nTurkmenistan\nUganda\nUkraine\nUnited Arab…\nUnited King…\nUnited Stat…\nUruguay\nUzbekistan\nVanuatu\nVenezuela\nVietnam\nWestern Sah…\nYemen\nZambia\nZimbabwe\nCancel\nChat with 0 countries\nDiplomacy\nConversations, institutions and statecraft\n✕\nContacts\nInstitutions\nIntelligence\nNo diplomatic conversations yet.\nStart one below.\nStart New Chat\nPolitical\nDiplomatic\n☰"
+      }
+    },
+    {
+      "at": "2026-12-29T10:59:34.329Z",
+      "name": "opened-malaysia-chat",
+      "detail": {
+        "header": "quest, at most 8 when the model looks things up\nEvents\nNo event chain is available yet.\n«\nSINGAPORE\nJanuary 1st, 2016\n»\nMalaysia\nDirect diplomatic channel\nAdd Country\n✕\n\nBegin the diplomatic conversation.\n\nEnter to send · Shift+Enter for a new line\nPolitical\nDiplomatic\n☰"
+      }
+    },
+    {
+      "at": "2026-12-29T10:59:34.347Z",
+      "name": "sent",
+      "detail": {
+        "question": "What variables in Singapore are currently tracked?"
+      }
+    },
+    {
+      "at": "2026-12-29T10:59:41.443Z",
+      "name": "reply",
+      "detail": {
+        "elapsedMs": 5750,
+        "messages": [
+          {
+            "role": "user",
+            "speaker": "Singapore",
+            "text": "What variables in Singapore are currently tracked?"
+          },
+          {
+            "role": "leader",
+            "speaker": "Malaysia",
+            "text": "Putrajaya asks Singapore to clarify what it means."
+          }
+        ],
+        "storage": {
+          "refPresent": true,
+          "hasBearerKey": false,
+          "rawRefVisibleInDisplay": false
+        }
+      }
+    }
+  ],
+  "afterCleanup": [
+    {
+      "id": "chat-my8ku0hd-jea66",
+      "status": "closed",
+      "title": "",
+      "countries": [
+        "Singapore"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "speaker": "Singapore",
+          "text": "What variables in singapore are currently tracked?"
+        },
+        {
+          "role": "error",
+          "speaker": "System",
+          "text": "This chat has no valid counterpart."
+        },
+        {
+          "role": "user",
+          "speaker": "Singapore",
+          "text": "What variables in singapore are currently tracked?"
+        },
+        {
+          "role": "error",
+          "speaker": "System",
+          "text": "This chat has no valid counterpart."
+        },
+        {
+          "role": "user",
+          "speaker": "Singapore",
+          "text": "What variables in singapore are currently tracked?"
+        },
+        {
+          "role": "error",
+          "speaker": "System",
+          "text": "This chat has no valid counterpart."
+        }
+      ]
+    }
+  ],
+  "selfChatClosed": true,
+  "selfChatStillOpen": false,
+  "diplomacyNoError": true,
+  "listShot": "C:\\Python\\Open Megalomania\\analysis\\selfchat-ui\\diplomacy-selfchat-closed.png",
+  "conversationHeader": "quest, at most 8 when the model looks things up\nEvents\nNo event chain is available yet.\n«\nSINGAPORE\nJanuary 1st, 2016\n»\nMalaysia\nDirect diplomatic channel\nAdd Country\n✕\n\nBegin the diplomatic conversation.\n\nEnter to send · Shift+Enter for a new line\nPolitical\nDiplomatic\n☰",
+  "replyShot": "C:\\Python\\Open Megalomania\\analysis\\selfchat-ui\\diplomacy-glm-reply.png",
+  "replied": [
+    {
+      "id": "chat-my8lgcg1-a7ilf",
+      "status": "open",
+      "title": "",
+      "countries": [
+        "Malaysia"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "speaker": "Singapore",
+          "text": "What variables in Singapore are currently tracked?"
+        },
+        {
+          "role": "leader",
+          "speaker": "Malaysia",
+          "text": "Putrajaya asks Singapore to clarify what it means."
+        }
+      ]
+    }
+  ],
+  "replyElapsedMs": 5750,
+  "chatsAfter": [
+    {
+      "id": "chat-my8lgcg1-a7ilf",
+      "status": "open",
+      "title": "",
+      "countries": [
+        "Malaysia"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "speaker": "Singapore",
+          "text": "What variables in Singapore are currently tracked?"
+        },
+        {
+          "role": "leader",
+          "speaker": "Malaysia",
+          "text": "Putrajaya asks Singapore to clarify what it means."
+        }
+      ]
+    },
+    {
+      "id": "chat-my8ku0hd-jea66",
+      "status": "closed",
+      "title": "",
+      "countries": [
+        "Singapore"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "speaker": "Singapore",
+          "text": "What variables in singapore are currently tracked?"
+        },
+        {
+          "role": "error",
+          "speaker": "System",
+          "text": "This chat has no valid counterpart."
+        },
+        {
+          "role": "user",
+          "speaker": "Singapore",
+          "text": "What variables in singapore are currently tracked?"
+        },
+        {
+          "role": "error",
+          "speaker": "System",
+          "text": "This chat has no valid counterpart."
+        },
+        {
+          "role": "user",
+          "speaker": "Singapore",
+          "text": "What variables in singapore are currently tracked?"
+        },
+        {
+          "role": "error",
+          "speaker": "System",
+          "text": "This chat has no valid counterpart."
+        }
+      ]
+    }
+  ],
+  "ownRefOnlyInStorage": {
+    "refPresent": true,
+    "hasBearerKey": false,
+    "rawRefVisibleInDisplay": false
+  },
+  "ok": true
+}

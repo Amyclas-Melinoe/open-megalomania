@@ -3,6 +3,8 @@ import { logDebugEvent, logSettingMessage, setDebugLogContext } from "../../runt
 import { entryStatus } from "./fallbackRunner.js";
 import { FORMER_TASK_KEYS, readUnderTaskKey } from "./formerTaskKeys.js";
 import { BACKGROUND_REQUEST, SKIP_SPENDERS, spenderBase } from "./requestBudget.js";
+import { isSecretRef, sameConnectionBinding, secretRefFor, secretRefId } from "../../../server/aiEndpoint.js";
+import { deleteConnectionSecret, listConnectionSecrets, saveConnectionSecret } from "./secretStore.js";
 
 export const DEFAULT_PROVIDER = "gemini";
 
@@ -37,7 +39,24 @@ export const OPENAI_DEFAULT_MODEL = "gpt-6-luna";
 // since the queue lives on the local server.
 export const AGENT_PROVIDER = "agent";
 
+// Open and self-hosted first: the compatible gateway speaks the open protocol
+// and reaches Ollama, LM Studio, OpenRouter and local servers, so it leads the
+// provider catalog (and the groups follow this order).
 export const PROVIDER_OPTIONS = [
+    {
+        value: "openai-compatible",
+        label: "OpenAI Compatible",
+        group: "Gateways and self-hosted",
+        description: "Ollama, LM Studio, OpenRouter, local gateways",
+        searchTerms: ["ollama", "lm studio", "openrouter", "vllm", "gateway", "proxy"],
+    },
+    {
+        value: "anthropic-compatible",
+        label: "Anthropic Compatible",
+        group: "Gateways and self-hosted",
+        description: "Self-hosted proxy that speaks the Anthropic Messages API",
+        searchTerms: ["claude", "anthropic", "messages api", "proxy", "gateway", "self-hosted"],
+    },
     {
         value: "gemini",
         label: "Gemini",
@@ -58,20 +77,6 @@ export const PROVIDER_OPTIONS = [
         group: "Native APIs",
         description: "Claude via Messages API",
         searchTerms: ["claude", "haiku", "sonnet", "opus"],
-    },
-    {
-        value: "openai-compatible",
-        label: "OpenAI Compatible",
-        group: "Gateways and self-hosted",
-        description: "Ollama, LM Studio, OpenRouter, local gateways",
-        searchTerms: ["ollama", "lm studio", "openrouter", "vllm", "gateway", "proxy"],
-    },
-    {
-        value: "anthropic-compatible",
-        label: "Anthropic Compatible",
-        group: "Gateways and self-hosted",
-        description: "Self-hosted proxy that speaks the Anthropic Messages API",
-        searchTerms: ["claude", "anthropic", "messages api", "proxy", "gateway", "self-hosted"],
     },
     {
         value: AGENT_PROVIDER,
@@ -446,17 +451,25 @@ const agentKinds = (kinds) => (Array.isArray(kinds) ? AGENT_KINDS.filter((kind) 
 
 // Names and models are stored as typed — the Settings fields save on every
 // keystroke — and trimmed where they are used.
-const normalizeConnection = (connection) => ({
-    id: String(connection?.id || newId("conn")),
-    provider: normalizeProvider(connection?.provider),
-    name: connection?.name == null ? getProviderMeta(connection?.provider).label : String(connection.name),
-    apiKey: String(connection?.apiKey ?? ""),
-    endpoint: String(connection?.endpoint ?? ""),
-    customParams: String(connection?.customParams ?? ""),
-    toolStrict: connection?.toolStrict === true,
-    suggestedModel: String(connection?.suggestedModel ?? ""),
-    ...(normalizeProvider(connection?.provider) === AGENT_PROVIDER ? { kinds: agentKinds(connection?.kinds), paused: connection?.paused === true } : {}),
-});
+const normalizeConnection = (connection) => {
+    const provider = normalizeProvider(connection?.provider);
+    const rawApiKey = String(connection?.apiKey ?? "");
+    return {
+        id: String(connection?.id || newId("conn")),
+        provider,
+        name: connection?.name == null ? getProviderMeta(connection?.provider).label : String(connection.name),
+        // Browser storage may hold only the opaque reference issued by the local
+        // secret broker. A plaintext key passed here is deliberately dropped.
+        apiKey: isSecretRef(rawApiKey) ? rawApiKey.trim() : "",
+        endpoint: String(connection?.endpoint ?? ""),
+        customParams: String(connection?.customParams ?? ""),
+        toolStrict: connection?.toolStrict === true,
+        suggestedModel: String(connection?.suggestedModel ?? ""),
+        ...(connection?.authStyle ? { authStyle: String(connection.authStyle).trim() } : {}),
+        ...(connection?.extraHeaders ? { extraHeaders: String(connection.extraHeaders) } : {}),
+        ...(provider === AGENT_PROVIDER ? { kinds: agentKinds(connection?.kinds), paused: connection?.paused === true } : {}),
+    };
+};
 
 const normalizeEntry = (entry) => ({
     id: String(entry?.id || newId("entry")),
@@ -661,6 +674,75 @@ export function getConnections() {
     return Array.isArray(stored) ? stored.map(normalizeConnection) : [];
 }
 
+export const connectionHasStoredKey = (connection) => isSecretRef(connection?.apiKey);
+
+// Keep browser metadata in step with the local vault without ever reading a key
+// back: a connection gets a reference if the vault holds a secret for it, and a
+// stale reference is removed if it does not.
+export async function syncConnectionSecrets() {
+    let rows;
+    try {
+        rows = await listConnectionSecrets();
+    } catch {
+        return false;
+    }
+    const ids = new Set((Array.isArray(rows) ? rows : []).map((row) => String(row?.id ?? "")).filter(Boolean));
+    const connections = getConnections();
+    let changed = false;
+    const next = connections.map((connection) => {
+        if (ids.has(connection.id)) {
+            const ref = secretRefFor(connection.id);
+            if (connection.apiKey !== ref) {
+                changed = true;
+                return { ...connection, apiKey: ref };
+            }
+            return connection;
+        }
+        if (isSecretRef(connection.apiKey)) {
+            changed = true;
+            return { ...connection, apiKey: "" };
+        }
+        return connection;
+    });
+    if (changed) saveConnections(next);
+    return true;
+}
+
+// One-way cleanup for builds that stored keys in the browser before the secret
+// broker existed. Plaintext keys are removed, never copied to another browser
+// store; the player is asked to paste them again in Settings.
+export function purgeLegacyBrowserSecrets() {
+    if (typeof localStorage === "undefined") return { changed: false, removed: 0 };
+    let changed = false;
+    const raw = readJsonSetting(CONNECTIONS_KEY, []);
+    if (Array.isArray(raw)) {
+        const clean = raw.map(normalizeConnection);
+        if (JSON.stringify(clean) !== JSON.stringify(raw)) {
+            writeJsonSetting(CONNECTIONS_KEY, clean);
+            changed = true;
+        }
+    }
+    let removed = 0;
+    for (const old of Object.values(PROVIDER_SETTINGS)) {
+        for (const key of [old.apiKey?.storageKey, ...(old.apiKey?.legacyKeys ?? [])]) {
+            if (key && localStorage.getItem(key) !== null) {
+                localStorage.removeItem(key);
+                removed += 1;
+            }
+        }
+    }
+    for (const key of ["ai_provider_presets"]) {
+        if (localStorage.getItem(key) !== null) {
+            localStorage.removeItem(key);
+            removed += 1;
+        }
+    }
+    if (changed || removed) {
+        logDebugEvent("setting", "Browser-stored AI keys were removed. Keys are now stored by the local secret broker and must be pasted again in Settings.");
+    }
+    return { changed, removed };
+}
+
 export function getFallbackList() {
     ensureMigrated();
     const stored = readJsonSetting(FALLBACK_LIST_KEY, []);
@@ -693,6 +775,8 @@ const resolveEntry = (entry, connectionsById) => {
         toolStrict: connection.toolStrict,
         label: describeEntry(model, connectionDisplayName(connection)),
         ...(connection.provider === AGENT_PROVIDER ? { kinds: connection.kinds, paused: connection.paused } : {}),
+        ...(connection.authStyle ? { authStyle: connection.authStyle } : {}),
+        ...(connection.extraHeaders ? { extraHeaders: connection.extraHeaders } : {}),
     };
 };
 
@@ -796,7 +880,7 @@ export function fillFallbackList(connectionIds, models) {
 // behind an entry that could not. A typed model replaces the entry's; a blank
 // one keeps it. Throws when the provider's requirement is missing. Returns
 // { connectionId, entryId }.
-export function applyQuickAiSetup({ provider, apiKey = "", endpoint = "", model = "" } = {}) {
+export async function applyQuickAiSetup({ provider, apiKey = "", endpoint = "", model = "" } = {}) {
     const normalized = normalizeProvider(provider);
     const requirement = providerSetupRequirement(normalized);
     const key = String(apiKey ?? "").trim();
@@ -807,21 +891,36 @@ export function applyQuickAiSetup({ provider, apiKey = "", endpoint = "", model 
     }
     const connections = getConnections();
     const list = getFallbackList();
-    const lacks = (connection) => !String(connection?.[requirement] ?? "").trim();
+    const lacks = (connection) => requirement === "endpoint"
+        ? !String(connection?.endpoint ?? "").trim()
+        : !isSecretRef(connection?.apiKey);
     const top = connections.find((connection) => connection.id === list[0]?.connectionId);
     const target = (top && top.provider === normalized && lacks(top) ? top : null)
         ?? connections.find((connection) => connection.provider === normalized && lacks(connection))
         ?? null;
     let connectionId;
+    let created = false;
     if (target) {
         updateConnection(target.id, {
-            apiKey: key || target.apiKey,
             endpoint: url || target.endpoint,
             suggestedModel: modelName || target.suggestedModel,
         });
         connectionId = target.id;
     } else {
-        connectionId = addConnection({ provider: normalized, apiKey: key, endpoint: url, suggestedModel: modelName });
+        connectionId = addConnection({ provider: normalized, endpoint: url, suggestedModel: modelName });
+        created = true;
+    }
+    const targetEndpoint = url || target?.endpoint || "";
+    try {
+        if (key) {
+            // The raw key goes straight to the local secret broker and is never
+            // written to browser storage. The connection receives only its ref.
+            const stored = await saveConnectionSecret(connectionId, key, { provider: normalized, endpoint: targetEndpoint });
+            updateConnection(connectionId, { apiKey: stored.ref });
+        }
+    } catch (error) {
+        if (created && !entriesUsingConnection(connectionId).length) removeConnection(connectionId);
+        throw error;
     }
     const existing = getFallbackList().find((entry) => entry.connectionId === connectionId);
     let entryId;
@@ -856,7 +955,7 @@ export function applyQuickAiSetup({ provider, apiKey = "", endpoint = "", model 
 // already pointed at that address gets the new key rather than a twin; the
 // template's model on it goes to the TOP of the list, added if it is not there.
 // Throws without a key. Returns { connectionId, entryId }.
-export function applyTemplateAiSetup(template, apiKey = "") {
+export async function applyTemplateAiSetup(template, apiKey = "") {
     const key = String(apiKey ?? "").trim();
     if (!key) throw new Error("Paste an API key first.");
     const provider = normalizeProvider(template?.provider);
@@ -865,11 +964,19 @@ export function applyTemplateAiSetup(template, apiKey = "") {
     const address = (value) => String(value ?? "").trim().replace(/\/+$/, "").toLowerCase();
     const existing = getConnections().find((connection) => connection.provider === provider && address(connection.endpoint) === address(endpoint));
     let connectionId;
+    let created = false;
     if (existing) {
-        updateConnection(existing.id, { apiKey: key });
         connectionId = existing.id;
     } else {
-        connectionId = addConnection({ name: template?.name, provider, endpoint, apiKey: key, suggestedModel: model });
+        connectionId = addConnection({ name: template?.name, provider, endpoint, suggestedModel: model });
+        created = true;
+    }
+    try {
+        const stored = await saveConnectionSecret(connectionId, key, { provider, endpoint });
+        updateConnection(connectionId, { apiKey: stored.ref });
+    } catch (error) {
+        if (created && !entriesUsingConnection(connectionId).length) removeConnection(connectionId);
+        throw error;
     }
     const entry = getFallbackList().find((candidate) => candidate.connectionId === connectionId && candidate.model.trim() === model);
     const entryId = entry ? entry.id : addEntry({ connectionId, model });
@@ -937,20 +1044,8 @@ const CONNECTION_EDIT_LOG = {
     customParams: (connection) => `custom parameters ${connection.customParams.trim() ? `set (${connection.customParams.trim().length} characters)` : "cleared"}`,
     toolStrict: (connection) => `strict tool schema turned ${connection.toolStrict ? "on" : "off"}`,
     suggestedModel: (connection) => `suggested model set to ${connection.suggestedModel || "(none)"}`,
-};
-
-// A key belongs to the service that issued it. Switching a Connection's
-// provider changes where the key is sent — a Gemini key went to OpenRouter as
-// a Bearer token, unseen in its password field, and came back a 401 nobody
-// could explain — so the key is left behind. Except between the two
-// self-hosted kinds, whose key goes to the same endpoint as before. A patch
-// that brings its own key keeps it.
-const keyLeftBehind = (before, patch) => {
-    if (patch?.provider === undefined || "apiKey" in patch) return {};
-    const provider = normalizeProvider(patch.provider);
-    if (provider === before.provider) return {};
-    const sameServer = providerSetupRequirement(before.provider) === "endpoint" && providerSetupRequirement(provider) === "endpoint";
-    return sameServer ? {} : { apiKey: "" };
+    authStyle: (connection) => `auth style ${connection.authStyle || "default"}`,
+    extraHeaders: (connection) => `custom headers ${connection.extraHeaders.trim() ? "set" : "cleared"}`,
 };
 
 export function updateConnection(id, patch) {
@@ -958,9 +1053,33 @@ export function updateConnection(id, patch) {
     const index = connections.findIndex((connection) => connection.id === id);
     if (index === -1) return false;
     const before = connections[index];
-    const next = normalizeConnection({ ...before, ...keyLeftBehind(before, patch), ...patch, id });
+    const requested = { ...(patch ?? {}) };
+    // A raw API key must never be written here. The Settings UI stores the key
+    // with saveConnectionSecret and passes back only its opaque reference.
+    if (Object.prototype.hasOwnProperty.call(requested, "apiKey") && requested.apiKey !== "" && requested.apiKey != null) {
+        if (!isSecretRef(requested.apiKey) || secretRefId(requested.apiKey) !== id) {
+            throw new Error("API keys must be saved through the local secret broker, not browser settings.");
+        }
+    }
+    const nextProvider = normalizeProvider(requested.provider ?? before.provider);
+    const nextEndpoint = requested.endpoint !== undefined ? String(requested.endpoint ?? "") : before.endpoint;
+    const hadSecret = isSecretRef(before.apiKey);
+    const replacingSecret = Object.prototype.hasOwnProperty.call(requested, "apiKey")
+        && isSecretRef(requested.apiKey)
+        && secretRefId(requested.apiKey) === id;
+    // A saved key is bound to its endpoint. Moving the connection to another
+    // origin, provider, or API base invalidates that binding, so drop the
+    // reference and delete the secret instead of ever sending it elsewhere.
+    if (hadSecret && !replacingSecret
+        && !sameConnectionBinding(before.provider, before.endpoint, nextProvider, nextEndpoint)) {
+        requested.apiKey = "";
+    }
+    const next = normalizeConnection({ ...before, ...requested, id });
     connections[index] = next;
     saveConnections(connections);
+    if (hadSecret && !isSecretRef(next.apiKey)) {
+        void deleteConnectionSecret(id).catch(() => {});
+    }
     // A new key or address may well have a fresh allowance, so every mark on
     // its entries goes; any other edit clears only Unusable.
     const newAllowance = next.apiKey !== before.apiKey || next.endpoint !== before.endpoint || next.provider !== before.provider;
@@ -1038,6 +1157,7 @@ export function removeConnection(id) {
     dropTaskPicksFor(using);
     for (const entryId of using) fallbackStateStore.set(entryId, null);
     saveConnections(connections.filter((connection) => connection.id !== id));
+    if (isSecretRef(removed.apiKey)) void deleteConnectionSecret(id).catch(() => {});
     logDebugEvent("setting", `AI connection "${connectionDisplayName(removed)}" removed, with ${using.length} entr${using.length === 1 ? "y" : "ies"}.`);
     return true;
 }

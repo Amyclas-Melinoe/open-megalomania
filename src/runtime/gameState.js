@@ -929,6 +929,48 @@ const normalizedChatIdentityToken = (country, world, identityIndex = null) => {
   return normalizeOptionalString(resolved?.resolved || token).toLocaleLowerCase();
 };
 
+// Do two chat identities (a participant entry, a region's controller, a viewed
+// country) mean the same polity? Resolved through the world like the chat
+// reconciliation above, so a renamed polity or one of its aliases still matches.
+export const chatPolitiesMatch = (left, right, world = null) => {
+  const index = world && typeof world === "object" ? buildPolityIdentityIndex(world) : null;
+  const leftKey = normalizedChatIdentityToken(left, world, index);
+  const rightKey = normalizedChatIdentityToken(right, world, index);
+  return Boolean(leftKey && rightKey && leftKey === rightKey);
+};
+
+// A chat's `countries` lists only NON-player participants (AI/chatVisibility.js);
+// the player is in every one of their own chats implicitly. Opening a direct
+// thread with the player's own polity therefore creates a thread with no
+// counterpart to answer: the panel showed it as a "Direct diplomatic channel"
+// with the player's own name, then every message failed with "This chat has no
+// valid counterpart." The UI uses this to keep that button off the player's own
+// country, and consumePending refuses such a target from any other caller.
+export const targetsPlayerPolity = (target, playerCountry, world = null) => {
+  const player = normalizeOptionalString(playerCountry);
+  if (!player) return false;
+  const playerFold = player.toLocaleLowerCase();
+  const tokens = typeof target === "string"
+    ? [target]
+    : [target?.name, target?.code, target?.polityKey, target?.country];
+  if (tokens.some((token) => normalizeOptionalString(token).toLocaleLowerCase() === playerFold)) return true;
+  return chatPolitiesMatch(target, { name: player }, world);
+};
+
+// A direct thread whose only listed participant(s) are the player's own polity
+// is a dead legacy thread: older builds let the player's country be picked as a
+// chat target. Institutional and lifecycle channels have their own participants
+// and are never matched here.
+export const isSelfOnlyDirectChat = (chat, playerCountry, world = null) => {
+  if (!chat || typeof chat !== "object") return false;
+  if (chat.institutionId || chat.lifecycleInstitutionId || chat.institutionLifecycleId) return false;
+  if (chat.source === "advisor") return false;
+  const owner = normalizeOptionalString(chat.player);
+  if (owner && !targetsPlayerPolity({ name: owner }, playerCountry, world)) return false;
+  const participants = Array.isArray(chat.countries) ? chat.countries.filter(Boolean) : [];
+  return participants.length > 0 && participants.every((country) => targetsPlayerPolity(country, playerCountry, world));
+};
+
 const syncThreadMembership = (entry, desiredCountries, world, identityIndex = null) => {
   const normalizedEntry = normalizeChatEntry(entry);
   if (!normalizedEntry) return null;

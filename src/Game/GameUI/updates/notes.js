@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-secure-connections",
+    kind: "minor",
+    date: "2026-12-29",
+    channel: "beta",
+    banners: [
+      {
+        title: "A safer place for your API keys",
+        items: [
+          "API keys are now kept by the local game server in this computer's protected credential store, never in the browser. Once saved, a key cannot be shown again.",
+          "In Settings → AI, a connection can save, replace or remove its key, and Test connection checks it with one small request.",
+          "OpenAI-compatible and Anthropic-compatible connections accept a base address or a full endpoint, with a choice of how the key is sent and room for custom non-secret headers.",
+          "Keys saved in the browser by earlier versions are removed. Paste them again in Settings.",
+          "Saved keys need the desktop app or the local server. On the website, local models still work without a key.",
+          "AI providers now list OpenAI Compatible and self-hosted gateways first with a clearly visible scrollbar; diplomatic chats open only with other countries.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-one-world-map",
     kind: "minor",
     date: "2026-12-20",

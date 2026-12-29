@@ -437,6 +437,34 @@ body {
   }
 }
 
+/* The provider catalog is a scroll box inside the settings sheet: give it a
+   full, obvious scrollbar and keep its gutter reserved, unlike the quiet
+   page scrollbars. The inline scrollbar hiding of older builds is gone. */
+.oh-provider-catalog {
+  overscroll-behavior: contain;
+  scrollbar-color: rgba(255, 255, 255, 0.42) rgba(255, 255, 255, 0.07);
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+}
+.oh-provider-catalog:hover {
+  scrollbar-color: rgba(255, 255, 255, 0.58) rgba(255, 255, 255, 0.1);
+}
+@supports not (scrollbar-color: auto) {
+  .oh-provider-catalog::-webkit-scrollbar {
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 999px;
+    height: 12px;
+    width: 12px;
+  }
+  .oh-provider-catalog::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.42);
+    border-radius: 999px;
+  }
+  .oh-provider-catalog::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.58);
+  }
+}
+
 /* A dropdown's list is drawn by the system, not by the page: on the system's
    own light ground unless it is told otherwise, while its entries took the
    dark interface's white text. White on white, readable only where the
@@ -707,4 +735,3 @@ button:active:not(:disabled) {
 .ol-zoom button:hover {
   background: rgba(255, 255, 255, 0.22) !important;
 }
-

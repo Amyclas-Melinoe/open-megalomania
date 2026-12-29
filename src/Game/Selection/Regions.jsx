@@ -6,7 +6,7 @@ import { getNationFlags, getPrimedScenarioRegionCatalog, resolveCountryDisplayNa
 import { withMapClaims } from "../../runtime/mapClaims.js";
 import { normalizeGroupAreas, normalizeGroups } from "../../runtime/groups.js";
 import { isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
-import { readGameData, readWorldState } from "../../runtime/gameState.js";
+import { readGameData, readWorldState, targetsPlayerPolity } from "../../runtime/gameState.js";
 import { livePuppetsFor, puppetKindLabel, puppetSummaryFor } from "../../runtime/puppets.js";
 import { getWorldStateSnapshot } from "../Map/useWorldState.js";
 import { resolvePolityFlag } from "../../runtime/polityFlags.js";
@@ -517,7 +517,11 @@ const RegionPopup = () => {
     // Open a diplomatic chat with the CURRENT controller, not the baked geography.
     const handleOpenChat = () => {
         if (!_currentSelection) return;
-        requestDiplomaticChat(resolveSelectionIdentity(_currentSelection));
+        const target = resolveSelectionIdentity(_currentSelection);
+        // Your own country has no counterpart to answer; the button is hidden
+        // there, and this guards a card left open across a change of country.
+        if (targetsPlayerPolity(target, playerCountry || _playerCountry, worldState)) return;
+        requestDiplomaticChat(target);
         _dismiss?.();
     };
 
@@ -671,6 +675,13 @@ const RegionPopup = () => {
     });
     // header stays on the current administrator/controller. legal title goes below.
     const displayCountry = isUnclaimed ? "Unclaimed Territory" : displayPolity(controllerCode);
+    // A diplomatic chat is always with OTHER governments: the chat's `countries`
+    // list only the non-player side (AI/chatVisibility.js), so opening one on
+    // your own country made a thread with no counterpart, and every line failed
+    // with "This chat has no valid counterpart." Hide the chat button there; the
+    // country intel report remains available.
+    const isOwnCountry = !isUnclaimed && Boolean(playerCountry)
+        && targetsPlayerPolity({ name: displayCountry, code: controllerCode }, playerCountry, worldState);
     // The same summary the country panel shows (runtime/puppets.js), and for an
     // Overlord the Puppets this viewer knows it holds. A covert arrangement the
     // player never uncovered leaves no trace on the card.
@@ -822,7 +833,7 @@ const RegionPopup = () => {
         </span>
         </div>
         <div style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
-        {!isUnclaimed && <IconBtn title="Open diplomatic chat" onClick={handleOpenChat}>{"\uD83D\uDCAC"}</IconBtn>}
+        {!isUnclaimed && !isOwnCountry && <IconBtn title="Open diplomatic chat" onClick={handleOpenChat}>{"\uD83D\uDCAC"}</IconBtn>}
         <CopyNameBtn title="Copy name" text={displayCountry} />
         {!isUnclaimed && <IconBtn title="Country intel (AI)" onClick={handleToggleStats}>{"\u24D8"}</IconBtn>}
         </div>

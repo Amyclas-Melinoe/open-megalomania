@@ -135,6 +135,8 @@ import { desktopDownloadFor } from "./desktopDownload.js";
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 import { DATA_DIR } from "./dataDir.js";
+import { createAiSecretVault } from "./aiSecrets.js";
+import { bindingAllowsUrl, collectSecretRefIds, replaceSecretRefs } from "./aiEndpoint.js";
 import { AGENT_REQUESTS_DIR, writeAgentFolder, writeAgentSubagents } from "./agentFolder.js";
 import { handleMcpMessage, tokenMatches } from "./agentMcp.js";
 import { AGENT_WAIT_MS, createAgentQueue } from "./agentQueue.js";
@@ -221,6 +223,7 @@ const lanAddresses = () =>
 // still refusing a body that exists only to OOM the server.
 const jsonParser = express.json({ limit: "64mb" });
 const largeJsonParser = express.json({ limit: "512mb" });
+const aiSecretParser = express.json({ limit: "64kb" });
 const uploadParser = express.raw({ type: () => true, limit: "512mb" });
 
 // DNS rebinding: a web page that re-points its own name at 127.0.0.1 reaches
@@ -1379,6 +1382,47 @@ const relayTransport = (target) => (target.protocol === "https:" ? https : http)
 // Checks where a NAME resolves, which relayTargetAllowed cannot (security.js).
 const relayLookup = metadataGuardedLookup(dns.lookup);
 
+// Stored AI keys. This vault is local to this machine and outside every game or
+// scenario asset, so exports, snapshots and scenario bundles cannot carry it.
+// Its API only answers loopback requests and never returns a saved key.
+const aiSecrets = createAiSecretVault();
+const requireLocalSecretRequest = (req, res) => {
+  if (isLoopbackAddress(req.socket?.remoteAddress)) return true;
+  res.setHeader(RELAY_REFUSED_HEADER, "refused");
+  sendError(res, 403, new Error("Stored AI keys can only be added, tested, or removed from the computer running the server."));
+  return false;
+};
+
+app.get("/api/ai/secrets", (req, res) => {
+  if (!requireLocalSecretRequest(req, res)) return;
+  res.json({ secrets: aiSecrets.list() });
+});
+
+app.put("/api/ai/secrets/:connectionId", aiSecretParser, (req, res) => {
+  if (!requireLocalSecretRequest(req, res)) return;
+  try {
+    const result = aiSecrets.setSecret({
+      id: req.params.connectionId,
+      apiKey: req.body?.apiKey,
+      provider: req.body?.provider,
+      endpoint: req.body?.endpoint,
+    });
+    res.json(result);
+  } catch (error) {
+    sendError(res, 400, error instanceof Error ? error : new Error("The saved key could not be stored."));
+  }
+});
+
+app.delete("/api/ai/secrets/:connectionId", (req, res) => {
+  if (!requireLocalSecretRequest(req, res)) return;
+  try {
+    const removed = aiSecrets.deleteSecret(req.params.connectionId);
+    res.json({ configured: false, removed });
+  } catch (error) {
+    sendError(res, 400, error instanceof Error ? error : new Error("The saved key could not be removed."));
+  }
+});
+
 app.post("/api/ai/relay", largeJsonParser, async (req, res) => {
   const controller = new AbortController();
   let completed = false;
@@ -1414,7 +1458,46 @@ app.post("/api/ai/relay", largeJsonParser, async (req, res) => {
       );
     }
 
-    const { url: targetUrl, method = "POST", headers = {}, payload } = req.body ?? {};
+    const { url: rawTargetUrl, method = "POST", headers = {}, payload } = req.body ?? {};
+    let targetUrl = String(rawTargetUrl ?? "");
+    let relayHeaders = sanitizeRelayHeaders(headers);
+
+    // A keyed request carries only an opaque reference (ohref-v1-<connection>).
+    // Resolve it here, after checking that the destination is the endpoint the
+    // key was saved with. Stored keys are never usable from another device.
+    const secretRefs = collectSecretRefIds(targetUrl, ...Object.values(relayHeaders));
+    if (secretRefs.size > 1) {
+      return sendError(res, 400, new Error("A relayed request may refer to only one saved key."));
+    }
+    if (secretRefs.size === 1) {
+      if (!isLoopbackAddress(req.socket?.remoteAddress)) {
+        res.setHeader(RELAY_REFUSED_HEADER, "refused");
+        return sendError(res, 403, new Error("A saved AI key can only be used from the computer running the server."));
+      }
+      const connectionId = [...secretRefs][0];
+      let stored;
+      try {
+        stored = aiSecrets.getSecret(connectionId);
+      } catch (error) {
+        return sendError(res, 400, error instanceof Error ? error : new Error("The saved AI key could not be unlocked."));
+      }
+      if (!stored) {
+        return sendError(res, 400, new Error("The saved AI key this request refers to is no longer available. Save the key again in Settings."));
+      }
+      let boundTarget;
+      try {
+        boundTarget = new URL(targetUrl);
+      } catch {
+        return sendError(res, 400, new Error("That AI endpoint is not a valid URL."));
+      }
+      if (!bindingAllowsUrl(stored.binding, boundTarget.href)) {
+        return sendError(res, 403, new Error("The saved AI key is bound to a different endpoint. Re-enter the key after changing the endpoint in Settings."));
+      }
+      targetUrl = replaceSecretRefs(targetUrl, encodeURIComponent(stored.secret));
+      relayHeaders = Object.fromEntries(
+        Object.entries(relayHeaders).map(([key, value]) => [key, replaceSecretRefs(value, stored.secret)]),
+      );
+    }
     let target;
     try {
       target = new URL(String(targetUrl ?? ""));
@@ -1434,7 +1517,7 @@ app.post("/api/ai/relay", largeJsonParser, async (req, res) => {
     // for us (case-insensitive, last wins), and this keeps that behaviour.
     // sanitizeRelayHeaders has already dropped content-length and host.
     const upstreamHeaders = { "content-type": "application/json" };
-    for (const [key, value] of Object.entries(sanitizeRelayHeaders(headers))) {
+    for (const [key, value] of Object.entries(relayHeaders)) {
       upstreamHeaders[key.toLowerCase()] = value;
     }
     if (body !== undefined) upstreamHeaders["content-length"] = Buffer.byteLength(body);

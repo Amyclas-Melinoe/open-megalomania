@@ -1,0 +1,56 @@
+{
+  "initialKeyValue": "",
+  "afterSave": {
+    "rowText": "Local stub (demo) OpenAI Compatible · http://127.0.0.1:11555/v1 · key stored · used by 1 entry Done ✕ AI Provider OpenAI Compatible Gateways and self-hosted · Ollama, LM Studio, OpenRouter, local gateways Change Searchable catalog instead of a wall of provider buttons. Connection name API endpoint Base URL or full /chat/completions URL; the game also tries /models for model discovery. Changing the endpoint removes any saved key. API key (optional) Stored on this computer by the local server's credential store, never in browser storage, and it cannot be shown again. Replace key Remove saved key A key is saved on this computer. Auth style Authorization: Bearer x-api-key header api-key header No auth header Where the saved key goes on each request. Most gateways use “Authorization: Bearer”; Anthropic-compatible proxies usually use “x-api-key”. Custom headers (JSON) Optional non-secret headers for every request. Use {{API_KEY}} to put the saved key in a custom header; never paste a key here. Custom parameters (JSON) Optional. Merged into every request this connection sends — e.g. to limit reasoning budget/effort. An entry can override them. Invalid JSON is ignored. Strict tool schema Sends strict:true with the tool call so a self-hosted backend constrains generation to the schema (SGLang/xgrammar, vLLM). Leave off for OpenAI and Azure: they reject a schema that does not list every property as required. Test connection Key saved in this computer's credential store. It cannot be shown again.",
+    "keyInputValue": "",
+    "keyPlaceholder": "Stored — paste a new key to replace it"
+  },
+  "testMessage": "Connection works (stub-local-model). 1 model visible; reply: “STUB OK”. (9 ms)",
+  "browserHasRawDemoKey": false,
+  "browserConnections": [
+    {
+      "id": "conn_stub_demo",
+      "provider": "openai-compatible",
+      "name": "Local stub (demo)",
+      "apiKey": "ohref-v1-conn_stub_demo",
+      "endpoint": "http://127.0.0.1:11555/v1",
+      "customParams": "",
+      "toolStrict": false,
+      "suggestedModel": ""
+    }
+  ],
+  "browserFallbackList": [
+    {
+      "id": "entry_stub_demo",
+      "connectionId": "conn_stub_demo",
+      "model": "stub-local-model",
+      "customParamsOverride": "",
+      "structuredMode": "auto"
+    }
+  ],
+  "brokerList": {
+    "secrets": [
+      {
+        "id": "conn_stub_demo",
+        "persisted": true,
+        "updatedAt": "2026-12-29T10:21:31.530Z"
+      }
+    ]
+  },
+  "vaultHasRecord": true,
+  "vaultPlaintextPresent": false,
+  "vaultBinding": {
+    "provider": "openai-compatible",
+    "origin": "http://127.0.0.1:11555",
+    "pathPrefix": "/v1"
+  },
+  "vaultCiphertextLength": 328,
+  "noticeHasTitle": true,
+  "noticeHasKeyLine": true,
+  "screenshots": {
+    "keyShot": "C:\\Python\\Open Megalomania\\analysis\\secure-ui\\settings-key-saved.png",
+    "settingsShot": "C:\\Python\\Open Megalomania\\analysis\\secure-ui\\settings-secure-connection.png",
+    "noticeShot": "C:\\Python\\Open Megalomania\\analysis\\secure-ui\\update-notice-secure-connections.png",
+    "phoneShot": "C:\\Python\\Open Megalomania\\analysis\\secure-ui\\update-notice-secure-connections-phone.png"
+  }
+}

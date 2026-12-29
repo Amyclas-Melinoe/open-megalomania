@@ -1,0 +1,32 @@
+{
+  "firstProvider": "OpenAI Compatible Active Ollama, LM Studio, OpenRouter, local gateways",
+  "providerLabels": [
+    "OpenAI Compatible",
+    "Anthropic Compatible",
+    "Gemini",
+    "OpenAI",
+    "Anthropic",
+    "Your own Agent"
+  ],
+  "groups": [
+    "Gateways and self-hosted",
+    "Native APIs",
+    "Your subscription"
+  ],
+  "scrollHeight": 444,
+  "clientHeight": 208,
+  "scrollTop": 0,
+  "scrollbarWidth": "auto",
+  "scrollbarColor": "rgba(255, 255, 255, 0.42) rgba(255, 255, 255, 0.07)",
+  "hint": true,
+  "ariaLabel": "Providers",
+  "scrolled": {
+    "scrollTop": 236,
+    "max": 236
+  },
+  "screenshots": {
+    "topShot": "C:\\Python\\Open Megalomania\\analysis\\secure-ui\\provider-panel-top.png",
+    "bottomShot": "C:\\Python\\Open Megalomania\\analysis\\secure-ui\\provider-panel-bottom.png",
+    "phoneTop": "C:\\Python\\Open Megalomania\\analysis\\secure-ui\\provider-panel-phone.png"
+  }
+}

@@ -44,7 +44,7 @@ import { resolvePolityFlag } from "../../runtime/polityFlags.js";
 import { fetchCommunityFlags, loadCommunityFlagDataUrl } from "../../runtime/communityFlags.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 import { getLibraryState } from "../../runtime/library.js";
-import { readChatsState, writeChatsState, readWorldState, readWorldStateView, writeWorldState, applyProjectOpsToWorld, viewAsSeen, mergeChatKnowledgeCursors } from "../../runtime/gameState.js";
+import { readChatsState, writeChatsState, readWorldState, readWorldStateView, writeWorldState, applyProjectOpsToWorld, viewAsSeen, mergeChatKnowledgeCursors, isSelfOnlyDirectChat, targetsPlayerPolity } from "../../runtime/gameState.js";
 import { describeRole, livePuppetsFor, puppetKindLabel } from "../../runtime/puppets.js";
 import { buildThreadCatchUp } from "../AI/conversationCatchUp.js";
 import { spyOperationOps } from "../../runtime/projects.js";
@@ -3949,6 +3949,29 @@ const ChatPanel = ({ isOpen, onClose, requestedCountry, requestedDraft = "", onC
         if (identity.gameDate) setGameDate(identity.gameDate);
     }, [isOpen, identity]);
 
+    // A direct thread whose `countries` hold only the player's own polity can
+    // never be answered: that list is the other side of the table (the player
+    // is implicit). Older builds opened one when the chat button was used on
+    // the player's own country, and every line then failed with "This chat has
+    // no valid counterpart." Close such legacy threads the way Delete does
+    // (hidden from the list, kept as history) once the player's country is
+    // known; consumePending no longer creates new ones.
+    useEffect(() => {
+        if (!isOpen || !hasLoadedInitialData || !identity.country) return;
+        const current = chatsRef.current;
+        const cleaned = current.map((chat) => (
+            chat?.status === "closed" || !isSelfOnlyDirectChat(chat, identity.country, worldSnapshot)
+                ? chat
+                : { ...chat, status: "closed" }
+        ));
+        if (cleaned.every((chat, index) => chat === current[index])) return;
+        const closedIds = cleaned.filter((chat, index) => chat !== current[index]).map((chat) => chat.id);
+        setChats(cleaned);
+        setActiveChat((active) => (active && cleaned.some((chat) => sameChatId(chat.id, active.id) && chat.status === "closed") ? null : active));
+        persistChats(cleaned);
+        logDebugEvent("diplomacy", "Closed a legacy direct chat that listed only the player's own polity.", { chatIds: closedIds }, { verbose: true });
+    }, [isOpen, hasLoadedInitialData, identity.country, worldSnapshot, chats]);
+
     // Chats created OUTSIDE this panel — a jump's diplomatic invitations, the
     // idle outreach drip — used to be invisible until a full page reload (the
     // list loaded exactly once). The store publishes the stored list while the
@@ -3998,8 +4021,8 @@ const ChatPanel = ({ isOpen, onClose, requestedCountry, requestedDraft = "", onC
 
     const landHolders = useLandHolders(showSelector);
     const availableCountries = useMemo(
-        () => pickableCountries(countries, landHolders).filter(country => !countryMatchesIdentity(country, playerCountry)),
-                                       [countries, landHolders, playerCountry]
+        () => pickableCountries(countries, landHolders).filter(country => !targetsPlayerPolity(country, identity.country || playerCountry, worldSnapshot)),
+                                       [countries, landHolders, identity.country, playerCountry, worldSnapshot]
     );
 
     // Retry for a list that could not be read: once it is, the chats begun
@@ -4188,7 +4211,13 @@ const ChatPanel = ({ isOpen, onClose, requestedCountry, requestedDraft = "", onC
     };
 
     const handleStartChat = (selected) => {
-        const newChat = { id: newChatId(), countries: selected, messages: [], status: "open" };
+        const chosen = (Array.isArray(selected) ? selected : [])
+            .filter((country) => !targetsPlayerPolity(country, identity.country || playerCountry, worldSnapshot));
+        if (!chosen.length) {
+            setShowSelector(false);
+            return;
+        }
+        const newChat = { id: newChatId(), countries: chosen, messages: [], status: "open" };
         setChats(prev => { const u = [newChat, ...prev]; persistChats(u); return u; });
         setShowSelector(false);
         setActiveChat(newChat);
@@ -4294,6 +4323,17 @@ const ChatPanel = ({ isOpen, onClose, requestedCountry, requestedDraft = "", onC
         const code = country.code
             || countries.find(c => (c?.name || "").toLowerCase() === country.name.toLowerCase())?.code
             || "";
+        // The player's own country is not a counterpart: a direct thread listing
+        // it as the only participant has nobody to answer. The region popup and
+        // Country panel no longer offer a chat there, and this catches any other
+        // request that names the player's own polity all the same.
+        const directTarget = { name: country.name, code, polityKey: request?.polityKey || "" };
+        if (targetsPlayerPolity(directTarget, identity.country || playerCountry, worldSnapshot)) {
+            logDebugEvent("diplomacy", `Ignored a request to open a diplomatic chat with the player's own polity (${country.name}).`, undefined, { verbose: true });
+            setView("chats");
+            setActiveChat(null);
+            return;
+        }
         setChats(prev => {
             const existing = prev.find(
                 c => c.status !== "closed"
