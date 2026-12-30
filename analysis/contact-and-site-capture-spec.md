@@ -193,7 +193,7 @@ Optional `unit.echelon` (default **`battalion`**; existing units keep working). 
 
 #### 5.4.1 Formation cost and upkeep (R5 numbers)
 
-- Every land formation (air/naval through their own pools, §11.3.6) has:
+- Every land formation (air formations: **10 SP/day per wing** from the same pool; naval through its fleet supply pool, §11.3.6) has:
   - `readiness` in **0–100** (default 100): how well supplied and fit it is. It multiplies combat power and pace (§8.2) and gates orders.
   - A daily **upkeep** in supply points (SP):
     `upkeepPerDay = 10 × ECHELON_WEIGHT × CLASS_UPKEEP[maneuverClass] × (strength / 100)`
