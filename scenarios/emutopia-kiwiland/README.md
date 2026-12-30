@@ -244,7 +244,7 @@ Pick **Cassowary Rebels** in the country picker instead of the Emutopia default.
 | [`../../analysis/map-picker-and-unit-orders.md`](../../analysis/map-picker-and-unit-orders.md) | The slice write-up: scenario `ownerCodes`, selectable/movable tokens with direct Move/Hold standing orders, and the Canberra Capital Guards and Wellington City Rifles. |
 | [`../../analysis/north-east-australia-and-cassowary-rebels.md`](../../analysis/north-east-australia-and-cassowary-rebels.md) | The slice write-up: the North-East Australia region split from Queensland, the yellow Cassowary Rebels and their Cairns capital battalion, and the starting buildings added to Australian cities (Canberra, Cairns, Townsville). |
 | [`../tiny-planet-test-range/`](../tiny-planet-test-range/) | The pure test/tuning scenario: a 600 × 300 km freeform planet with one elongated island (four land regions, four key settlements) and open ocean, Redland vs Blueland, land echelons and all twelve ship classes, at peace with fronts off. |
-| [`../../analysis/contact-and-site-capture-spec.md`](../../analysis/contact-and-site-capture-spec.md) | Revision 3 design for the operational combat, zone-of-control, Attack/Capture/Withdraw, key-settlement control, front-manager and naval layer that replaces fronts. |
+| [`../../analysis/contact-and-site-capture-spec.md`](../../analysis/contact-and-site-capture-spec.md) | Revision 4 design for the operational combat, control rights, key-settlement control, supply/upkeep, new-from-scratch Operational Command, shared fog of war and naval formations that replaces fronts. |
 
 ## Rebuild and verify
 
