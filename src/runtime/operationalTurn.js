@@ -9,6 +9,7 @@
 // entries ({id,date,title,description,source:"engine",kind:"engine",tags,...}).
 import { resolveOperationalLand } from "./unitCombat.js";
 import { advanceSupply } from "./supply.js";
+import { cancelIneffectiveCaptureJobs } from "./siteCapture.js";
 
 // Clamp a skip's effective length, falling back to the calendar distance when
 // the caller knows only the dates. 4 x 6 h therefore equals 1 day.
@@ -43,7 +44,7 @@ export const resolveOperationalTurn = (world, {
   if (days <= 0) {
     // No time passed: still return the canonical shape so callers can append
     // events without special-casing (nothing moves or fights at zero elapsed).
-    return { world: base, events: [], reports: { combat: [], supply: [] } };
+    return { world: base, events: [], reports: { combat: [], supply: [] }, controlChanges: [], regionChanges: [] };
   }
   const combat = resolveOperationalLand(base, {
     elapsedDays: days,
@@ -61,17 +62,26 @@ export const resolveOperationalTurn = (world, {
     date: stampDate,
     round,
   });
-  const afterSupply = supply?.world && typeof supply.world === "object" ? supply.world : afterCombat;
+  const afterSupplyRaw = supply?.world && typeof supply.world === "object" ? supply.world : afterCombat;
+  // Stage 3: supply may push a formation below 60% readiness; a combat-
+  // ineffective formation cannot keep capturing, so its job and order are
+  // cancelled after the tick with one coalesced event.
+  const ineffective = cancelIneffectiveCaptureJobs(afterSupplyRaw, { date: stampDate, round });
+  const afterSupply = ineffective?.world && typeof ineffective.world === "object" ? ineffective.world : afterSupplyRaw;
   const events = [
     ...(Array.isArray(combat?.events) ? combat.events : []),
     ...(Array.isArray(supply?.events) ? supply.events : []),
+    ...(Array.isArray(ineffective?.events) ? ineffective.events : []),
   ].filter((event) => event && typeof event === "object" && event.title);
   return {
     world: afterSupply,
     events,
+    controlChanges: Array.isArray(combat?.controlChanges) ? combat.controlChanges : [],
+    regionChanges: Array.isArray(combat?.regionChanges) ? combat.regionChanges : [],
     reports: {
       combat: combat?.reports ?? [],
       supply: supply?.reports ?? [],
+      cancelledCaptures: ineffective?.cancelled ?? [],
     },
   };
 };

@@ -1,0 +1,762 @@
+{
+  "ok": true,
+  "error": null,
+  "noticeId": "2026-12-captures-and-control",
+  "steps": [
+    {
+      "name": "notice-desktop-1.png",
+      "file": "analysis\\stage3-ui\\notice-desktop-1.png"
+    },
+    {
+      "name": "notice-desktop-2.png",
+      "file": "analysis\\stage3-ui\\notice-desktop-2.png"
+    },
+    {
+      "name": "notice-desktop-3.png",
+      "file": "analysis\\stage3-ui\\notice-desktop-3.png"
+    },
+    {
+      "name": "notice-phone-1.png",
+      "file": "analysis\\stage3-ui\\notice-phone-1.png"
+    },
+    {
+      "name": "notice-phone-2.png",
+      "file": "analysis\\stage3-ui\\notice-phone-2.png"
+    },
+    {
+      "name": "notice-phone-3.png",
+      "file": "analysis\\stage3-ui\\notice-phone-3.png"
+    },
+    {
+      "name": "notice-phone-390-1.png",
+      "file": "analysis\\stage3-ui\\notice-phone-390-1.png"
+    },
+    {
+      "name": "notice-phone-390-2.png",
+      "file": "analysis\\stage3-ui\\notice-phone-390-2.png"
+    },
+    {
+      "name": "notice-phone-390-3.png",
+      "file": "analysis\\stage3-ui\\notice-phone-390-3.png"
+    },
+    {
+      "name": "notice-phone-reduced-motion-1.png",
+      "file": "analysis\\stage3-ui\\notice-phone-reduced-motion-1.png"
+    },
+    {
+      "name": "notice-phone-reduced-motion-2.png",
+      "file": "analysis\\stage3-ui\\notice-phone-reduced-motion-2.png"
+    },
+    {
+      "name": "notice-phone-reduced-motion-3.png",
+      "file": "analysis\\stage3-ui\\notice-phone-reduced-motion-3.png"
+    }
+  ],
+  "consoleErrors": [],
+  "desktop": [
+    {
+      "ariaLabel": "Take the Site, Hold the Ring",
+      "text": "MAJOR UPDATE · DECEMBER 31, 2026 Take the Site, Hold the Ring Captures now run on a clock you can watch Sites and key settlements no longer change hands by accident. Send a land formation into a settlement's ring, hold the ground, and wait for the deed to be sealed. Ordering a capture Select one of your land formations, choose Capture, then click a hostile settlement or site on the map to send it in. At peace, a confirmation asks first; open war and capture, or cancel and stay where you are. The formation marches to the site and stops once the site is inside its own zone of control; the capture clock starts then. A garrison at the site must be assaulted: order a Capture, and it falls after three days with the garrison neutralised. Holding the ring An undefended site falls in two days; a garrisoned one is a three-day assault. Progress shows on the formation's card, on the map and on the timeline, so you can see how long is left. An enemy formation whose zone covers the site pauses the capture, and so does any battle fought over it; the clock shows three days while paused and progress is kept. A garrison stops automatic capture from starting; without a friendly formation still covering the site, the attempt is lost. ‹ › SKIP NEXT",
+      "lines": [
+        "Select one of your land formations, choose Capture, then click a hostile settlement or site on the map to send it in.",
+        "At peace, a confirmation asks first; open war and capture, or cancel and stay where you are.",
+        "The formation marches to the site and stops once the site is inside its own zone of control; the capture clock starts then.",
+        "A garrison at the site must be assaulted: order a Capture, and it falls after three days with the garrison neutralised.",
+        "An undefended site falls in two days; a garrisoned one is a three-day assault.",
+        "Progress shows on the formation's card, on the map and on the timeline, so you can see how long is left.",
+        "An enemy formation whose zone covers the site pauses the capture, and so does any battle fought over it; the clock shows three days while paused and progress is kept.",
+        "A garrison stops automatic capture from starting; without a friendly formation still covering the site, the attempt is lost."
+      ],
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Previous",
+          "disabled": true
+        },
+        {
+          "text": "",
+          "aria": "Take the Site, Hold the Ring",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Control, Not Conquest",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Allies Welcome",
+          "disabled": false
+        },
+        {
+          "text": "›",
+          "aria": "Next",
+          "disabled": false
+        },
+        {
+          "text": "Skip",
+          "aria": "",
+          "disabled": false
+        },
+        {
+          "text": "Next",
+          "aria": "",
+          "disabled": false
+        }
+      ],
+      "plate": {
+        "width": 992,
+        "height": 731,
+        "left": 216,
+        "right": 1208,
+        "top": 62,
+        "bottom": 793
+      },
+      "scene": {
+        "width": 924,
+        "height": 209
+      },
+      "titleFont": "\"Segoe UI\", \"Helvetica Neue\", Arial, system-ui, sans-serif",
+      "innerWidth": 1424,
+      "innerHeight": 905,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "pageScrollHeight": 731,
+      "pageClientHeight": 731,
+      "banner": 1,
+      "expectedTitle": "Take the Site, Hold the Ring",
+      "titleOk": true,
+      "sections": 8
+    },
+    {
+      "ariaLabel": "Control, Not Conquest",
+      "text": "MAJOR UPDATE · DECEMBER 31, 2026 Control, Not Conquest The keys change hands; the land keeps its sovereign A captured city now answers to whoever holds it, not its old owner. Run its facilities, collect its revenue and call up its people, while the land itself keeps its rightful sovereign. Who holds the keys Capturing a key settlement changes who controls it; its original owner keeps the land as sovereign and still holds title. Hold every key settlement in a region and the whole region comes under your control; split the keys and the region is contested. In a contested region each side keeps the key settlements, sites and people it still holds; nothing flips until one side holds every key. What control brings Facilities, revenues, manpower and daily supply in controlled territory now follow whoever controls it, not the old owner. Captured sites work for their captor: run their production, build and retool there, and draw their yield. Recapture works the same way in reverse: take the keys back and the rights, yields and manpower return with them. The ledger follows control: captured population, sites and taxes are credited to the power that now holds them. ‹ › SKIP NEXT",
+      "lines": [
+        "Capturing a key settlement changes who controls it; its original owner keeps the land as sovereign and still holds title.",
+        "Hold every key settlement in a region and the whole region comes under your control; split the keys and the region is contested.",
+        "In a contested region each side keeps the key settlements, sites and people it still holds; nothing flips until one side holds every key.",
+        "Facilities, revenues, manpower and daily supply in controlled territory now follow whoever controls it, not the old owner.",
+        "Captured sites work for their captor: run their production, build and retool there, and draw their yield.",
+        "Recapture works the same way in reverse: take the keys back and the rights, yields and manpower return with them.",
+        "The ledger follows control: captured population, sites and taxes are credited to the power that now holds them."
+      ],
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Previous",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Take the Site, Hold the Ring",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Control, Not Conquest",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Allies Welcome",
+          "disabled": false
+        },
+        {
+          "text": "›",
+          "aria": "Next",
+          "disabled": false
+        },
+        {
+          "text": "Skip",
+          "aria": "",
+          "disabled": false
+        },
+        {
+          "text": "Next",
+          "aria": "",
+          "disabled": false
+        }
+      ],
+      "plate": {
+        "width": 992,
+        "height": 713,
+        "left": 216,
+        "right": 1208,
+        "top": 71,
+        "bottom": 784
+      },
+      "scene": {
+        "width": 924,
+        "height": 209
+      },
+      "titleFont": "\"Segoe UI\", \"Helvetica Neue\", Arial, system-ui, sans-serif",
+      "innerWidth": 1424,
+      "innerHeight": 905,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "pageScrollHeight": 713,
+      "pageClientHeight": 713,
+      "banner": 2,
+      "expectedTitle": "Control, Not Conquest",
+      "titleOk": true,
+      "sections": 7
+    },
+    {
+      "ariaLabel": "Allies Welcome",
+      "text": "MAJOR UPDATE · DECEMBER 31, 2026 Allies Welcome Share your ports, airfields, depots and supply — keep the keys Allies never fight each other and never take each other's sites. Open your ports, airfields, depots and supply to a friendly power, and keep control of everything you lend. Friends never fall out Allied and friendly formations never fight each other and never capture each other's settlements or sites. A capture ordered against a friendly power is refused, and the card says why. Control stays with whoever captured it; there is no handing a captured region or site over to an ally. Opening the door Once you have an ally or friendly power, grant them access to your ports, airfields, depots or supply and set a daily supply allowance. Grants are explicit: nothing is shared unless you allow it, and you can revoke a grant at any time. You keep control of everything you share; the keys, the sites and the right to say who uses them stay yours. What a grant does Granted ports and airfields are marked on the map, and your grants are listed in the Supply & Manpower panel. When time skips, a short ally may draw up to your daily allowance from your stock, and your stock falls by what they draw. Access does not transfer control, territory or your cities' manpower, and it never lets an ally take your settlements. A grant helps only the ally you name; it never opens your facilities to a third party. ‹ › TAKE COMMAND",
+      "lines": [
+        "Allied and friendly formations never fight each other and never capture each other's settlements or sites.",
+        "A capture ordered against a friendly power is refused, and the card says why.",
+        "Control stays with whoever captured it; there is no handing a captured region or site over to an ally.",
+        "Once you have an ally or friendly power, grant them access to your ports, airfields, depots or supply and set a daily supply allowance.",
+        "Grants are explicit: nothing is shared unless you allow it, and you can revoke a grant at any time.",
+        "You keep control of everything you share; the keys, the sites and the right to say who uses them stay yours.",
+        "Granted ports and airfields are marked on the map, and your grants are listed in the Supply & Manpower panel.",
+        "When time skips, a short ally may draw up to your daily allowance from your stock, and your stock falls by what they draw.",
+        "Access does not transfer control, territory or your cities' manpower, and it never lets an ally take your settlements.",
+        "A grant helps only the ally you name; it never opens your facilities to a third party."
+      ],
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Previous",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Take the Site, Hold the Ring",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Control, Not Conquest",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Allies Welcome",
+          "disabled": false
+        },
+        {
+          "text": "›",
+          "aria": "Next",
+          "disabled": true
+        },
+        {
+          "text": "Take command",
+          "aria": "",
+          "disabled": false
+        }
+      ],
+      "plate": {
+        "width": 992,
+        "height": 768,
+        "left": 216,
+        "right": 1208,
+        "top": 44,
+        "bottom": 812
+      },
+      "scene": {
+        "width": 924,
+        "height": 209
+      },
+      "titleFont": "\"Segoe UI\", \"Helvetica Neue\", Arial, system-ui, sans-serif",
+      "innerWidth": 1424,
+      "innerHeight": 905,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "pageScrollHeight": 768,
+      "pageClientHeight": 768,
+      "banner": 3,
+      "expectedTitle": "Allies Welcome",
+      "titleOk": true,
+      "sections": 10
+    }
+  ],
+  "phone": [
+    {
+      "ariaLabel": "Take the Site, Hold the Ring",
+      "text": "MAJOR UPDATE · DECEMBER 31, 2026 Take the Site, Hold the Ring Captures now run on a clock you can watch Sites and key settlements no longer change hands by accident. Send a land formation into a settlement's ring, hold the ground, and wait for the deed to be sealed. Ordering a capture Select one of your land formations, choose Capture, then click a hostile settlement or site on the map to send it in. At peace, a confirmation asks first; open war and capture, or cancel and stay where you are. The formation marches to the site and stops once the site is inside its own zone of control; the capture clock starts then. A garrison at the site must be assaulted: order a Capture, and it falls after three days with the garrison neutralised. Holding the ring An undefended site falls in two days; a garrisoned one is a three-day assault. Progress shows on the formation's card, on the map and on the timeline, so you can see how long is left. An enemy formation whose zone covers the site pauses the capture, and so does any battle fought over it; the clock shows three days while paused and progress is kept. A garrison stops automatic capture from starting; without a friendly formation still covering the site, the attempt is lost. ‹ › SKIP NEXT",
+      "lines": [
+        "Select one of your land formations, choose Capture, then click a hostile settlement or site on the map to send it in.",
+        "At peace, a confirmation asks first; open war and capture, or cancel and stay where you are.",
+        "The formation marches to the site and stops once the site is inside its own zone of control; the capture clock starts then.",
+        "A garrison at the site must be assaulted: order a Capture, and it falls after three days with the garrison neutralised.",
+        "An undefended site falls in two days; a garrisoned one is a three-day assault.",
+        "Progress shows on the formation's card, on the map and on the timeline, so you can see how long is left.",
+        "An enemy formation whose zone covers the site pauses the capture, and so does any battle fought over it; the clock shows three days while paused and progress is kept.",
+        "A garrison stops automatic capture from starting; without a friendly formation still covering the site, the attempt is lost."
+      ],
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Previous",
+          "disabled": true
+        },
+        {
+          "text": "",
+          "aria": "Take the Site, Hold the Ring",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Control, Not Conquest",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Allies Welcome",
+          "disabled": false
+        },
+        {
+          "text": "›",
+          "aria": "Next",
+          "disabled": false
+        },
+        {
+          "text": "Skip",
+          "aria": "",
+          "disabled": false
+        },
+        {
+          "text": "Next",
+          "aria": "",
+          "disabled": false
+        }
+      ],
+      "plate": {
+        "width": 343,
+        "height": 1105,
+        "left": 16,
+        "right": 359,
+        "top": 16,
+        "bottom": 1121
+      },
+      "scene": {
+        "width": 302,
+        "height": 148
+      },
+      "titleFont": "\"Segoe UI\", \"Helvetica Neue\", Arial, system-ui, sans-serif",
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "pageScrollHeight": 1105,
+      "pageClientHeight": 730,
+      "banner": 1,
+      "expectedTitle": "Take the Site, Hold the Ring",
+      "titleOk": true
+    },
+    {
+      "ariaLabel": "Control, Not Conquest",
+      "text": "MAJOR UPDATE · DECEMBER 31, 2026 Control, Not Conquest The keys change hands; the land keeps its sovereign A captured city now answers to whoever holds it, not its old owner. Run its facilities, collect its revenue and call up its people, while the land itself keeps its rightful sovereign. Who holds the keys Capturing a key settlement changes who controls it; its original owner keeps the land as sovereign and still holds title. Hold every key settlement in a region and the whole region comes under your control; split the keys and the region is contested. In a contested region each side keeps the key settlements, sites and people it still holds; nothing flips until one side holds every key. What control brings Facilities, revenues, manpower and daily supply in controlled territory now follow whoever controls it, not the old owner. Captured sites work for their captor: run their production, build and retool there, and draw their yield. Recapture works the same way in reverse: take the keys back and the rights, yields and manpower return with them. The ledger follows control: captured population, sites and taxes are credited to the power that now holds them. ‹ › SKIP NEXT",
+      "lines": [
+        "Capturing a key settlement changes who controls it; its original owner keeps the land as sovereign and still holds title.",
+        "Hold every key settlement in a region and the whole region comes under your control; split the keys and the region is contested.",
+        "In a contested region each side keeps the key settlements, sites and people it still holds; nothing flips until one side holds every key.",
+        "Facilities, revenues, manpower and daily supply in controlled territory now follow whoever controls it, not the old owner.",
+        "Captured sites work for their captor: run their production, build and retool there, and draw their yield.",
+        "Recapture works the same way in reverse: take the keys back and the rights, yields and manpower return with them.",
+        "The ledger follows control: captured population, sites and taxes are credited to the power that now holds them."
+      ],
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Previous",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Take the Site, Hold the Ring",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Control, Not Conquest",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Allies Welcome",
+          "disabled": false
+        },
+        {
+          "text": "›",
+          "aria": "Next",
+          "disabled": false
+        },
+        {
+          "text": "Skip",
+          "aria": "",
+          "disabled": false
+        },
+        {
+          "text": "Next",
+          "aria": "",
+          "disabled": false
+        }
+      ],
+      "plate": {
+        "width": 343,
+        "height": 1044,
+        "left": 16,
+        "right": 359,
+        "top": 16,
+        "bottom": 1060
+      },
+      "scene": {
+        "width": 302,
+        "height": 148
+      },
+      "titleFont": "\"Segoe UI\", \"Helvetica Neue\", Arial, system-ui, sans-serif",
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "pageScrollHeight": 1044,
+      "pageClientHeight": 730,
+      "banner": 2,
+      "expectedTitle": "Control, Not Conquest",
+      "titleOk": true
+    },
+    {
+      "ariaLabel": "Allies Welcome",
+      "text": "MAJOR UPDATE · DECEMBER 31, 2026 Allies Welcome Share your ports, airfields, depots and supply — keep the keys Allies never fight each other and never take each other's sites. Open your ports, airfields, depots and supply to a friendly power, and keep control of everything you lend. Friends never fall out Allied and friendly formations never fight each other and never capture each other's settlements or sites. A capture ordered against a friendly power is refused, and the card says why. Control stays with whoever captured it; there is no handing a captured region or site over to an ally. Opening the door Once you have an ally or friendly power, grant them access to your ports, airfields, depots or supply and set a daily supply allowance. Grants are explicit: nothing is shared unless you allow it, and you can revoke a grant at any time. You keep control of everything you share; the keys, the sites and the right to say who uses them stay yours. What a grant does Granted ports and airfields are marked on the map, and your grants are listed in the Supply & Manpower panel. When time skips, a short ally may draw up to your daily allowance from your stock, and your stock falls by what they draw. Access does not transfer control, territory or your cities' manpower, and it never lets an ally take your settlements. A grant helps only the ally you name; it never opens your facilities to a third party. ‹ › TAKE COMMAND",
+      "lines": [
+        "Allied and friendly formations never fight each other and never capture each other's settlements or sites.",
+        "A capture ordered against a friendly power is refused, and the card says why.",
+        "Control stays with whoever captured it; there is no handing a captured region or site over to an ally.",
+        "Once you have an ally or friendly power, grant them access to your ports, airfields, depots or supply and set a daily supply allowance.",
+        "Grants are explicit: nothing is shared unless you allow it, and you can revoke a grant at any time.",
+        "You keep control of everything you share; the keys, the sites and the right to say who uses them stay yours.",
+        "Granted ports and airfields are marked on the map, and your grants are listed in the Supply & Manpower panel.",
+        "When time skips, a short ally may draw up to your daily allowance from your stock, and your stock falls by what they draw.",
+        "Access does not transfer control, territory or your cities' manpower, and it never lets an ally take your settlements.",
+        "A grant helps only the ally you name; it never opens your facilities to a third party."
+      ],
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Previous",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Take the Site, Hold the Ring",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Control, Not Conquest",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Allies Welcome",
+          "disabled": false
+        },
+        {
+          "text": "›",
+          "aria": "Next",
+          "disabled": true
+        },
+        {
+          "text": "Take command",
+          "aria": "",
+          "disabled": false
+        }
+      ],
+      "plate": {
+        "width": 343,
+        "height": 1224,
+        "left": 16,
+        "right": 359,
+        "top": 16,
+        "bottom": 1240
+      },
+      "scene": {
+        "width": 302,
+        "height": 148
+      },
+      "titleFont": "\"Segoe UI\", \"Helvetica Neue\", Arial, system-ui, sans-serif",
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "pageScrollHeight": 1224,
+      "pageClientHeight": 730,
+      "banner": 3,
+      "expectedTitle": "Allies Welcome",
+      "titleOk": true
+    }
+  ],
+  "phone390": [
+    {
+      "ariaLabel": "Take the Site, Hold the Ring",
+      "text": "MAJOR UPDATE · DECEMBER 31, 2026 Take the Site, Hold the Ring Captures now run on a clock you can watch Sites and key settlements no longer change hands by accident. Send a land formation into a settlement's ring, hold the ground, and wait for the deed to be sealed. Ordering a capture Select one of your land formations, choose Capture, then click a hostile settlement or site on the map to send it in. At peace, a confirmation asks first; open war and capture, or cancel and stay where you are. The formation marches to the site and stops once the site is inside its own zone of control; the capture clock starts then. A garrison at the site must be assaulted: order a Capture, and it falls after three days with the garrison neutralised. Holding the ring An undefended site falls in two days; a garrisoned one is a three-day assault. Progress shows on the formation's card, on the map and on the timeline, so you can see how long is left. An enemy formation whose zone covers the site pauses the capture, and so does any battle fought over it; the clock shows three days while paused and progress is kept. A garrison stops automatic capture from starting; without a friendly formation still covering the site, the attempt is lost. ‹ › SKIP NEXT",
+      "lines": [
+        "Select one of your land formations, choose Capture, then click a hostile settlement or site on the map to send it in.",
+        "At peace, a confirmation asks first; open war and capture, or cancel and stay where you are.",
+        "The formation marches to the site and stops once the site is inside its own zone of control; the capture clock starts then.",
+        "A garrison at the site must be assaulted: order a Capture, and it falls after three days with the garrison neutralised.",
+        "An undefended site falls in two days; a garrisoned one is a three-day assault.",
+        "Progress shows on the formation's card, on the map and on the timeline, so you can see how long is left.",
+        "An enemy formation whose zone covers the site pauses the capture, and so does any battle fought over it; the clock shows three days while paused and progress is kept.",
+        "A garrison stops automatic capture from starting; without a friendly formation still covering the site, the attempt is lost."
+      ],
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Previous",
+          "disabled": true
+        },
+        {
+          "text": "",
+          "aria": "Take the Site, Hold the Ring",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Control, Not Conquest",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Allies Welcome",
+          "disabled": false
+        },
+        {
+          "text": "›",
+          "aria": "Next",
+          "disabled": false
+        },
+        {
+          "text": "Skip",
+          "aria": "",
+          "disabled": false
+        },
+        {
+          "text": "Next",
+          "aria": "",
+          "disabled": false
+        }
+      ],
+      "plate": {
+        "width": 358,
+        "height": 1064,
+        "left": 16,
+        "right": 374,
+        "top": 16,
+        "bottom": 1080
+      },
+      "scene": {
+        "width": 317,
+        "height": 148
+      },
+      "titleFont": "\"Segoe UI\", \"Helvetica Neue\", Arial, system-ui, sans-serif",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "pageScrollHeight": 1064,
+      "pageClientHeight": 762,
+      "banner": 1,
+      "expectedTitle": "Take the Site, Hold the Ring",
+      "titleOk": true
+    },
+    {
+      "ariaLabel": "Control, Not Conquest",
+      "text": "MAJOR UPDATE · DECEMBER 31, 2026 Control, Not Conquest The keys change hands; the land keeps its sovereign A captured city now answers to whoever holds it, not its old owner. Run its facilities, collect its revenue and call up its people, while the land itself keeps its rightful sovereign. Who holds the keys Capturing a key settlement changes who controls it; its original owner keeps the land as sovereign and still holds title. Hold every key settlement in a region and the whole region comes under your control; split the keys and the region is contested. In a contested region each side keeps the key settlements, sites and people it still holds; nothing flips until one side holds every key. What control brings Facilities, revenues, manpower and daily supply in controlled territory now follow whoever controls it, not the old owner. Captured sites work for their captor: run their production, build and retool there, and draw their yield. Recapture works the same way in reverse: take the keys back and the rights, yields and manpower return with them. The ledger follows control: captured population, sites and taxes are credited to the power that now holds them. ‹ › SKIP NEXT",
+      "lines": [
+        "Capturing a key settlement changes who controls it; its original owner keeps the land as sovereign and still holds title.",
+        "Hold every key settlement in a region and the whole region comes under your control; split the keys and the region is contested.",
+        "In a contested region each side keeps the key settlements, sites and people it still holds; nothing flips until one side holds every key.",
+        "Facilities, revenues, manpower and daily supply in controlled territory now follow whoever controls it, not the old owner.",
+        "Captured sites work for their captor: run their production, build and retool there, and draw their yield.",
+        "Recapture works the same way in reverse: take the keys back and the rights, yields and manpower return with them.",
+        "The ledger follows control: captured population, sites and taxes are credited to the power that now holds them."
+      ],
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Previous",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Take the Site, Hold the Ring",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Control, Not Conquest",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Allies Welcome",
+          "disabled": false
+        },
+        {
+          "text": "›",
+          "aria": "Next",
+          "disabled": false
+        },
+        {
+          "text": "Skip",
+          "aria": "",
+          "disabled": false
+        },
+        {
+          "text": "Next",
+          "aria": "",
+          "disabled": false
+        }
+      ],
+      "plate": {
+        "width": 358,
+        "height": 1044,
+        "left": 16,
+        "right": 374,
+        "top": 16,
+        "bottom": 1060
+      },
+      "scene": {
+        "width": 317,
+        "height": 148
+      },
+      "titleFont": "\"Segoe UI\", \"Helvetica Neue\", Arial, system-ui, sans-serif",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "pageScrollHeight": 1044,
+      "pageClientHeight": 762,
+      "banner": 2,
+      "expectedTitle": "Control, Not Conquest",
+      "titleOk": true
+    },
+    {
+      "ariaLabel": "Allies Welcome",
+      "text": "MAJOR UPDATE · DECEMBER 31, 2026 Allies Welcome Share your ports, airfields, depots and supply — keep the keys Allies never fight each other and never take each other's sites. Open your ports, airfields, depots and supply to a friendly power, and keep control of everything you lend. Friends never fall out Allied and friendly formations never fight each other and never capture each other's settlements or sites. A capture ordered against a friendly power is refused, and the card says why. Control stays with whoever captured it; there is no handing a captured region or site over to an ally. Opening the door Once you have an ally or friendly power, grant them access to your ports, airfields, depots or supply and set a daily supply allowance. Grants are explicit: nothing is shared unless you allow it, and you can revoke a grant at any time. You keep control of everything you share; the keys, the sites and the right to say who uses them stay yours. What a grant does Granted ports and airfields are marked on the map, and your grants are listed in the Supply & Manpower panel. When time skips, a short ally may draw up to your daily allowance from your stock, and your stock falls by what they draw. Access does not transfer control, territory or your cities' manpower, and it never lets an ally take your settlements. A grant helps only the ally you name; it never opens your facilities to a third party. ‹ › TAKE COMMAND",
+      "lines": [
+        "Allied and friendly formations never fight each other and never capture each other's settlements or sites.",
+        "A capture ordered against a friendly power is refused, and the card says why.",
+        "Control stays with whoever captured it; there is no handing a captured region or site over to an ally.",
+        "Once you have an ally or friendly power, grant them access to your ports, airfields, depots or supply and set a daily supply allowance.",
+        "Grants are explicit: nothing is shared unless you allow it, and you can revoke a grant at any time.",
+        "You keep control of everything you share; the keys, the sites and the right to say who uses them stay yours.",
+        "Granted ports and airfields are marked on the map, and your grants are listed in the Supply & Manpower panel.",
+        "When time skips, a short ally may draw up to your daily allowance from your stock, and your stock falls by what they draw.",
+        "Access does not transfer control, territory or your cities' manpower, and it never lets an ally take your settlements.",
+        "A grant helps only the ally you name; it never opens your facilities to a third party."
+      ],
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Previous",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Take the Site, Hold the Ring",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Control, Not Conquest",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Allies Welcome",
+          "disabled": false
+        },
+        {
+          "text": "›",
+          "aria": "Next",
+          "disabled": true
+        },
+        {
+          "text": "Take command",
+          "aria": "",
+          "disabled": false
+        }
+      ],
+      "plate": {
+        "width": 358,
+        "height": 1182,
+        "left": 16,
+        "right": 374,
+        "top": 16,
+        "bottom": 1198
+      },
+      "scene": {
+        "width": 317,
+        "height": 148
+      },
+      "titleFont": "\"Segoe UI\", \"Helvetica Neue\", Arial, system-ui, sans-serif",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "pageScrollHeight": 1182,
+      "pageClientHeight": 762,
+      "banner": 3,
+      "expectedTitle": "Allies Welcome",
+      "titleOk": true
+    }
+  ],
+  "reducedMotion": {
+    "matches": true,
+    "scenes": [
+      {
+        "title": "Take the Site, Hold the Ring",
+        "animatedCount": 0,
+        "animationNames": [],
+        "svgShapes": 73,
+        "gaugeTransform": "",
+        "arcDash": "none",
+        "arcOffset": "0px"
+      },
+      {
+        "title": "Control, Not Conquest",
+        "animatedCount": 0,
+        "animationNames": [],
+        "svgShapes": 84,
+        "gaugeTransform": "",
+        "arcDash": "",
+        "arcOffset": ""
+      },
+      {
+        "title": "Allies Welcome",
+        "animatedCount": 0,
+        "animationNames": [],
+        "svgShapes": 89,
+        "gaugeTransform": "matrix(0.62, 0, 0, 1, 0, 0)",
+        "arcDash": "",
+        "arcOffset": ""
+      }
+    ]
+  },
+  "palette": {
+    "badGradients": 0,
+    "svgGradients": 0,
+    "purpleCount": 0,
+    "purpleSample": [],
+    "elementsWithSvg": 6
+  },
+  "desktopClose": {
+    "clicked": true,
+    "dialogGone": true
+  },
+  "summary": {
+    "desktopOk": true,
+    "phoneOk": true,
+    "phone390Ok": true,
+    "motionOk": true,
+    "paletteOk": true,
+    "noErrors": true,
+    "closedByLastButton": true
+  }
+}

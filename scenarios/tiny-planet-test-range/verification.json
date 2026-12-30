@@ -1,6 +1,6 @@
 {
   "schema": "open-megalomania-tiny-planet-test-range-verification/1",
-  "generatedAt": "2026-12-30T15:49:30.095Z",
+  "generatedAt": "2026-12-30T17:27:10.894Z",
   "scenario": {
     "id": "tiny-planet-test-range",
     "name": "Tiny Planet Test Range",
@@ -2867,7 +2867,9 @@
             "population": 540000,
             "administrative": true,
             "ownerCode": "Redland",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "RED-E": [
@@ -2882,7 +2884,9 @@
             "population": 310000,
             "administrative": false,
             "ownerCode": "Redland",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "BLU-W": [
@@ -2897,7 +2901,9 @@
             "population": 470000,
             "administrative": true,
             "ownerCode": "Blueland",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "BLU-E": [
@@ -2912,7 +2918,9 @@
             "population": 280000,
             "administrative": false,
             "ownerCode": "Blueland",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ]
       },
@@ -5970,6 +5978,41 @@
       "detail": "{\"Redland\":{\"upkeep\":240,\"net\":0,\"expected\":240,\"units\":[\"red-1st-rifles:10\",\"red-border-irregulars:8\",\"red-1st-armoured:16\",\"red-2nd-mechanised:15\",\"red-3rd-brigade:30\",\"red-1st-armoured-division:144\",\"red-7th-artillery:12\",\"red-capital-garrison:5\"],\"navalUpkeep\":0},\"Blueland\":{\"upkeep\":240,\"net\":0,\"expected\":240,\"units\":[\"blue-1st-infantry:10\",\"blue-frontier-irregulars:8\",\"blue-1st-armoured:16\",\"blue-2nd-mechanised:15\",\"blue-4th-brigade:30\",\"blue-1st-armoured-division:144\",\"blue-8th-artillery:12\",\"blue-capital-garrison:5\"],\"navalUpkeep\":0}}"
     },
     {
+      "name": "Stage 3: initial control on the served Tiny Planet world — the 4 regions are controlled by their owners (Redland RED-W/RED-E, Blueland BLU-W/BLU-E, none contested), the 4 keys have controller = sovereign = ownerCode (Redport, Redford, Bluehaven, Bluestone) and there are 6 capturable sites (4 keys + 2 non-key ports: Bluehaven Harbour, Redport Harbour)",
+      "pass": true,
+      "detail": "{\"regions\":{\"BLU-E\":{\"controller\":\"Blueland\",\"sovereignty\":\"Blueland\",\"contested\":false},\"BLU-W\":{\"controller\":\"Blueland\",\"sovereignty\":\"Blueland\",\"contested\":false},\"RED-E\":{\"controller\":\"Redland\",\"sovereignty\":\"Redland\",\"contested\":false},\"RED-W\":{\"controller\":\"Redland\",\"sovereignty\":\"Redland\",\"contested\":false}},\"keys\":[[\"key-redport\",\"Redland\",\"Redland\",540000],[\"key-redford\",\"Redland\",\"Redland\",310000],[\"key-bluehaven\",\"Blueland\",\"Blueland\",470000],[\"key-bluestone\",\"Blueland\",\"Blueland\",280000]],\"sites\":[[\"key-bluehaven\",\"key\",\"city\",\"Blueland\"],[\"key-bluestone\",\"key\",\"city\",\"Blueland\"],[\"key-redford\",\"key\",\"city\",\"Redland\"],[\"key-redport\",\"key\",\"city\",\"Redland\"],[\"bluehaven-harbour\",\"site\",\"port\",\"Blueland\"],[\"redport-harbour\",\"site\",\"port\",\"Redland\"]]}"
+    },
+    {
+      "name": "Stage 3: no capture keeps the Tiny Planet supply baseline — Redland and Blueland each 240 yield (2 cities x 120, no facilities), 8,500 / 7,500 manpower, stock 720, upkeep 240; one tick keeps stock 720 and pools 8,500 / 7,500 with no events",
+      "pass": true,
+      "detail": "{\"sources\":{\"Redland\":{\"cities\":[\"key-redport\",\"key-redford\"],\"cityCount\":2,\"cityYield\":240,\"facilityCount\":0,\"facilityYield\":0,\"dailyYield\":240,\"manpower\":8500},\"Blueland\":{\"cities\":[\"key-bluehaven\",\"key-bluestone\"],\"cityCount\":2,\"cityYield\":240,\"facilityCount\":0,\"facilityYield\":0,\"dailyYield\":240,\"manpower\":7500}},\"state\":{\"Redland\":{\"stock\":720,\"cap\":720,\"dailyYield\":240,\"dailyUpkeep\":240,\"manpowerPool\":8500,\"manpowerBase\":8500,\"shortfall\":0},\"Blueland\":{\"stock\":720,\"cap\":720,\"dailyYield\":240,\"dailyUpkeep\":240,\"manpowerPool\":7500,\"manpowerBase\":7500,\"shortfall\":0}},\"tick\":{\"Redland\":{\"stock\":720,\"cap\":720,\"dailyYield\":240,\"dailyUpkeep\":240,\"manpowerPool\":8500,\"manpowerBase\":8500,\"shortfall\":0},\"Blueland\":{\"stock\":720,\"cap\":720,\"dailyYield\":240,\"dailyUpkeep\":240,\"manpowerPool\":7500,\"manpowerBase\":7500,\"shortfall\":0}},\"events\":0}"
+    },
+    {
+      "name": "Stage 3: Redland captures Bluehaven — key-bluehaven controller Redland (since 2026-01-05, capturedBy qa-red-1) while ownerCode/sovereign stays Blueland; BLU-W controller/administering Redland, contested false, sovereignty Blueland, ownership override Redland, sovereignty override Blueland; BLU-E stays Blueland and the Redland regions/keys are unchanged",
+      "pass": true,
+      "detail": "{\"change\":{\"regionId\":\"BLU-W\",\"fromController\":\"Blueland\",\"fromContested\":false,\"toController\":\"Redland\",\"toContested\":false,\"administeringPolity\":\"Redland\",\"sovereignty\":\"Blueland\",\"keyHolders\":{\"key-bluehaven\":\"Redland\"},\"date\":\"2026-01-05\"},\"key\":{\"controller\":\"Redland\",\"ownerCode\":\"Blueland\",\"controllerSince\":\"2026-01-05\",\"capturedBy\":\"qa-red-1\"},\"region\":{\"controller\":\"Redland\",\"administeringPolity\":\"Redland\",\"contested\":false,\"holders\":[\"Redland\"],\"keyHolders\":{\"key-bluehaven\":\"Redland\"},\"sovereignty\":\"Blueland\"},\"ownershipOverride\":\"Redland\",\"sovereigntyOverride\":\"Blueland\",\"otherRegions\":{\"BLU-E\":\"Blueland\",\"RED-W\":\"Redland\",\"RED-E\":\"Redland\"}}"
+    },
+    {
+      "name": "Stage 3: Tiny Planet supply follows the capture in the same tick — Redland 360 yield (240 + Bluehaven's 120; 3 cities) and 13,200 manpower; Blueland 120 yield (Bluestone only; 1 city) and 2,800 manpower; after one tick Redland stock 840 / cap 1,080, Blueland stock 600 / cap 720, pools 13,200 / 2,800 and no shortfall or events",
+      "pass": true,
+      "detail": "{\"sources\":{\"Redland\":{\"cities\":[\"key-redport\",\"key-redford\",\"key-bluehaven\"],\"cityCount\":3,\"cityYield\":360,\"facilityCount\":0,\"facilityYield\":0,\"dailyYield\":360,\"manpower\":13200},\"Blueland\":{\"cities\":[\"key-bluestone\"],\"cityCount\":1,\"cityYield\":120,\"facilityCount\":0,\"facilityYield\":0,\"dailyYield\":120,\"manpower\":2800}},\"tick\":{\"Redland\":{\"stock\":840,\"cap\":1080,\"dailyYield\":360,\"dailyUpkeep\":240,\"manpowerPool\":13200,\"manpowerBase\":13200,\"shortfall\":0},\"Blueland\":{\"stock\":600,\"cap\":720,\"dailyYield\":120,\"dailyUpkeep\":240,\"manpowerPool\":2800,\"manpowerBase\":2800,\"shortfall\":0}},\"events\":0}"
+    },
+    {
+      "name": "Stage 3: the economy-off world never crashes — reconcileControlRights records 4 keys, 4 regions and 2 port sites (both Redland: Redport Harbour's RED-W and Bluehaven Harbour following full control of BLU-W) without inventing an economy, is idempotent, and normalizeWorldState keeps key-bluehaven controller Redland / ownerCode Blueland and BLU-W controlled by Redland",
+      "pass": true,
+      "detail": "{\"controlRights\":{\"version\":1,\"keys\":{\"key-bluehaven\":\"Redland\",\"key-bluestone\":\"Blueland\",\"key-redford\":\"Redland\",\"key-redport\":\"Redland\"},\"sites\":{\"bluehaven-harbour\":\"Redland\",\"redport-harbour\":\"Redland\"},\"regions\":{\"BLU-E\":\"Blueland\",\"BLU-W\":\"Redland\",\"RED-E\":\"Redland\",\"RED-W\":\"Redland\"}},\"economyInvented\":false,\"idempotent\":true,\"normalizedKey\":{\"controller\":\"Redland\",\"ownerCode\":\"Blueland\",\"controllerSince\":\"2026-01-05\",\"capturedBy\":\"qa-red-1\"},\"normalizedRegion\":{\"controller\":\"Redland\",\"administeringPolity\":\"Redland\",\"contested\":false,\"holders\":[\"Redland\"],\"keyHolders\":{\"key-bluehaven\":\"Redland\"},\"sovereignty\":\"Blueland\"}}"
+    },
+    {
+      "name": "Stage 3 port enclave: Redland captures Bluehaven Harbour (bluehaven-harbour) — the port marker flips to Redland (capturedBy qa-red-2, ownerCode/sovereignOwner Blueland) while key-bluehaven, BLU-W control and both sides' supply (240 / 240, 8,500 / 7,500) are unchanged; Blueland recaptures the port and the marker returns",
+      "pass": true,
+      "detail": "{\"change\":{\"targetKind\":\"site\",\"siteKind\":\"port\",\"keyChanged\":false,\"markerChanged\":true,\"regionChange\":null},\"marker\":{\"controller\":\"Redland\",\"capturedBy\":\"qa-red-2\",\"ownerCode\":\"Blueland\",\"sovereignOwner\":\"Blueland\"},\"region\":{\"controller\":\"Blueland\",\"administeringPolity\":\"Blueland\",\"contested\":false,\"holders\":[\"Blueland\"],\"keyHolders\":{\"key-bluehaven\":\"Blueland\"},\"sovereignty\":\"Blueland\"},\"supply\":{\"Redland\":240,\"Blueland\":240},\"recaptured\":{\"marker\":\"Blueland\",\"capturedBy\":\"qa-blue-1\",\"region\":\"Blueland\"}}"
+    },
+    {
+      "name": "Stage 3: Blueland recaptures Bluehaven — key and region controller Blueland, ownerCode Blueland, ownership override Blueland, BLU-W sovereignty override removed; supply returns to the baseline (Redland 240 / 8,500 in 2 cities, Blueland 240 / 7,500 in 2 cities; cap 720, pools 8,500 / 7,500)",
+      "pass": true,
+      "detail": "{\"key\":{\"controller\":\"Blueland\",\"ownerCode\":\"Blueland\",\"controllerSince\":\"2026-01-06\",\"capturedBy\":\"qa-blue-2\"},\"region\":{\"controller\":\"Blueland\",\"administeringPolity\":\"Blueland\",\"contested\":false,\"holders\":[\"Blueland\"],\"keyHolders\":{\"key-bluehaven\":\"Blueland\"},\"sovereignty\":\"Blueland\"},\"ownershipOverride\":\"Blueland\",\"sovereigntyOverridePresent\":false,\"sources\":{\"Redland\":{\"cities\":[\"key-redport\",\"key-redford\"],\"cityCount\":2,\"cityYield\":240,\"facilityCount\":0,\"facilityYield\":0,\"dailyYield\":240,\"manpower\":8500},\"Blueland\":{\"cities\":[\"key-bluehaven\",\"key-bluestone\"],\"cityCount\":2,\"cityYield\":240,\"facilityCount\":0,\"facilityYield\":0,\"dailyYield\":240,\"manpower\":7500}},\"state\":{\"Redland\":{\"stock\":720,\"cap\":720,\"dailyYield\":240,\"dailyUpkeep\":240,\"manpowerPool\":8500,\"manpowerBase\":8500,\"shortfall\":0},\"Blueland\":{\"stock\":720,\"cap\":720,\"dailyYield\":240,\"dailyUpkeep\":240,\"manpowerPool\":7500,\"manpowerBase\":7500,\"shortfall\":0}}}"
+    },
+    {
       "name": "isolated verification used only port 3031 and the workspace temp data dir analysis/test-range-verify-data, then stopped the server and removed the temp dir (port 3022 and analysis/emutopia-data untouched)",
       "pass": true,
       "detail": "{\"port\":3031,\"dataDir\":\"C:\\\\Python\\\\Open Megalomania\\\\analysis\\\\test-range-verify-data\",\"serverStopped\":true,\"dataDirRemoved\":true}"
@@ -5983,5 +6026,329 @@
     "No live server, live save or scenario outside scenarios/tiny-planet-test-range is modified. Importing into a live server is a separate manual step: POST the bundle JSON to /api/scenarios/import, or use the library's Import Scenario control.",
     "world.worldRules carries economy mode 'off' exactly as specified. The engine's normalizeWorldRules (src/engine/economy/schema.js) knows the inactive mode as 'narrative' and coerces an unknown 'off' to its default 'constrained' on read; because the scenario also ships no economyDefinition and no runtime economy state, the ledger still never runs. The raw served world keeps mode 'off'.",
     "Stage 2 supply registry: all 4 cities are key settlements (one per region, key-<cityId>, ownerCode from the region owner, administrative flag on Redport and Bluehaven), and world.supplyRules is { version: 1, flatCityYield: 120, startingStockOverrides: { Redland: 720, Blueland: 720 }, startingManpowerOverrides: { Redland: 8500, Blueland: 7500 } }. Yields (240 each: 2 cities x 120, no facilities because the scenario has no economyDefinition), upkeep (240 each: 10 x echelon weight x class upkeep for the 16 land formations; 24 ships at 0), manpower (8,500 / 7,500 from population/100) and starting stock (720 override, also 3 x 240) are recomputed independently by the build script and checked against the contract figures in verification.json under supply; the served game world and the client's normalizeWorldState are checked to carry the same registry."
-  ]
+  ],
+  "stage3": {
+    "initial": {
+      "regions": {
+        "BLU-E": {
+          "controller": "Blueland",
+          "sovereignty": "Blueland",
+          "contested": false
+        },
+        "BLU-W": {
+          "controller": "Blueland",
+          "sovereignty": "Blueland",
+          "contested": false
+        },
+        "RED-E": {
+          "controller": "Redland",
+          "sovereignty": "Redland",
+          "contested": false
+        },
+        "RED-W": {
+          "controller": "Redland",
+          "sovereignty": "Redland",
+          "contested": false
+        }
+      },
+      "keys": [
+        [
+          "key-redport",
+          "Redland",
+          "Redland",
+          540000
+        ],
+        [
+          "key-redford",
+          "Redland",
+          "Redland",
+          310000
+        ],
+        [
+          "key-bluehaven",
+          "Blueland",
+          "Blueland",
+          470000
+        ],
+        [
+          "key-bluestone",
+          "Blueland",
+          "Blueland",
+          280000
+        ]
+      ],
+      "sites": [
+        [
+          "key-bluehaven",
+          "key",
+          "city",
+          "Blueland"
+        ],
+        [
+          "key-bluestone",
+          "key",
+          "city",
+          "Blueland"
+        ],
+        [
+          "key-redford",
+          "key",
+          "city",
+          "Redland"
+        ],
+        [
+          "key-redport",
+          "key",
+          "city",
+          "Redland"
+        ],
+        [
+          "bluehaven-harbour",
+          "site",
+          "port",
+          "Blueland"
+        ],
+        [
+          "redport-harbour",
+          "site",
+          "port",
+          "Redland"
+        ]
+      ]
+    },
+    "capture": {
+      "change": {
+        "regionId": "BLU-W",
+        "fromController": "Blueland",
+        "fromContested": false,
+        "toController": "Redland",
+        "toContested": false,
+        "administeringPolity": "Redland",
+        "sovereignty": "Blueland",
+        "keyHolders": {
+          "key-bluehaven": "Redland"
+        },
+        "date": "2026-01-05"
+      },
+      "key": {
+        "controller": "Redland",
+        "ownerCode": "Blueland",
+        "controllerSince": "2026-01-05",
+        "capturedBy": "qa-red-1"
+      },
+      "region": {
+        "controller": "Redland",
+        "administeringPolity": "Redland",
+        "contested": false,
+        "holders": [
+          "Redland"
+        ],
+        "keyHolders": {
+          "key-bluehaven": "Redland"
+        },
+        "sovereignty": "Blueland"
+      },
+      "ownershipOverride": "Redland",
+      "sovereigntyOverride": "Blueland",
+      "otherRegions": {
+        "BLU-E": "Blueland",
+        "RED-W": "Redland",
+        "RED-E": "Redland"
+      }
+    },
+    "captureSupply": {
+      "sources": {
+        "Redland": {
+          "cities": [
+            "key-redport",
+            "key-redford",
+            "key-bluehaven"
+          ],
+          "cityCount": 3,
+          "cityYield": 360,
+          "facilityCount": 0,
+          "facilityYield": 0,
+          "dailyYield": 360,
+          "manpower": 13200
+        },
+        "Blueland": {
+          "cities": [
+            "key-bluestone"
+          ],
+          "cityCount": 1,
+          "cityYield": 120,
+          "facilityCount": 0,
+          "facilityYield": 0,
+          "dailyYield": 120,
+          "manpower": 2800
+        }
+      },
+      "tick": {
+        "Redland": {
+          "stock": 840,
+          "cap": 1080,
+          "dailyYield": 360,
+          "dailyUpkeep": 240,
+          "manpowerPool": 13200,
+          "manpowerBase": 13200,
+          "shortfall": 0
+        },
+        "Blueland": {
+          "stock": 600,
+          "cap": 720,
+          "dailyYield": 120,
+          "dailyUpkeep": 240,
+          "manpowerPool": 2800,
+          "manpowerBase": 2800,
+          "shortfall": 0
+        }
+      },
+      "events": 0
+    },
+    "noEconomy": {
+      "controlRights": {
+        "version": 1,
+        "keys": {
+          "key-bluehaven": "Redland",
+          "key-bluestone": "Blueland",
+          "key-redford": "Redland",
+          "key-redport": "Redland"
+        },
+        "sites": {
+          "bluehaven-harbour": "Redland",
+          "redport-harbour": "Redland"
+        },
+        "regions": {
+          "BLU-E": "Blueland",
+          "BLU-W": "Redland",
+          "RED-E": "Redland",
+          "RED-W": "Redland"
+        }
+      },
+      "economyInvented": false,
+      "idempotent": true,
+      "normalizedKey": {
+        "controller": "Redland",
+        "ownerCode": "Blueland",
+        "controllerSince": "2026-01-05",
+        "capturedBy": "qa-red-1"
+      },
+      "normalizedRegion": {
+        "controller": "Redland",
+        "administeringPolity": "Redland",
+        "contested": false,
+        "holders": [
+          "Redland"
+        ],
+        "keyHolders": {
+          "key-bluehaven": "Redland"
+        },
+        "sovereignty": "Blueland"
+      }
+    },
+    "portEnclave": {
+      "change": {
+        "targetKind": "site",
+        "siteKind": "port",
+        "keyChanged": false,
+        "markerChanged": true,
+        "regionChange": null
+      },
+      "marker": {
+        "controller": "Redland",
+        "capturedBy": "qa-red-2",
+        "ownerCode": "Blueland",
+        "sovereignOwner": "Blueland"
+      },
+      "region": {
+        "controller": "Blueland",
+        "administeringPolity": "Blueland",
+        "contested": false,
+        "holders": [
+          "Blueland"
+        ],
+        "keyHolders": {
+          "key-bluehaven": "Blueland"
+        },
+        "sovereignty": "Blueland"
+      },
+      "supply": {
+        "Redland": 240,
+        "Blueland": 240
+      },
+      "recaptured": {
+        "marker": "Blueland",
+        "capturedBy": "qa-blue-1",
+        "region": "Blueland"
+      }
+    },
+    "recapture": {
+      "key": {
+        "controller": "Blueland",
+        "ownerCode": "Blueland",
+        "controllerSince": "2026-01-06",
+        "capturedBy": "qa-blue-2"
+      },
+      "region": {
+        "controller": "Blueland",
+        "administeringPolity": "Blueland",
+        "contested": false,
+        "holders": [
+          "Blueland"
+        ],
+        "keyHolders": {
+          "key-bluehaven": "Blueland"
+        },
+        "sovereignty": "Blueland"
+      },
+      "ownershipOverride": "Blueland",
+      "sovereigntyOverridePresent": false,
+      "sources": {
+        "Redland": {
+          "cities": [
+            "key-redport",
+            "key-redford"
+          ],
+          "cityCount": 2,
+          "cityYield": 240,
+          "facilityCount": 0,
+          "facilityYield": 0,
+          "dailyYield": 240,
+          "manpower": 8500
+        },
+        "Blueland": {
+          "cities": [
+            "key-bluehaven",
+            "key-bluestone"
+          ],
+          "cityCount": 2,
+          "cityYield": 240,
+          "facilityCount": 0,
+          "facilityYield": 0,
+          "dailyYield": 240,
+          "manpower": 7500
+        }
+      },
+      "state": {
+        "Redland": {
+          "stock": 720,
+          "cap": 720,
+          "dailyYield": 240,
+          "dailyUpkeep": 240,
+          "manpowerPool": 8500,
+          "manpowerBase": 8500,
+          "shortfall": 0
+        },
+        "Blueland": {
+          "stock": 720,
+          "cap": 720,
+          "dailyYield": 240,
+          "dailyUpkeep": 240,
+          "manpowerPool": 7500,
+          "manpowerBase": 7500,
+          "shortfall": 0
+        }
+      }
+    }
+  }
 }

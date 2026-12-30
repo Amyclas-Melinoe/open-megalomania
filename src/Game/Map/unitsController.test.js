@@ -31,6 +31,8 @@ import {
   moveUnit,
   holdUnit,
   attackUnit,
+  captureUnit,
+  CAPTURE_TARGET_ERROR,
   withdrawUnit,
   reinforceUnit,
   raiseUnit,
@@ -576,6 +578,239 @@ test("invalid or unknown role and ship-class values on a deploy are dropped, nev
   }
   const [request] = savedActions();
   assert.match(request.text, /^Deploy request: Mystery Ship \(naval, strength 80% of establishment, owner United Kingdom\)/);
+});
+
+// ---- Stage 3: Capture orders -------------------------------------------------
+// The controller wraps applyUnitCaptureOrder in the same canonical write as
+// Attack/Move: a capture at peace asks for war confirmation first (writing
+// nothing), confirming opens exactly one war at order issue and writes the
+// capture order, refusals are plain sentences with nothing written, and a
+// failed save is reported as ORDER_NOT_SAVED.
+
+const parisKey = {
+  id: "key-paris",
+  name: "Paris",
+  regionId: "FR-IF",
+  kind: "city",
+  city: "Paris",
+  lng: 2.35,
+  lat: 48.85,
+  population: 2100000,
+  administrative: true,
+  ownerCode: "France",
+};
+const brestPort = {
+  id: "marker-port-brest",
+  name: "Port of Brest",
+  kind: "port",
+  ownerCode: "France",
+  regionId: "FR-BR",
+  lng: -4.48,
+  lat: 48.39,
+  status: "active",
+};
+const captureWorld = (overrides = {}) => ({
+  units: [ownInfantry, enemyInfantry],
+  keySettlements: { "FR-IF": [{ ...parisKey }] },
+  markers: [{ ...brestPort }],
+  regionOwnershipOverrides: { "FR-IF": "France", "FR-BR": "France" },
+  wars: [],
+  agreements: [],
+  ...overrides,
+});
+
+test("captureUnit asks before opening war, writes nothing on the ask, and opens exactly one war with a capture order when confirmed", async () => {
+  await reset();
+  setStoredWorld(captureWorld());
+
+  const ask = await captureUnit("uk-1", "key-paris");
+  assert.equal(ask.ok, false);
+  assert.equal(ask.needsWarConfirmation, true);
+  assert.equal(ask.targetOwner, "France");
+  assert.equal(ask.targetName, "Paris");
+  assert.equal(ask.targetId, "key-paris");
+  assert.equal(ask.error, UNIT_MAP_ORDER_MESSAGES.captureNeedsWar);
+  assert.equal(savedWorld().wars.length, 0, "no war is written before the player confirms");
+  assert.equal(savedWorld().pendingUnitOrders ?? undefined, undefined, "no capture order is written before the player confirms");
+  assert.equal(savedWorld().units.find((unit) => unit.id === "uk-1").status, "idle", "the formation is untouched");
+
+  const confirmed = await captureUnit("uk-1", "key-paris", { confirm: true });
+  assert.equal(confirmed.ok, true);
+  assert.ok(confirmed.warOpened, "warOpened reports the war that was opened");
+  assert.equal(confirmed.warOpened.cause, "War opened by a capture order");
+  assert.equal(confirmed.order.kind, "capture");
+  assert.equal(confirmed.order.id, "player-capture-uk-1");
+  assert.equal(confirmed.order.unitId, "uk-1");
+  assert.equal(confirmed.order.targetId, "key-paris");
+  assert.equal(confirmed.order.targetKind, "key");
+  assert.equal(confirmed.order.targetOwner, "France");
+  assert.equal(confirmed.order.targetLabel, "Paris");
+  assert.equal(confirmed.order.toLng, 2.35);
+  assert.equal(confirmed.order.toLat, 48.85);
+  assert.equal(confirmed.order.issuedAt, "1940-06-01");
+  assert.equal(confirmed.order.issuedRound, 3);
+  assert.equal(confirmed.target.targetId, "key-paris");
+  assert.equal(confirmed.target.targetKind, "key");
+  assert.equal(confirmed.unit.id, "uk-1");
+  assert.equal(confirmed.unit.status, "moving", "the formation marches to the site under its capture order");
+
+  const after = savedWorld();
+  assert.equal(after.wars.length, 1, "exactly one war is recorded");
+  assert.equal(after.wars[0].status, "active");
+  assert.deepEqual(after.wars[0].sideA, ["United Kingdom"]);
+  assert.deepEqual(after.wars[0].sideB, ["France"]);
+  assert.equal(after.warOpenings.length, 1, "the engine is told to announce the war once");
+  assert.equal(after.warOpenings[0].cause, "capture");
+  assert.equal(after.warOpenings[0].targetId, "key-paris");
+  assert.equal(after.pendingUnitOrders.length, 1);
+  assert.equal(after.pendingUnitOrders[0].kind, "capture");
+  assert.equal(after.pendingUnitOrders[0].targetId, "key-paris");
+  assert.equal(after.pendingUnitOrders[0].targetKind, "key");
+  assert.equal(after.pendingUnitOrders[0].targetOwner, "France");
+  assert.equal(after.pendingUnitOrders[0].targetLabel, "Paris");
+
+  // The controller adopts the whole returned world and the snapshot carries
+  // every slice the card and the overlay read (including the Stage 3 ones, as
+  // empty containers on a world that has not ticked a capture yet).
+  const snapshot = getWorldSnapshot();
+  assert.equal(snapshot.wars.length, 1, "the snapshot carries the new war");
+  assert.equal(snapshot.warOpenings.length, 1);
+  assert.equal(snapshot.pendingUnitOrders[0].kind, "capture");
+  assert.equal(getUnitOrder("uk-1").kind, "capture", "getUnitOrder reads the standing capture order");
+  assert.ok(Array.isArray(snapshot.siteCaptures), "the snapshot has siteCaptures");
+  assert.ok(snapshot.regionControl && typeof snapshot.regionControl === "object", "the snapshot has regionControl");
+  assert.ok(Array.isArray(snapshot.logisticsAccess), "the snapshot has logisticsAccess");
+  assert.ok(Array.isArray(snapshot.engagements), "the snapshot has engagements");
+  assert.ok(snapshot.keySettlements["FR-IF"], "the snapshot keeps key settlements");
+  assert.ok(Array.isArray(snapshot.units));
+  assert.equal(snapshot.units.find((unit) => unit.id === "uk-1").status, "moving");
+
+  // Capturing the same power again is already at war: no duplicate war, one order.
+  const again = await captureUnit("uk-1", "key-paris", { confirm: true });
+  assert.equal(again.ok, true);
+  assert.equal(again.warOpened, null, "an existing war is reused");
+  assert.equal(savedWorld().wars.length, 1, "still exactly one war");
+  assert.equal(savedWorld().pendingUnitOrders.length, 1);
+});
+
+test("captureUnit refuses own/friendly sites, non-manoeuvre, ineffective and battlefield targets with plain messages and writes nothing", async () => {
+  await reset();
+  // An own key settlement: nothing is written and no war is considered.
+  setStoredWorld(captureWorld({
+    units: [ownInfantry],
+    keySettlements: {
+      "UK-LDN": [{ id: "key-london", name: "London", regionId: "UK-LDN", kind: "city", city: "London", lng: -0.12, lat: 51.5, population: 500000, administrative: true, ownerCode: "United Kingdom" }],
+    },
+    markers: [],
+    regionOwnershipOverrides: { "UK-LDN": "United Kingdom" },
+  }));
+  const own = await captureUnit("uk-1", "key-london");
+  assert.deepEqual(own, { ok: false, error: UNIT_MAP_ORDER_MESSAGES.ownSite });
+  assert.equal(savedWorld().pendingUnitOrders ?? undefined, undefined);
+  assert.equal(savedWorld().wars.length, 0);
+
+  // A friendly power's site (an active alliance): no war may be opened against
+  // an ally, even with confirm: true.
+  setStoredWorld(captureWorld({
+    agreements: [{ id: "ally-uk-fr", type: "alliance", status: "active", parties: ["United Kingdom", "France"] }],
+  }));
+  const friendly = await captureUnit("uk-1", "key-paris", { confirm: true });
+  assert.deepEqual(friendly, { ok: false, error: UNIT_MAP_ORDER_MESSAGES.friendlySite });
+  assert.equal(savedWorld().wars.length, 0, "no war is opened against an ally");
+  assert.equal(savedWorld().pendingUnitOrders ?? undefined, undefined);
+
+  // Combat ineffective (readiness 60 or lower): cannot capture even at war.
+  setStoredWorld(captureWorld({
+    units: [{ ...ownInfantry, id: "uk-weak", readiness: 50 }],
+    wars: [activeWar],
+  }));
+  const weak = await captureUnit("uk-weak", "key-paris", { confirm: true });
+  assert.deepEqual(weak, { ok: false, error: UNIT_MAP_ORDER_MESSAGES.combatIneffective });
+  assert.equal(savedWorld().pendingUnitOrders ?? undefined, undefined);
+
+  // Artillery is a support arm and cannot capture; a garrison cannot either
+  // (the message names the classes that can).
+  setStoredWorld(captureWorld({
+    units: [{ ...ownInfantry, id: "uk-art", type: "artillery", maneuverClass: "artillery" }, ownInfantry],
+    wars: [activeWar],
+  }));
+  const artillery = await captureUnit("uk-art", "key-paris", { confirm: true });
+  assert.deepEqual(artillery, { ok: false, error: UNIT_MAP_ORDER_MESSAGES.notManeuver });
+  const garrison = await captureUnit("uk-1", "key-paris", { confirm: true });
+  assert.equal(garrison.ok, true, "the infantry formation can still capture");
+  assert.equal(savedWorld().pendingUnitOrders.length, 1, "only the valid order was written");
+
+  // A battlefield covering the target at issue: no capture order can start.
+  setStoredWorld(captureWorld({
+    wars: [activeWar],
+    engagements: [{
+      id: "eng-1",
+      warId: "war-uk-fr",
+      status: "active",
+      contact: { lng: 2.35, lat: 48.85 },
+      zoneRadiusKm: 60,
+      sides: [{ owners: ["United Kingdom"] }, { owners: ["France"] }],
+      members: [],
+    }],
+  }));
+  const battlefield = await captureUnit("uk-1", "key-paris", { confirm: true });
+  assert.deepEqual(battlefield, { ok: false, error: UNIT_MAP_ORDER_MESSAGES.battlefield });
+  assert.equal(savedWorld().pendingUnitOrders ?? undefined, undefined, "the refused capture wrote nothing");
+
+  // An uncapturable target (not a key settlement or capturable site).
+  setStoredWorld(captureWorld({ wars: [activeWar] }));
+  const unknown = await captureUnit("uk-1", "marker-nowhere", { confirm: true });
+  assert.deepEqual(unknown, { ok: false, error: UNIT_MAP_ORDER_MESSAGES.notCapturable });
+  assert.equal(savedWorld().pendingUnitOrders ?? undefined, undefined);
+
+  // The card/banner hint is exported beside the controller actions.
+  assert.equal(CAPTURE_TARGET_ERROR, "Click a hostile settlement or site");
+  assert.equal(CAPTURE_TARGET_ERROR, UNIT_MAP_ORDER_MESSAGES.captureTargetError);
+});
+
+test("captureUnit writes an ordinary site's capture order at war and reports ORDER_NOT_SAVED when the world cannot be saved", async () => {
+  await reset();
+  setStoredWorld(captureWorld({ wars: [activeWar] }));
+
+  // Already at war: an ordinary port is captured without a war dialog.
+  const port = await captureUnit("uk-1", "marker-port-brest");
+  assert.equal(port.ok, true);
+  assert.equal(port.warOpened, null, "an existing war is reused");
+  assert.equal(port.order.kind, "capture");
+  assert.equal(port.order.id, "player-capture-uk-1");
+  assert.equal(port.order.targetId, "marker-port-brest");
+  assert.equal(port.order.targetKind, "site");
+  assert.equal(port.order.targetOwner, "France");
+  assert.equal(port.order.targetLabel, "Port of Brest");
+  assert.equal(port.order.toLng, -4.48);
+  assert.equal(port.order.toLat, 48.39);
+  assert.equal(port.target.targetId, "marker-port-brest");
+  assert.equal(port.target.targetKind, "site");
+  assert.equal(port.target.siteKind, "port");
+  assert.equal(port.unit.status, "moving");
+  assert.equal(savedWorld().wars.length, 1, "no second war is opened");
+  assert.equal(savedWorld().pendingUnitOrders.length, 1);
+  assert.equal(savedWorld().pendingUnitOrders[0].kind, "capture");
+  assert.equal(savedWorld().pendingUnitOrders[0].targetId, "marker-port-brest");
+  assert.equal(getUnitOrder("uk-1").targetId, "marker-port-brest");
+  assert.equal(getWorldSnapshot().pendingUnitOrders[0].targetId, "marker-port-brest");
+
+  // A world write that fails is reported, and the controller keeps the last
+  // good snapshot instead of pretending the new order was saved.
+  failing.add("world");
+  const failed = await captureUnit("uk-1", "key-paris", { confirm: true });
+  assert.deepEqual(failed, { ok: false, error: ORDER_NOT_SAVED });
+  assert.equal(getUnitOrder("uk-1").targetId, "marker-port-brest", "the adopted snapshot still holds the saved order");
+  assert.equal(savedWorld().pendingUnitOrders[0].targetId, "marker-port-brest");
+  failing.clear();
+
+  // The refused save left nothing behind: the next save still works and is the
+  // only order for the formation.
+  const retried = await captureUnit("uk-1", "key-paris", { confirm: true });
+  assert.equal(retried.ok, true);
+  assert.equal(savedWorld().pendingUnitOrders.length, 1);
+  assert.equal(savedWorld().pendingUnitOrders[0].targetId, "key-paris");
+  assert.equal(retried.warOpened, null, "the war already active is reused");
 });
 
 // Last: it stops the controller's sync.

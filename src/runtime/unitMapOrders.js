@@ -1,4 +1,4 @@
-/*! Open Megalomania — fork: player Move / Hold / Attack / Withdraw orders for military tokens on the map, 2026-12-30. AGPL-3.0-or-later; see LICENSE. */
+/*! Open Megalomania — fork: player Move / Hold / Attack / Capture / Withdraw orders for military tokens on the map, 2026-12-31. AGPL-3.0-or-later; see LICENSE. */
 // A player's orders from a unit card and the next click on the map become
 // standing orders in world.pendingUnitOrders — the same contract the engine's
 // own unit director uses (gameState.js normalizePendingUnitOrderEntry). The
@@ -9,8 +9,11 @@
 // operational land engine (fronts off). Hold: cancels the standing order and
 // holds on station; while engaged it stays in the line and defends. Attack: a
 // foreign field formation (requires war confirmation first when at peace; war
-// opens at order issue through openWarAtOrderIssue). Withdraw: an engaged
-// formation breaks contact and moves directly away to safety.
+// opens at order issue through openWarAtOrderIssue). Capture: a hostile key
+// settlement or capturable site of another polity (same war confirmation and
+// opening; the engine marches the formation to the site and runs the timer).
+// Withdraw: an engaged formation breaks contact and moves directly away to
+// safety.
 //
 // Pure: functions take the world and return a new one, or
 // { ok: false, error } in words a person can read.
@@ -18,6 +21,8 @@
 import { kmOnMap } from "./unitMotion.js";
 import { mapKm, worldMeasureOf } from "../../server/mapDistance.js";
 import { maneuverClassOf, zocRadiusKm } from "./unitEchelons.js";
+import { findCapturableSite } from "./regionControl.js";
+import { siteInBattlefield } from "./siteCapture.js";
 
 const clean = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
 const fold = (value) => clean(value).toLowerCase();
@@ -44,14 +49,14 @@ export const UNIT_MAP_ORDER_MESSAGES = Object.freeze({
   noPlace: "That is not a place on the map.",
   tooClose: "Pick a destination at least 60 km away.",
   noOrder: "This formation has no standing order to call off.",
-  engaged: "This formation is engaged in combat. Withdraw to break contact before moving.",
+  engaged: "This formation is engaged in combat. Withdraw to break contact before moving or capturing.",
   withdrawing: "This formation is withdrawing and cannot take that order.",
   alreadyWithdrawing: "This formation is already withdrawing.",
   routed: "This formation is routing and cannot take that order yet.",
   defeated: "This formation has been defeated.",
   cooldown: "This formation is cooling down after a withdrawal and cannot re-enter contact yet.",
-  combatIneffective: "This formation is combat ineffective (readiness 60% or lower) and cannot attack.",
-  notManeuver: "Only infantry, irregular, armour and mechanized formations can attack or withdraw.",
+  combatIneffective: "This formation is combat ineffective (readiness 60% or lower) and cannot attack or capture.",
+  notManeuver: "Only infantry, irregular, armour and mechanized formations can attack, capture or withdraw.",
   friendly: "That formation belongs to a friendly power and cannot be attacked.",
   self: "A formation cannot attack itself.",
   targetUnknown: "That target is no longer on the map.",
@@ -59,7 +64,22 @@ export const UNIT_MAP_ORDER_MESSAGES = Object.freeze({
   badTarget: "Land formations can only attack enemy land formations.",
   notInContact: "Only a formation in contact can withdraw. Use Move or Hold instead.",
   needsWar: "This attack will open war.",
+  // Stage 3 — Capture orders (spec §6.2, §10.2). Plain player words.
+  ownSite: "That settlement or site is already yours.",
+  friendlySite: "That settlement or site belongs to a friendly power and cannot be captured.",
+  notCapturable: "That is not a settlement or site you can capture.",
+  battlefield: "That site is inside an active battle zone and cannot be captured yet.",
+  captureBattlefield: "That site is inside an active battle zone and cannot be captured yet.",
+  captureCooldown: "This formation is cooling down after a withdrawal and cannot capture yet.",
+  captureCombatIneffective: "This formation is combat ineffective (readiness 60% or lower) and cannot capture.",
+  captureEngaged: "This formation is engaged in combat and cannot capture. Withdraw or hold first.",
+  captureNeedsWar: "This capture will open war.",
+  captureTargetError: "Click a hostile settlement or site",
 });
+
+// Empty-map-click hint for the Capture target mode (the unit card and the map
+// banner show this while the player is choosing a target).
+export const UNIT_MAP_CAPTURE_TARGET_ERROR = "Click a hostile settlement or site";
 
 // How much readiness a unit has: the supply engine stores it; older saves and
 // fixtures without it read as fully ready.
@@ -171,6 +191,71 @@ export const unitMapAttackBlockReason = (unit, player, target, world = null) => 
     // it cannot march off to attack someone else without withdrawing first.
     if (!clean(unit.committedTo) || clean(target.committedTo) !== clean(unit.committedTo)) return "engaged";
   }
+  return "";
+};
+
+// ---- Capture orders (Stage 3) ----------------------------------------------
+
+// Resolve the target a capture request names into a capturable site record.
+// `{ site }` on success; `{ reason }` ("targetUnknown" | "notCapturable") when
+// the target is absent or is not a capturable settlement/site.
+const resolveCapturableTarget = (world, target) => {
+  if (target === null || target === undefined || clean(target) === "") return { reason: "targetUnknown" };
+  if (typeof target === "string" || typeof target === "number") {
+    if (!world) return { reason: "targetUnknown" };
+    const site = findCapturableSite(world, clean(target));
+    return site ? { site } : { reason: "notCapturable" };
+  }
+  if (typeof target !== "object") return { reason: "notCapturable" };
+  const id = clean(target.targetId ?? target.id ?? "");
+  if (world && id) {
+    const site = findCapturableSite(world, id);
+    if (site) return { site };
+    // An object that carries a targetKind was shaped like a capture target but
+    // no longer resolves (destroyed site, stale card); anything else (an
+    // airfield marker, a unit, a landmark) is simply not capturable.
+    return { reason: clean(target.targetKind) ? "targetUnknown" : "notCapturable" };
+  }
+  // No world to check against: accept a record already shaped like a capturable
+  // site (targetId/targetKind/coordinates); refuse everything else.
+  if ((clean(target.targetKind) === "key" || clean(target.targetKind) === "site")
+    && finite(target.lng) && finite(target.lat)) {
+    return { site: { ...target, targetId: clean(target.targetId ?? target.id ?? "") } };
+  }
+  return { reason: "notCapturable" };
+};
+
+// Why a formation cannot be given a Capture order against `target`, or "" when
+// it can. `target` may be a capturable site record (from `findCapturableSite` /
+// `capturableSites`), a target id, or null (the unit card's probe: with no
+// target yet the unit checks run and "targetUnknown" is reported, exactly like
+// `unitMapAttackBlockReason`). `world` supplies the capturable-site list,
+// war/alliance checks and active engagements; a missing world still refuses
+// own sites and non-manoeuvre/ineffective/committed formations.
+export const unitMapCaptureBlockReason = (unit, player, target = null, world = null) => {
+  if (!clean(player)) return "noPlayer";
+  if (!unit || typeof unit !== "object") return "unknownUnit";
+  if (fold(unit.ownerCode) !== fold(player)) return "notMine";
+  if (fold(unit.status) === "pending") return "pending";
+  if (fold(unit.status) === "defeated") return "defeated";
+  if (fold(unit.status) === "routed") return "routed";
+  if (isWithdrawing(unit)) return "withdrawing";
+  if (Number(unit.withdrawCooldownHours) > 0) return "cooldown";
+  if (!isLandManeuver(unit)) return "notManeuver";
+  if (isIneffective(unit)) return "combatIneffective";
+  if (clean(unit.committedTo) || fold(unit.status) === "engaged") return "engaged";
+  const resolved = resolveCapturableTarget(world, target);
+  if (!resolved.site) return resolved.reason || "targetUnknown";
+  const site = resolved.site;
+  const controller = clean(site.controller);
+  const owner = clean(site.ownerCode);
+  // The effective controller decides ownership; the nominal owner only when no
+  // controller is recorded. (A site owned by the player but controlled by the
+  // enemy is a hostile target — recapturing it is allowed.)
+  const effective = controller || owner;
+  if (sameOwner(unit.ownerCode, effective)) return "ownSite";
+  if (world && areFriendly(world, unit.ownerCode, effective)) return "friendlySite";
+  if (siteInBattlefield(world, site)) return "battlefield";
   return "";
 };
 
@@ -439,6 +524,103 @@ export const applyUnitAttackOrder = (world, {
   };
 };
 
+// Capture order: own land manoeuvre formation -> hostile key settlement or
+// capturable site (spec §6.2, §10.2). At peace, war is confirmed first
+// (confirmWar/confirmed true: the caller has shown the "Declare war?" dialog)
+// and opens here, at order issue, through the same openWarAtOrderIssue path an
+// Attack uses (cause "capture", exactly one war record). The order carries the
+// target's fields the operational engine reads: kind "capture", targetId,
+// targetKind, targetOwner, toLng/toLat. It replaces any earlier order for the
+// formation; Move/Attack/Hold/Withdraw issued later replace it again.
+// Returns { ok: true, world, order, unit, target, warOpened } or
+// { ok: false, error } / { ok: false, needsWarConfirmation: true, ... }.
+export const applyUnitCaptureOrder = (world, {
+  unitId,
+  targetId = "",
+  player = "",
+  gameDate = "",
+  round = 0,
+  confirmWar = false,
+  confirmed = false,
+} = {}) => {
+  const unit = findUnit(world, unitId);
+  const wanted = clean(targetId, 80);
+  const blocked = unitMapCaptureBlockReason(unit, player, wanted, world);
+  if (blocked) {
+    return { ok: false, error: UNIT_MAP_ORDER_MESSAGES[blocked] || UNIT_MAP_ORDER_MESSAGES.targetUnknown };
+  }
+  const target = findCapturableSite(world, wanted);
+  if (!target) return { ok: false, error: UNIT_MAP_ORDER_MESSAGES.notCapturable };
+  const targetOwner = clean(target.controller) || clean(target.ownerCode);
+  const war = targetOwner ? warBetween(world, unit.ownerCode, targetOwner) : null;
+  if (targetOwner && !war && !(confirmWar || confirmed)) {
+    return {
+      ok: false,
+      needsWarConfirmation: true,
+      targetOwner,
+      targetName: target.name,
+      targetId: target.targetId,
+      error: UNIT_MAP_ORDER_MESSAGES.captureNeedsWar,
+    };
+  }
+  let nextWorld = world;
+  let warOpened = null;
+  if (targetOwner && !war) {
+    const opened = openWarAtOrderIssue(world, {
+      aggressor: unit.ownerCode,
+      target: targetOwner,
+      cause: "capture",
+      unitId: clean(unit.id),
+      targetId: target.targetId,
+      date: gameDate,
+      round,
+    });
+    if (!opened.ok) return { ok: false, error: opened.error };
+    nextWorld = opened.world;
+    warOpened = opened.war;
+  }
+  const id = clean(unit.id);
+  const order = {
+    id: `player-capture-${id}`,
+    unitId: id,
+    kind: "capture",
+    targetId: target.targetId,
+    targetKind: target.targetKind,
+    targetOwner,
+    targetLabel: clean(target.name, 160),
+    toLng: round4(target.lng),
+    toLat: round4(target.lat),
+    radiusKm: 0,
+    untilRound: 0,
+    issuedAt: clean(gameDate, 40),
+    issuedRound: Math.max(0, Math.trunc(Number(round) || 0)),
+  };
+  const nextOrders = [...ordersOf(nextWorld).filter((entry) => clean(entry.unitId) !== id), order];
+  const stamp = new Date().toISOString();
+  const nextUnits = nextWorld.units.map((entry) => {
+    if (!entry || clean(entry.id) !== id) return entry;
+    return {
+      ...entry,
+      // Marches to the site under the engine's normal movement rules; the
+      // engine switches it to "capturing" once the site is in its zone of
+      // control. committedTo is left untouched (a capture formation is not
+      // engaged).
+      status: "moving",
+      posture: "",
+      orderId: "",
+      updatedAt: stamp,
+    };
+  });
+  return {
+    ok: true,
+    world: { ...nextWorld, units: nextUnits, pendingUnitOrders: nextOrders },
+    order,
+    unit: nextUnits.find((entry) => entry && clean(entry.id) === id) ?? null,
+    target,
+    warOpened,
+  };
+};
+
 // Withdraw order: an engaged land maneuver formation breaks contact. The
 // operational engine moves it directly away from the enemy; no destination is
 // clicked. While withdrawing it holds no attacking power and takes 1.5x losses.
@@ -496,7 +678,13 @@ export const applyUnitHoldOrder = (world, { unitId, player = "", gameDate = "", 
   const orders = ordersOf(world);
   const clearedOrder = orders.find((entry) => clean(entry.unitId) === id) ?? null;
   const engaged = Boolean(clean(unit.committedTo));
-  const inLine = engaged || fold(unit.status) === "engaged" || fold(unit.status) === "withdrawing" || fold(unit.status) === "routed";
+  // "capturing" is a formation camped around a site under a Capture order: it
+  // is not engaged, and Hold calls the capture off and leaves it holding there.
+  const inLine = engaged
+    || fold(unit.status) === "engaged"
+    || fold(unit.status) === "withdrawing"
+    || fold(unit.status) === "routed"
+    || fold(unit.status) === "capturing";
   if (!inLine && !clearedOrder && fold(unit.status) !== "moving") {
     return { ok: false, error: UNIT_MAP_ORDER_MESSAGES.noOrder };
   }
@@ -505,7 +693,11 @@ export const applyUnitHoldOrder = (world, { unitId, player = "", gameDate = "", 
     if (!entry || clean(entry.id) !== id) return entry;
     let status = entry.status;
     if (engaged) status = "engaged";
-    else if (fold(entry.status) === "moving" || fold(entry.status) === "withdrawing" || fold(entry.status) === "routed" || fold(entry.status) === "engaged") status = "idle";
+    else if (fold(entry.status) === "moving"
+      || fold(entry.status) === "withdrawing"
+      || fold(entry.status) === "routed"
+      || fold(entry.status) === "engaged"
+      || fold(entry.status) === "capturing") status = "idle";
     return {
       ...entry,
       status,

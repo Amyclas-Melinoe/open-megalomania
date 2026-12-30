@@ -21,10 +21,20 @@ import fs from "node:fs";
 
 import { mapKm, mapMeasureOf, worldMeasureOf } from "../../../server/mapDistance.js";
 import {
+  CAPTURE_HOURS,
+  CAPTURE_PAUSE_LABELS,
   ENGAGEMENT_RING_POINTS,
   ESCALATION_LABELS,
   LAND_MANEUVER_CLASSES,
   ZOC_RING_POINTS,
+  alliedAccessFeatures,
+  capturableSiteFeatures,
+  captureDaysText,
+  captureFeatures,
+  capturePauseLabel,
+  captureProgressOf,
+  captureRequiredHours,
+  captureStatusLabel,
   engagementFeatures,
   isLandManeuverUnit,
   keySettlementFeatures,
@@ -396,7 +406,7 @@ test("keySettlementFeatures: an array-form keySettlements list is accepted, and 
   }
 });
 
-test("operationalOverlayFeatures returns the three collections, honours showSettlements, and leaves the world untouched", () => {
+test("operationalOverlayFeatures returns the six collections, honours showSettlements/showSites, and leaves the world untouched", () => {
   const world = tinyPlanetWorld({
     units: [
       unit({ id: "red-inf", maneuverClass: "infantry", lng: -4, lat: -1 }),
@@ -407,22 +417,36 @@ test("operationalOverlayFeatures returns the three collections, honours showSett
     keySettlements: {
       "RED-W": [{ id: "key-redport", name: "Redport", regionId: "RED-W", lng: -8, lat: -2, population: 540000, administrative: true, ownerCode: "Redland" }],
     },
+    markers: [
+      { id: "redport-harbour", name: "Redport Harbour", kind: "port", ownerCode: "Redland", regionId: "RED-W", lng: -7.5, lat: -2.5, status: "active" },
+    ],
   });
   const before = JSON.stringify(world);
   const overlay = operationalOverlayFeatures(world);
-  assert.deepEqual(Object.keys(overlay), ["zoc", "engagements", "settlements"]);
+  assert.deepEqual(Object.keys(overlay), ["zoc", "engagements", "settlements", "sites", "captures", "access"]);
   assert.equal(overlay.zoc.type, "FeatureCollection");
   assert.equal(overlay.engagements.type, "FeatureCollection");
   assert.equal(overlay.settlements.type, "FeatureCollection");
+  assert.equal(overlay.sites.type, "FeatureCollection");
+  assert.equal(overlay.captures.type, "FeatureCollection");
+  assert.equal(overlay.access.type, "FeatureCollection");
   assert.equal(overlay.zoc.features.length, 2, "the naval unit holds no ground");
   assert.equal(overlay.engagements.features.length, 2, "one zone and one contact");
   assert.equal(overlay.settlements.features.length, 1);
   assert.equal(overlay.settlements.features[0].properties.controller, "Redland");
+  assert.equal(overlay.sites.features.length, 1, "the port is an ordinary capturable site");
+  assert.equal(overlay.sites.features[0].properties.targetId, "redport-harbour");
+  assert.equal(overlay.captures.features.length, 0);
+  assert.equal(overlay.access.features.length, 0);
 
   const hidden = operationalOverlayFeatures(world, { showSettlements: false });
   assert.deepEqual(hidden.settlements, { type: "FeatureCollection", features: [] });
   assert.equal(hidden.zoc.features.length, 2, "hiding settlements leaves ZoC rings showing");
   assert.equal(hidden.engagements.features.length, 2, "hiding settlements leaves engagements showing");
+  assert.equal(hidden.sites.features.length, 1, "hiding settlements leaves capturable sites showing");
+  const noSites = operationalOverlayFeatures(world, { showSites: false });
+  assert.deepEqual(noSites.sites, { type: "FeatureCollection", features: [] });
+  assert.equal(noSites.settlements.features.length, 1, "hiding sites leaves key settlements showing");
 
   // Deterministic: same input, byte-identical output; the world is unchanged.
   assert.deepEqual(operationalOverlayFeatures(world), overlay);
@@ -446,11 +470,405 @@ test("every feature builder tolerates an empty or missing world without throwing
   for (const world of [null, undefined, {}, tinyPlanetWorld()]) {
     assert.deepEqual(zocFeatures(world), empty);
     assert.deepEqual(engagementFeatures(world), empty);
+    assert.deepEqual(capturableSiteFeatures(world), empty);
+    assert.deepEqual(captureFeatures(world), empty);
+    assert.deepEqual(alliedAccessFeatures(world), empty);
     assert.deepEqual(zocFeatures(world, { measure: mapMeasureOf(null) }), empty);
     assert.deepEqual(engagementFeatures(world, { measure: mapMeasureOf(null) }), empty);
   }
   assert.deepEqual(
     operationalOverlayFeatures(null),
-    { zoc: empty, engagements: empty, settlements: empty },
+    { zoc: empty, engagements: empty, settlements: empty, sites: empty, captures: empty, access: empty },
   );
+});
+
+// ---- Stage 3: control, capture jobs, capturable sites and allied access -----
+
+const captureJob = (overrides = {}) => ({
+  id: "cap-key-redford-red-1",
+  targetId: "key-redford",
+  targetKind: "key",
+  siteKind: "city",
+  siteName: "Redford",
+  regionId: "RED-E",
+  lng: -5,
+  lat: -0.25,
+  captor: "Redland",
+  byUnitId: "red-1",
+  explicit: true,
+  startedAt: "2026-01-01",
+  startedRound: 2,
+  progressHours: 36,
+  requiredHours: 72,
+  paused: "",
+  pausedBy: [],
+  ...overrides,
+});
+
+test("keySettlementFeatures: controller vs sovereign, contested regions and capture progress", () => {
+  const world = tinyPlanetWorld({
+    wars: [{ id: "war-red-blue", status: "active", sideA: ["Redland"], sideB: ["Blueland"] }],
+    regionOwnershipOverrides: { "RED-E": "Redland" },
+    keySettlements: {
+      // Split keys: Redford still held by Redland, Bluehaven captured by
+      // Blueland -> the region is contested (controller "", amber halo).
+      "RED-E": [
+        { id: "key-redford", name: "Redford", regionId: "RED-E", lng: -5, lat: -0.25, population: 310000, administrative: false, ownerCode: "Redland" },
+        { id: "key-bluehaven", name: "Bluehaven", regionId: "RED-E", lng: 4, lat: 0.25, population: 470000, administrative: true, ownerCode: "Redland", controller: "Blueland" },
+      ],
+      // A single-key region wholly held by another power: controlled by
+      // Blueland, sovereign still Redland (sovereign pip).
+      "RED-W": [
+        { id: "key-redport", name: "Redport", regionId: "RED-W", lng: -17.5, lat: 0, population: 540000, administrative: true, ownerCode: "Redland" },
+      ],
+    },
+    regionSovereigntyOverrides: { "RED-W": "Redland" },
+    siteCaptures: [
+      captureJob(),
+      captureJob({
+        id: "cap-key-redport-blue-1",
+        targetId: "key-redport",
+        siteName: "Redport",
+        regionId: "RED-W",
+        lng: -17.5,
+        lat: 0,
+        captor: "Blueland",
+        byUnitId: "blue-1",
+        explicit: false,
+        progressHours: 12,
+        requiredHours: 72,
+        paused: "denial",
+        pausedBy: ["red-2"],
+      }),
+    ],
+  });
+  // Make Redport's key held by Blueland through its controller.
+  world.keySettlements["RED-W"][0].controller = "Blueland";
+  world.regionOwnershipOverrides["RED-W"] = "Blueland";
+  const features = keySettlementFeatures(world).features;
+  const byId = new Map(features.map((feature) => [feature.properties.id, feature]));
+
+  // Contested region: both keys keep their own holder, region controller "".
+  const redford = byId.get("key-redford");
+  assert.equal(redford.properties.controller, "Redland");
+  assert.equal(redford.properties.sovereign, "Redland");
+  assert.equal(redford.properties.ownerCode, "Redland");
+  assert.equal(redford.properties.contested, true);
+  assert.equal(redford.properties.regionController, "");
+  assert.equal(redford.properties.foreignControl, false);
+  assert.equal(redford.properties.capturing, true);
+  assert.equal(redford.properties.captor, "Redland");
+  assert.equal(redford.properties.captureProgress, 0.5);
+  assert.equal(redford.properties.captureHours, 36);
+  assert.equal(redford.properties.captureRequiredHours, 72);
+  assert.equal(redford.properties.capturePaused, "");
+  assert.equal(redford.properties.captureLabel, "Capturing — 1.5 / 3 days");
+  assert.equal(redford.properties.mapLabel, "Redford — Capturing — 1.5 / 3 days");
+
+  const bluehaven = byId.get("key-bluehaven");
+  assert.equal(bluehaven.properties.controller, "Blueland");
+  assert.equal(bluehaven.properties.sovereign, "Redland");
+  assert.equal(bluehaven.properties.contested, true);
+  assert.equal(bluehaven.properties.foreignControl, true);
+  assert.equal(bluehaven.properties.capturing, false);
+  assert.equal(bluehaven.properties.captureLabel, "");
+
+  // Controlled by a power other than the sovereign: no contest, sovereign pip.
+  const redport = byId.get("key-redport");
+  assert.equal(redport.properties.controller, "Blueland");
+  assert.equal(redport.properties.sovereign, "Redland");
+  assert.equal(redport.properties.contested, false);
+  assert.equal(redport.properties.regionController, "Blueland");
+  assert.equal(redport.properties.foreignControl, true);
+  // Paused job: progress is kept and the label names the reason.
+  assert.equal(redport.properties.capturing, true);
+  assert.equal(redport.properties.captor, "Blueland");
+  assert.equal(redport.properties.capturePaused, "denial");
+  assert.equal(redport.properties.capturePausedLabel, "enemy zone");
+  assert.equal(redport.properties.captureProgress, Math.round((12 / 72) * 1000) / 1000);
+  assert.equal(redport.properties.captureLabel, "Captured — paused: enemy zone");
+  assert.equal(redport.properties.mapLabel, "Redport — Captured — paused: enemy zone");
+  // No coordinates are invented on a feature's properties.
+  assert.equal(redport.properties.lng, undefined);
+  assert.equal(redport.properties.lat, undefined);
+});
+
+test("capture helpers: 2-day undefended timer, 3-day paused/assault timer, day formatting and pause labels", () => {
+  assert.deepEqual(CAPTURE_HOURS, { normal: 72, undefended: 48, garrison: 72 });
+  assert.deepEqual(CAPTURE_PAUSE_LABELS, { denial: "enemy zone", garrison: "garrison", battlefield: "battle" });
+  assert.equal(capturePauseLabel("denial"), "enemy zone");
+  assert.equal(capturePauseLabel("garrison"), "garrison");
+  assert.equal(capturePauseLabel("battlefield"), "battle");
+  assert.equal(capturePauseLabel(""), "");
+  assert.equal(capturePauseLabel("unknown"), "");
+  // Persisted requiredHours wins.
+  assert.equal(captureRequiredHours({ requiredHours: 48, progressHours: 36 }), 48);
+  assert.equal(captureRequiredHours({ requiredHours: 72, progressHours: 12 }), 72);
+  // Fallbacks for fixtures without requiredHours.
+  assert.equal(captureRequiredHours({ progressHours: 0 }), 48);
+  assert.equal(captureRequiredHours({ progressHours: 36 }), 48);
+  assert.equal(captureRequiredHours({ progressHours: 50 }), 72);
+  assert.equal(captureRequiredHours({ progressHours: 12, paused: "denial" }), 72);
+  assert.equal(captureRequiredHours({ progressHours: 12, paused: "battlefield" }), 72);
+  assert.equal(captureRequiredHours({ progressHours: 12, paused: "garrison" }), 72);
+  assert.equal(captureRequiredHours({ requiredHours: 48, undefended: true }), 48);
+  // Progress is a clamped 0..1 fraction of the required hours.
+  assert.equal(captureProgressOf(null), 0);
+  assert.equal(captureProgressOf({ progressHours: 0, requiredHours: 48 }), 0);
+  assert.equal(captureProgressOf({ progressHours: 24, requiredHours: 48 }), 0.5);
+  assert.equal(captureProgressOf({ progressHours: 36, requiredHours: 48 }), 0.75);
+  assert.equal(captureProgressOf({ progressHours: 99, requiredHours: 72 }), 1);
+  assert.equal(captureProgressOf({ progressHours: -5, requiredHours: 72 }), 0);
+  // Days: at most one decimal, trailing .0 dropped.
+  assert.equal(captureDaysText(0), "0");
+  assert.equal(captureDaysText(6), "0.3");
+  assert.equal(captureDaysText(12), "0.5");
+  assert.equal(captureDaysText(24), "1");
+  assert.equal(captureDaysText(36), "1.5");
+  assert.equal(captureDaysText(48), "2");
+  assert.equal(captureDaysText(72), "3");
+  // Status lines: running / paused.
+  assert.equal(captureStatusLabel({ progressHours: 0, requiredHours: 48 }), "Capturing — 0 / 2 days");
+  assert.equal(captureStatusLabel({ progressHours: 36, requiredHours: 72 }), "Capturing — 1.5 / 3 days");
+  assert.equal(captureStatusLabel({ progressHours: 48, requiredHours: 48 }), "Capturing — 2 / 2 days");
+  assert.equal(captureStatusLabel({ progressHours: 36, requiredHours: 72, paused: "denial" }), "Captured — paused: enemy zone");
+  assert.equal(captureStatusLabel({ progressHours: 36, requiredHours: 72, paused: "garrison" }), "Captured — paused: garrison");
+  assert.equal(captureStatusLabel({ progressHours: 36, requiredHours: 72, paused: "battlefield" }), "Captured — paused: battle");
+  assert.equal(captureStatusLabel(null), "");
+});
+
+test("capturableSiteFeatures: ordinary capturable sites (economy + ports) with controller, sovereign, capture and access data", () => {
+  const world = tinyPlanetWorld({
+    regionOwnershipOverrides: { "RED-E": "Blueland" },
+    markers: [
+      {
+        id: "marker-port-redford",
+        name: "Port of Redford",
+        kind: "port",
+        ownerCode: "Redland",
+        regionId: "RED-E",
+        lng: -4.5,
+        lat: -0.5,
+        status: "active",
+      },
+      {
+        id: "marker-site-office",
+        name: "Redford Office District",
+        kind: "office district",
+        ownerCode: "Redland",
+        regionId: "RED-E",
+        lng: -5.5,
+        lat: -0.5,
+        status: "active",
+        economySite: { tokenId: "tok-office", type: "office" },
+      },
+      { id: "marker-airfield", name: "Redford Airfield", kind: "airfield", ownerCode: "Redland", regionId: "RED-E", lng: -6, lat: -0.5, status: "active" },
+      { id: "marker-base", name: "Redford Base", kind: "military base", ownerCode: "Redland", regionId: "RED-E", lng: -6.5, lat: -0.5, status: "active" },
+      { id: "marker-landmark", name: "Redford Landmark", kind: "landmark", ownerCode: "Redland", regionId: "RED-E", lng: -7, lat: -0.5, status: "active" },
+      {
+        id: "marker-site-gone",
+        name: "Destroyed Factory",
+        kind: "factory",
+        ownerCode: "Redland",
+        regionId: "RED-E",
+        lng: -7.5,
+        lat: -0.5,
+        status: "destroyed",
+        economySite: { tokenId: "tok-gone", type: "factory" },
+      },
+    ],
+    siteCaptures: [
+      captureJob({
+        id: "cap-marker-port-redford-red-1",
+        targetId: "marker-port-redford",
+        targetKind: "site",
+        siteKind: "port",
+        siteName: "Port of Redford",
+        regionId: "RED-E",
+        lng: -4.5,
+        lat: -0.5,
+        progressHours: 24,
+        requiredHours: 48,
+      }),
+    ],
+    logisticsAccess: [
+      { id: "la-emu-kiwi", grantor: "Blueland", grantee: "Redland", scopes: ["ports"], targets: "all", since: "2026-01-01" },
+    ],
+  });
+  const features = capturableSiteFeatures(world).features;
+  // Only the port and the economy site are capturable; airfields, bases,
+  // landmarks and the destroyed site are not drawn.
+  assert.deepEqual(features.map((feature) => feature.id), ["marker-port-redford", "marker-site-office"]);
+  const byId = new Map(features.map((feature) => [feature.properties.id, feature]));
+
+  const port = byId.get("marker-port-redford");
+  assert.deepEqual(port.geometry, { type: "Point", coordinates: [-4.5, -0.5] });
+  assert.equal(port.properties.targetId, "marker-port-redford");
+  assert.equal(port.properties.targetKind, "site");
+  assert.equal(port.properties.siteKind, "port");
+  assert.equal(port.properties.kind, "port");
+  assert.equal(port.properties.controller, "Blueland", "the region's controller resolves the port's effective controller");
+  assert.equal(port.properties.sovereign, "Redland");
+  assert.equal(port.properties.ownerCode, "Redland");
+  assert.equal(port.properties.foreignControl, true);
+  assert.equal(port.properties.contested, false);
+  assert.equal(port.properties.capturing, true);
+  assert.equal(port.properties.captor, "Redland");
+  assert.equal(port.properties.captureProgress, 0.5);
+  assert.equal(port.properties.captureRequiredHours, 48);
+  assert.equal(port.properties.captureLabel, "Capturing — 1 / 2 days");
+  assert.equal(port.properties.mapLabel, "Port of Redford — Capturing — 1 / 2 days");
+  // Allied access: Blueland granted Redland the use of its ports.
+  assert.equal(port.properties.alliedAccess, true);
+  assert.deepEqual(port.properties.accessGrantors, ["Blueland"]);
+  assert.deepEqual(port.properties.accessGrantees, ["Redland"]);
+  assert.equal(port.properties.accessLabel, "Allied access");
+
+  const office = byId.get("marker-site-office");
+  assert.equal(office.properties.targetKind, "site");
+  assert.equal(office.properties.siteKind, "economy");
+  assert.equal(office.properties.kind, "office district");
+  assert.equal(office.properties.controller, "Blueland");
+  assert.equal(office.properties.sovereign, "Redland");
+  assert.equal(office.properties.capturing, false);
+  assert.equal(office.properties.alliedAccess, false);
+  assert.deepEqual(office.properties.accessGrantors, []);
+  assert.equal(office.properties.accessLabel, "");
+});
+
+test("captureFeatures: one point per active job with hours, fraction, pause reason and the map label", () => {
+  const world = tinyPlanetWorld({
+    keySettlements: {
+      "RED-E": [{ id: "key-redford", name: "Redford", regionId: "RED-E", lng: -5, lat: -0.25, population: 310000, ownerCode: "Redland" }],
+    },
+    markers: [
+      { id: "marker-port-redford", name: "Port of Redford", kind: "port", ownerCode: "Redland", regionId: "RED-E", lng: -4.2, lat: -0.8, status: "active" },
+    ],
+    siteCaptures: [
+      captureJob(), // explicit assault, 36 / 72 h
+      captureJob({
+        id: "cap-key-redford-auto",
+        byUnitId: "red-2",
+        explicit: false,
+        progressHours: 12,
+        requiredHours: 72,
+        paused: "garrison",
+      }),
+      captureJob({
+        id: "cap-marker-port-redford-red-1",
+        targetId: "marker-port-redford",
+        targetKind: "site",
+        siteKind: "port",
+        siteName: "Port of Redford",
+        // The engine records the formation's position on the job; the map
+        // must put the ring on the SITE (the marker at -4.2, -0.8).
+        lng: -3.9,
+        lat: -0.4,
+        captor: "Blueland",
+        progressHours: 24,
+        requiredHours: 48,
+        paused: "battlefield",
+        pausedBy: ["eng-1"],
+      }),
+    ],
+  });
+  const features = captureFeatures(world).features;
+  // Sorted by job id; two jobs on the same target both appear.
+  assert.deepEqual(features.map((feature) => feature.id), [
+    "cap-key-redford-auto",
+    "cap-key-redford-red-1",
+    "cap-marker-port-redford-red-1",
+  ]);
+  const byId = new Map(features.map((feature) => [feature.properties.id, feature]));
+
+  const assault = byId.get("cap-key-redford-red-1");
+  assert.deepEqual(assault.geometry, { type: "Point", coordinates: [-5, -0.25] });
+  assert.equal(assault.properties.targetId, "key-redford");
+  assert.equal(assault.properties.jobId, "cap-key-redford-red-1");
+  assert.equal(assault.properties.name, "Redford");
+  assert.equal(assault.properties.captor, "Redland");
+  assert.equal(assault.properties.byUnitId, "red-1");
+  assert.equal(assault.properties.explicit, true);
+  assert.equal(assault.properties.progressHours, 36);
+  assert.equal(assault.properties.requiredHours, 72);
+  assert.equal(assault.properties.captureProgress, 0.5);
+  assert.equal(assault.properties.capturePaused, "");
+  assert.equal(assault.properties.captureLabel, "Capturing — 1.5 / 3 days");
+  assert.equal(assault.properties.mapLabel, "Redford — Capturing — 1.5 / 3 days");
+  assert.equal(assault.properties.pausedLabel, "");
+
+  const auto = byId.get("cap-key-redford-auto");
+  assert.equal(auto.properties.explicit, false);
+  assert.equal(auto.properties.byUnitId, "red-2");
+  assert.equal(auto.properties.capturePaused, "garrison");
+  assert.equal(auto.properties.pausedLabel, "garrison");
+  assert.equal(auto.properties.captureLabel, "Captured — paused: garrison");
+  assert.equal(auto.properties.mapLabel, "Redford — Captured — paused: garrison");
+  assert.equal(auto.properties.captureProgress, Math.round((12 / 72) * 1000) / 1000);
+
+  const battlefield = byId.get("cap-marker-port-redford-red-1");
+  assert.deepEqual(
+    battlefield.geometry,
+    { type: "Point", coordinates: [-4.2, -0.8] },
+    "the ring/label sits on the site, not on the formation's recorded job coordinates",
+  );
+  assert.equal(battlefield.properties.targetKind, "site");
+  assert.equal(battlefield.properties.siteKind, "port");
+  assert.equal(battlefield.properties.captor, "Blueland");
+  assert.equal(battlefield.properties.capturePaused, "battlefield");
+  assert.equal(battlefield.properties.pausedLabel, "battle");
+  assert.equal(battlefield.properties.captureLabel, "Captured — paused: battle");
+  assert.equal(battlefield.properties.mapLabel, "Port of Redford — Captured — paused: battle");
+  assert.equal(battlefield.properties.captureProgress, 0.5);
+});
+
+test("alliedAccessFeatures: ports and airfields covered by an active grant, scoped by host and targets", () => {
+  const world = tinyPlanetWorld({
+    markers: [
+      { id: "port-emu", name: "Port of Darwin", kind: "port", ownerCode: "Emutopia", regionId: "EMU-NT", lng: 130.86, lat: -12.44, status: "active" },
+      { id: "air-emu", name: "Darwin Airfield", kind: "airfield", ownerCode: "Emutopia", regionId: "EMU-NT", lng: 131, lat: -12.5, status: "active" },
+      { id: "port-kiwi", name: "Port of Auckland", kind: "port", ownerCode: "Kiwiland", regionId: "KIW-AK", lng: 174.76, lat: -36.84, status: "active" },
+      { id: "port-emu-destroyed", name: "Old Port", kind: "port", ownerCode: "Emutopia", regionId: "EMU-NT", lng: 131.2, lat: -12.6, status: "destroyed" },
+    ],
+    logisticsAccess: [
+      // Emutopia grants Kiwiland all ports and airfields.
+      { id: "la-emu-kiwi", grantor: "Emutopia", grantee: "Kiwiland", scopes: ["ports", "airfields"], targets: "all", since: "2026-01-02" },
+      // Emutopia grants Kaguland one named port only.
+      { id: "la-emu-kagu", grantor: "Emutopia", grantee: "Kaguland", scopes: ["ports"], targets: ["port-emu"], since: "2026-01-02" },
+      // A revoked grant covers nothing.
+      { id: "la-emu-revoked", grantor: "Emutopia", grantee: "Redland", scopes: ["ports"], targets: "all", since: "2026-01-01", revokedAt: "2026-01-03" },
+      // Kiwiland grants Emutopia its port: that badges port-kiwi, not Emutopia's.
+      { id: "la-kiwi-emu", grantor: "Kiwiland", grantee: "Emutopia", scopes: ["ports"], targets: "all", since: "2026-01-02" },
+    ],
+  });
+  const features = alliedAccessFeatures(world).features;
+  assert.deepEqual(features.map((feature) => feature.id), ["air-emu", "port-emu", "port-kiwi"]);
+  const byId = new Map(features.map((feature) => [feature.properties.id, feature]));
+
+  const port = byId.get("port-emu");
+  assert.deepEqual(port.geometry, { type: "Point", coordinates: [130.86, -12.44] });
+  assert.equal(port.properties.name, "Port of Darwin");
+  assert.equal(port.properties.kind, "port");
+  assert.equal(port.properties.alliedAccess, true);
+  assert.equal(port.properties.accessLabel, "Allied access");
+  assert.deepEqual(port.properties.accessGrantors, ["Emutopia"]);
+  assert.deepEqual(port.properties.accessGrantees.sort(), ["Kaguland", "Kiwiland"]);
+  assert.deepEqual(port.properties.accessScopes, ["ports", "airfields"]);
+
+  const airfield = byId.get("air-emu");
+  assert.equal(airfield.properties.kind, "airfield");
+  assert.deepEqual(airfield.properties.accessGrantees, ["Kiwiland"]);
+  assert.deepEqual(airfield.properties.accessScopes, ["ports", "airfields"]);
+
+  // The guest grant from Kiwiland to Emutopia does not badge the host's own
+  // sites; Kiwiland's port is badged because Kiwiland is the grantor there.
+  const kiwi = byId.get("port-kiwi");
+  assert.deepEqual(kiwi.properties.accessGrantors, ["Kiwiland"]);
+  assert.deepEqual(kiwi.properties.accessGrantees, ["Emutopia"]);
+
+  // No grants at all -> no access features; the input world is untouched.
+  assert.equal(alliedAccessFeatures(tinyPlanetWorld()).features.length, 0);
+  const before = JSON.stringify(world);
+  alliedAccessFeatures(world);
+  assert.equal(JSON.stringify(world), before);
 });

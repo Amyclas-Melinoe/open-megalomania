@@ -30,7 +30,7 @@ import { activeWars } from "../../runtime/gameFeatures.js";
 import { wrapLng } from "../../runtime/unitMotion.js";
 import { navalClassLabel } from "../../runtime/navalVessels.js";
 import { applyUnitHoldOrder, applyUnitMoveOrder } from "../../runtime/unitMapOrders.js";
-import { applyUnitAttackOrder, applyUnitWithdrawOrder } from "../../runtime/unitMapOrders.js";
+import { applyUnitAttackOrder, applyUnitCaptureOrder, applyUnitWithdrawOrder } from "../../runtime/unitMapOrders.js";
 import { raiseFormation, reinforceFormation, SUPPLY_MESSAGES } from "../../runtime/supply.js";
 import { TURN_RUNNING_NOTE, isSimulationBusy } from "../AI/simulationStatus.js";
 
@@ -73,7 +73,17 @@ export const getWorldSnapshot = () => worldSnapshot;
 // slices are small (a few polities, a handful of engagements), so comparing
 // their JSON is safe; JSON.stringify is also how the deterministic save is
 // shaped, so key order is stable.
-const snapshotSlices = { supply: "null", engagements: "[]", keySettlements: "null", wars: "[]", warOpenings: "[]" };
+const snapshotSlices = {
+  supply: "null",
+  engagements: "[]",
+  keySettlements: "null",
+  wars: "[]",
+  warOpenings: "[]",
+  siteCaptures: "[]",
+  regionControl: "null",
+  logisticsAccess: "[]",
+  controlRights: "null",
+};
 const sliceJson = (value) => {
   try {
     return JSON.stringify(value ?? null);
@@ -83,13 +93,33 @@ const sliceJson = (value) => {
 };
 const adoptWorldSnapshot = (world) => {
   if (!world || typeof world !== "object") return false;
-  worldSnapshot = world;
+  // The whole-world view the UI subscribes to. The Stage 1–3 slices are
+  // defaulted here so old saves (with none of these fields yet) read as empty
+  // containers instead of undefined: units, pendingUnitOrders, engagements,
+  // keySettlements, siteCaptures, regionControl and logisticsAccess.
+  worldSnapshot = {
+    ...world,
+    units: Array.isArray(world.units) ? world.units : [],
+    pendingUnitOrders: Array.isArray(world.pendingUnitOrders) ? world.pendingUnitOrders : [],
+    engagements: Array.isArray(world.engagements) ? world.engagements : [],
+    keySettlements: world.keySettlements ?? {},
+    siteCaptures: Array.isArray(world.siteCaptures) ? world.siteCaptures : [],
+    regionControl: world.regionControl && typeof world.regionControl === "object" && !Array.isArray(world.regionControl) ? world.regionControl : {},
+    logisticsAccess: Array.isArray(world.logisticsAccess) ? world.logisticsAccess : [],
+  };
   const next = {
     supply: sliceJson(world.supply ?? null),
     engagements: sliceJson(Array.isArray(world.engagements) ? world.engagements : []),
     keySettlements: sliceJson(world.keySettlements ?? null),
     wars: sliceJson(Array.isArray(world.wars) ? world.wars : []),
     warOpenings: sliceJson(Array.isArray(world.warOpenings) ? world.warOpenings : []),
+    // Stage 3: capture jobs, operational region control, allied access grants
+    // and the control-rights ledger move independently of units and orders,
+    // so the card/overlay must re-render when only one of them changes.
+    siteCaptures: sliceJson(Array.isArray(world.siteCaptures) ? world.siteCaptures : []),
+    regionControl: sliceJson(world.regionControl ?? null),
+    logisticsAccess: sliceJson(Array.isArray(world.logisticsAccess) ? world.logisticsAccess : []),
+    controlRights: sliceJson(world.controlRights ?? null),
   };
   let changed = false;
   for (const key of Object.keys(next)) {
@@ -226,6 +256,8 @@ const sameOrders = (a, b) => {
       left.kind !== right.kind ||
       left.targetUnitId !== right.targetUnitId ||
       left.targetId !== right.targetId ||
+      left.targetKind !== right.targetKind ||
+      left.targetOwner !== right.targetOwner ||
       left.targetLabel !== right.targetLabel ||
       left.issuedAt !== right.issuedAt ||
       left.issuedRound !== right.issuedRound ||
@@ -501,6 +533,10 @@ export const UNIT_NOT_SAVED = "The unit could not be saved. Try again.";
 // Shown in the map's mode banner when an Attack click lands on empty ground
 // instead of a formation: the attack stays armed for another click.
 export const ATTACK_TARGET_ERROR = "Click an enemy land formation";
+// Shown in the map's mode banner when a Capture click lands on empty ground (or
+// anywhere that is not a capturable settlement/site): the capture stays armed
+// for another click, the same way Attack does.
+export const CAPTURE_TARGET_ERROR = "Click a hostile settlement or site";
 
 // unitRevert records how to undo the order if the player deletes the queued
 // action before the next jump (#368): without it, a manual move stayed on the
@@ -812,6 +848,26 @@ export const attackUnit = async (unitId, targetUnitId, { confirm = false } = {})
   return commitUnitOrder((world) => applyUnitAttackOrder(world, {
     unitId,
     targetUnitId,
+    player: playerCode,
+    gameDate,
+    round,
+    confirmWar: Boolean(confirm),
+  }));
+};
+
+// Send one of the player's own land manoeuvre formations to capture a hostile
+// key settlement or capturable site. Without `confirm`, a capture that would
+// open war comes back as
+// { ok: false, needsWarConfirmation: true, targetOwner, targetName, targetId, error }
+// and writes nothing; the card asks "This will open war with <owner>." and
+// calls again with { confirm: true }. Otherwise the pure order helper writes
+// the capture order (and the war, if one is needed) in one canonical write.
+// Resolves to { ok: true, unit, order, target, warOpened } or { ok: false, error }.
+export const captureUnit = async (unitId, targetId, { confirm = false } = {}) => {
+  if (unitsLocked()) return { ok: false, error: TURN_RUNNING_NOTE };
+  return commitUnitOrder((world) => applyUnitCaptureOrder(world, {
+    unitId,
+    targetId,
     player: playerCode,
     gameDate,
     round,

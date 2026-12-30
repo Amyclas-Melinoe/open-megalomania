@@ -56,11 +56,16 @@ export const removeEconomySiteForMarker = (world, marker) => {
 // Reflect the ledger back onto the map's bound markers:
 //   - token missing  -> marker.status = "destroyed"
 //   - token present  -> marker.ownerCode = token.owner (capture/demolition sync)
-// Only `status` and `ownerCode` of markers carrying an `economySite` binding are
-// touched; every other field and every other marker stays as it was. A token
-// whose owner is empty (no controller/polity yet) leaves the marker's existing
-// ownerCode in place, and a marker already destroyed stays destroyed. Statuses
-// such as "damaged" are never overwritten while the token still exists.
+//                       and marker.controller = token.controller when the token
+//                       records an explicit controller (Stage 3 capture: owner
+//                       and controller both follow the captor, even in an
+//                       enclave whose region is still held by the defender).
+// Only `status`, `ownerCode` and `controller` of markers carrying an
+// `economySite` binding are touched; every other field and every other marker
+// stays as it was. A token whose owner/controller is empty (no controller/polity
+// yet) leaves the marker's existing values in place, and a marker already
+// destroyed stays destroyed. Statuses such as "damaged" are never overwritten
+// while the token still exists.
 //
 // Returns a new world only when something changed; otherwise the same world is
 // returned. With no `world.economy` state this is a no-op.
@@ -80,9 +85,16 @@ export const syncEconomySiteMarkers = (world) => {
       return { ...marker, status: "destroyed" };
     }
     const owner = cleanText(token.owner);
-    if (!owner || marker.ownerCode === owner) return marker;
+    const controller = cleanText(token.controller);
+    const ownerChanged = Boolean(owner) && marker.ownerCode !== owner;
+    const controllerChanged = Boolean(controller) && marker.controller !== controller;
+    if (!ownerChanged && !controllerChanged) return marker;
     changed = true;
-    return { ...marker, ownerCode: owner };
+    return {
+      ...marker,
+      ...(ownerChanged ? { ownerCode: owner } : {}),
+      ...(controllerChanged ? { controller } : {}),
+    };
   });
   return changed ? { ...world, markers: nextMarkers } : world;
 };

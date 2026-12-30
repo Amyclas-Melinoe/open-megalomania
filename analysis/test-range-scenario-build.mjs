@@ -1539,6 +1539,20 @@ const verifyIsolated = async (built) => {
     };
 
     verification.checks = runChecks(verification, buildFacts, servedFacts, servedRegions, servedCities, servedColors);
+
+    // ---- Stage 3: captures, region control and supply (offline, pure modules) --
+    try {
+      const stage3 = await stage3Checks(gameWorld);
+      verification.stage3 = stage3.report;
+      verification.checks.push(...stage3.checks);
+    } catch (error) {
+      verification.stage3 = { error: String(error?.message || error) };
+      verification.checks.push({
+        name: "Stage 3: capture, region-control and supply checks ran on the served Tiny Planet world",
+        pass: false,
+        detail: String(error?.stack || error).slice(0, 1200),
+      });
+    }
   } finally {
     await stopServer(server);
     const removed = await removeIsolatedDataDir();
@@ -1554,6 +1568,203 @@ const verifyIsolated = async (built) => {
   });
   verification.passed = verification.checks.every((check) => check.pass);
   return verification;
+};
+
+// ---------------------------------------------------------------------------
+// Stage 3 checks (captures, key settlements, region control, supply): offline
+// pure-module checks on a clone of the served Tiny Planet world. Capturing a
+// key flips its controller and region control without changing sovereignty;
+// supply yields and manpower follow; a port capture is an enclave; recapture
+// restores the baseline. The real-UI capture flow is exercised separately by
+// analysis/stage3-capture-ui-shot.mjs against the built app.
+// ---------------------------------------------------------------------------
+const stage3Checks = async (servedWorld) => {
+  const { applyCaptureControl, regionControlMap, capturableSites, keySettlementList } = await load("src/runtime/regionControl.js");
+  const { controlledSources, advanceSupply, ensureSupplyState } = await load("src/runtime/supply.js");
+  const { reconcileControlRights } = await load("src/engine/economy/controlRights.js");
+  const { normalizeWorldState } = await load("src/runtime/gameState.js");
+  const clone = (value) => JSON.parse(JSON.stringify(value));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const checks = [];
+  const add = (name, pass, detail = "") => checks.push({ name, pass: Boolean(pass), ...(detail ? { detail: String(detail) } : {}) });
+  const report = {};
+  const POLITIES = ["Redland", "Blueland"];
+  const sourceRow = (world, polity) => {
+    const sources = controlledSources(world, polity);
+    return {
+      cities: sources.cities.map((city) => city.id), cityCount: sources.cities.length, cityYield: sources.cityYield,
+      facilityCount: sources.facilities.length, facilityYield: sources.facilityYield, dailyYield: sources.dailyYield,
+      manpower: sources.manpowerContribution,
+    };
+  };
+  const regionRow = (world, regionId) => {
+    const entry = regionControlMap(world)[regionId];
+    return entry ? { controller: entry.controller, administeringPolity: entry.administeringPolity, contested: entry.contested, holders: entry.holders, keyHolders: entry.keyHolders, sovereignty: entry.sovereignty } : null;
+  };
+  const supplyRow = (world, polity) => {
+    const state = world.supply?.[polity];
+    return state ? { stock: state.stock, cap: state.cap, dailyYield: state.dailyYield, dailyUpkeep: state.dailyUpkeep, manpowerPool: state.manpowerPool, manpowerBase: state.manpowerBase, shortfall: state.shortfall } : null;
+  };
+  const keyRow = (world, id) => {
+    const key = keySettlementList(world).find((entry) => entry.id === id);
+    return key ? { controller: key.controller, ownerCode: key.ownerCode, controllerSince: key.controllerSince, capturedBy: key.capturedBy } : null;
+  };
+
+  // --- 1. Initial control: 4 regions, 4 keys, 2 non-key ports -----------------
+  const control0 = regionControlMap(servedWorld);
+  const keys0 = keySettlementList(servedWorld);
+  const sites0 = capturableSites(servedWorld);
+  const regionIds0 = Object.keys(control0).sort();
+  const owners = { "RED-W": "Redland", "RED-E": "Redland", "BLU-W": "Blueland", "BLU-E": "Blueland" };
+  const initialRegionsOk = regionIds0.join(",") === "BLU-E,BLU-W,RED-E,RED-W" && regionIds0.every((id) => {
+    const entry = control0[id];
+    return entry.contested === false && entry.controller === owners[id] && entry.sovereignty === owners[id]
+      && entry.administeringPolity === owners[id] && entry.holders.length === 1 && entry.holders[0] === owners[id];
+  });
+  const initialKeysOk = keys0.length === 4 && same(keys0.map((key) => [key.id, key.controller, key.ownerCode]), [
+    ["key-redport", "Redland", "Redland"], ["key-redford", "Redland", "Redland"],
+    ["key-bluehaven", "Blueland", "Blueland"], ["key-bluestone", "Blueland", "Blueland"],
+  ]) && keys0.every((key) => key.capturedBy === "" && key.controllerSince === "");
+  const initialSitesOk = sites0.length === 6 && sites0.filter((site) => site.targetKind === "key").length === 4
+    && sites0.filter((site) => site.siteKind === "port").length === 2 && sites0.filter((site) => site.siteKind === "economy").length === 0
+    && sites0.filter((site) => site.targetKind === "site").map((site) => site.targetId).sort().join(",") === "bluehaven-harbour,redport-harbour"
+    && sites0.every((site) => site.controller === site.ownerCode);
+  report.initial = {
+    regions: Object.fromEntries(regionIds0.map((id) => [id, { controller: control0[id].controller, sovereignty: control0[id].sovereignty, contested: control0[id].contested }])),
+    keys: keys0.map((key) => [key.id, key.controller, key.ownerCode, key.population]),
+    sites: sites0.map((site) => [site.targetId, site.targetKind, site.siteKind, site.controller]),
+  };
+  add("Stage 3: initial control on the served Tiny Planet world — the 4 regions are controlled by their owners (Redland RED-W/RED-E, Blueland BLU-W/BLU-E, none contested), the 4 keys have controller = sovereign = ownerCode (Redport, Redford, Bluehaven, Bluestone) and there are 6 capturable sites (4 keys + 2 non-key ports: Bluehaven Harbour, Redport Harbour)",
+    initialRegionsOk && initialKeysOk && initialSitesOk, JSON.stringify(report.initial));
+
+  // --- 2. No-capture supply baseline ------------------------------------------
+  const rawSources = { Redland: sourceRow(servedWorld, "Redland"), Blueland: sourceRow(servedWorld, "Blueland") };
+  const base = ensureSupplyState(clone(servedWorld));
+  const baseSourcesOk = rawSources.Redland.dailyYield === 240 && rawSources.Redland.cityYield === 240 && rawSources.Redland.cities.length === 2 && rawSources.Redland.manpower === 8500 && rawSources.Redland.facilityCount === 0
+    && rawSources.Blueland.dailyYield === 240 && rawSources.Blueland.cities.length === 2 && rawSources.Blueland.manpower === 7500;
+  const baseStateOk = supplyRow(base, "Redland").stock === 720 && supplyRow(base, "Redland").cap === 720 && supplyRow(base, "Redland").dailyYield === 240 && supplyRow(base, "Redland").dailyUpkeep === 240 && supplyRow(base, "Redland").manpowerPool === 8500 && supplyRow(base, "Redland").manpowerBase === 8500
+    && supplyRow(base, "Blueland").stock === 720 && supplyRow(base, "Blueland").cap === 720 && supplyRow(base, "Blueland").dailyYield === 240 && supplyRow(base, "Blueland").dailyUpkeep === 240 && supplyRow(base, "Blueland").manpowerPool === 7500 && supplyRow(base, "Blueland").manpowerBase === 7500;
+  const baseTick = advanceSupply(clone(base), { elapsedDays: 1, fromDate: "2026-01-04", toDate: "2026-01-05", date: "2026-01-05", round: 2 });
+  const baseTickOk = supplyRow(baseTick.world, "Redland").stock === 720 && supplyRow(baseTick.world, "Redland").manpowerPool === 8500 && supplyRow(baseTick.world, "Blueland").stock === 720 && supplyRow(baseTick.world, "Blueland").manpowerPool === 7500 && baseTick.events.length === 0;
+  add("Stage 3: no capture keeps the Tiny Planet supply baseline — Redland and Blueland each 240 yield (2 cities x 120, no facilities), 8,500 / 7,500 manpower, stock 720, upkeep 240; one tick keeps stock 720 and pools 8,500 / 7,500 with no events",
+    baseSourcesOk && baseStateOk && baseTickOk, JSON.stringify({ sources: rawSources, state: { Redland: supplyRow(base, "Redland"), Blueland: supplyRow(base, "Blueland") }, tick: { Redland: supplyRow(baseTick.world, "Redland"), Blueland: supplyRow(baseTick.world, "Blueland") }, events: baseTick.events.length }));
+
+  // --- 3. Redland captures Bluehaven: controller flips, sovereignty stays ------
+  const bluehavenKeyBefore = keyRow(base, "key-bluehaven");
+  const cap = applyCaptureControl(base, { targetId: "key-bluehaven", captor: "Redland", byUnitId: "qa-red-1", date: "2026-01-05", round: 2 });
+  const capped = cap.world;
+  const capChange = cap.change?.regionChange ?? null;
+  const capControlOk = Boolean(cap.change) && same(capChange, {
+    regionId: "BLU-W", fromController: "Blueland", fromContested: false, toController: "Redland", toContested: false,
+    administeringPolity: "Redland", sovereignty: "Blueland", keyHolders: { "key-bluehaven": "Redland" }, date: "2026-01-05",
+  })
+    && keyRow(capped, "key-bluehaven").controller === "Redland" && keyRow(capped, "key-bluehaven").ownerCode === "Blueland"
+    && keyRow(capped, "key-bluehaven").capturedBy === "qa-red-1" && keyRow(capped, "key-bluehaven").controllerSince === "2026-01-05"
+    && bluehavenKeyBefore.controller === "Blueland" && bluehavenKeyBefore.ownerCode === "Blueland"
+    && regionRow(capped, "BLU-W").controller === "Redland" && regionRow(capped, "BLU-W").administeringPolity === "Redland" && regionRow(capped, "BLU-W").contested === false
+    && regionRow(capped, "BLU-W").sovereignty === "Blueland" && regionRow(capped, "BLU-W").keyHolders["key-bluehaven"] === "Redland"
+    && capped.regionOwnershipOverrides["BLU-W"] === "Redland" && capped.regionSovereigntyOverrides["BLU-W"] === "Blueland"
+    && same(regionRow(capped, "BLU-E"), regionRow(base, "BLU-E")) && regionRow(capped, "BLU-E").controller === "Blueland"
+    && regionRow(capped, "RED-W").controller === "Redland" && regionRow(capped, "RED-E").controller === "Redland"
+    && keyRow(capped, "key-bluestone").controller === "Blueland" && keyRow(capped, "key-bluestone").ownerCode === "Blueland"
+    && keyRow(capped, "key-redport").controller === "Redland" && keyRow(capped, "key-redford").controller === "Redland";
+  report.capture = {
+    change: capChange, key: keyRow(capped, "key-bluehaven"), region: regionRow(capped, "BLU-W"),
+    ownershipOverride: capped.regionOwnershipOverrides["BLU-W"], sovereigntyOverride: capped.regionSovereigntyOverrides["BLU-W"],
+    otherRegions: { "BLU-E": regionRow(capped, "BLU-E").controller, "RED-W": regionRow(capped, "RED-W").controller, "RED-E": regionRow(capped, "RED-E").controller },
+  };
+  add("Stage 3: Redland captures Bluehaven — key-bluehaven controller Redland (since 2026-01-05, capturedBy qa-red-1) while ownerCode/sovereign stays Blueland; BLU-W controller/administering Redland, contested false, sovereignty Blueland, ownership override Redland, sovereignty override Blueland; BLU-E stays Blueland and the Redland regions/keys are unchanged",
+    capControlOk, JSON.stringify(report.capture));
+
+  // --- 4. Supply follows the captured key in the same tick --------------------
+  const cappedSources = { Redland: sourceRow(capped, "Redland"), Blueland: sourceRow(capped, "Blueland") };
+  const cappedSourcesOk = cappedSources.Redland.dailyYield === 360 && cappedSources.Redland.cityYield === 360 && cappedSources.Redland.manpower === 13200
+    && cappedSources.Redland.cities.join(",") === "key-redport,key-redford,key-bluehaven"
+    && cappedSources.Blueland.dailyYield === 120 && cappedSources.Blueland.cityYield === 120 && cappedSources.Blueland.manpower === 2800
+    && cappedSources.Blueland.cities.join(",") === "key-bluestone";
+  const capTick = advanceSupply(clone(capped), { elapsedDays: 1, fromDate: "2026-01-04", toDate: "2026-01-05", date: "2026-01-05", round: 2 });
+  const capState = { Redland: supplyRow(capTick.world, "Redland"), Blueland: supplyRow(capTick.world, "Blueland") };
+  const capTickOk = capState.Redland.dailyYield === 360 && capState.Redland.stock === 840 && capState.Redland.cap === 1080 && capState.Redland.dailyUpkeep === 240
+    && capState.Redland.shortfall === 0 && capState.Redland.manpowerBase === 13200 && capState.Redland.manpowerPool === 13200
+    && capState.Blueland.dailyYield === 120 && capState.Blueland.stock === 600 && capState.Blueland.cap === 720 && capState.Blueland.dailyUpkeep === 240
+    && capState.Blueland.shortfall === 0 && capState.Blueland.manpowerBase === 2800 && capState.Blueland.manpowerPool === 2800
+    && capTick.events.length === 0;
+  report.captureSupply = { sources: cappedSources, tick: capState, events: capTick.events.length };
+  add("Stage 3: Tiny Planet supply follows the capture in the same tick — Redland 360 yield (240 + Bluehaven's 120; 3 cities) and 13,200 manpower; Blueland 120 yield (Bluestone only; 1 city) and 2,800 manpower; after one tick Redland stock 840 / cap 1,080, Blueland stock 600 / cap 720, pools 13,200 / 2,800 and no shortfall or events",
+    cappedSourcesOk && capTickOk, JSON.stringify(report.captureSupply));
+
+  // --- 5. Economy-off world: control rights record state and normalize keeps it -
+  const control = reconcileControlRights(clone(capped), { date: "2026-01-05", round: 2 });
+  const controlAgain = reconcileControlRights(control, { date: "2026-01-05", round: 3 });
+  const normalized = normalizeWorldState(clone(capped));
+  const noEconomyOk = control.controlRights.keys["key-bluehaven"] === "Redland" && control.controlRights.keys["key-bluestone"] === "Blueland"
+    && control.controlRights.keys["key-redport"] === "Redland" && control.controlRights.keys["key-redford"] === "Redland"
+    && control.controlRights.regions["BLU-W"] === "Redland" && control.controlRights.regions["BLU-E"] === "Blueland"
+    && control.controlRights.regions["RED-W"] === "Redland" && control.controlRights.regions["RED-E"] === "Redland"
+    // Both ports are in fully controlled regions after the key capture, and all
+    // sites in a controlled region follow its controller: BLU-W is Redland's now.
+    && control.controlRights.sites["bluehaven-harbour"] === "Redland" && control.controlRights.sites["redport-harbour"] === "Redland"
+    && !Object.prototype.hasOwnProperty.call(control, "economy") && control.economy === undefined
+    && same(controlAgain, control)
+    && keyRow(normalized, "key-bluehaven").controller === "Redland" && keyRow(normalized, "key-bluehaven").ownerCode === "Blueland"
+    && normalized.regionControl?.["BLU-W"]?.controller === "Redland" && normalized.regionControl?.["BLU-W"]?.contested === false
+    && normalized.regionOwnershipOverrides?.["BLU-W"] === "Redland";
+  report.noEconomy = {
+    controlRights: control.controlRights, economyInvented: Object.prototype.hasOwnProperty.call(control, "economy"), idempotent: same(controlAgain, control),
+    normalizedKey: keyRow(normalized, "key-bluehaven"), normalizedRegion: normalized.regionControl?.["BLU-W"] ?? null,
+  };
+  add("Stage 3: the economy-off world never crashes — reconcileControlRights records 4 keys, 4 regions and 2 port sites (both Redland: Redport Harbour's RED-W and Bluehaven Harbour following full control of BLU-W) without inventing an economy, is idempotent, and normalizeWorldState keeps key-bluehaven controller Redland / ownerCode Blueland and BLU-W controlled by Redland",
+    noEconomyOk, JSON.stringify(report.noEconomy));
+
+  // --- 6. Port enclave: marker flips, keys/region/supply stay; recapture ------
+  const port = applyCaptureControl(clone(base), { targetId: "bluehaven-harbour", captor: "Redland", byUnitId: "qa-red-2", date: "2026-01-05", round: 2 });
+  const portMarker = port.world.markers.find((marker) => marker.id === "bluehaven-harbour");
+  const portSources = { Redland: sourceRow(port.world, "Redland"), Blueland: sourceRow(port.world, "Blueland") };
+  const portOk = Boolean(port.change) && port.change.targetKind === "site" && port.change.siteKind === "port" && port.change.regionChange === null && port.change.keyChanged === false && port.change.markerChanged === true
+    && portMarker.controller === "Redland" && portMarker.capturedBy === "qa-red-2" && portMarker.ownerCode === "Blueland" && portMarker.sovereignOwner === "Blueland"
+    && keyRow(port.world, "key-bluehaven").controller === "Blueland" && keyRow(port.world, "key-bluehaven").ownerCode === "Blueland"
+    && keyRow(port.world, "key-bluestone").controller === "Blueland"
+    && regionRow(port.world, "BLU-W").controller === "Blueland" && regionRow(port.world, "BLU-W").contested === false && regionRow(port.world, "BLU-W").sovereignty === "Blueland"
+    && port.world.regionOwnershipOverrides["BLU-W"] === "Blueland"
+    && portSources.Redland.dailyYield === 240 && portSources.Redland.manpower === 8500
+    && portSources.Blueland.dailyYield === 240 && portSources.Blueland.manpower === 7500
+    && capturableSites(port.world).find((site) => site.targetId === "bluehaven-harbour").controller === "Redland";
+  const portBack = applyCaptureControl(port.world, { targetId: "bluehaven-harbour", captor: "Blueland", byUnitId: "qa-blue-1", date: "2026-01-06", round: 3 });
+  const portBackMarker = portBack.world.markers.find((marker) => marker.id === "bluehaven-harbour");
+  const portBackOk = Boolean(portBack.change) && portBack.change.regionChange === null && portBackMarker.controller === "Blueland" && portBackMarker.capturedBy === "qa-blue-1"
+    && keyRow(portBack.world, "key-bluehaven").controller === "Blueland" && regionRow(portBack.world, "BLU-W").controller === "Blueland";
+  report.portEnclave = {
+    change: { targetKind: port.change?.targetKind, siteKind: port.change?.siteKind, keyChanged: port.change?.keyChanged, markerChanged: port.change?.markerChanged, regionChange: port.change?.regionChange },
+    marker: { controller: portMarker.controller, capturedBy: portMarker.capturedBy, ownerCode: portMarker.ownerCode, sovereignOwner: portMarker.sovereignOwner },
+    region: regionRow(port.world, "BLU-W"), supply: { Redland: portSources.Redland.dailyYield, Blueland: portSources.Blueland.dailyYield },
+    recaptured: { marker: portBackMarker.controller, capturedBy: portBackMarker.capturedBy, region: regionRow(portBack.world, "BLU-W").controller },
+  };
+  add("Stage 3 port enclave: Redland captures Bluehaven Harbour (bluehaven-harbour) — the port marker flips to Redland (capturedBy qa-red-2, ownerCode/sovereignOwner Blueland) while key-bluehaven, BLU-W control and both sides' supply (240 / 240, 8,500 / 7,500) are unchanged; Blueland recaptures the port and the marker returns",
+    portOk && portBackOk, JSON.stringify(report.portEnclave));
+
+  // --- 7. Recapture Bluehaven: control and supply return to the baseline ------
+  const back = applyCaptureControl(capped, { targetId: "key-bluehaven", captor: "Blueland", byUnitId: "qa-blue-2", date: "2026-01-06", round: 3 });
+  const backWorld = back.world;
+  const backSources = { Redland: sourceRow(backWorld, "Redland"), Blueland: sourceRow(backWorld, "Blueland") };
+  const backState = ensureSupplyState(clone(backWorld));
+  const backOk = Boolean(back.change) && keyRow(backWorld, "key-bluehaven").controller === "Blueland" && keyRow(backWorld, "key-bluehaven").ownerCode === "Blueland"
+    && keyRow(backWorld, "key-bluehaven").capturedBy === "qa-blue-2" && keyRow(backWorld, "key-bluestone").controller === "Blueland"
+    && regionRow(backWorld, "BLU-W").controller === "Blueland" && regionRow(backWorld, "BLU-W").contested === false && regionRow(backWorld, "BLU-W").sovereignty === "Blueland"
+    && backWorld.regionOwnershipOverrides["BLU-W"] === "Blueland"
+    && !Object.prototype.hasOwnProperty.call(backWorld.regionSovereigntyOverrides ?? {}, "BLU-W")
+    && backSources.Redland.dailyYield === 240 && backSources.Redland.manpower === 8500 && backSources.Redland.cities.join(",") === "key-redport,key-redford"
+    && backSources.Blueland.dailyYield === 240 && backSources.Blueland.manpower === 7500 && backSources.Blueland.cities.join(",") === "key-bluehaven,key-bluestone"
+    && supplyRow(backState, "Redland").dailyYield === 240 && supplyRow(backState, "Redland").cap === 720 && supplyRow(backState, "Redland").manpowerBase === 8500 && supplyRow(backState, "Redland").manpowerPool === 8500
+    && supplyRow(backState, "Blueland").dailyYield === 240 && supplyRow(backState, "Blueland").cap === 720 && supplyRow(backState, "Blueland").manpowerBase === 7500 && supplyRow(backState, "Blueland").manpowerPool === 7500;
+  report.recapture = {
+    key: keyRow(backWorld, "key-bluehaven"), region: regionRow(backWorld, "BLU-W"), ownershipOverride: backWorld.regionOwnershipOverrides["BLU-W"],
+    sovereigntyOverridePresent: Object.prototype.hasOwnProperty.call(backWorld.regionSovereigntyOverrides ?? {}, "BLU-W"),
+    sources: backSources, state: { Redland: supplyRow(backState, "Redland"), Blueland: supplyRow(backState, "Blueland") },
+  };
+  add("Stage 3: Blueland recaptures Bluehaven — key and region controller Blueland, ownerCode Blueland, ownership override Blueland, BLU-W sovereignty override removed; supply returns to the baseline (Redland 240 / 8,500 in 2 cities, Blueland 240 / 7,500 in 2 cities; cap 720, pools 8,500 / 7,500)",
+    backOk, JSON.stringify(report.recapture));
+
+  return { checks, report };
 };
 
 // ---------------------------------------------------------------------------

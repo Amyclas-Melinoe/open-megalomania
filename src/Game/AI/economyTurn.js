@@ -16,6 +16,7 @@ import { summarizeLedgerForecast } from "../../engine/economy/summary.js";
 import { normalizeEventEntry } from "../../runtime/gameState.js";
 import { getActiveEconomy } from "../../runtime/gameFeatures.js";
 import { syncEconomySiteMarkers } from "../../runtime/economySiteSync.js";
+import { reconcileControlRights } from "../../engine/economy/controlRights.js";
 
 const ACTIVE_LEDGER_MODES = Object.freeze(["shadow", "constrained", "abundant"]);
 const MAX_LEDGER_PROMPT_CHARS = 2400;
@@ -203,20 +204,43 @@ export const ledgerForecastForTurn = ({
   };
 };
 
+// Stage 3 control rights: reconcile the economy with the world's operational
+// controllers (captured key settlements/sites/regions move tokens and
+// population) and then make the bound map markers follow token owner/controller.
+// Pure and idempotent: a second call on the result records the same applied
+// state and moves nothing. `date`/`round` are accepted for the call site's
+// symmetry; the transfers are state-driven.
+export const reconcileControlRightsForTurn = (world, { date = "", round = 0 } = {}) => {
+  const reconciled = reconcileControlRights(world, { date, round });
+  return syncEconomySiteMarkers(reconciled);
+};
+
 // Commit an already-forecast ledger state once. Thin wrapper around
 // commitWorldLedger; the forecast is absolute state keyed by forecast.key, so
 // a repeat commit is a no-op with no new events and a stale base throws /stale/.
 // MapFacts are not needed for a commit that matches its base; pass them only if
 // the caller has them.
-export const commitLedgerForTurn = (world, forecast, { mapFacts = null } = {}) => {
+//
+// Stage 3 (§10.3): after the absolute ledger state is committed, the economy's
+// control rights are reconciled against the world's controllers before the
+// bound markers are synced. The forecast was taken from the pre-capture base,
+// so its tokens/population still reflect the old holders; the reconciliation
+// after the commit is what moves them to the new controllers and its result is
+// not overwritten by a later commit. Idempotent: gameplay may call
+// `reconcileControlRightsForTurn` again after this commit (e.g. after
+// `reconcileCommittedEconomySites`) with no further change.
+export const commitLedgerForTurn = (world, forecast, { mapFacts = null, date = "", round = 0, reconcileControl = true } = {}) => {
   if (!forecast) return { world, events: [], reports: [], committed: false, alreadyCommitted: false };
   const committed = commitWorldLedger(world, forecast, mapFacts ? { mapFacts } : {});
+  const withControlRights = reconcileControl
+    ? reconcileControlRights(committed.world, { date, round })
+    : committed.world;
   return {
     // War-economy fork (§3.5): after a ledger advance, captured/occupied/
     // demolished/destroyed sites update the map: bound markers follow their
     // token's owner and a missing token marks its marker destroyed. A world
     // with no economy state (or no bound markers) comes back unchanged.
-    world: syncEconomySiteMarkers(committed.world),
+    world: syncEconomySiteMarkers(withControlRights),
     events: committed.events,
     reports: committed.reports,
     committed: committed.committed,

@@ -14,6 +14,9 @@ import {
 } from "./schema.js";
 import { normalizeEconomyDefinition } from "./definitions.js";
 import { createEconomyState, normalizeEconomyState } from "./state.js";
+import { controlRightsSummary } from "./controlRights.js";
+
+export { controlRightsSummary } from "./controlRights.js";
 
 export const LEDGER_MODE_LABELS = Object.freeze({
   narrative: "Narrative",
@@ -525,7 +528,14 @@ const projectModernPolity = ({ context, polityName, tokens = {} }) => {
 // Read-only view model for the Ledger workspace and any inspector. Never
 // throws on malformed game data: returns an installed/pending/error shape the
 // UI can explain instead of breaking the game screen.
-export const projectLedger = ({ definition: definitionInput = null, state = null, mode = null, player = "", focusPolity = "" } = {}) => {
+export const projectLedger = ({
+  definition: definitionInput = null,
+  state = null,
+  mode = null,
+  player = "",
+  focusPolity = "",
+  controlRights = null,
+} = {}) => {
   if (!definitionInput || !isRecord(definitionInput)) {
     return {
       installed: false, pending: true, error: "", definition: null, mode: "narrative", modeLabel: LEDGER_MODE_LABELS.narrative,
@@ -767,6 +777,10 @@ export const projectLedger = ({ definition: definitionInput = null, state = null
     polities,
     topBottlenecks,
     pendingReason: stateError ? "state-error" : narrative ? "narrative" : !hasLedgerState ? "not-run" : "",
+    // Stage 3 control rights (§10.3): a bounded summary of controlled/contested
+    // regions and captured keys/sites, passed by the world adapter. Omitted when
+    // not supplied so the pure projection's existing shape is unchanged.
+    ...(isRecord(controlRights) ? { controlRights } : {}),
   };
 };
 
@@ -780,6 +794,7 @@ export const buildLedgerBrief = ({
   focusPolity = "",
   player = "",
   maxChars = LIMITS.briefChars,
+  controlRights = null,
 } = {}) => {
   const projection = projectLedger({ definition: definitionInput, state, mode, focusPolity, player });
   if (!projection.installed || projection.mode === "narrative") return "";
@@ -895,6 +910,10 @@ export const buildLedgerBrief = ({
   if (projection.advisory) add("Mode note: advisory only — shortages and gaps are reported, not binding, and no binding ledger event is emitted.");
   if (projection.pending) add("No ledger tick has run yet; the numbers below are the starting position.");
   if (projection.error) add(`Ledger state warning: ${projection.error}`);
+  // Stage 3 control rights: only when something is actually captured or
+  // contested, so a no-capture brief stays byte-for-byte what it was.
+  const controlText = isRecord(controlRights) ? cleanText(controlRights.summaryText) : "";
+  if (controlText) add(`Control: ${controlText.slice(0, 360)}`);
 
   const polityLine = (polity, detailed) => {
     const stockText = polity.resources.map((resource) => {

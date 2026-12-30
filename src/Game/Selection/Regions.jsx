@@ -25,6 +25,7 @@ import { clampAnchoredCardTop, isSameRegionSelection, regionControlStatus, useCa
 import { regionInfoFor } from "./regionInfo.js";
 import { getWorldPlaceIndex } from "../../runtime/placeSearch.js";
 import { resolveRegionName } from "../../runtime/regionNameFixes.js";
+import { keySettlementList, regionControlOf } from "../../runtime/regionControl.js";
 
 let _setSelection = null;
 let _currentSelection = null;
@@ -666,6 +667,28 @@ const RegionPopup = () => {
             .filter((value) => value && value !== controllerCode),
     )];
     const isUnclaimed = controllerCode === "";
+    // Stage 3 operational control (spec §10.1): which side holds every key
+    // settlement in the region, or the contested split with each key's holder.
+    // Read from the world the card already follows (oh:world-updated).
+    const operationalWorld = worldState || getWorldStateSnapshot() || null;
+    const operationalControl = regionId && operationalWorld ? regionControlOf(operationalWorld, regionId) : null;
+    const operationalHolders = operationalControl?.keyHolders
+        && typeof operationalControl.keyHolders === "object"
+        && !Array.isArray(operationalControl.keyHolders)
+        ? operationalControl.keyHolders
+        : {};
+    const operationalKeys = regionId && operationalWorld
+        ? keySettlementList(operationalWorld)
+            .filter((key) => String(key.regionId ?? "").trim().toLowerCase() === String(regionId).trim().toLowerCase())
+            .map((key) => {
+                const holderKey = Object.keys(operationalHolders)
+                    .find((id) => String(id).trim().toLowerCase() === String(key.id ?? "").trim().toLowerCase());
+                const heldBy = holderKey ? String(operationalHolders[holderKey] ?? "").trim() : "";
+                return { ...key, controller: heldBy || String(key.controller ?? "").trim() };
+            })
+        : [];
+    const operationalContested = operationalControl?.contested === true;
+    const hasOperationalKeys = operationalKeys.length > 0;
     // Not shown while groups are switched off for this game (server/gameFeatures.js).
     const controllingGroup = regionId && isActiveFeatureEnabled("groups")
         ? territoryState.groups?.[territoryState.groupAreas?.[regionId]] ?? null
@@ -960,11 +983,11 @@ const RegionPopup = () => {
                 <span style={{ color: "rgba(255,255,255,0.42)" }}>Sovereign</span>
                 <span style={{ color: "rgba(255,255,255,0.84)", wordBreak: "break-word" }}>{displayPolity(sovereignCode)}</span>
                 <span style={{ color: "rgba(255,255,255,0.42)" }}>Controlled by</span>
-                <span style={{ color: "rgba(255,255,255,0.84)", wordBreak: "break-word" }}>{displayPolity(controllerCode)}</span>
+                <span style={{ color: operationalContested ? "#fbbf24" : "rgba(255,255,255,0.84)", fontWeight: operationalContested ? 700 : 400, wordBreak: "break-word" }}>{operationalContested ? "Contested" : displayPolity(controllerCode)}</span>
                 </>
             )}
             <span style={{ color: "rgba(255,255,255,0.42)" }}>Status</span>
-            <span style={{ color: isOccupied ? "#fbbf24" : "rgba(255,255,255,0.84)", fontWeight: 700 }}>{controlStatus}</span>
+            <span style={{ color: isOccupied || operationalContested ? "#fbbf24" : "rgba(255,255,255,0.84)", fontWeight: 700 }}>{controlStatus}</span>
             {claimants.length > 0 && (
                 <>
                 <span style={{ color: "rgba(255,255,255,0.42)" }}>Claimants</span>
@@ -972,6 +995,47 @@ const RegionPopup = () => {
                 {claimants.map(displayPolity).join(", ")}
                 </span>
                 </>
+            )}
+            </div>
+            </>
+        )}
+
+        {hasOperationalKeys && (
+            <>
+            <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", margin: "7px 0 5px" }} />
+            <div
+                data-region-control={regionId || ""}
+                data-region-control-state={operationalContested ? "contested" : "controlled"}
+                style={{ display: "grid", gridTemplateColumns: "76px minmax(0, 1fr)", gap: "3px 7px", fontSize: "11px", lineHeight: 1.35 }}
+            >
+            <span style={{ color: "rgba(255,255,255,0.42)" }}>Region control</span>
+            <span
+                data-region-operational={operationalContested ? "contested" : "controlled"}
+                style={{ color: operationalContested ? "#fbbf24" : "rgba(255,255,255,0.84)", fontWeight: 700, wordBreak: "break-word" }}
+            >
+            {operationalContested
+                ? "Contested"
+                : `Controlled by ${displayPolity(operationalControl?.controller || operationalControl?.administeringPolity || controllerCode)}`}
+            </span>
+            <span style={{ color: "rgba(255,255,255,0.42)" }}>Key settlements</span>
+            <span style={{ color: "rgba(255,255,255,0.84)", wordBreak: "break-word" }}>
+            {operationalKeys.map((key) => (
+                <span key={key.id || key.name} data-region-key={key.id || ""} data-region-key-controller={key.controller || ""} style={{ display: "block" }} data-no-translate>
+                <span style={{ color: "rgba(255,255,255,0.92)", fontWeight: key.administrative === true ? 700 : 400 }}>{key.name}</span>
+                {key.administrative === true ? <span style={{ color: "rgba(255,255,255,0.45)", fontSize: "10px" }}> (seat)</span> : null}
+                {" — "}
+                <span style={{ color: "rgba(255,255,255,0.72)" }}>{key.controller ? displayPolity(key.controller) : "nobody"}</span>
+                </span>
+            ))}
+            </span>
+            {operationalContested ? (
+                <span style={{ gridColumn: "1 / -1", color: "rgba(255,255,255,0.55)", fontSize: "10px", lineHeight: 1.4 }}>
+                Each side keeps the key settlements, sites and facilities it holds; region-wide control waits until one side holds every key. Sovereignty is unchanged.
+                </span>
+            ) : (
+                <span style={{ gridColumn: "1 / -1", color: "rgba(255,255,255,0.55)", fontSize: "10px", lineHeight: 1.4 }}>
+                Facilities, revenues, manpower and supply follow the controller. Sovereignty is unchanged.
+                </span>
             )}
             </div>
             </>

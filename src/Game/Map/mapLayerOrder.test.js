@@ -161,7 +161,16 @@ test("operational layers sit over the map and under political labels and unit co
     "operational-contact-points",
     "operational-contact-labels",
     "operational-settlements",
+    "operational-settlement-sovereign",
+    "operational-contested-halos",
     "operational-settlement-labels",
+    "operational-capturable-sites",
+    "operational-capturable-labels",
+    "operational-capture-rings",
+    "operational-capture-progress",
+    "operational-capture-labels",
+    "operational-access-badges",
+    "operational-access-labels",
   ];
   for (const id of operational) {
     assert.ok(index(id) > index("units-station"), `${id} is above the standing-order lines`);
@@ -169,4 +178,17 @@ test("operational layers sit over the map and under political labels and unit co
     assert.ok(index(id) < index("units-fill"), `${id} is under the unit counters`);
   }
   assert.deepEqual([...operational].sort((a, b) => index(a) - index(b)), operational);
+  // Stage 3: the controller fill sits under the sovereign pip and the contested
+  // halo, those under the settlement labels; capturable sites, capture progress
+  // and access badges follow the settlements and stay under the labels/counters.
+  assert.ok(index("operational-settlement-sovereign") > index("operational-settlements"));
+  assert.ok(index("operational-contested-halos") > index("operational-settlement-sovereign"));
+  assert.ok(index("operational-settlement-labels") > index("operational-contested-halos"));
+  assert.ok(index("operational-capturable-sites") > index("operational-settlement-labels"));
+  assert.ok(index("operational-capturable-labels") > index("operational-capturable-sites"));
+  assert.ok(index("operational-capture-progress") > index("operational-capture-rings"));
+  assert.ok(index("operational-capture-labels") > index("operational-capture-progress"));
+  assert.ok(index("operational-access-badges") > index("operational-capture-labels"));
+  assert.ok(index("operational-access-labels") > index("operational-access-badges"));
+  assert.equal(new Set(MAP_LAYER_ORDER).size, MAP_LAYER_ORDER.length, "no layer is listed twice");
 });

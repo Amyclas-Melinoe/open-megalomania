@@ -15,8 +15,31 @@ import { kmPerDay, stepToward, wrapLng, hashSeed } from "./unitMotion.js";
 import { worldMeasureOf, mapKm, mapOffset, kmPerDegreeAt } from "../../server/mapDistance.js";
 import { normalizeEngagements, unitEngagementId } from "./unitEngagements.js";
 import { areFriendly, warBetween } from "./unitMapOrders.js";
+import { capturableSites, findCapturableSite } from "./regionControl.js";
+import {
+  CAPTURE_CONSTANTS,
+  CAPTURE_EVENT_CODES,
+  garrisonAtSite,
+  normalizeSiteCaptures,
+  siteHostileTo,
+  stepSiteCaptures,
+} from "./siteCapture.js";
 
-const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+// Fast path for the hot loops: most values are already a plain token (an id, a
+// polity name, a status) with no whitespace at all. Only when a control or
+// whitespace character is present does the full collapse-and-trim run.
+const clean = (value) => {
+  if (value === null || value === undefined) return "";
+  const text = typeof value === "string" ? value : String(value);
+  if (!text) return "";
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    if (code <= 32 || code === 160 || (code >= 0x2000 && /\s/.test(text[index]))) {
+      return text.replace(/\s+/g, " ").trim();
+    }
+  }
+  return text;
+};
 const fold = (value) => clean(value).toLowerCase();
 const finite = (value) => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
 const round2 = (value) => Math.round(Number(value) * 100) / 100;
@@ -206,9 +229,27 @@ const buildGrid = (units, measure, cellKm) => {
 // Distance in km from a point to a unit's position.
 const km = (measure, a, b) => mapKm(measure, Number(a.lng), Number(a.lat), Number(b.lng), Number(b.lat));
 const zocOf = (unit) => zocRadiusKm(unit);
-const isHostilePair = (world, a, b) => fold(a.ownerCode) !== fold(b.ownerCode)
-  && !areFriendly(world, a.ownerCode, b.ownerCode)
-  && Boolean(warBetween(world, a.ownerCode, b.ownerCode));
+// Hostility depends only on the two owner names and the skip's wars/alliances
+// (none of which change inside a resolver run), so it is cached per owner pair
+// for the world being resolved. The WeakMap entry lives as long as the input
+// world object; a fresh call replaces it, and a nested call on another world
+// simply computes directly.
+const hostilityCaches = new WeakMap();
+const isHostilePair = (world, a, b) => {
+  const ownerA = a.ownerCode;
+  const ownerB = b.ownerCode;
+  const left = fold(ownerA);
+  const right = fold(ownerB);
+  if (!left || !right || left === right) return false;
+  const cache = world && typeof world === "object" ? hostilityCaches.get(world) : null;
+  if (!cache) return !areFriendly(world, ownerA, ownerB) && Boolean(warBetween(world, ownerA, ownerB));
+  const key = left < right ? `${left}|${right}` : `${right}|${left}`;
+  const cached = cache.get(key);
+  if (cached !== undefined) return cached;
+  const value = !areFriendly(world, ownerA, ownerB) && Boolean(warBetween(world, ownerA, ownerB));
+  cache.set(key, value);
+  return value;
+};
 
 // Earliest point on the segment from -> proposed at which the mover touches
 // `enemy`'s combined zone. Returns null when it never does.
@@ -243,11 +284,33 @@ export const resolveOperationalLand = (world, {
   const base = world && typeof world === "object" ? world : {};
   const elapsed = Math.max(0, Number(elapsedDays) || 0);
   const stampDate = clean(date || toDate || fromDate);
+  hostilityCaches.set(base, new Map());
+  // A formation's daily pace depends on its type and the game date only, so it
+  // is worked out once per type for this skip instead of on every micro-step.
+  const paceCache = new Map();
+  const paceOf = (unit) => {
+    const key = fold(unit.type);
+    let value = paceCache.get(key);
+    if (value === undefined) {
+      value = kmPerDay(unit.type, stampDate || fromDate, { posture: "" });
+      paceCache.set(key, value);
+    }
+    return value;
+  };
   const dateCompact = stampDate.replace(/[^0-9]/g, "") || "00000000";
   const measure = worldMeasureOf(base);
   const originalOrders = Array.isArray(base.pendingUnitOrders) ? base.pendingUnitOrders.filter((order) => order && typeof order === "object") : [];
   const originalEngagements = normalizeEngagements(base.engagements);
   const worldSeed = clean(seed) || `${clean(fromDate)}|${clean(toDate)}|${round}`;
+
+  // Stage 3: capture control changes (key controllers, markers, region control
+  // and overrides) live in `controlWorld`; units, orders and engagements stay
+  // the combat working set below. Economy token/population transfers follow
+  // after the ledger commit (economy/controlRights.js).
+  let controlWorld = base;
+  let captureJobs = normalizeSiteCaptures(base.siteCaptures);
+  const controlChanges = [];
+  const regionChanges = [];
 
   // Clone the units once; nothing below mutates the input world.
   const units = (Array.isArray(base.units) ? base.units : []).filter((unit) => unit && typeof unit === "object").map((unit) => ({
@@ -281,6 +344,9 @@ export const resolveOperationalLand = (world, {
       ...(Array.isArray(fields.combatants) ? { combatants: [...new Set(fields.combatants.map(clean).filter(Boolean))].slice(0, 8) } : {}),
       ...(fields.engagementId ? { engagementId: clean(fields.engagementId) } : {}),
       ...(Array.isArray(fields.unitIds) ? { unitIds: [...new Set(fields.unitIds.map(clean).filter(Boolean))].slice(0, 24) } : {}),
+      ...(fields.siteId ? { siteId: clean(fields.siteId) } : {}),
+      ...(fields.regionId ? { regionId: clean(fields.regionId) } : {}),
+      ...(fields.captor ? { captor: clean(fields.captor) } : {}),
       ...(fields.code ? {} : {}),
       round: Math.max(0, Math.trunc(Number(round) || 0)),
     });
@@ -297,7 +363,7 @@ export const resolveOperationalLand = (world, {
     addEvent(`war-open-${clean(war.warId)}`, {
       code: "OP_WAR_OPEN",
       title: `War begins: ${clean(war.aggressor)} attacks ${clean(war.target)}`,
-      description: `${clean(war.aggressor)} opens hostilities against ${clean(war.target)}. The attack order is issued and war is now in force.`,
+      description: `${clean(war.aggressor)} opens hostilities against ${clean(war.target)}. ${clean(war.cause) === "capture" ? "The capture order is issued" : "The attack order is issued"} and war is now in force.`,
       importance: "major",
       warId: clean(war.warId),
       combatants: [clean(war.aggressor), clean(war.target)],
@@ -310,7 +376,7 @@ export const resolveOperationalLand = (world, {
   for (const order of originalOrders) {
     const unit = unitById.get(clean(order.unitId));
     if (!unit || !isOperationalLandUnit(unit)) continue;
-    if (["move", "attack", "withdraw", "patrol"].includes(fold(order.kind))) landOrders.set(clean(unit.id), order);
+    if (["move", "attack", "withdraw", "patrol", "capture"].includes(fold(order.kind))) landOrders.set(clean(unit.id), order);
   }
   const clearOrder = (unit) => {
     const id = clean(unit?.id);
@@ -346,6 +412,39 @@ export const resolveOperationalLand = (world, {
     }
     if (kind === "withdraw") {
       if (!isLandManeuverUnit(unit)) { clearOrder(unit); continue; }
+    }
+    if (kind === "capture") {
+      // A capture order is valid only for a land manoeuvre formation, not
+      // combat ineffective or cooling down, and only while its site is a real
+      // hostile capturable site.
+      const site = findCapturableSite(controlWorld, order.targetId);
+      const badCapture = !site || !isLandManeuverUnit(unit) || isIneffective(unit)
+        || fold(unit.status) === "withdrawing" || fold(unit.posture) === "withdrawing"
+        || Number(unit.withdrawCooldownHours) > 0
+        || !siteHostileTo(controlWorld, unit.ownerCode, site);
+      if (badCapture) {
+        clearOrder(unit);
+        if (fold(unit.status) === "moving" || fold(unit.status) === "capturing") {
+          unit.status = "idle";
+          unit.posture = "holding";
+        }
+        const why = !site
+          ? "the place is no longer a capturable site"
+          : isIneffective(unit)
+            ? "the formation is combat ineffective"
+            : !siteHostileTo(controlWorld, unit.ownerCode, site)
+              ? "the place is no longer hostile"
+              : "the formation cannot take a capture order";
+        addEvent(`capture-order-cancel-${clean(unit.id)}`, {
+          code: CAPTURE_EVENT_CODES.CANCELLED,
+          title: `Capture order called off — ${clean(unit.name) || clean(unit.id)}`,
+          description: `${clean(unit.name) || "The formation"}'s capture order${site ? ` for ${site.name}` : ""} was cleared: ${why}.`,
+          siteId: clean(order.targetId),
+          captor: clean(unit.ownerCode),
+          unitIds: [clean(unit.id)],
+        });
+        continue;
+      }
     }
   }
 
@@ -786,8 +885,7 @@ export const resolveOperationalLand = (world, {
 
   // ---- one micro-step ------------------------------------------------------
   const runStep = ({ dt, grid, cellKm, pool, allowContact, battleOnly = false }) => {
-    const budgetOf = (unit) => kmPerDay(unit.type, stampDate || fromDate, { posture: "" }) * dt;
-    const maxSpeed = pool.reduce((most, unit) => Math.max(most, kmPerDay(unit.type, stampDate || fromDate, { posture: "" })), 0);
+    const budgetOf = (unit) => paceOf(unit) * dt;
     let gridDirty = false;
     let changed = false;
 
@@ -802,7 +900,7 @@ export const resolveOperationalLand = (world, {
       const kind = fold(order.kind);
       if (kind === "withdraw") return true;
       if (fold(unit.status) === "routed" || isWithdrawingNow(unit)) return false;
-      if (kind === "move" || kind === "attack") return true;
+      if (kind === "move" || kind === "attack" || kind === "capture") return true;
       return false;
     }).sort((a, b) => a.id.localeCompare(b.id));
 
@@ -822,7 +920,32 @@ export const resolveOperationalLand = (world, {
       }
       const oldKey = grid?.keyOf?.(unit);
       let target = null;
-      if (kind === "attack") {
+      let captureZoc = 0;
+      if (kind === "capture") {
+        // Capture approach: march to the site until the formation's own ground
+        // zone covers it, then pin there and let the capture phase run the timer.
+        const captureSite = findCapturableSite(controlWorld, order.targetId);
+        if (!captureSite || !siteHostileTo(controlWorld, unit.ownerCode, captureSite)) {
+          clearOrder(unit);
+          if (fold(unit.status) === "moving" || fold(unit.status) === "capturing") {
+            unit.status = "idle";
+            unit.posture = "holding";
+          }
+          delete unit.orderId;
+          continue;
+        }
+        target = { lng: Number(captureSite.lng), lat: Number(captureSite.lat) };
+        captureZoc = zocOf(unit);
+        if (km(measure, unit, target) <= captureZoc + 1e-6) {
+          // Already in position: pinned in place (the order stays until the
+          // capture completes or is replaced).
+          unit.status = "capturing";
+          unit.posture = "holding";
+          grid?.move(unit, oldKey);
+          gridDirty = true;
+          continue;
+        }
+      } else if (kind === "attack") {
         target = unitById.get(clean(order.targetUnitId || order.targetId));
         if (!target || !isLive(target) || !isOperationalLandUnit(target) || !isHostilePair(base, unit, target)) {
           clearOrder(unit);
@@ -845,7 +968,11 @@ export const resolveOperationalLand = (world, {
         gridDirty = true;
         continue;
       }
-      const proposed = stepToward(unit, target, budget, measure);
+      // A capture mover stops on the edge of its own ring instead of stepping
+      // through the site; the remaining time of this micro-step is spent
+      // capturing once it is in position.
+      const moveBudget = kind === "capture" ? Math.min(budget, Math.max(0, remaining - captureZoc)) : budget;
+      const proposed = stepToward(unit, target, moveBudget, measure);
       const proposedPos = { lng: Number(proposed.lng), lat: Number(proposed.lat) };
       // Contact check against every live hostile in the neighbouring cells.
       let hit = null;
@@ -872,6 +999,17 @@ export const resolveOperationalLand = (world, {
         unit.status = "idle";
         unit.posture = "";
         delete unit.orderId;
+      } else if (kind === "capture") {
+        unit.lng = wrapLng(proposedPos.lng);
+        unit.lat = clampLat(proposedPos.lat);
+        const ringLeft = km(measure, unit, target);
+        if (ringLeft <= captureZoc + 1e-3 || proposed.arrived) {
+          unit.status = "capturing";
+          unit.posture = "holding";
+        } else {
+          unit.status = "moving";
+          delete unit.posture;
+        }
       } else {
         const arrivedDest = kind === "move" && (proposed.arrived || km(measure, proposedPos, target) <= 60);
         if (arrivedDest) {
@@ -1202,7 +1340,7 @@ export const resolveOperationalLand = (world, {
   // steps for attrition/push-back without paying for 500 km/day rail speed.
   const maxSpeed = activeUnits().reduce((most, unit) => {
     const order = orderOf(unit);
-    if (!order || !["move", "attack", "withdraw"].includes(fold(order.kind))) return most;
+    if (!order || !["move", "attack", "withdraw", "capture"].includes(fold(order.kind))) return most;
     return Math.max(most, kmPerDay(unit.type, stampDate || fromDate, { posture: "" }));
   }, 0);
   const maxBudget = maxSpeed * elapsed;
@@ -1211,7 +1349,7 @@ export const resolveOperationalLand = (world, {
     const pool = activeUnits();
     for (const unit of pool) {
       const order = orderOf(unit);
-      if (!order || !["move", "attack"].includes(fold(order.kind)) || isWithdrawingNow(unit)) continue;
+      if (!order || !["move", "attack", "capture"].includes(fold(order.kind)) || isWithdrawingNow(unit)) continue;
       for (const enemy of pool) {
         if (enemy.id === unit.id || !isHostilePair(base, unit, enemy)) continue;
         const threshold = Math.max(combatZoc(unit), combatZoc(enemy));
@@ -1223,7 +1361,13 @@ export const resolveOperationalLand = (world, {
   // Any live hostile pair can fight this skip (a war may already put them in
   // contact, or a mover may still reach it), so never collapse such a skip into
   // one macro-step: attrition and push-back must progress day by day.
-  const needsMicroSteps = elapsed > 0 && (existingContact || couldReach || hostilePairExists);
+  // Stage 3: any war over a world with capturable sites also needs real
+  // micro-steps so capture timers, coverage, denial and battlefield pauses
+  // advance at the same sub-day cadence as movement and combat.
+  const capturePossible = elapsed > 0
+    && capturableSites(base).length > 0
+    && (Array.isArray(base.wars) ? base.wars : []).some((war) => fold(war?.status) === "active");
+  const needsMicroSteps = elapsed > 0 && (existingContact || couldReach || hostilePairExists || capturePossible);
   let steps = 1;
   if (needsMicroSteps) {
     const byTime = Math.ceil(elapsed / COMBAT_CONSTANTS.MICROSTEP_MAX_DAYS);
@@ -1257,18 +1401,50 @@ export const resolveOperationalLand = (world, {
   // changes the line. This is what keeps a 500-unit, 30-day battle fast.
   let staticBattle = false;
   for (let step = 0; step < steps && elapsed > 0; step += 1) {
+    let changed = false;
     if (staticBattle) {
-      const changed = runStep({ dt, grid: null, cellKm: null, pool: activeUnits(), allowContact: false, battleOnly: true });
+      changed = runStep({ dt, grid: null, cellKm: null, pool: activeUnits(), allowContact: false, battleOnly: true });
       if (changed) staticBattle = false;
-      continue;
+    } else {
+      const pool = activeUnits();
+      const allowContact = hostilePairExists || existingContact;
+      const gridNow = allowContact ? gridFor(pool) : null;
+      changed = runStep({ dt, grid: gridNow, cellKm: gridNow, pool, allowContact });
     }
-    const pool = activeUnits();
-    const allowContact = hostilePairExists || existingContact;
-    const gridNow = allowContact ? gridFor(pool) : null;
-    const changed = runStep({ dt, grid: gridNow, cellKm: gridNow, pool, allowContact });
-    const movingOrders = units.some((unit) => isOperationalLandUnit(unit) && isLive(unit)
-      && ["move", "attack", "withdraw"].includes(fold(orderOf(unit)?.kind)));
-    if (!changed && !movingOrders && activeEngagements.size > 0) staticBattle = true;
+    // Stage 3 capture phase: after movement, contact and battle for this step so
+    // coverage, denial, garrisons and battlefield pauses see the current line.
+    // Worlds with no capturable site and no existing job skip it entirely, so a
+    // large battle without key settlements keeps its Stage 1 performance.
+    if (capturePossible || captureJobs.length > 0) {
+      const captureOutcome = stepSiteCaptures({
+        world: controlWorld,
+        setWorld: (next) => { controlWorld = next; },
+        addEvent,
+        units,
+        jobs: captureJobs,
+        orderOf,
+        clearOrder,
+        activeEngagements,
+        routed,
+        date: stampDate,
+        round,
+        dt,
+        controlChanges,
+        regionChanges,
+      });
+      captureJobs = captureOutcome.jobs;
+      if (captureOutcome.changed) changed = true;
+    }
+    // Walk the orders that actually exist rather than every formation: in a
+    // large static battle this runs every micro-step.
+    let movingOrders = false;
+    for (const order of landOrders.values()) {
+      const kind = fold(order?.kind);
+      if (kind !== "move" && kind !== "attack" && kind !== "withdraw" && kind !== "capture") continue;
+      const owner = unitById.get(clean(order.unitId));
+      if (owner && isOperationalLandUnit(owner) && isLive(owner)) { movingOrders = true; break; }
+    }
+    if (!changed && !movingOrders && activeEngagements.size > 0 && !capturePossible) staticBattle = true;
   }
 
   // ---- finalization --------------------------------------------------------
@@ -1395,9 +1571,39 @@ export const resolveOperationalLand = (world, {
       readiness: readinessOf(unit),
     });
   }
+  // Stage 3: every active job (with its timer and pause) and every capture that
+  // completed this skip, for the operational report and prompt.
+  for (const job of captureJobs) {
+    reports.push({ kind: "capture", completed: false, ...job });
+  }
+  for (const change of controlChanges) {
+    reports.push({
+      kind: "capture",
+      completed: true,
+      targetId: change.targetId,
+      targetKind: change.targetKind,
+      siteKind: change.siteKind,
+      siteName: change.siteName,
+      regionId: change.regionId,
+      captor: change.captor,
+      byUnitId: change.byUnitId,
+      date: change.date,
+      round: change.round,
+      regionChange: change.regionChange,
+    });
+  }
 
+  const controlFields = controlChanges.length ? {
+    keySettlements: controlWorld.keySettlements,
+    markers: controlWorld.markers,
+    regionControl: controlWorld.regionControl,
+    regionOwnershipOverrides: controlWorld.regionOwnershipOverrides,
+    regionSovereigntyOverrides: controlWorld.regionSovereigntyOverrides,
+    ...(controlWorld.regionControlUpdatedAt ? { regionControlUpdatedAt: controlWorld.regionControlUpdatedAt } : {}),
+  } : {};
   const nextWorld = {
     ...base,
+    ...controlFields,
     units,
     pendingUnitOrders: finalOrders,
     engagements: [...activeEngagements.values()].map((record) => {
@@ -1406,9 +1612,10 @@ export const resolveOperationalLand = (world, {
     }),
     engagementHistory: engagementHistory.slice(-COMBAT_CONSTANTS.ENGAGEMENT_END_HISTORY),
     warOpenings: [],
+    siteCaptures: captureJobs,
   };
   addWarOpeningsToWorld();
-  return { world: nextWorld, events: [...eventMap.values()], reports };
+  return { world: nextWorld, events: [...eventMap.values()], reports, controlChanges, regionChanges };
 };
 
 const recordRoleFor = (unit, activeEngagements) => {

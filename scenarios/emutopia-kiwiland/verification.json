@@ -1,6 +1,6 @@
 {
   "schema": "open-megalomania-emutopia-kiwiland-verification/2",
-  "generatedAt": "2026-12-30T16:32:29.908Z",
+  "generatedAt": "2026-12-30T17:25:57.830Z",
   "scenario": {
     "id": "emutopia-kiwiland",
     "name": "Emutopia vs Kiwiland",
@@ -5753,7 +5753,9 @@
             "population": 2100000,
             "administrative": true,
             "ownerCode": "Emutopia",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "EMU-NT": [
@@ -5768,7 +5770,9 @@
             "population": 150000,
             "administrative": true,
             "ownerCode": "Emutopia",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "EMU-SA": [
@@ -5783,7 +5787,9 @@
             "population": 1350000,
             "administrative": true,
             "ownerCode": "Emutopia",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "EMU-QLD": [
@@ -5798,7 +5804,9 @@
             "population": 2500000,
             "administrative": true,
             "ownerCode": "Emutopia",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "CSW-NE": [
@@ -5813,7 +5821,9 @@
             "population": 170000,
             "administrative": true,
             "ownerCode": "Cassowary Rebels",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           },
           {
             "id": "key-townsville",
@@ -5826,7 +5836,9 @@
             "population": 195000,
             "administrative": false,
             "ownerCode": "Cassowary Rebels",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "EMU-NSW": [
@@ -5841,7 +5853,9 @@
             "population": 5300000,
             "administrative": false,
             "ownerCode": "Emutopia",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           },
           {
             "id": "key-canberra",
@@ -5854,7 +5868,9 @@
             "population": 450000,
             "administrative": true,
             "ownerCode": "Emutopia",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "EMU-VIC": [
@@ -5869,7 +5885,9 @@
             "population": 5000000,
             "administrative": false,
             "ownerCode": "Emutopia",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "EMU-TAS": [
@@ -5884,7 +5902,9 @@
             "population": 250000,
             "administrative": false,
             "ownerCode": "Emutopia",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "KIW-NA": [
@@ -5899,7 +5919,9 @@
             "population": 1650000,
             "administrative": true,
             "ownerCode": "Kiwiland",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "KIW-WB": [
@@ -5914,7 +5936,9 @@
             "population": 180000,
             "administrative": true,
             "ownerCode": "Kiwiland",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           },
           {
             "id": "key-tauranga",
@@ -5927,7 +5951,9 @@
             "population": 160000,
             "administrative": false,
             "ownerCode": "Kiwiland",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "KIW-LN": [
@@ -5942,7 +5968,9 @@
             "population": 420000,
             "administrative": true,
             "ownerCode": "Kiwiland",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "KIW-CS": [
@@ -5957,7 +5985,9 @@
             "population": 400000,
             "administrative": true,
             "ownerCode": "Kiwiland",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "KIW-SL": [
@@ -5972,7 +6002,9 @@
             "population": 130000,
             "administrative": false,
             "ownerCode": "Kiwiland",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "KAG-N": [
@@ -5987,7 +6019,9 @@
             "population": 160000,
             "administrative": true,
             "ownerCode": "Kaguland",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "KAG-S": [
@@ -6002,7 +6036,9 @@
             "population": 60000,
             "administrative": true,
             "ownerCode": "Kaguland",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ],
         "KAG-I": [
@@ -6017,7 +6053,9 @@
             "population": 40000,
             "administrative": true,
             "ownerCode": "Kaguland",
-            "controller": ""
+            "controller": "",
+            "controllerSince": "",
+            "capturedBy": ""
           }
         ]
       },
@@ -7581,6 +7619,9 @@
         "operational-zoc-source",
         "operational-engage-source",
         "operational-settlement-source",
+        "operational-site-source",
+        "operational-capture-source",
+        "operational-access-source",
         "units-orders-source",
         "units-source",
         "seasons-tint-source",
@@ -7593,6 +7634,7 @@
         "custom-regions-local-outline"
       ],
       "markerLayers": [
+        "operational-capturable-sites",
         "markers-shapes-strategic",
         "markers-labels-strategic",
         "markers-shapes-regional",
@@ -7625,7 +7667,16 @@
         "operational-contact-points",
         "operational-contact-labels",
         "operational-settlements",
+        "operational-settlement-sovereign",
+        "operational-contested-halos",
         "operational-settlement-labels",
+        "operational-capturable-sites",
+        "operational-capturable-labels",
+        "operational-capture-rings",
+        "operational-capture-progress",
+        "operational-capture-labels",
+        "operational-access-badges",
+        "operational-access-labels",
         "country-curved-labels",
         "country-line-labels-live-world",
         "country-line-labels-live-detail",
@@ -7687,7 +7738,7 @@
     "engineOnlySkip": {
       "attempted": true,
       "completed": true,
-      "elapsedMs": 1147,
+      "elapsedMs": 1101,
       "gameDate": "2016-01-31",
       "startDate": "2016-01-01",
       "round": 2,
@@ -8004,6 +8055,61 @@
       "detail": "{\"Emutopia\":{\"upkeep\":88,\"expected\":88,\"units\":[\"emu-1st-cassowary-guards:30\",\"emu-canberra-capital-guards:10\",\"emu-sunward-armoured:48\",\"emu-coral-sea-fleet:0\"]},\"Kiwiland\":{\"upkeep\":55,\"expected\":55,\"units\":[\"kiw-auckland-rifles:30\",\"kiw-wellington-city-rifles:10\",\"kiw-wellington-guards:5\",\"kiw-southern-air-wing:10\"]},\"Kaguland\":{\"upkeep\":15,\"expected\":15,\"units\":[\"kag-driftwood-volunteers:10\",\"kag-kagu-home-guard:5\"]},\"Cassowary Rebels\":{\"upkeep\":8,\"expected\":8,\"units\":[\"csw-cairns-guards:8\"]}}"
     },
     {
+      "name": "Stage 3: initial control on the served world — the 16 regions are controlled by their owners (none contested), the 19 keys have controller = sovereign = ownerCode (Emutopia 8, Kiwiland 6, Kaguland 3, Cassowary Rebels 2), and there are 94 capturable sites (19 keys + 67 economy sites + 8 ports)",
+      "pass": true,
+      "detail": "{\"regions\":16,\"keys\":19,\"keyOwners\":{\"Emutopia\":8,\"Kiwiland\":6,\"Kaguland\":3,\"Cassowary Rebels\":2},\"sites\":94,\"sitesByKind\":{\"city\":19,\"port\":8,\"economy\":67},\"controlled\":{\"Cassowary Rebels\":1,\"Emutopia\":7,\"Kaguland\":3,\"Kiwiland\":5},\"debug\":{\"regionsOk\":true,\"keysOk\":true,\"regionFailures\":[],\"keyFailures\":[]},\"regionControl\":{\"CSW-NE\":\"Cassowary Rebels/Cassowary Rebels\",\"EMU-NSW\":\"Emutopia/Emutopia\",\"EMU-NT\":\"Emutopia/Emutopia\",\"EMU-QLD\":\"Emutopia/Emutopia\",\"EMU-SA\":\"Emutopia/Emutopia\",\"EMU-TAS\":\"Emutopia/Emutopia\",\"EMU-VIC\":\"Emutopia/Emutopia\",\"EMU-WA\":\"Emutopia/Emutopia\",\"KAG-I\":\"Kaguland/Kaguland\",\"KAG-N\":\"Kaguland/Kaguland\",\"KAG-S\":\"Kaguland/Kaguland\",\"KIW-CS\":\"Kiwiland/Kiwiland\",\"KIW-LN\":\"Kiwiland/Kiwiland\",\"KIW-NA\":\"Kiwiland/Kiwiland\",\"KIW-SL\":\"Kiwiland/Kiwiland\",\"KIW-WB\":\"Kiwiland/Kiwiland\"}}"
+    },
+    {
+      "name": "Stage 3: no capture leaves the old supply figures untouched — Emutopia 752 = 542 + 210 (8 cities, 19 facilities, 171,000 manpower), Kiwiland 304 = 209 + 95 (6, 8, 29,400), Kaguland 125, Cassowary Rebels 87; one tick keeps stocks 2,256 / 912 / 375 / 261, upkeep 88 / 55, pools 171,000 / 29,400 / 2,600 / 3,650 and no shortfall",
+      "pass": true,
+      "detail": "{\"sources\":{\"Emutopia\":{\"cities\":[\"key-perth\",\"key-darwin\",\"key-adelaide\",\"key-brisbane\",\"key-sydney\",\"key-canberra\",\"key-melbourne\",\"key-hobart\"],\"cityCount\":8,\"cityYield\":542,\"facilityCount\":19,\"facilityYield\":210,\"dailyYield\":752,\"manpower\":171000,\"facilities\":[\"emu-factory-nsw:20\",\"emu-factory-qld:20\",\"emu-factory-vic:20\",\"emu-metal-qld:5\",\"emu-metal-sa:5\",\"emu-metal-tas:5\",\"emu-metal-wa:5\",\"emu-offshore-rig-qld:15\",\"emu-power-canberra:10\",\"emu-power-nsw:10\",\"emu-power-nt:10\",\"emu-power-qld:10\",\"emu-power-sa:10\",\"emu-power-tas:10\",\"emu-power-vic:10\",\"emu-power-wa:10\",\"emu-rare-nt:5\",\"emu-rig-sa:15\",\"emu-rig-wa:15\"]},\"Kiwiland\":{\"cities\":[\"key-auckland\",\"key-hamilton\",\"key-tauranga\",\"key-wellington\",\"key-christchurch\",\"key-dunedin\"],\"cityCount\":6,\"cityYield\":209,\"facilityCount\":8,\"facilityYield\":95,\"dailyYield\":304,\"manpower\":29400,\"facilities\":[\"kiw-factory-cs:20\",\"kiw-factory-na:20\",\"kiw-metal-wb:5\",\"kiw-power-cs:10\",\"kiw-power-na:10\",\"kiw-power-wb:10\",\"kiw-rare-sl:5\",\"kiw-rig-ln:15\"]},\"Kaguland\":{\"cities\":[\"key-driftwood-landing\",\"key-reefwatch\",\"key-port-kagu\"],\"cityCount\":3,\"cityYield\":80,\"facilityCount\":3,\"facilityYield\":45,\"dailyYield\":125,\"manpower\":2600,\"facilities\":[\"kag-factory-n:20\",\"kag-offshore-rig-i:15\",\"kag-power-s:10\"]},\"Cassowary Rebels\":{\"cities\":[\"key-cairns\",\"key-townsville\"],\"cityCount\":2,\"cityYield\":57,\"facilityCount\":2,\"facilityYield\":30,\"dailyYield\":87,\"manpower\":3650,\"facilities\":[\"csw-factory-townsville:20\",\"csw-power-cairns:10\"]}},\"state\":{\"Emutopia\":{\"stock\":2256,\"cap\":2256,\"dailyYield\":752,\"dailyUpkeep\":88,\"manpowerPool\":171000,\"manpowerBase\":171000,\"shortfall\":0},\"Kiwiland\":{\"stock\":912,\"cap\":912,\"dailyYield\":304,\"dailyUpkeep\":55,\"manpowerPool\":29400,\"manpowerBase\":29400,\"shortfall\":0},\"Kaguland\":{\"stock\":375,\"cap\":375,\"dailyYield\":125,\"dailyUpkeep\":15,\"manpowerPool\":2600,\"manpowerBase\":2600,\"shortfall\":0},\"Cassowary Rebels\":{\"stock\":261,\"cap\":261,\"dailyYield\":87,\"dailyUpkeep\":8,\"manpowerPool\":3650,\"manpowerBase\":3650,\"shortfall\":0}}}"
+    },
+    {
+      "name": "Stage 3: Emutopia captures Wellington on the served world — key-wellington controller Emutopia (since 2016-02-01, capturedBy qa-emu-1) with ownerCode (sovereign) still Kiwiland; KIW-LN controller/administering Emutopia, contested false, sovereignty Kiwiland, keyHolders {key-wellington: Emutopia}; ownership override Emutopia, sovereignty override Kiwiland; every KIW-LN site follows Emutopia; the other 15 regions and 18 keys are unchanged",
+      "pass": true,
+      "detail": "{\"region\":{\"regionId\":\"KIW-LN\",\"fromController\":\"Kiwiland\",\"fromContested\":false,\"toController\":\"Emutopia\",\"toContested\":false,\"administeringPolity\":\"Emutopia\",\"sovereignty\":\"Kiwiland\",\"keyHolders\":{\"key-wellington\":\"Emutopia\"},\"date\":\"2016-02-01\"},\"key\":{\"id\":\"key-wellington\",\"controller\":\"Emutopia\",\"ownerCode\":\"Kiwiland\",\"capturedBy\":\"qa-emu-1\",\"controllerSince\":\"2016-02-01\"},\"sitesFollow\":[\"key-wellington\",\"marker-port-wellington\",\"marker-site-kiw-office-ln\",\"marker-site-kiw-rig-ln\",\"marker-site-kiw-welfare-ln\"],\"markerChanges\":4,\"ownershipOverride\":\"Emutopia\",\"sovereigntyOverride\":\"Kiwiland\",\"otherRegionsUnchanged\":true,\"otherKeysUnchanged\":true}"
+    },
+    {
+      "name": "Stage 3: supply follows the captured key in the same tick — Emutopia 800 = 575 cities + 225 facilities (9 cities, 20 facilities incl. kiw-rig-ln +15, 175,200 manpower); Kiwiland 256 = 176 + 80 (5 cities, 7 facilities, 25,200); after one tick Emutopia stock 2,400 / cap 2,400 and Kiwiland 768 / 768, pools 175,200 / 25,200, no shortfall; Kaguland 125 and Cassowary Rebels 87 unchanged",
+      "pass": true,
+      "detail": "{\"sources\":{\"Emutopia\":{\"cities\":[\"key-perth\",\"key-darwin\",\"key-adelaide\",\"key-brisbane\",\"key-sydney\",\"key-canberra\",\"key-melbourne\",\"key-hobart\",\"key-wellington\"],\"cityCount\":9,\"cityYield\":575,\"facilityCount\":20,\"facilityYield\":225,\"dailyYield\":800,\"manpower\":175200,\"facilities\":[\"emu-factory-nsw:20\",\"emu-factory-qld:20\",\"emu-factory-vic:20\",\"emu-metal-qld:5\",\"emu-metal-sa:5\",\"emu-metal-tas:5\",\"emu-metal-wa:5\",\"emu-offshore-rig-qld:15\",\"emu-power-canberra:10\",\"emu-power-nsw:10\",\"emu-power-nt:10\",\"emu-power-qld:10\",\"emu-power-sa:10\",\"emu-power-tas:10\",\"emu-power-vic:10\",\"emu-power-wa:10\",\"emu-rare-nt:5\",\"emu-rig-sa:15\",\"emu-rig-wa:15\",\"kiw-rig-ln:15\"]},\"Kiwiland\":{\"cities\":[\"key-auckland\",\"key-hamilton\",\"key-tauranga\",\"key-christchurch\",\"key-dunedin\"],\"cityCount\":5,\"cityYield\":176,\"facilityCount\":7,\"facilityYield\":80,\"dailyYield\":256,\"manpower\":25200,\"facilities\":[\"kiw-factory-cs:20\",\"kiw-factory-na:20\",\"kiw-metal-wb:5\",\"kiw-power-cs:10\",\"kiw-power-na:10\",\"kiw-power-wb:10\",\"kiw-rare-sl:5\"]},\"Kaguland\":{\"cities\":[\"key-driftwood-landing\",\"key-reefwatch\",\"key-port-kagu\"],\"cityCount\":3,\"cityYield\":80,\"facilityCount\":3,\"facilityYield\":45,\"dailyYield\":125,\"manpower\":2600,\"facilities\":[\"kag-factory-n:20\",\"kag-offshore-rig-i:15\",\"kag-power-s:10\"]},\"Cassowary Rebels\":{\"cities\":[\"key-cairns\",\"key-townsville\"],\"cityCount\":2,\"cityYield\":57,\"facilityCount\":2,\"facilityYield\":30,\"dailyYield\":87,\"manpower\":3650,\"facilities\":[\"csw-factory-townsville:20\",\"csw-power-cairns:10\"]}},\"state\":{\"Emutopia\":{\"stock\":2400,\"cap\":2400,\"dailyYield\":800,\"dailyUpkeep\":88,\"manpowerPool\":175200,\"manpowerBase\":175200,\"shortfall\":0},\"Kiwiland\":{\"stock\":768,\"cap\":768,\"dailyYield\":256,\"dailyUpkeep\":55,\"manpowerPool\":25200,\"manpowerBase\":25200,\"shortfall\":0}}}"
+    },
+    {
+      "name": "Stage 3: Kiwiland recaptures Wellington — key and region controller Kiwiland, ownerCode Kiwiland, ownership override Kiwiland, KIW-LN sovereignty override removed; supply returns to the baseline 752 / 304 and 171,000 / 29,400 manpower (cap, yield and pools)",
+      "pass": true,
+      "detail": "{\"key\":{\"controller\":\"Kiwiland\",\"ownerCode\":\"Kiwiland\",\"capturedBy\":\"qa-kiw-1\"},\"region\":{\"controller\":\"Kiwiland\",\"administeringPolity\":\"Kiwiland\",\"contested\":false,\"holders\":[\"Kiwiland\"],\"keyHolders\":{\"key-wellington\":\"Kiwiland\"},\"sovereignty\":\"Kiwiland\"},\"ownershipOverride\":\"Kiwiland\",\"sovereigntyOverride\":null,\"supply\":{\"Emutopia\":{\"cities\":[\"key-perth\",\"key-darwin\",\"key-adelaide\",\"key-brisbane\",\"key-sydney\",\"key-canberra\",\"key-melbourne\",\"key-hobart\"],\"cityCount\":8,\"cityYield\":542,\"facilityCount\":19,\"facilityYield\":210,\"dailyYield\":752,\"manpower\":171000,\"facilities\":[\"emu-factory-nsw:20\",\"emu-factory-qld:20\",\"emu-factory-vic:20\",\"emu-metal-qld:5\",\"emu-metal-sa:5\",\"emu-metal-tas:5\",\"emu-metal-wa:5\",\"emu-offshore-rig-qld:15\",\"emu-power-canberra:10\",\"emu-power-nsw:10\",\"emu-power-nt:10\",\"emu-power-qld:10\",\"emu-power-sa:10\",\"emu-power-tas:10\",\"emu-power-vic:10\",\"emu-power-wa:10\",\"emu-rare-nt:5\",\"emu-rig-sa:15\",\"emu-rig-wa:15\"]},\"Kiwiland\":{\"cities\":[\"key-auckland\",\"key-hamilton\",\"key-tauranga\",\"key-wellington\",\"key-christchurch\",\"key-dunedin\"],\"cityCount\":6,\"cityYield\":209,\"facilityCount\":8,\"facilityYield\":95,\"dailyYield\":304,\"manpower\":29400,\"facilities\":[\"kiw-factory-cs:20\",\"kiw-factory-na:20\",\"kiw-metal-wb:5\",\"kiw-power-cs:10\",\"kiw-power-na:10\",\"kiw-power-wb:10\",\"kiw-rare-sl:5\",\"kiw-rig-ln:15\"]}}}"
+    },
+    {
+      "name": "Stage 3 contested New South Wales: Kiwiland captures Canberra only — EMU-NSW is contested (controller '', administeringPolity '', holders Emutopia + Kiwiland, keyHolders Canberra→Kiwiland / Sydney→Emutopia), sovereignty Emutopia, ownership override stays Emutopia; the defender keeps key-sydney (ownerCode Emutopia) and its 4 Sydney-bound sites; Canberra's 3 economy sites (office, welfare, power) follow Kiwiland; supply splits Emutopia 708 = 508 + 200 (7 cities, 18 facilities, 166,500) and Kiwiland 348 = 243 + 105 (7 cities, 9 facilities incl. emu-power-canberra +10, 33,900); Kaguland 125 and Cassowary Rebels 87 unchanged",
+      "pass": true,
+      "detail": "{\"debug\":{\"keys\":false,\"control\":true,\"holders\":false,\"override\":true,\"owners\":true,\"markers\":true,\"emuSupply\":true,\"kiwSupply\":true,\"kiwFacility\":true,\"others\":true,\"facilityIds\":{\"kiw\":[\"emu-power-canberra:10\",\"kiw-factory-cs:20\",\"kiw-factory-na:20\",\"kiw-metal-wb:5\",\"kiw-power-cs:10\",\"kiw-power-na:10\",\"kiw-power-wb:10\",\"kiw-rare-sl:5\",\"kiw-rig-ln:15\"],\"emu\":[\"emu-factory-nsw:20\",\"emu-factory-qld:20\",\"emu-factory-vic:20\",\"emu-metal-qld:5\",\"emu-metal-sa:5\",\"emu-metal-tas:5\",\"emu-metal-wa:5\",\"emu-offshore-rig-qld:15\",\"emu-power-nsw:10\",\"emu-power-nt:10\",\"emu-power-qld:10\",\"emu-power-sa:10\",\"emu-power-tas:10\",\"emu-power-vic:10\",\"emu-power-wa:10\",\"emu-rare-nt:5\",\"emu-rig-sa:15\",\"emu-rig-wa:15\"],\"emuCount\":18,\"kiwCount\":9}},\"region\":{\"controller\":\"\",\"administeringPolity\":\"\",\"contested\":true,\"holders\":[\"Emutopia\",\"Kiwiland\"],\"keyHolders\":{\"key-sydney\":\"Emutopia\",\"key-canberra\":\"Kiwiland\"},\"sovereignty\":\"Emutopia\"},\"ownershipOverride\":\"Emutopia\",\"sovereigntyOverride\":null,\"keys\":{\"key-sydney\":\"Emutopia\",\"key-canberra\":\"Kiwiland\"},\"markersByController\":{\"Emutopia\":[\"marker-site-emu-factory-nsw\",\"marker-site-emu-office-nsw\",\"marker-site-emu-power-nsw\",\"marker-site-emu-welfare-nsw\"],\"Kiwiland\":[\"marker-site-emu-office-canberra\",\"marker-site-emu-power-canberra\",\"marker-site-emu-welfare-canberra\"]},\"sources\":{\"Emutopia\":{\"cities\":7,\"facilityYield\":200,\"dailyYield\":708,\"manpower\":166500},\"Kiwiland\":{\"cities\":7,\"facilityYield\":105,\"dailyYield\":348,\"manpower\":33900}}}"
+    },
+    {
+      "name": "Stage 3 complete key set: Kiwiland also captures Sydney — EMU-NSW is controlled by Kiwiland (administering Kiwiland), sovereignty Emutopia, ownership override Kiwiland, sovereignty override Emutopia; all 7 economy sites in the region follow Kiwiland (capturedBy/sovereignOwner recorded); supply Emutopia 547 = 377 + 170 (6 cities, 16 facilities, 113,500) and Kiwiland 509 = 374 + 135 (8 cities, 11 facilities, 86,900); Kaguland 125 and Cassowary Rebels 87 unchanged",
+      "pass": true,
+      "detail": "{\"region\":{\"controller\":\"Kiwiland\",\"administeringPolity\":\"Kiwiland\",\"contested\":false,\"holders\":[\"Kiwiland\"],\"keyHolders\":{\"key-sydney\":\"Kiwiland\",\"key-canberra\":\"Kiwiland\"},\"sovereignty\":\"Emutopia\"},\"ownershipOverride\":\"Kiwiland\",\"sovereigntyOverride\":\"Emutopia\",\"keys\":{\"key-sydney\":\"Kiwiland\",\"key-canberra\":\"Kiwiland\"},\"sitesFollowing\":[\"marker-site-emu-office-nsw\",\"marker-site-emu-office-canberra\",\"marker-site-emu-welfare-nsw\",\"marker-site-emu-welfare-canberra\",\"marker-site-emu-power-nsw\",\"marker-site-emu-power-canberra\",\"marker-site-emu-factory-nsw\"],\"sources\":{\"Emutopia\":{\"cities\":6,\"cityYield\":377,\"facilityYield\":170,\"dailyYield\":547,\"manpower\":113500},\"Kiwiland\":{\"cities\":8,\"cityYield\":374,\"facilityYield\":135,\"dailyYield\":509,\"manpower\":86900}}}"
+    },
+    {
+      "name": "Stage 3 control rights (initialise): reconcileControlRights on the ticked Emutopia ledger world records 19 keys, 75 ordinary sites and 16 regions from the current controllers with NO transfer (the economy is unchanged), the second call is idempotent and normalizeControlRights derives the same baseline",
+      "pass": true,
+      "detail": "{\"keys\":19,\"sites\":75,\"regions\":16,\"noTransfer\":true,\"idempotent\":true}"
+    },
+    {
+      "name": "Stage 3 control rights (Wellington): after Emutopia captures Wellington on the ticked ledger world, reconcileControlRights moves 766,591 people (Emutopia 27,842,724.53 → 28,609,315.53; Kiwiland 5,366,137.15 → 4,599,546.15; round(5,366,137.15 × 420,000 / 2,940,000)) and all 3 KIW-LN tokens (kiw-office-ln, kiw-rig-ln, kiw-welfare-ln) to Emutopia; region KIW-LN controller Emutopia / sovereignty Kiwiland; the second call changes nothing",
+      "pass": true,
+      "detail": "{\"populationBefore\":{\"Emutopia\":27842724.5345,\"Kiwiland\":5366137.15},\"populationAfter\":{\"Emutopia\":28609315.5345,\"Kiwiland\":4599546.15},\"expectedMoved\":766591,\"movedTokens\":[{\"id\":\"kiw-office-ln\",\"owner\":\"Emutopia\",\"controller\":\"Emutopia\",\"capturedBy\":\"Emutopia\"},{\"id\":\"kiw-rig-ln\",\"owner\":\"Emutopia\",\"controller\":\"Emutopia\",\"capturedBy\":\"Emutopia\"},{\"id\":\"kiw-welfare-ln\",\"owner\":\"Emutopia\",\"controller\":\"Emutopia\",\"capturedBy\":\"Emutopia\"}]}"
+    },
+    {
+      "name": "Stage 3 ledger tick after capture: the next 30-day tick operates Wellington's sites for Emutopia — Emutopia GDP 179,613,339,404.56 vs 174,803,731,446.23 without the capture, tax 50,291,735,033.28 vs 48,945,044,804.94, office workers 28,547,815.53 vs 27,783,374.53, cost-centre 61,500 vs 59,350, population 28,652,229.51 vs 27,884,488.62; Kiwiland GDP 21,825,000,000 vs 25,967,565,177.50, tax 6,111,000,000 vs 7,270,918,249.70, office workers 4,500,000 vs 5,354,137.15, cost-centre 9,850 vs 12,000 — while the no-capture next tick is identical to the same tick run on the ticked world without any controlRights state (old figures unchanged)",
+      "pass": true,
+      "detail": "{\"noCapture\":{\"Emutopia\":{\"population\":27884488.621302,\"gdpMonthly\":174803731446.23,\"taxRevenue\":48945044804.94,\"officeWorkers\":27783374.5345,\"costCentreWorkers\":59350},\"Kiwiland\":{\"population\":5374186.355725,\"gdpMonthly\":25967565177.5,\"taxRevenue\":7270918249.7,\"officeWorkers\":5354137.15,\"costCentreWorkers\":12000}},\"captured\":{\"Emutopia\":{\"population\":28652229.507802,\"gdpMonthly\":179613339404.56,\"taxRevenue\":50291735033.28,\"officeWorkers\":28547815.5345,\"costCentreWorkers\":61500},\"Kiwiland\":{\"population\":4599546.15,\"gdpMonthly\":21825000000,\"taxRevenue\":6111000000,\"officeWorkers\":4500000,\"costCentreWorkers\":9850}}}"
+    },
+    {
+      "name": "Stage 3 control rights (contested NSW): Kiwiland takes Canberra only → reconcile moves 732,704 people (Emutopia 27,842,724.53 → 27,110,021.53; Kiwiland 5,366,137.15 → 6,098,840.15) and the 3 Canberra-bound tokens (emu-office-canberra, emu-power-canberra, emu-welfare-canberra), while Sydney's 4 tokens stay with Emutopia; completing the set with Sydney moves 8,629,616 more (Emutopia → 18,480,405.53, Kiwiland → 14,728,456.15) and the remaining 4 NSW tokens (7 moved in total), region controlled by Kiwiland, sovereignty Emutopia, ownership override Kiwiland, sovereignty override Emutopia; idempotent",
+      "pass": true,
+      "detail": "{\"contested\":{\"population\":{\"Emutopia\":27110021.5345,\"Kiwiland\":6098840.15},\"movedTokens\":[\"emu-office-canberra:EMU-NSW:Kiwiland\",\"emu-power-canberra:EMU-NSW:Kiwiland\",\"emu-welfare-canberra:EMU-NSW:Kiwiland\"]},\"full\":{\"population\":{\"Emutopia\":18480405.5345,\"Kiwiland\":14728456.15},\"movedTokens\":[\"emu-factory-nsw\",\"emu-office-canberra\",\"emu-office-nsw\",\"emu-power-canberra\",\"emu-power-nsw\",\"emu-welfare-canberra\",\"emu-welfare-nsw\"],\"region\":{\"controller\":\"Kiwiland\",\"administeringPolity\":\"Kiwiland\",\"contested\":false,\"holders\":[\"Kiwiland\"],\"keyHolders\":{\"key-sydney\":\"Kiwiland\",\"key-canberra\":\"Kiwiland\"},\"sovereignty\":\"Emutopia\"}}}"
+    },
+    {
       "name": "headless UI: Scenarios lists the scenario, game opens, custom-regions map renders the 16 real Australia/NZ/Kaguland/North-East Australia regions, engine-only 1-month skip completes (2016-01-31, ticks=1, zero console errors)",
       "pass": true,
       "detail": "{\"ok\":true,\"scenarioCard\":true,\"mapHandle\":true,\"customRegionLayers\":[\"custom-regions-fill-far\",\"custom-regions-fill\",\"custom-regions-local-outline\"],\"mapRegionIds\":[\"CSW-NE\",\"EMU-NSW\",\"EMU-NT\",\"EMU-QLD\",\"EMU-SA\",\"EMU-TAS\",\"EMU-VIC\",\"EMU-WA\",\"KAG-I\",\"KAG-N\",\"KAG-S\",\"KIW-CS\",\"KIW-LN\",\"KIW-NA\",\"KIW-SL\",\"KIW-WB\"],\"mapRegionNames\":[\"Canterbury – West Coast\",\"Kagu Isles\",\"New South Wales\",\"Nord (Driftwood Landing)\",\"North-East Australia\",\"Northern Territory\",\"Northland – Auckland\",\"Otago – Southland\",\"Queensland\",\"South Australia\",\"Sud (Reefwatch)\",\"Taranaki – Wellington\",\"Tasmania\",\"Victoria\",\"Waikato – Bay of Plenty\",\"Western Australia\"],\"mapRealRegionIdsAndNames\":true,\"skip\":{\"attempted\":true,\"completed\":true,\"gameDate\":\"2016-01-31\",\"ticks\":1},\"consoleErrors\":0}"
@@ -8019,5 +8125,527 @@
       "detail": "{\"panelFound\":true,\"hasOnshoreRig\":true,\"hasOffshoreRig\":true,\"hasDemolish\":true}"
     }
   ],
-  "passed": true
+  "passed": true,
+  "stage3": {
+    "initial": {
+      "regions": 16,
+      "keys": 19,
+      "keyOwners": {
+        "Emutopia": 8,
+        "Kiwiland": 6,
+        "Kaguland": 3,
+        "Cassowary Rebels": 2
+      },
+      "sites": 94,
+      "sitesByKind": {
+        "city": 19,
+        "port": 8,
+        "economy": 67
+      },
+      "controlled": {
+        "Cassowary Rebels": 1,
+        "Emutopia": 7,
+        "Kaguland": 3,
+        "Kiwiland": 5
+      },
+      "debug": {
+        "regionsOk": true,
+        "keysOk": true,
+        "regionFailures": [],
+        "keyFailures": []
+      }
+    },
+    "wellingtonCapture": {
+      "region": {
+        "regionId": "KIW-LN",
+        "fromController": "Kiwiland",
+        "fromContested": false,
+        "toController": "Emutopia",
+        "toContested": false,
+        "administeringPolity": "Emutopia",
+        "sovereignty": "Kiwiland",
+        "keyHolders": {
+          "key-wellington": "Emutopia"
+        },
+        "date": "2016-02-01"
+      },
+      "key": {
+        "id": "key-wellington",
+        "controller": "Emutopia",
+        "ownerCode": "Kiwiland",
+        "capturedBy": "qa-emu-1",
+        "controllerSince": "2016-02-01"
+      },
+      "sitesFollow": [
+        "key-wellington",
+        "marker-port-wellington",
+        "marker-site-kiw-office-ln",
+        "marker-site-kiw-rig-ln",
+        "marker-site-kiw-welfare-ln"
+      ],
+      "markerChanges": 4,
+      "ownershipOverride": "Emutopia",
+      "sovereigntyOverride": "Kiwiland",
+      "otherRegionsUnchanged": true,
+      "otherKeysUnchanged": true
+    },
+    "wellingtonRecapture": {
+      "key": {
+        "controller": "Kiwiland",
+        "ownerCode": "Kiwiland",
+        "capturedBy": "qa-kiw-1"
+      },
+      "region": {
+        "controller": "Kiwiland",
+        "administeringPolity": "Kiwiland",
+        "contested": false,
+        "holders": [
+          "Kiwiland"
+        ],
+        "keyHolders": {
+          "key-wellington": "Kiwiland"
+        },
+        "sovereignty": "Kiwiland"
+      },
+      "ownershipOverride": "Kiwiland",
+      "sovereigntyOverride": null,
+      "supply": {
+        "Emutopia": {
+          "cities": [
+            "key-perth",
+            "key-darwin",
+            "key-adelaide",
+            "key-brisbane",
+            "key-sydney",
+            "key-canberra",
+            "key-melbourne",
+            "key-hobart"
+          ],
+          "cityCount": 8,
+          "cityYield": 542,
+          "facilityCount": 19,
+          "facilityYield": 210,
+          "dailyYield": 752,
+          "manpower": 171000,
+          "facilities": [
+            "emu-factory-nsw:20",
+            "emu-factory-qld:20",
+            "emu-factory-vic:20",
+            "emu-metal-qld:5",
+            "emu-metal-sa:5",
+            "emu-metal-tas:5",
+            "emu-metal-wa:5",
+            "emu-offshore-rig-qld:15",
+            "emu-power-canberra:10",
+            "emu-power-nsw:10",
+            "emu-power-nt:10",
+            "emu-power-qld:10",
+            "emu-power-sa:10",
+            "emu-power-tas:10",
+            "emu-power-vic:10",
+            "emu-power-wa:10",
+            "emu-rare-nt:5",
+            "emu-rig-sa:15",
+            "emu-rig-wa:15"
+          ]
+        },
+        "Kiwiland": {
+          "cities": [
+            "key-auckland",
+            "key-hamilton",
+            "key-tauranga",
+            "key-wellington",
+            "key-christchurch",
+            "key-dunedin"
+          ],
+          "cityCount": 6,
+          "cityYield": 209,
+          "facilityCount": 8,
+          "facilityYield": 95,
+          "dailyYield": 304,
+          "manpower": 29400,
+          "facilities": [
+            "kiw-factory-cs:20",
+            "kiw-factory-na:20",
+            "kiw-metal-wb:5",
+            "kiw-power-cs:10",
+            "kiw-power-na:10",
+            "kiw-power-wb:10",
+            "kiw-rare-sl:5",
+            "kiw-rig-ln:15"
+          ]
+        }
+      }
+    },
+    "nswContested": {
+      "debug": {
+        "keys": false,
+        "control": true,
+        "holders": false,
+        "override": true,
+        "owners": true,
+        "markers": true,
+        "emuSupply": true,
+        "kiwSupply": true,
+        "kiwFacility": true,
+        "others": true,
+        "facilityIds": {
+          "kiw": [
+            "emu-power-canberra:10",
+            "kiw-factory-cs:20",
+            "kiw-factory-na:20",
+            "kiw-metal-wb:5",
+            "kiw-power-cs:10",
+            "kiw-power-na:10",
+            "kiw-power-wb:10",
+            "kiw-rare-sl:5",
+            "kiw-rig-ln:15"
+          ],
+          "emu": [
+            "emu-factory-nsw:20",
+            "emu-factory-qld:20",
+            "emu-factory-vic:20",
+            "emu-metal-qld:5",
+            "emu-metal-sa:5",
+            "emu-metal-tas:5",
+            "emu-metal-wa:5",
+            "emu-offshore-rig-qld:15",
+            "emu-power-nsw:10",
+            "emu-power-nt:10",
+            "emu-power-qld:10",
+            "emu-power-sa:10",
+            "emu-power-tas:10",
+            "emu-power-vic:10",
+            "emu-power-wa:10",
+            "emu-rare-nt:5",
+            "emu-rig-sa:15",
+            "emu-rig-wa:15"
+          ],
+          "emuCount": 18,
+          "kiwCount": 9
+        }
+      },
+      "region": {
+        "controller": "",
+        "administeringPolity": "",
+        "contested": true,
+        "holders": [
+          "Emutopia",
+          "Kiwiland"
+        ],
+        "keyHolders": {
+          "key-sydney": "Emutopia",
+          "key-canberra": "Kiwiland"
+        },
+        "sovereignty": "Emutopia"
+      },
+      "ownershipOverride": "Emutopia",
+      "sovereigntyOverride": null,
+      "keys": {
+        "key-sydney": "Emutopia",
+        "key-canberra": "Kiwiland"
+      },
+      "markersByController": {
+        "Emutopia": [
+          "marker-site-emu-factory-nsw",
+          "marker-site-emu-office-nsw",
+          "marker-site-emu-power-nsw",
+          "marker-site-emu-welfare-nsw"
+        ],
+        "Kiwiland": [
+          "marker-site-emu-office-canberra",
+          "marker-site-emu-power-canberra",
+          "marker-site-emu-welfare-canberra"
+        ]
+      },
+      "sources": {
+        "Emutopia": {
+          "cities": 7,
+          "facilityYield": 200,
+          "dailyYield": 708,
+          "manpower": 166500
+        },
+        "Kiwiland": {
+          "cities": 7,
+          "facilityYield": 105,
+          "dailyYield": 348,
+          "manpower": 33900
+        }
+      }
+    },
+    "nswControlled": {
+      "region": {
+        "controller": "Kiwiland",
+        "administeringPolity": "Kiwiland",
+        "contested": false,
+        "holders": [
+          "Kiwiland"
+        ],
+        "keyHolders": {
+          "key-sydney": "Kiwiland",
+          "key-canberra": "Kiwiland"
+        },
+        "sovereignty": "Emutopia"
+      },
+      "ownershipOverride": "Kiwiland",
+      "sovereigntyOverride": "Emutopia",
+      "keys": {
+        "key-sydney": "Kiwiland",
+        "key-canberra": "Kiwiland"
+      },
+      "sitesFollowing": [
+        "marker-site-emu-office-nsw",
+        "marker-site-emu-office-canberra",
+        "marker-site-emu-welfare-nsw",
+        "marker-site-emu-welfare-canberra",
+        "marker-site-emu-power-nsw",
+        "marker-site-emu-power-canberra",
+        "marker-site-emu-factory-nsw"
+      ],
+      "sources": {
+        "Emutopia": {
+          "cities": 6,
+          "cityYield": 377,
+          "facilityYield": 170,
+          "dailyYield": 547,
+          "manpower": 113500
+        },
+        "Kiwiland": {
+          "cities": 8,
+          "cityYield": 374,
+          "facilityYield": 135,
+          "dailyYield": 509,
+          "manpower": 86900
+        }
+      }
+    },
+    "controlRightsInit": {
+      "keys": 19,
+      "sites": 75,
+      "regions": 16,
+      "noTransfer": true,
+      "idempotent": true
+    },
+    "controlRightsWellington": {
+      "populationBefore": {
+        "Emutopia": 27842724.5345,
+        "Kiwiland": 5366137.15
+      },
+      "populationAfter": {
+        "Emutopia": 28609315.5345,
+        "Kiwiland": 4599546.15
+      },
+      "expectedMoved": 766591,
+      "movedTokens": [
+        {
+          "id": "kiw-office-ln",
+          "owner": "Emutopia",
+          "controller": "Emutopia",
+          "capturedBy": "Emutopia"
+        },
+        {
+          "id": "kiw-rig-ln",
+          "owner": "Emutopia",
+          "controller": "Emutopia",
+          "capturedBy": "Emutopia"
+        },
+        {
+          "id": "kiw-welfare-ln",
+          "owner": "Emutopia",
+          "controller": "Emutopia",
+          "capturedBy": "Emutopia"
+        }
+      ],
+      "region": {
+        "controller": "Emutopia",
+        "administeringPolity": "Emutopia",
+        "contested": false,
+        "holders": [
+          "Emutopia"
+        ],
+        "keyHolders": {
+          "key-wellington": "Emutopia"
+        },
+        "sovereignty": "Kiwiland"
+      },
+      "idempotent": true,
+      "noCaptureNextTickEqualsNoControlRights": true,
+      "nextTickNoCapture": {
+        "Emutopia": {
+          "population": 27884488.621302,
+          "gdpMonthly": 174803731446.23,
+          "taxRevenue": 48945044804.94,
+          "officeWorkers": 27783374.5345,
+          "costCentreWorkers": 59350
+        },
+        "Kiwiland": {
+          "population": 5374186.355725,
+          "gdpMonthly": 25967565177.5,
+          "taxRevenue": 7270918249.7,
+          "officeWorkers": 5354137.15,
+          "costCentreWorkers": 12000
+        }
+      },
+      "nextTickCaptured": {
+        "Emutopia": {
+          "population": 28652229.507802,
+          "gdpMonthly": 179613339404.56,
+          "taxRevenue": 50291735033.28,
+          "officeWorkers": 28547815.5345,
+          "costCentreWorkers": 61500
+        },
+        "Kiwiland": {
+          "population": 4599546.15,
+          "gdpMonthly": 21825000000,
+          "taxRevenue": 6111000000,
+          "officeWorkers": 4500000,
+          "costCentreWorkers": 9850
+        }
+      }
+    },
+    "controlRightsNsw": {
+      "contested": {
+        "population": {
+          "Emutopia": 27110021.5345,
+          "Kiwiland": 6098840.15
+        },
+        "movedTokens": [
+          "emu-office-canberra:EMU-NSW:Kiwiland",
+          "emu-power-canberra:EMU-NSW:Kiwiland",
+          "emu-welfare-canberra:EMU-NSW:Kiwiland"
+        ]
+      },
+      "full": {
+        "population": {
+          "Emutopia": 18480405.5345,
+          "Kiwiland": 14728456.15
+        },
+        "movedTokens": [
+          "emu-factory-nsw",
+          "emu-office-canberra",
+          "emu-office-nsw",
+          "emu-power-canberra",
+          "emu-power-nsw",
+          "emu-welfare-canberra",
+          "emu-welfare-nsw"
+        ],
+        "region": {
+          "controller": "Kiwiland",
+          "administeringPolity": "Kiwiland",
+          "contested": false,
+          "holders": [
+            "Kiwiland"
+          ],
+          "keyHolders": {
+            "key-sydney": "Kiwiland",
+            "key-canberra": "Kiwiland"
+          },
+          "sovereignty": "Emutopia"
+        }
+      }
+    },
+    "sources": {
+      "baseline": {
+        "Emutopia": {
+          "cities": [
+            "key-perth",
+            "key-darwin",
+            "key-adelaide",
+            "key-brisbane",
+            "key-sydney",
+            "key-canberra",
+            "key-melbourne",
+            "key-hobart"
+          ],
+          "cityCount": 8,
+          "cityYield": 542,
+          "facilityCount": 19,
+          "facilityYield": 210,
+          "dailyYield": 752,
+          "manpower": 171000,
+          "facilities": [
+            "emu-factory-nsw:20",
+            "emu-factory-qld:20",
+            "emu-factory-vic:20",
+            "emu-metal-qld:5",
+            "emu-metal-sa:5",
+            "emu-metal-tas:5",
+            "emu-metal-wa:5",
+            "emu-offshore-rig-qld:15",
+            "emu-power-canberra:10",
+            "emu-power-nsw:10",
+            "emu-power-nt:10",
+            "emu-power-qld:10",
+            "emu-power-sa:10",
+            "emu-power-tas:10",
+            "emu-power-vic:10",
+            "emu-power-wa:10",
+            "emu-rare-nt:5",
+            "emu-rig-sa:15",
+            "emu-rig-wa:15"
+          ]
+        },
+        "Kiwiland": {
+          "cities": [
+            "key-auckland",
+            "key-hamilton",
+            "key-tauranga",
+            "key-wellington",
+            "key-christchurch",
+            "key-dunedin"
+          ],
+          "cityCount": 6,
+          "cityYield": 209,
+          "facilityCount": 8,
+          "facilityYield": 95,
+          "dailyYield": 304,
+          "manpower": 29400,
+          "facilities": [
+            "kiw-factory-cs:20",
+            "kiw-factory-na:20",
+            "kiw-metal-wb:5",
+            "kiw-power-cs:10",
+            "kiw-power-na:10",
+            "kiw-power-wb:10",
+            "kiw-rare-sl:5",
+            "kiw-rig-ln:15"
+          ]
+        },
+        "Kaguland": {
+          "cities": [
+            "key-driftwood-landing",
+            "key-reefwatch",
+            "key-port-kagu"
+          ],
+          "cityCount": 3,
+          "cityYield": 80,
+          "facilityCount": 3,
+          "facilityYield": 45,
+          "dailyYield": 125,
+          "manpower": 2600,
+          "facilities": [
+            "kag-factory-n:20",
+            "kag-offshore-rig-i:15",
+            "kag-power-s:10"
+          ]
+        },
+        "Cassowary Rebels": {
+          "cities": [
+            "key-cairns",
+            "key-townsville"
+          ],
+          "cityCount": 2,
+          "cityYield": 57,
+          "facilityCount": 2,
+          "facilityYield": 30,
+          "dailyYield": 87,
+          "manpower": 3650,
+          "facilities": [
+            "csw-factory-townsville:20",
+            "csw-power-cairns:10"
+          ]
+        }
+      }
+    }
+  }
 }

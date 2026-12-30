@@ -13,12 +13,17 @@ import {
   deployUnit,
   moveUnit,
   attackUnit,
+  captureUnit,
+  CAPTURE_TARGET_ERROR,
   getUnitById,
   placeUnitAdmin,
+  getWorldSnapshot,
+  subscribeUnits,
   ORDER_NOT_SAVED,
   UNIT_NOT_SAVED,
   ATTACK_TARGET_ERROR,
 } from "./unitsController.js";
+import { findCapturableSite } from "../../runtime/regionControl.js";
 import { recordMapTrace, recordMapWork } from "../../runtime/mapPerfTrace.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 import { ensurePmtilesProtocol } from "./mapLibreSetup.js";
@@ -1149,6 +1154,45 @@ const WorldMap = ({ isGlobe = false }) => {
         };
     };
 
+    // A capturable target under the cursor while the Capture target mode is
+    // armed: first the operational overlay's key settlements and capturable
+    // sites (OperationalLayers draws every capturable site in this mode), then
+    // — as a fallback for markers the overlay did not draw — the ordinary
+    // marker/city glyphs (economy sites, ports). Returns the plain target id
+    // (key-*, marker-*, or a port id) or "". Only ever called in capture mode,
+    // so it never steals clicks from units in the normal click path.
+    const captureTargetAt = () => {
+      const overlayLayers = [
+        "operational-settlements",
+        "operational-settlement-labels",
+        "operational-capturable-sites",
+        "operational-capturable-labels",
+      ].filter((id) => map.getLayer(id));
+      const overlayHits = overlayLayers.length
+        ? map.queryRenderedFeatures(event.point, { layers: overlayLayers })
+        : [];
+      for (const hit of overlayHits) {
+        const targetId = String(hit?.properties?.targetId || hit?.properties?.id || "").trim();
+        if (targetId) return targetId;
+      }
+      const glyphLayers = [
+        ...V_NEXT_MARKER_SHAPE_LAYER_IDS,
+        "cities-shapes",
+        "cities-capitals",
+      ].filter((id) => map.getLayer(id));
+      const glyphHits = glyphLayers.length
+        ? map.queryRenderedFeatures(event.point, { layers: glyphLayers })
+        : [];
+      const world = getWorldSnapshot();
+      for (const hit of glyphHits) {
+        const rawId = String(hit?.properties?.id || "").trim();
+        if (!rawId) continue;
+        const site = world ? findCapturableSite(world, rawId) : null;
+        if (site) return site.targetId;
+      }
+      return "";
+    };
+
     const mode = getInteractionMode();
     // The map draws world copies either side of the date line and a click on
     // one reports its unwrapped longitude (e.g. 210); a unit is stored in range.
@@ -1172,6 +1216,53 @@ const WorldMap = ({ isGlobe = false }) => {
         }
         clearInteractionMode();
         focusUnit({ id: mode.unitId, lngLat: { lng: clicked.lng, lat: clicked.lat } });
+      });
+      return;
+    }
+
+    // A Capture order from the unit card: the next click names the hostile key
+    // settlement or capturable site. A click that hits no capturable target
+    // keeps the banner armed with "Click a hostile settlement or site"; every
+    // other refusal (own or friendly site, an active battlefield, combat
+    // ineffective, an engaged formation, ...) comes back as a sentence from
+    // captureUnit and is shown in the same banner. When the capture would open
+    // war, the mode becomes unit-attack-confirm with orderKind "capture" and
+    // the unit card renders the war dialog ("Open war and capture");
+    // confirming re-runs captureUnit with confirm:true, cancelling clears it.
+    if (mode.kind === "unit-capture") {
+      const targetId = captureTargetAt();
+      if (!targetId) {
+        if (getInteractionMode().kind === "unit-capture") {
+          setInteractionMode({ ...mode, error: CAPTURE_TARGET_ERROR });
+        }
+        return;
+      }
+      void captureUnit(mode.unitId, targetId).then((result) => {
+        if (getInteractionMode().kind !== "unit-capture") return;
+        if (result?.needsWarConfirmation) {
+          const targetName = result.targetName || result.targetLabel || "";
+          setInteractionMode({
+            kind: "unit-attack-confirm",
+            unitId: mode.unitId,
+            targetId: result.targetId || targetId,
+            targetUnitId: "",
+            targetLabel: targetName,
+            targetName,
+            targetOwner: result.targetOwner || "",
+            orderKind: "capture",
+          });
+          return;
+        }
+        if (!result?.ok) {
+          setInteractionMode({ ...mode, error: result?.error || ORDER_NOT_SAVED });
+          return;
+        }
+        clearInteractionMode();
+        const attacker = getUnitById(mode.unitId);
+        focusUnit({
+          id: mode.unitId,
+          lngLat: attacker ? { lng: attacker.lng, lat: attacker.lat } : { lng: clicked.lng, lat: clicked.lat },
+        });
       });
       return;
     }
@@ -1297,6 +1388,32 @@ const WorldMap = ({ isGlobe = false }) => {
     map.on("click", handleRegionClick);
     return () => map.off("click", handleRegionClick);
   }, [handleRegionClick, map]);
+
+  // While the Capture target mode is armed, show a crosshair over the map so
+  // the next click reads as picking a target (the mode banner says what to
+  // click and carries the Cancel button). The cursor is restored as soon as
+  // the mode is cleared or the map goes away.
+  useEffect(() => {
+    if (!map) return undefined;
+    let canvas = null;
+    try {
+      canvas = map.getCanvas?.() ?? null;
+    } catch {
+      canvas = null;
+    }
+    if (!canvas) return undefined;
+    const apply = () => {
+      const active = getInteractionMode()?.kind === "unit-capture";
+      if (active) canvas.style.cursor = "crosshair";
+      else if (canvas.style.cursor === "crosshair") canvas.style.cursor = "";
+    };
+    apply();
+    const unsubscribe = subscribeUnits(apply);
+    return () => {
+      unsubscribe();
+      if (canvas.style.cursor === "crosshair") canvas.style.cursor = "";
+    };
+  }, [map]);
 
   // The palette is re-read whenever colors.json is written (every AI turn can mint
   // or recolour a polity, and the main menu's faction creator writes the player's

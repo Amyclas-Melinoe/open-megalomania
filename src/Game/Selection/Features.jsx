@@ -17,6 +17,9 @@ import { isSameFeatureSelection, useCardScreenPos } from "./mapCards.js";
 import { useEventsById } from "./eventLookup.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { resolveSiteActions } from "./siteActions.js";
+import { playerOwnsSite, resolveSiteControl, siteCaptureJobsFor } from "./siteActions.js";
+import { findCapturableSite } from "../../runtime/regionControl.js";
+import { CAPTURE_PAUSE_TEXT, captureStatusLabel } from "../Map/operationalMapFeatures.js";
 import { requestConstructionFocus } from "../GameUI/constructionOpen.js";
 
 let _setSelection = null;
@@ -208,6 +211,25 @@ const FeaturePopup = () => {
     world: getWorldStateSnapshot(),
   });
   const siteOccupied = siteActions?.occupied === true;
+  // Stage 3 control info: nominal sovereign vs the power that actually holds
+  // the place, whether its region is contested and who holds each key
+  // settlement, plus any running capture job for this marker / bound token.
+  // Read from the map world snapshot, which follows oh:world-updated.
+  const controlWorld = getWorldStateSnapshot() ?? null;
+  const controlSite = liveMarker && controlWorld ? findCapturableSite(controlWorld, liveMarker.id) : null;
+  const siteControl = resolveSiteControl({ world: controlWorld, marker: liveMarker, site: siteActions });
+  const captureJob = liveMarker && controlWorld
+    ? siteCaptureJobsFor(controlWorld, {
+      markerId: liveMarker.id,
+      tokenId: liveMarker.economySite?.tokenId || controlSite?.tokenId || "",
+    })[0] ?? null
+    : null;
+  const playerCode = playerCountry || getPlayerCode();
+  // The player still owns the ground but another power controls it: no site
+  // actions until it is retaken, and the card says why.
+  const lostControl = Boolean(siteActions && !siteActions.owned && siteActions.reason === "foreign"
+    && siteActions.sovereign && siteActions.controller
+    && playerOwnsSite(siteActions.sovereign, playerCode, controlWorld));
 
   useEffect(() => {
     if (selection?.source === "marker" && !liveMarker) _dismiss?.();
@@ -250,6 +272,8 @@ const FeaturePopup = () => {
 
   // Hook order must not depend on the selection — called before any return.
   const ownerName = useCountryDisplayName(siteActions?.owner || liveMarker?.ownerCode || selection?.ownerCode || "");
+  const sovereignName = useCountryDisplayName(siteControl.sovereign || siteActions?.owner || liveMarker?.ownerCode || selection?.ownerCode || "");
+  const controllerName = useCountryDisplayName(siteControl.controller || siteActions?.owner || liveMarker?.ownerCode || selection?.ownerCode || "");
   // The last two events that built or changed a structure, newest first, read
   // through the cache the unit card shares (eventLookup.js).
   const sourceEvents = useEventsById(
@@ -415,7 +439,15 @@ const FeaturePopup = () => {
         </div>
 
         <div style={{ padding: "0 12px 10px" }}>
-          {ownerName ? <DetailRow label="Owner" value={ownerName} /> : null}
+          {/* Stage 3: markers and sites name the nominal sovereign and the power
+              that actually controls them; a plain city with no control data
+              keeps the old Owner row. */}
+          {siteControl.hasControl && (siteControl.sovereign || siteControl.controller) ? (
+            <>
+              {siteControl.sovereign ? <DetailRow label="Sovereign" value={sovereignName || siteControl.sovereign} /> : null}
+              {siteControl.controller ? <DetailRow label="Controller" value={controllerName || siteControl.controller} /> : null}
+            </>
+          ) : ownerName ? <DetailRow label="Owner" value={ownerName} /> : null}
           {Number.isFinite(population) && population > 0 ? (
             <DetailRow label="Population" value={population.toLocaleString()} />
           ) : null}
@@ -465,6 +497,83 @@ const FeaturePopup = () => {
               {feature.note}
             </div>
           ) : null}
+          {/* Operational control in plain words: controlled by whom, or
+              contested with every key settlement's holder named. */}
+          {siteControl.hasControl && (
+            <div
+              data-feature-control=""
+              data-feature-control-state={siteControl.contested ? "contested" : "controlled"}
+              style={{ marginTop: "8px", paddingTop: "7px", borderTop: "1px solid rgba(255,255,255,0.12)" }}
+            >
+              <div style={{ fontSize: "9px", fontWeight: 800, letterSpacing: "0.07em", textTransform: "uppercase", color: "rgba(255,255,255,0.45)", marginBottom: "4px" }}>
+                Control
+              </div>
+              <div data-feature-control-summary="" style={{ fontSize: "11px", lineHeight: 1.45, color: "rgba(255,255,255,0.82)", overflowWrap: "anywhere" }}>
+                {siteControl.contested ? (
+                  <>
+                    <span style={{ color: "#fcd34d", fontWeight: 700 }}>Region contested</span>
+                    {siteControl.keys.length > 0 ? (
+                      <> — {siteControl.keys.map((key, index) => (
+                        <span key={key.id || index} data-feature-control-key={key.id || ""}>
+                          {index > 0 ? "; " : ""}
+                          <span data-no-translate>{key.name}</span> Held by <span data-no-translate>{key.controller || "nobody"}</span>
+                        </span>
+                      ))}</>
+                    ) : null}
+                    .
+                  </>
+                ) : siteControl.keys.length > 0 && siteControl.controller ? (
+                  <>
+                    <span style={{ color: "#86efac", fontWeight: 700 }}>Region controlled</span>
+                    {" — every key settlement here is held by "}
+                    <span data-no-translate>{siteControl.regionController || siteControl.controller}</span>.
+                  </>
+                ) : siteControl.controller ? (
+                  <>
+                    <span style={{ color: "#86efac", fontWeight: 700 }}>Site held</span>
+                    {" — "}
+                    <span data-no-translate>{siteControl.controller}</span>
+                    {" operates it."}
+                  </>
+                ) : null}
+              </div>
+              <div data-feature-control-rights="" style={{ marginTop: "3px", fontSize: "11px", lineHeight: 1.45, color: "rgba(255,255,255,0.64)", overflowWrap: "anywhere" }}>
+                {siteControl.contested
+                  ? "Each side keeps the key settlements, sites and facilities it holds; region-wide control waits until one side holds every key. "
+                  : "Facilities, output, supply and manpower follow the controller. "}
+                {siteControl.sovereign && siteControl.controller
+                  && siteControl.sovereign.toLowerCase() !== siteControl.controller.toLowerCase()
+                  ? <>Sovereignty stays with <span data-no-translate>{sovereignName || siteControl.sovereign}</span>.</>
+                  : "Sovereignty is unchanged."}
+              </div>
+            </div>
+          )}
+          {/* A running capture job for this site or its bound economy site. */}
+          {captureJob && (
+            <div
+              data-feature-capture={captureJob.paused ? "paused" : "capturing"}
+              data-feature-capture-target={captureJob.targetId || ""}
+              data-feature-capture-paused={captureJob.paused || ""}
+              data-feature-capture-progress={String(captureJob.progressHours)}
+              data-feature-capture-required={String(captureJob.requiredHours)}
+              style={{ marginTop: "8px", paddingTop: "7px", borderTop: "1px solid rgba(255,255,255,0.12)" }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                <span data-feature-capture-status="" style={{ fontSize: "11px", fontWeight: 800, color: captureJob.paused ? "#fcd34d" : "#8ecbe8" }}>
+                  {captureStatusLabel(captureJob)}
+                </span>
+              </div>
+              <div style={{ marginTop: "2px", fontSize: "11px", lineHeight: 1.45, color: "rgba(255,255,255,0.68)", overflowWrap: "anywhere" }}>
+                {captureJob.captor ? (
+                  <>Capturing power: <span data-no-translate style={{ color: "rgba(255,255,255,0.9)", fontWeight: 700 }}>{captureJob.captor}</span>. </>
+                ) : null}
+                {captureJob.paused
+                  ? (CAPTURE_PAUSE_TEXT[captureJob.paused] || "Progress is paused.")
+                  : "The site changes hands when the timer finishes."}
+                {" "}Progress <span data-no-translate>{captureJob.progressHours.toFixed(1)}</span> of <span data-no-translate>{captureJob.requiredHours}</span> hours.
+              </div>
+            </div>
+          )}
           {siteActions && siteActions.available ? (
             <div data-feature-site-actions="" style={{ marginTop: "9px", paddingTop: "8px", borderTop: "1px solid rgba(255,255,255,0.12)" }}>
               <div style={{ fontSize: "9px", fontWeight: 800, letterSpacing: "0.07em", textTransform: "uppercase", color: "rgba(255,255,255,0.45)", marginBottom: "5px" }}>
@@ -497,6 +606,11 @@ const FeaturePopup = () => {
           {siteActions && siteActions.owned && siteActions.reason === "busy" ? (
             <div data-feature-site-note="busy" role="status" style={{ marginTop: "8px", fontSize: "11px", lineHeight: 1.45, color: "rgba(255,255,255,0.72)" }}>
               Work or a change order is already under way on this site.
+            </div>
+          ) : null}
+          {lostControl ? (
+            <div data-feature-site-note="controlled-by-other" role="status" style={{ marginTop: "8px", fontSize: "11px", lineHeight: 1.45, color: "#fbbf24" }}>
+              {`Held by ${controllerName || siteActions.controller} — this site now works for whoever controls it. Take it back to use its facilities again.`}
             </div>
           ) : null}
           {!isCity && approximate ? (

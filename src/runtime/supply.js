@@ -1,9 +1,9 @@
 /*! Open Megalomania — fork: supply, upkeep, readiness and manpower rules (pure) © 2026 Nicholas Krol, AGPL-3.0-or-later; see LICENSE. */
-// Stage 2 supply model (spec §5.4, R4/R5). One pure module owns the numbers
-// and the tick: a polity's supply comes from the key settlements and the
-// facilities in the regions it controls; every land formation (and every air
-// wing) draws upkeep from that pool each day; a deficit drains the stock and
-// then costs readiness; a formation at 60% readiness or lower is combat
+// Stage 2+3 supply model (spec §5.4, §10; R4/R5). One pure module owns the
+// numbers and the tick: a polity's supply comes from the key settlements and
+// the facilities in the regions it controls; every land formation (and every
+// air wing) draws upkeep from that pool each day; a deficit drains the stock
+// and then costs readiness; a formation at 60% readiness or lower is combat
 // ineffective; one at 0 loses 1% strength a day. New formations and
 // reinforcements are paid for from the manpower pool, which is the controlled
 // population divided by 100.
@@ -13,10 +13,16 @@
 // world and the same skip produce byte-identical output, and the state
 // (stock, readiness, pools, last tick) survives a JSON save/reload.
 //
-// Control is read from the key settlements and the economy tokens; Stage 2
-// never changes control itself (no capture yet). Capturing a key or a region
-// is therefore just a matter of flipping `controller` / the region owner, and
-// the next `ensureSupplyState` / `advanceSupply` / `supplyOverview` follows.
+// Stage 3 makes the sources control-aware (spec §10.1.1): a key settlement
+// yields to its controller; in a controlled region every facility follows the
+// region controller; in a contested region each side keeps the facilities
+// nearest the keys it holds (nearest-key binding from regionControl.js), and a
+// facility captured outright yields to its captor; a region with no keys keeps
+// its old region-level behaviour. `advanceSupply` also lets a polity in
+// shortfall draw supply from allies that granted it a supply share
+// (`grantedSupplyFor` in logisticsAccess.js): the host's stock is debited up to
+// its allowance, and the host must not itself be short. With no grants the
+// tick is byte-identical to Stage 2.
 
 import {
   ECHELONS,
@@ -26,6 +32,24 @@ import {
   normalizeEchelon,
   normalizeManeuverClass,
 } from "./unitEchelons.js";
+import {
+  keyControllerOf,
+  keySettlementById,
+  keySettlementList,
+  normalizeKeySettlements,
+  regionControlMap,
+  tokenKeyBinding,
+} from "./regionControl.js";
+import { grantedSupplyFor } from "./logisticsAccess.js";
+
+// The key-settlement helpers moved to regionControl.js in Stage 3 (one source
+// of truth); they are re-exported here so every existing import keeps working.
+export {
+  keySettlementById,
+  keySettlementList,
+  normalizeKeySettlements,
+  regionControlMap,
+} from "./regionControl.js";
 
 // ---- canonical numbers (R5) -------------------------------------------------
 
@@ -279,129 +303,29 @@ export const supplyActive = (world) => {
 };
 
 // ---- key settlements and regional control -----------------------------------
-
-// Normalise `world.keySettlements` into `{ [regionId]: [entry, ...] }`.
-// Accepts the canonical object-of-arrays and a flat array of entries. Every
-// entry gains the documented defaults; nothing is shared with the input.
-export const normalizeKeySettlements = (raw) => {
-  const groups = new Map();
-  const push = (entry, fallbackRegion) => {
-    if (!isPlainObject(entry)) return;
-    const name = clean(entry.name || entry.city || entry.label || entry.id || "");
-    const regionId = clean(entry.regionId || entry.region || fallbackRegion || "");
-    const id = clean(entry.id) || `key-${slug(name || regionId || "settlement")}`;
-    const normalized = {
-      id,
-      name: name || id,
-      regionId,
-      kind: clean(entry.kind) || "city",
-      city: clean(entry.city) || name || id,
-      lng: finiteNum(entry.lng) ? Number(entry.lng) : 0,
-      lat: finiteNum(entry.lat) ? Number(entry.lat) : 0,
-      population: finiteNum(entry.population) ? Math.max(0, Number(entry.population)) : 0,
-      administrative: entry.administrative === true,
-      ownerCode: clean(entry.ownerCode || entry.owner || entry.country || ""),
-      controller: clean(entry.controller || ""),
-    };
-    if (!groups.has(regionId)) groups.set(regionId, []);
-    groups.get(regionId).push(normalized);
-  };
-
-  if (Array.isArray(raw)) {
-    for (const entry of raw) push(entry, "");
-  } else if (isPlainObject(raw)) {
-    for (const [regionId, value] of Object.entries(raw)) {
-      if (Array.isArray(value)) {
-        for (const entry of value) push(entry, regionId);
-      } else if (isPlainObject(value)) {
-        push(value, regionId);
-      }
-    }
-  }
-
-  const out = {};
-  for (const [regionId, entries] of groups) {
-    if (entries.length) out[regionId] = entries;
-  }
-  return out;
-};
-
-// The controller a key settlement has right now: an explicit `controller`
-// wins, then the region's nominal owner, then the settlement's own owner.
-const controllerOfKey = (entry, overrides) => (
-  clean(entry?.controller)
-  || clean(mapLookup(overrides, entry?.regionId))
-  || clean(entry?.ownerCode)
-  || ""
-);
+// Stage 3: `normalizeKeySettlements`, `keySettlementList`, `keySettlementById`
+// and `regionControlMap` live in regionControl.js and are re-exported at the
+// top of this module. `regionControlMap(world)` returns the Stage 3 entries
+// `{ controller, administeringPolity, contested, holders, keyHolders,
+// sovereignty }`; supply only reads `controller`, `contested`, `keyHolders`
+// and `sovereignty`.
 
 const regionOverridesOf = (world) => (
   isPlainObject(world?.regionOwnershipOverrides) ? world.regionOwnershipOverrides : {}
 );
 
-// Every key settlement, flat, with its controller resolved. Fresh objects.
-export const keySettlementList = (world) => {
-  const groups = normalizeKeySettlements(world?.keySettlements);
-  const overrides = regionOverridesOf(world);
-  const list = [];
-  for (const entries of Object.values(groups)) {
-    for (const entry of entries) {
-      list.push({ ...entry, controller: controllerOfKey(entry, overrides) });
-    }
+// Look a region's control entry up without regard to case. Entries come from
+// regionControlMap(world), computed from the key settlements on this call (not
+// from a possibly stale persisted `world.regionControl`).
+const controlEntryOf = (control, regionId) => {
+  const name = clean(regionId);
+  if (!name) return null;
+  if (isPlainObject(control[name])) return control[name];
+  const target = fold(name);
+  for (const [key, value] of Object.entries(control)) {
+    if (fold(key) === target) return value;
   }
-  return list;
-};
-
-// One key settlement by id (exact first, then case-insensitive); null if none.
-export const keySettlementById = (world, id) => {
-  const target = clean(id);
-  if (!target) return null;
-  const list = keySettlementList(world);
-  const exact = list.find((entry) => entry.id === target);
-  if (exact) return exact;
-  const wanted = fold(target);
-  return list.find((entry) => fold(entry.id) === wanted) || null;
-};
-
-// Control of each region: all keys held by the same controller means that
-// controller holds the region; keys split between controllers means the
-// region is contested; a region with no keys is held by its nominal owner
-// (`regionOwnershipOverrides`) and is not contested. Stage 2 never alters
-// control itself.
-export const regionControlMap = (world) => {
-  const groups = normalizeKeySettlements(world?.keySettlements);
-  const overrides = regionOverridesOf(world);
-  const groupByFold = new Map();
-  for (const [regionId, entries] of Object.entries(groups)) groupByFold.set(fold(regionId), entries);
-
-  const regionIds = [];
-  const seen = new Set();
-  const remember = (regionId) => {
-    const name = clean(regionId);
-    const key = fold(name);
-    if (!name || seen.has(key)) return;
-    seen.add(key);
-    regionIds.push(name);
-  };
-  for (const regionId of Object.keys(groups)) remember(regionId);
-  for (const regionId of Object.keys(overrides)) remember(regionId);
-
-  const out = {};
-  for (const regionId of regionIds) {
-    const entries = groupByFold.get(fold(regionId)) || [];
-    if (!entries.length) {
-      out[regionId] = { controller: clean(mapLookup(overrides, regionId)), contested: false };
-      continue;
-    }
-    const controllers = entries.map((entry) => controllerOfKey(entry, overrides));
-    const distinct = new Set(controllers.map((name) => fold(name)));
-    if (distinct.size <= 1) {
-      out[regionId] = { controller: controllers[0] || "", contested: false };
-    } else {
-      out[regionId] = { controller: "", contested: true };
-    }
-  }
-  return out;
+  return null;
 };
 
 // ---- sources: what a polity's controlled key settlements and facilities yield ----
@@ -415,24 +339,135 @@ const cityYieldOf = (population, rules) => {
   );
 };
 
-const regionControlOf = (control, regionId) => {
-  const name = clean(regionId);
-  if (!name) return null;
-  if (isPlainObject(control[name])) return control[name];
-  const target = fold(name);
-  for (const [key, value] of Object.entries(control)) {
-    if (fold(key) === target) return value;
+// Every facility the world knows, with the control fields supply needs, merged
+// by token id:
+//   1. `world.economyDefinition.tokens.instances` — the scenario's nominal
+//      token list (the shape Stage 2 read);
+//   2. `world.economy.tokens` — the live engine ledger, where control-rights
+//      reconciliation writes `controller` / `capturedBy` / `owner`;
+//   3. `world.markers` carrying `economySite.tokenId` — coordinates, region and
+//      marker controller. Markers are what bind a facility to its nearest key
+//      settlement in a contested region.
+const facilityCandidates = (world) => {
+  const candidates = [];
+  const byToken = new Map();
+  const ensure = (rawTokenId) => {
+    const tokenId = clean(rawTokenId);
+    const key = fold(tokenId);
+    if (!key) return null;
+    if (!byToken.has(key)) {
+      const entry = {
+        tokenId,
+        type: "",
+        regionId: "",
+        controller: "",
+        ownerCode: "",
+        capturedBy: "",
+        markerId: "",
+        markerController: "",
+        markerOwnerCode: "",
+        markerCapturedBy: "",
+        tokenCapturedBy: "",
+      };
+      byToken.set(key, entry);
+      candidates.push(entry);
+    }
+    return byToken.get(key);
+  };
+
+  const rawInstances = world?.economyDefinition?.tokens?.instances;
+  for (const instance of Array.isArray(rawInstances) ? rawInstances : []) {
+    if (!isPlainObject(instance)) continue;
+    const entry = ensure(instance.id ?? instance.tokenId);
+    if (!entry) continue;
+    entry.type = entry.type || fold(instance.type);
+    entry.regionId = entry.regionId || clean(instance.region || instance.regionId || "");
+    entry.controller = entry.controller || clean(instance.controller || "");
+    entry.ownerCode = entry.ownerCode || clean(instance.owner || instance.ownerCode || "");
+    entry.capturedBy = entry.capturedBy || clean(instance.capturedBy || "");
+    entry.tokenCapturedBy = entry.tokenCapturedBy || clean(instance.capturedBy || "");
   }
-  return null;
+
+  const liveTokens = isPlainObject(world?.economy?.tokens) ? world.economy.tokens : null;
+  if (liveTokens) {
+    for (const [rawId, token] of Object.entries(liveTokens)) {
+      if (!isPlainObject(token)) continue;
+      const entry = ensure(token.id ?? token.tokenId ?? rawId);
+      if (!entry) continue;
+      entry.type = fold(token.type ?? token.siteType ?? entry.type) || entry.type;
+      entry.regionId = clean(token.region ?? token.regionId ?? entry.regionId) || entry.regionId;
+      entry.controller = clean(token.controller || "") || entry.controller;
+      entry.ownerCode = clean(token.owner ?? token.ownerCode ?? entry.ownerCode) || entry.ownerCode;
+      entry.capturedBy = clean(token.capturedBy || "") || entry.capturedBy;
+      entry.tokenCapturedBy = clean(token.capturedBy || "") || entry.tokenCapturedBy;
+    }
+  }
+
+  const markers = Array.isArray(world?.markers) ? world.markers : [];
+  for (const marker of markers) {
+    if (!isPlainObject(marker)) continue;
+    const tokenId = clean(marker?.economySite?.tokenId);
+    if (!tokenId) continue;
+    const entry = ensure(tokenId);
+    if (!entry) continue;
+    entry.type = entry.type || fold(marker.economySite?.type || marker.kind);
+    entry.regionId = entry.regionId || clean(marker.regionId || "");
+    entry.markerController = clean(marker.controller || "") || entry.markerController;
+    entry.markerOwnerCode = clean(marker.ownerCode || "") || entry.markerOwnerCode;
+    entry.markerCapturedBy = clean(marker.capturedBy || "") || entry.markerCapturedBy;
+    if (!entry.markerId && clean(marker.id)) entry.markerId = clean(marker.id);
+  }
+
+  return candidates;
+};
+
+// Which polity a facility's supply yields to. Control follows the region's key
+// settlements (spec §10.1.1, R5):
+//   - controlled region (keys held by one side): the region's controller — all
+//     facilities follow full control;
+//   - contested region: a facility captured outright stays with its captor
+//     (each side keeps the sites it holds); otherwise it follows the key
+//     settlement it is bound to (nearest key via the marker's coordinates, else
+//     the region's administrative key), with an explicit marker/token
+//     controller as the fallback;
+//   - no-key region: an explicit (captured) controller, else the region's
+//     nominal controller as before, else the facility's own owner;
+//   - unknown region: explicit controller, else owner.
+const facilityControllerOf = (world, control, facility) => {
+  const region = controlEntryOf(control, facility.regionId);
+  const explicit = clean(facility.markerController) || clean(facility.controller) || "";
+  const capturedBy = clean(facility.markerCapturedBy)
+    || clean(facility.capturedBy)
+    || clean(facility.tokenCapturedBy)
+    || "";
+  if (!region) return explicit || clean(facility.markerOwnerCode) || clean(facility.ownerCode) || "";
+  const keyHolders = isPlainObject(region.keyHolders) ? region.keyHolders : {};
+  if (Object.keys(keyHolders).length === 0) {
+    return explicit
+      || clean(region.controller)
+      || clean(facility.markerOwnerCode)
+      || clean(facility.ownerCode)
+      || "";
+  }
+  if (!region.contested) return clean(region.controller) || explicit || "";
+  if (explicit && capturedBy) return explicit;
+  const keyId = tokenKeyBinding(world, facility.tokenId);
+  if (keyId) {
+    const holder = clean(keyHolders[keyId]) || clean(keySettlementById(world, keyId)?.controller);
+    if (holder) return holder;
+  }
+  return explicit;
 };
 
 // A polity's supply base from the current world:
 //   cities       controlled key settlements, each with its daily yield
-//   facilities   positive-yield economy tokens in controlled, non-contested regions
+//   facilities   positive-yield facilities that yield to this polity: every
+//                facility in a region it controls, the facilities nearest its
+//                keys in a contested region, and captured facilities it holds
 //   cityYield / facilityYield / dailyYield / manpowerContribution
-// A contested region yields no facility bonus to anyone (each side keeps the
-// key settlements it actually holds); a key settlement yields to its controller.
-// Offices and welfare give no supply, and are not listed as facilities.
+// A key settlement yields to its controller and contributes its manpower.
+// Offices and welfare give no supply, and are not listed as facilities. With
+// no capture this equals the Stage 2 numbers exactly.
 export const controlledSources = (world, polity) => {
   const rules = normalizeSupplyRules(world?.supplyRules);
   const target = fold(polity);
@@ -458,21 +493,22 @@ export const controlledSources = (world, polity) => {
     }
 
     const control = regionControlMap(world);
-    const rawInstances = world?.economyDefinition?.tokens?.instances;
-    const instances = Array.isArray(rawInstances) ? rawInstances : [];
-    for (const instance of instances) {
-      if (!isPlainObject(instance)) continue;
-      const regionId = clean(instance.region || instance.regionId || "");
-      const region = regionControlOf(control, regionId);
-      if (!region || region.contested || fold(region.controller) !== target) continue;
-      const type = fold(instance.type);
+    for (const candidate of facilityCandidates(world)) {
+      const type = fold(candidate.type);
       const value = num(rules.facilityYields[type], 0);
       if (!(value > 0)) continue;
+      const controller = facilityControllerOf(world, control, candidate);
+      if (fold(controller) !== target) continue;
+      const region = controlEntryOf(control, candidate.regionId);
+      const contested = Boolean(region && region.contested);
       facilities.push({
-        tokenId: clean(instance.id || instance.tokenId || ""),
+        tokenId: candidate.tokenId,
         type,
-        regionId: clean(regionId),
+        regionId: clean(candidate.regionId),
         yield: round2(value),
+        controller: clean(controller),
+        keyId: contested ? tokenKeyBinding(world, candidate.tokenId) : "",
+        markerId: candidate.markerId,
       });
       facilityYield += value;
     }
@@ -569,7 +605,7 @@ const worldPolities = (world) => {
   const groups = normalizeKeySettlements(world?.keySettlements);
   for (const entries of Object.values(groups)) {
     for (const entry of entries) {
-      add(controllerOfKey(entry, overrides));
+      add(keyControllerOf(entry, overrides));
       add(entry.ownerCode);
     }
   }
@@ -636,7 +672,7 @@ export const ensureSupplyState = (world) => {
     const initialPool = round2(overridePool ?? sources.manpowerContribution);
     const prev = previous.get(fold(polity))?.state;
 
-    return {
+    const entry = {
       stock: prev && finiteNum(prev.stock) ? round2(Math.max(0, Number(prev.stock))) : initialStock,
       cap,
       dailyYield,
@@ -658,6 +694,31 @@ export const ensureSupplyState = (world) => {
         ? Math.max(0, Math.trunc(Number(prev.lastTickRound)))
         : 0,
     };
+    // Carry the last tick's allied-supply record through `ensure` (a zero-length
+    // tick or an overview read must not erase what already happened). The next
+    // `advanceSupply` tick replaces or drops these fields. Without grants the
+    // entry has exactly the Stage 2 shape.
+    if (prev) {
+      const carriedDraw = {};
+      if (isPlainObject(prev.alliedDraw)) {
+        for (const [grantor, amount] of Object.entries(prev.alliedDraw)) {
+          if (finiteNum(amount) && Number(amount) > 0) carriedDraw[clean(grantor)] = round2(Number(amount));
+        }
+      }
+      const carriedGiven = {};
+      if (isPlainObject(prev.alliedGiven)) {
+        for (const [grantee, amount] of Object.entries(prev.alliedGiven)) {
+          if (finiteNum(amount) && Number(amount) > 0) carriedGiven[clean(grantee)] = round2(Number(amount));
+        }
+      }
+      const received = finiteNum(prev.alliedReceived) ? round2(Math.max(0, Number(prev.alliedReceived))) : 0;
+      if (received > 0) {
+        entry.alliedReceived = received;
+        if (Object.keys(carriedDraw).length > 0) entry.alliedDraw = carriedDraw;
+      }
+      if (Object.keys(carriedGiven).length > 0) entry.alliedGiven = carriedGiven;
+    }
+    return entry;
   };
 
   const supply = {};
@@ -717,6 +778,15 @@ const AT_ZERO_REASONS = Object.freeze({
 //   1. Per polity: stock += yield × dt, then pay upkeep × dt. If the pool
 //      cannot cover upkeep, stock is 0 and `shortfall` is the unpaid share
 //      (0..1); otherwise the surplus refills stock up to the cap.
+//   1b. Allied supply draw (Stage 3, spec §10.5): a polity still in shortfall
+//      after its own stock and yield draws up to `supplyShare` SP/day × dt from
+//      each active supply grant (`grantedSupplyFor`), as far as the host is not
+//      itself short and has stock. The host's stock is debited; the draw covers
+//      the unmet requirement and reduces the shortfall. The grantee's state
+//      records `alliedReceived` (SP) and `alliedDraw` ({ [grantor]: SP }); the
+//      host's state records `alliedGiven` ({ [grantee]: SP }). All three are
+//      absent on ticks with no draw, so a world without grants is byte-for-byte
+//      the Stage 2 tick.
 //   2. Every non-defeated unit: readiness −= 40 × shortfall × dt under
 //      shortfall, or +10 × dt when fully supplied and not in contact
 //      (status not engaged/withdrawing/routed, no `committedTo`); clamped
@@ -748,10 +818,10 @@ export const advanceSupply = (world, options = {}) => {
 
   const ensured = ensureSupplyState(world);
   const polities = Object.keys(ensured.supply);
-  const nextSupply = {};
   const ticks = new Map();
   const tallies = new Map();
 
+  // Pass 1 — every polity's own stock + yield against its upkeep.
   for (const polity of polities) {
     const state = ensured.supply[polity];
     const key = fold(polity);
@@ -762,9 +832,11 @@ export const advanceSupply = (world, options = {}) => {
     let stock;
     let shortfall;
     let shortfallDays;
+    let available = 0;
+    let required = 0;
     if (dt > 0) {
-      const available = state.stock + state.dailyYield * dt;
-      const required = state.dailyUpkeep * dt;
+      available = state.stock + state.dailyYield * dt;
+      required = state.dailyUpkeep * dt;
       if (available >= required) {
         stock = round2(Math.min(state.cap, available - required));
         shortfall = 0;
@@ -787,22 +859,105 @@ export const advanceSupply = (world, options = {}) => {
     const poolBefore = finiteNum(state.manpowerPool) ? Number(state.manpowerPool) : contribution;
     const manpowerPool = round2(Math.max(0, poolBefore + (contribution - base)));
 
-    const nextState = {
-      ...state,
-      stock,
-      cap: state.cap,
-      dailyYield: round2(state.dailyYield),
-      dailyUpkeep: round2(state.dailyUpkeep),
-      manpowerPool,
-      manpowerBase: contribution,
+    ticks.set(key, {
+      polity,
+      key,
+      state,
+      prevShortfall,
+      available,
+      required,
+      stock: round2(stock),
       shortfall,
       shortfallDays,
+      manpowerPool,
+      contribution,
+      alliedDraw: {},
+      alliedReceived: 0,
+      alliedGiven: {},
+      tickUpkeep: 0,
+    });
+    tallies.set(key, { ineffectiveNew: 0, attrition: 0, ineffectiveIds: [] });
+  }
+
+  // Pass 2 — allied supply draw for polities still short after their own pool.
+  // Hosts were settled in pass 1, so a host only gives what it is not itself
+  // short of. Deterministic order: polity order, then the world's grant order.
+  if (dt > 0) {
+    for (const polity of polities) {
+      const grantee = ticks.get(fold(polity));
+      if (!grantee || !(grantee.shortfall > 0)) continue;
+      let remaining = grantee.required - grantee.available;
+      if (!(remaining > 1e-9)) continue;
+      const grants = grantedSupplyFor(world, polity);
+      if (!Array.isArray(grants) || grants.length === 0) continue;
+      for (const grant of grants) {
+        if (!(remaining > 1e-9)) break;
+        const share = Number(grant?.supplyShare);
+        if (!Number.isFinite(share) || share <= 0) continue;
+        const grantorKey = fold(grant?.grantor);
+        if (!grantorKey || grantorKey === grantee.key) continue;
+        const host = ticks.get(grantorKey);
+        // Only a host that is not itself short and still has stock can give.
+        if (!host || !(host.shortfall <= 0) || !(host.stock > 0)) continue;
+        const draw = Math.min(share * dt, host.stock, remaining);
+        const amount = round2(draw);
+        if (!(amount > 0) || amount > host.stock + 1e-9) continue;
+        const actual = Math.min(amount, host.stock);
+        // Host stock is debited; control-rights/yield/cap are untouched.
+        host.stock = round2(Math.max(0, host.stock - actual));
+        host.alliedGiven[grantee.polity] = round2((host.alliedGiven[grantee.polity] || 0) + actual);
+        grantee.alliedDraw[host.polity] = round2((grantee.alliedDraw[host.polity] || 0) + actual);
+        grantee.alliedReceived = round2(grantee.alliedReceived + actual);
+        remaining = Math.max(0, remaining - actual);
+      }
+      if (grantee.alliedReceived > 0) {
+        // The draw covers the unmet requirement (never more): recompute the
+        // shortfall and readiness consequence from the covered pool.
+        const covered = grantee.available + grantee.alliedReceived;
+        if (covered >= grantee.required - 1e-9) {
+          grantee.stock = 0;
+          grantee.shortfall = 0;
+          grantee.shortfallDays = 0;
+        } else {
+          grantee.stock = 0;
+          grantee.shortfall = round6(clamp((grantee.required - covered) / Math.max(grantee.required, 1e-9), 0, 1));
+          grantee.shortfallDays = round2(grantee.state.shortfallDays + dt);
+        }
+      }
+    }
+  }
+
+  // Persist the settled ticks. Allied-draw fields describe THIS tick: drop the
+  // previous tick's values and add them back only when something moved.
+  const nextSupply = {};
+  for (const polity of polities) {
+    const tick = ticks.get(fold(polity));
+    const nextState = {
+      ...tick.state,
+      stock: round2(tick.stock),
+      cap: tick.state.cap,
+      dailyYield: round2(tick.state.dailyYield),
+      dailyUpkeep: round2(tick.state.dailyUpkeep),
+      manpowerPool: tick.manpowerPool,
+      manpowerBase: tick.contribution,
+      shortfall: tick.shortfall,
+      shortfallDays: tick.shortfallDays,
       lastTickDate: tickDate,
       lastTickRound: roundInt,
     };
+    delete nextState.alliedReceived;
+    delete nextState.alliedDraw;
+    delete nextState.alliedGiven;
+    if (tick.alliedReceived > 0) {
+      nextState.alliedReceived = round2(tick.alliedReceived);
+      nextState.alliedDraw = { ...tick.alliedDraw };
+    }
+    if (Object.keys(tick.alliedGiven).length > 0) {
+      nextState.alliedGiven = { ...tick.alliedGiven };
+    }
     nextSupply[polity] = nextState;
-    ticks.set(key, { polity, prevShortfall, state: nextState, tickUpkeep: nextState.dailyUpkeep });
-    tallies.set(key, { ineffectiveNew: 0, attrition: 0, ineffectiveIds: [] });
+    tick.state = nextState;
+    tick.tickUpkeep = nextState.dailyUpkeep;
   }
 
   const inputUnits = Array.isArray(world.units) ? world.units : [];
@@ -967,6 +1122,11 @@ const overviewUnit = (unit) => ({
 // one power (its polities row, units and controlled key settlements).
 // `shortfall` and `shortfallRatio` are the same 0..1 ratio stored by the last
 // tick; `net = dailyYield − dailyUpkeep`. Returns null when supply is inactive.
+// Each polity row also carries the allied supply draw of the last tick:
+// `alliedReceived` (SP), `alliedDraw` ({ [grantor]: SP }), `alliedGiven`
+// ({ [grantee]: SP }), `alliedDrawTotal` and `alliedGivenTotal` — zero / {}
+// when nothing moved. Controlled facilities list their `controller` and, in a
+// contested region, the `keyId` they are bound to.
 export const supplyOverview = (world, { polity = "" } = {}) => {
   if (!supplyActive(world)) return null;
   const rules = normalizeSupplyRules(world?.supplyRules);
@@ -997,6 +1157,23 @@ export const supplyOverview = (world, { polity = "" } = {}) => {
     const unitRows = ownUnits.map(overviewUnit);
     const keyRows = keys.filter((key) => samePolity(key.controller, name)).map((key) => ({ ...key }));
     const shortfallRatio = round6(clamp(num(state.shortfall, 0), 0, 1));
+    // Allied supply draw for the Supply drawer and the AI report: the objects
+    // are always present here ({} when nothing moved this tick), copied so the
+    // caller cannot mutate the stored state.
+    const alliedDraw = {};
+    if (isPlainObject(state.alliedDraw)) {
+      for (const [grantor, amount] of Object.entries(state.alliedDraw)) {
+        if (finiteNum(amount) && Number(amount) > 0) alliedDraw[clean(grantor)] = round2(Number(amount));
+      }
+    }
+    const alliedGiven = {};
+    if (isPlainObject(state.alliedGiven)) {
+      for (const [grantee, amount] of Object.entries(state.alliedGiven)) {
+        if (finiteNum(amount) && Number(amount) > 0) alliedGiven[clean(grantee)] = round2(Number(amount));
+      }
+    }
+    const alliedDrawTotal = round2(Object.values(alliedDraw).reduce((sum, amount) => sum + amount, 0));
+    const alliedGivenTotal = round2(Object.values(alliedGiven).reduce((sum, amount) => sum + amount, 0));
     return {
       polity: name,
       stock: round2(num(state.stock, 0)),
@@ -1015,6 +1192,11 @@ export const supplyOverview = (world, { polity = "" } = {}) => {
       ineffectiveCount: unitRows.filter((row) => row.combatIneffective).length,
       keySettlements: keyRows,
       facilities: sources.facilities.map((facility) => ({ ...facility })),
+      alliedReceived: round2(num(state.alliedReceived, 0)),
+      alliedDraw,
+      alliedGiven,
+      alliedDrawTotal,
+      alliedGivenTotal,
       units: unitRows,
     };
   };

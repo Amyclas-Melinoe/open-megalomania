@@ -38,6 +38,9 @@ import {
   startUnitsSync,
   subscribeUnits,
 } from "../Map/unitsController.js";
+import AlliedAccessPanel from "./AlliedAccessPanel.jsx";
+import { activeLogisticsGrants, describeAccessScopes } from "../../runtime/logisticsAccess.js";
+import { keySettlementList } from "../../runtime/regionControl.js";
 import {
   SUPPLY_MESSAGES,
   formationManpowerCost,
@@ -182,6 +185,43 @@ const sourceNameStyle = { display: "flex", alignItems: "center", gap: ".32rem", 
 const sourceMetaStyle = { fontSize: ".6rem", lineHeight: 1.4, color: "var(--oh-grey-muted, rgba(231,231,234,.58))", overflowWrap: "anywhere" };
 const sourceYieldStyle = { fontSize: ".68rem", fontWeight: 800, color: "#bae6fd", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" };
 const controllerChipStyle = { display: "inline-flex", alignItems: "center", border: "1px solid var(--oh-grey-border, rgba(255,255,255,.12))", borderRadius: "999px", padding: ".06rem .34rem", fontSize: ".54rem", fontWeight: 700, color: "var(--oh-grey-muted, rgba(231,231,234,.66))", whiteSpace: "nowrap" };
+const contestedChipStyle = { ...controllerChipStyle, borderColor: "rgba(251,191,36,.45)", color: "#fcd34d" };
+
+// ---- allied supply / control helpers ----------------------------------------
+const foldKey = (value) => String(value ?? "").trim().toLowerCase();
+const toSpAmount = (value) => {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+};
+// Allied draw/given maps from the supply engine (`{ [polity]: sp }`), accepting
+// an array of records too so a hand-written fixture or a newer shape still reads.
+const readSpEntries = (raw, nameKeys = ["grantor", "grantee", "polity", "name"]) => {
+  const rows = [];
+  if (Array.isArray(raw)) {
+    for (const entry of raw) {
+      if (!entry || typeof entry !== "object") continue;
+      const name = nameKeys.map((key) => entry?.[key]).find((value) => typeof value === "string" && value.trim());
+      if (!name) continue;
+      const amount = toSpAmount(entry.amount ?? entry.sp ?? entry.supply ?? entry.value ?? entry.share ?? entry.received ?? entry.given);
+      if (amount > 0) rows.push({ name: String(name).trim(), amount });
+    }
+    return rows;
+  }
+  if (raw && typeof raw === "object") {
+    for (const [name, value] of Object.entries(raw)) {
+      const amount = value && typeof value === "object"
+        ? toSpAmount(value.amount ?? value.sp ?? value.supply ?? value.value ?? value.share)
+        : toSpAmount(value);
+      if (amount > 0) rows.push({ name: String(name).trim(), amount });
+    }
+  }
+  return rows;
+};
+const grantScopeLine = (grant) => {
+  const text = describeAccessScopes(grant.scopes);
+  if (!grant.scopes.includes("supply")) return text;
+  return `${text} · up to ${formatNumber(grant.supplyShare)} SP/day`;
+};
 
 const fieldStyle = { display: "flex", flexDirection: "column", gap: ".16rem", minWidth: 0 };
 const fieldLabelStyle = { fontSize: ".6rem", fontWeight: 750, letterSpacing: ".02em", color: "var(--oh-grey-muted, rgba(231,231,234,.6))" };
@@ -407,6 +447,66 @@ const SupplyPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
   const selectedCity = raiseCities.find((city) => city.id === effectiveCityId) ?? null;
   const otherRows = polities.filter((entry) => entry !== row);
 
+  // Operational region control (Stage 3): contested state and key holders for
+  // the source labels and the contested-regions card. Falls back silently on an
+  // old save with no key settlement registry (regionControlMap returns {}).
+  const regionControlIndex = useMemo(() => {
+    if (!world) return {};
+    try {
+      const control = regionControlMap(world);
+      return control && typeof control === "object" ? control : {};
+    } catch {
+      return {};
+    }
+  }, [world, worldTick]);
+  const controlForRegion = (regionId) => {
+    const wanted = foldKey(regionId);
+    if (!wanted) return null;
+    if (regionControlIndex[regionId] && typeof regionControlIndex[regionId] === "object") return regionControlIndex[regionId];
+    const hit = Object.entries(regionControlIndex).find(([id]) => foldKey(id) === wanted);
+    return hit && hit[1] && typeof hit[1] === "object" ? hit[1] : null;
+  };
+  const keyInfoById = useMemo(() => {
+    const names = {};
+    if (!world) return names;
+    try {
+      for (const key of keySettlementList(world)) {
+        if (!key?.id) continue;
+        names[foldKey(key.id)] = { name: String(key.name || key.id), controller: String(key.controller || "") };
+      }
+    } catch { /* old saves without keys have no names to show */ }
+    return names;
+  }, [world, worldTick]);
+
+  // Allied supply draw and given (orders-supply): the overview row's fields
+  // first, then the raw world.supply[polity] state. Object maps or arrays of
+  // records are both accepted; nothing is guessed when the fields are absent.
+  const rowSupplyEntry = (() => {
+    const supplyState = world?.supply && typeof world.supply === "object" ? world.supply : null;
+    const wanted = foldKey(row?.polity);
+    if (!supplyState || !wanted) return {};
+    const hit = Object.entries(supplyState).find(([name]) => foldKey(name) === wanted);
+    return hit && hit[1] && typeof hit[1] === "object" ? hit[1] : {};
+  })();
+  const alliedDrawRows = readSpEntries(row?.alliedDraw ?? rowSupplyEntry.alliedDraw, ["grantor"]);
+  const alliedGivenRows = readSpEntries(row?.alliedGiven ?? rowSupplyEntry.alliedGiven, ["grantee"]);
+  const alliedReceivedTotal = toSpAmount(
+    row?.alliedReceived ?? rowSupplyEntry.alliedReceived ?? alliedDrawRows.reduce((total, entry) => total + entry.amount, 0),
+  );
+  const alliedGivenTotal = toSpAmount(
+    row?.alliedGivenTotal ?? rowSupplyEntry.alliedGivenTotal ?? alliedGivenRows.reduce((total, entry) => total + entry.amount, 0),
+  );
+  const allActiveGrants = useMemo(() => {
+    if (!world) return [];
+    try {
+      return activeLogisticsGrants(world);
+    } catch {
+      return [];
+    }
+  }, [world, worldTick]);
+  const ownGrants = allActiveGrants.filter((grant) => foldKey(grant.grantor) === foldKey(row?.polity));
+  const receivedGrants = allActiveGrants.filter((grant) => foldKey(grant.grantee) === foldKey(row?.polity));
+
   // Contested regions: public knowledge, and the reason a key settlement the
   // player can see pays nothing yet.
   const contestedRegions = useMemo(() => {
@@ -597,15 +697,18 @@ const SupplyPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
         )}
 
         {view === "inactive" && (
-          <div style={{ ...cardStyle, padding: "1rem .9rem" }} data-supply-empty="inactive">
-            <div style={cardTitleStyle}>Supply is not configured in this scenario</div>
-            <p style={cardProseStyle}>
-              This save has no key settlement registry. It was made before supply existed, or the scenario does not use it — nothing runs short and no formation loses readiness.
-            </p>
-            <p style={cardProseStyle}>
-              Formations still move and fight on the map. There is simply no stock, yield or manpower to track here.
-            </p>
-          </div>
+          <>
+            <div style={{ ...cardStyle, padding: "1rem .9rem" }} data-supply-empty="inactive">
+              <div style={cardTitleStyle}>Supply is not configured in this scenario</div>
+              <p style={cardProseStyle}>
+                This save has no key settlement registry. It was made before supply existed, or the scenario does not use it — nothing runs short and no formation loses readiness.
+              </p>
+              <p style={cardProseStyle}>
+                Formations still move and fight on the map. There is simply no stock, yield or manpower to track here.
+              </p>
+            </div>
+            <AlliedAccessPanel world={world} player={player} />
+          </>
         )}
 
         {view === "error" && (
@@ -622,6 +725,7 @@ const SupplyPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
               <p style={cardProseStyle}>Supply is active, but there are no powers with key settlements or formations to account for.</p>
             </div>
             {overlayToggle}
+            <AlliedAccessPanel world={world} player={player} />
           </>
         )}
 
@@ -711,25 +815,34 @@ const SupplyPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
               <div style={cardStyle}>
                 {cities.length === 0 ? (
                   <p style={emptyProseStyle}>No controlled key settlements are paying in.</p>
-                ) : cities.map((city, index) => (
-                  <div
-                    key={String(city.id || city.name || index)}
-                    data-supply-source={`city:${city.id || city.name || index}`}
-                    style={{ ...sourceRowStyle, ...(index === 0 ? { borderTop: "none" } : null) }}
-                  >
-                    <div style={{ minWidth: 0 }}>
-                      <div style={sourceNameStyle}>
-                        <span data-no-translate>{city.name || city.id || "Key settlement"}</span>
-                        <span style={controllerChipStyle} data-no-translate>{row.polity}</span>
+                ) : cities.map((city, index) => {
+                  const cityControl = controlForRegion(city.regionId);
+                  const cityContested = cityControl?.contested === true;
+                  return (
+                    <div
+                      key={String(city.id || city.name || index)}
+                      data-supply-source={`city:${city.id || city.name || index}`}
+                      data-supply-control={cityContested ? "contested" : "controlled"}
+                      style={{ ...sourceRowStyle, ...(index === 0 ? { borderTop: "none" } : null) }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={sourceNameStyle}>
+                          <span data-no-translate>{city.name || city.id || "Key settlement"}</span>
+                          <span style={controllerChipStyle} data-no-translate>{row.polity}</span>
+                          {cityContested && (
+                            <span data-supply-control-chip="contested" style={contestedChipStyle}>Contested</span>
+                          )}
+                        </div>
+                        <div style={sourceMetaStyle}>
+                          <span data-no-translate>{city.regionId || "—"}</span>
+                          {Number(city.population) > 0 ? <> · <span data-no-translate>{formatNumber(city.population)}</span> people</> : null}
+                          {cityContested ? <> · <span data-supply-control-note="contested">held in a contested region — it still pays the power that holds it</span></> : null}
+                        </div>
                       </div>
-                      <div style={sourceMetaStyle}>
-                        <span data-no-translate>{city.regionId || "—"}</span>
-                        {Number(city.population) > 0 ? <> · <span data-no-translate>{formatNumber(city.population)}</span> people</> : null}
-                      </div>
+                      <span data-no-translate style={sourceYieldStyle}>+{formatNumber(city.yield)} / day</span>
                     </div>
-                    <span data-no-translate style={sourceYieldStyle}>+{formatNumber(city.yield)} / day</span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
 
@@ -741,24 +854,33 @@ const SupplyPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
               <div style={cardStyle}>
                 {facilities.length === 0 ? (
                   <p style={emptyProseStyle}>No controlled facilities are paying in.</p>
-                ) : facilities.map((facility, index) => (
-                  <div
-                    key={String(facility.tokenId || `${facility.type}-${index}`)}
-                    data-supply-source={`facility:${facility.tokenId || index}`}
-                    style={{ ...sourceRowStyle, ...(index === 0 ? { borderTop: "none" } : null) }}
-                  >
-                    <div style={{ minWidth: 0 }}>
-                      <div style={sourceNameStyle}>
-                        <span>{facilityLabel(facility.type)}</span>
-                        <span style={controllerChipStyle} data-no-translate>{row.polity}</span>
+                ) : facilities.map((facility, index) => {
+                  const facilityControl = controlForRegion(facility.regionId);
+                  const facilityContested = facilityControl?.contested === true;
+                  return (
+                    <div
+                      key={String(facility.tokenId || `${facility.type}-${index}`)}
+                      data-supply-source={`facility:${facility.tokenId || index}`}
+                      data-supply-control={facilityContested ? "contested" : "controlled"}
+                      style={{ ...sourceRowStyle, ...(index === 0 ? { borderTop: "none" } : null) }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={sourceNameStyle}>
+                          <span>{facilityLabel(facility.type)}</span>
+                          <span style={controllerChipStyle} data-no-translate>{facility.controller || row.polity}</span>
+                          {facilityContested && (
+                            <span data-supply-control-chip="contested" style={contestedChipStyle}>Contested</span>
+                          )}
+                        </div>
+                        <div style={sourceMetaStyle}>
+                          <span data-no-translate>{facility.regionId || "—"}</span>
+                          {facilityContested ? <> · <span data-supply-control-note="contested">operating for the power that holds it in a contested region</span></> : null}
+                        </div>
                       </div>
-                      <div style={sourceMetaStyle}>
-                        <span data-no-translate>{facility.regionId || "—"}</span>
-                      </div>
+                      <span data-no-translate style={sourceYieldStyle}>+{formatNumber(facility.yield)} / day</span>
                     </div>
-                    <span data-no-translate style={sourceYieldStyle}>+{formatNumber(facility.yield)} / day</span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
 
@@ -767,13 +889,115 @@ const SupplyPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                 data-supply-contested=""
                 style={{ ...cardStyle, borderColor: "rgba(251,191,36,.35)", background: "rgba(251,191,36,.07)" }}
               >
-                <div style={{ fontSize: ".72rem", fontWeight: 800, color: "#fcd34d" }}>Contested regions pay nothing</div>
+                <div style={{ fontSize: ".72rem", fontWeight: 800, color: "#fcd34d" }}>Contested regions</div>
                 <p style={{ ...cardProseStyle, marginTop: ".2rem" }}>
-                  Key settlements in a contested region pay no yield or manpower until one power controls every key settlement there:{" "}
+                  No single power holds every key settlement in a contested region, so region-wide control waits until one side takes them all. Each side keeps the key settlements and facilities it holds — those still pay their holder:{" "}
                   <span data-no-translate style={inlineValueStyle}>{contestedRegions.join(", ")}</span>.
                 </p>
+                <div data-supply-contested-holders="" style={{ marginTop: ".34rem", display: "flex", flexDirection: "column", gap: ".18rem" }}>
+                  {contestedRegions.map((regionId) => {
+                    const control = controlForRegion(regionId);
+                    const holders = control && control.keyHolders && typeof control.keyHolders === "object"
+                      ? Object.entries(control.keyHolders)
+                      : [];
+                    if (holders.length === 0) return null;
+                    return (
+                      <div
+                        key={regionId}
+                        data-supply-contested-region={regionId}
+                        style={{ fontSize: ".62rem", lineHeight: 1.45, color: "var(--oh-grey-muted, rgba(231,231,234,.7))", overflowWrap: "anywhere" }}
+                      >
+                        <span data-no-translate style={{ fontWeight: 800, color: "var(--oh-grey-text, #e7e7ea)" }}>{regionId}</span>
+                        {" — "}
+                        {holders.map(([keyId, holder], holderIndex) => (
+                          <span key={keyId}>
+                            {holderIndex > 0 ? "; " : ""}
+                            <span>{keyInfoById[foldKey(keyId)]?.name || keyId}</span>
+                            {" — "}
+                            <span data-no-translate>{holder || "nobody"}</span>
+                          </span>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
+
+            {(allActiveGrants.length > 0 || alliedDrawRows.length > 0 || alliedGivenRows.length > 0) && (
+              <section style={sectionStyle} data-supply-allied="">
+                <div style={sectionHeadStyle}>
+                  <h3 style={sectionTitleStyle}>Allied supply draw</h3>
+                  <span style={sectionNoteStyle}>Last time skip</span>
+                </div>
+                <div style={cardStyle}>
+                  {alliedDrawRows.length === 0 && alliedGivenRows.length === 0 && (
+                    <p style={emptyProseStyle} data-supply-allied-none="">No allied supply was drawn or given on the last time skip.</p>
+                  )}
+                  {alliedDrawRows.map((entry, index) => (
+                    <div
+                      key={`draw-${entry.name}`}
+                      data-supply-allied-draw={entry.name}
+                      data-supply-allied-amount={String(entry.amount)}
+                      style={{ ...sourceRowStyle, ...(index === 0 ? { borderTop: "none" } : null) }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={sourceNameStyle}>
+                          <span data-no-translate>{entry.name}</span>
+                          <span style={controllerChipStyle}>Supplied you</span>
+                        </div>
+                        <div style={sourceMetaStyle}>Allied supply drawn from this ally on the last skip</div>
+                      </div>
+                      <span data-no-translate style={sourceYieldStyle}>+{formatNumber(entry.amount)} SP</span>
+                    </div>
+                  ))}
+                  {alliedGivenRows.map((entry, index) => (
+                    <div
+                      key={`given-${entry.name}`}
+                      data-supply-allied-given={entry.name}
+                      data-supply-allied-amount={String(entry.amount)}
+                      style={{ ...sourceRowStyle, ...(index === 0 && alliedDrawRows.length === 0 ? { borderTop: "none" } : null) }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={sourceNameStyle}>
+                          <span data-no-translate>{entry.name}</span>
+                          <span style={controllerChipStyle}>You supplied them</span>
+                        </div>
+                        <div style={sourceMetaStyle}>Allied supply you gave this ally on the last skip</div>
+                      </div>
+                      <span data-no-translate style={sourceYieldStyle}>-{formatNumber(entry.amount)} SP</span>
+                    </div>
+                  ))}
+                </div>
+                {alliedDrawRows.length > 0 && (
+                  <div style={metaRowStyle} data-supply-allied-received={String(alliedReceivedTotal)}>
+                    <span>Received from allies <strong data-no-translate style={inlineValueStyle}>{formatNumber(alliedReceivedTotal)}</strong> SP on the last skip</span>
+                  </div>
+                )}
+                {alliedGivenRows.length > 0 && (
+                  <div style={metaRowStyle} data-supply-allied-giventotal={String(alliedGivenTotal)}>
+                    <span>Given to allies <strong data-no-translate style={inlineValueStyle}>{formatNumber(alliedGivenTotal)}</strong> SP on the last skip</span>
+                  </div>
+                )}
+                {(ownGrants.length > 0 || receivedGrants.length > 0) && (
+                  <div style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: ".14rem" }} data-supply-allied-grants="">
+                    <div style={{ fontSize: ".68rem", fontWeight: 800, color: "var(--oh-grey-text, #e7e7ea)" }}>Active access grants</div>
+                    {ownGrants.map((grant) => (
+                      <div key={grant.id} data-supply-allied-grant={grant.id} style={sourceMetaStyle}>
+                        Granted to <span data-no-translate style={inlineValueStyle}>{grant.grantee}</span>: {grantScopeLine(grant)}
+                      </div>
+                    ))}
+                    {receivedGrants.map((grant) => (
+                      <div key={grant.id} data-supply-allied-grant={grant.id} style={sourceMetaStyle}>
+                        Received from <span data-no-translate style={inlineValueStyle}>{grant.grantor}</span>: {grantScopeLine(grant)}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            <AlliedAccessPanel world={world} player={player} />
 
             <section style={sectionStyle}>
               <div style={sectionHeadStyle}>

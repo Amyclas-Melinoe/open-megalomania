@@ -31,15 +31,23 @@ test("with every part on nothing changes: all three on, no [Wars] block", () => 
   assert.deepEqual(spawned([spawn("a", "air"), spawn("n", "naval"), spawn("i", "infantry")]), ["air", "infantry", "naval"]);
 });
 
-test("fronts off: the skip is told no battlefield opens, land combat is engine-owned, and to write no battlefield lines or land battle outcomes", () => {
+test("fronts off: the skip is told no battlefield opens, land combat/capture/control is engine-owned, and to write no battlefield lines, land battle outcomes or control changes", () => {
   try {
     setActiveFeatures({ fronts: { battlefields: false } }, null);
     assert.deepEqual([frontsOn(), airOn(), naviesOn()], [false, true, true]);
     const block = warPartsOffBlock();
     assert.match(block, /^\[Wars\]\nThis scenario's wars are not fought on battlefields: no front opens and no front orders are requested\./);
-    assert.match(block, /Do not write battlefields, fronts, front orders, troop plans or land battle outcomes/);
+    // Stage 3 (captures, control rights, key settlements): the engine owns capture progress,
+    // controllers, region control, supply, readiness and logistics; the story writes none of them.
+    assert.match(block, /Land fighting, capture, control and supply are resolved by the game's operational land engine from the formations on the map and the orders they are given\./);
+    assert.match(block, /The engine owns capture progress, key-settlement controllers, region control, supply, readiness and logistics\./);
+    assert.match(block, /Do not write battlefields, fronts, front orders, troop plans or land battle outcomes, capture orders, key-settlement controllers, region control or ownership changes, or regionControlOps/);
+    assert.match(block, /do not invent or narrate captures, control changes, supply, readiness or logistics figures the engine did not produce/);
     assert.match(block, /resolved by the game's operational land engine from the formations on the map and the orders they are given/);
     assert.match(block, /Do not move land formations under orders, rewrite their losses, or invent supply or readiness figures/);
+    assert.match(block, /narrate what the engine's report says happened\./);
+    // It must not ask the story for capture/control operations when fronts are off.
+    assert.doesNotMatch(block, /write (a |the )?regionControlOps|add the .*regionControlOps|regionControlOps control entry/i);
     assert.doesNotMatch(block, /Raise, move or fight no|Tell its wars on land/);
     // Air and navies can still be raised and moved, so nothing says otherwise.
     assert.deepEqual(spawned([spawn("a", "air"), spawn("n", "naval"), spawn("i", "infantry")]), ["air", "infantry", "naval"]);

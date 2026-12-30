@@ -35,6 +35,7 @@ import {
   totalUpkeepPerDay,
   unitUpkeepPerDay,
 } from "./supply.js";
+import { applyCaptureControl } from "./regionControl.js";
 
 // ---- fixtures ---------------------------------------------------------------
 
@@ -338,7 +339,14 @@ test("exports every contracted name and stays a pure module", () => {
   assert.equal(/from\s+["'][^"']*react/i.test(source), false, "no React import");
   assert.equal(/require\(|node:fs|fetch\(|process\./.test(source), false, "no I/O");
   const imports = [...source.matchAll(/from\s+["']([^"']+)["']/g)].map((match) => match[1]);
-  assert.deepEqual(imports, ["./unitEchelons.js"], "only the pure echelon vocabulary is imported");
+  // Stage 3: supply imports the key-settlement helpers from regionControl.js
+  // (re-exporting the four public ones, hence the repeated path) and the
+  // allied supply grants from logisticsAccess.js. All are pure rules modules.
+  assert.deepEqual(
+    imports,
+    ["./unitEchelons.js", "./regionControl.js", "./logisticsAccess.js", "./regionControl.js"],
+    "only pure rules modules are imported (regionControl helpers are re-exported)",
+  );
 });
 
 test("SUPPLY_NUMBERS carries the exact R5 defaults", () => {
@@ -454,17 +462,31 @@ test("normalizeKeySettlements handles objects, arrays, defaults and never shares
   };
   const normalized = normalizeKeySettlements(raw);
   assert.deepEqual(Object.keys(normalized), ["EMU-WA", "EMU-NT"], "empty regions dropped");
+  // Stage 3: the normaliser keeps controller, controllerSince and capturedBy
+  // (empty defaults when absent) so a captured key survives save/reload.
   assert.deepEqual(normalized["EMU-WA"][0], {
     id: "key-perth", name: "Perth", regionId: "EMU-WA", kind: "city", city: "Perth",
     lng: 115.86, lat: -31.95, population: 2100000, administrative: true,
-    ownerCode: "Emutopia", controller: "",
+    ownerCode: "Emutopia", controller: "", controllerSince: "", capturedBy: "",
   });
   assert.deepEqual(normalized["EMU-NT"][0], {
     id: "key-darwin", name: "Darwin", regionId: "EMU-NT", kind: "city", city: "Darwin",
     lng: 0, lat: 0, population: 0, administrative: false, ownerCode: "", controller: "",
+    controllerSince: "", capturedBy: "",
   });
   assert.notEqual(normalized["EMU-WA"][0], raw["EMU-WA"][0], "fresh entry objects");
   assert.deepEqual(normalizeKeySettlements(normalized), normalized, "idempotent");
+
+  // Captured keys keep controllerSince/capturedBy through normalisation, and
+  // capture never touches the nominal owner (sovereignty).
+  const captured = normalizeKeySettlements({
+    "EMU-NSW": [{ id: "key-canberra", name: "Canberra", regionId: "EMU-NSW", ownerCode: "Emutopia", controller: "Kiwiland", controllerSince: "2016-01-03", capturedBy: "kiw-1st" }],
+  });
+  assert.equal(captured["EMU-NSW"][0].controller, "Kiwiland");
+  assert.equal(captured["EMU-NSW"][0].ownerCode, "Emutopia", "ownership is unchanged by capture");
+  assert.equal(captured["EMU-NSW"][0].controllerSince, "2016-01-03");
+  assert.equal(captured["EMU-NSW"][0].capturedBy, "kiw-1st");
+  assert.deepEqual(normalizeKeySettlements(captured), captured, "captured fields are idempotent");
 
   const fromArray = normalizeKeySettlements([
     { id: "key-a", name: "Alpha", regionId: "R-1", population: 100000, controller: "Redland" },
@@ -506,12 +528,16 @@ test("keySettlementList resolves controller as entry.controller > region overrid
 });
 
 test("regionControlMap: one holder controls, mixed keys contest, no keys follow the nominal owner", () => {
+  // Stage 3 shape: regionControlMap now carries the additive control fields
+  // (administeringPolity, holders, keyHolders, sovereignty) alongside the
+  // controller/contested pair; supply reads controller, contested and
+  // keyHolders.
   const tiny = regionControlMap(tinyWorld());
   assert.deepEqual(tiny, {
-    "RED-W": { controller: "Redland", contested: false },
-    "RED-E": { controller: "Redland", contested: false },
-    "BLU-W": { controller: "Blueland", contested: false },
-    "BLU-E": { controller: "Blueland", contested: false },
+    "RED-W": { controller: "Redland", administeringPolity: "Redland", contested: false, holders: ["Redland"], keyHolders: { "key-redport": "Redland" }, sovereignty: "Redland" },
+    "RED-E": { controller: "Redland", administeringPolity: "Redland", contested: false, holders: ["Redland"], keyHolders: { "key-redford": "Redland" }, sovereignty: "Redland" },
+    "BLU-W": { controller: "Blueland", administeringPolity: "Blueland", contested: false, holders: ["Blueland"], keyHolders: { "key-bluehaven": "Blueland" }, sovereignty: "Blueland" },
+    "BLU-E": { controller: "Blueland", administeringPolity: "Blueland", contested: false, holders: ["Blueland"], keyHolders: { "key-bluestone": "Blueland" }, sovereignty: "Blueland" },
   });
 
   const split = tinyWorld();
@@ -520,15 +546,20 @@ test("regionControlMap: one holder controls, mixed keys contest, no keys follow 
     { id: "key-canberra", name: "Canberra", regionId: "EMU-NSW", population: 450000, ownerCode: "Emutopia", controller: "Kiwiland" },
   ];
   split.regionOwnershipOverrides["EMU-NSW"] = "Emutopia";
-  assert.deepEqual(regionControlMap(split)["EMU-NSW"], { controller: "", contested: true });
+  assert.deepEqual(regionControlMap(split)["EMU-NSW"], {
+    controller: "", administeringPolity: "", contested: true,
+    holders: ["Emutopia", "Kiwiland"],
+    keyHolders: { "key-sydney": "Emutopia", "key-canberra": "Kiwiland" },
+    sovereignty: "Emutopia",
+  });
 
   const nominal = regionControlMap({
     keySettlements: {},
     regionOwnershipOverrides: { "X-1": "Redland", "X-2": "Blueland" },
   });
   assert.deepEqual(nominal, {
-    "X-1": { controller: "Redland", contested: false },
-    "X-2": { controller: "Blueland", contested: false },
+    "X-1": { controller: "Redland", administeringPolity: "Redland", contested: false, holders: ["Redland"], keyHolders: {}, sovereignty: "Redland" },
+    "X-2": { controller: "Blueland", administeringPolity: "Blueland", contested: false, holders: ["Blueland"], keyHolders: {}, sovereignty: "Blueland" },
   });
 
   const mixedOwners = regionControlMap({
@@ -543,8 +574,13 @@ test("regionControlMap: one holder controls, mixed keys contest, no keys follow 
       ],
     },
   });
-  assert.deepEqual(mixedOwners["R-1"], { controller: "Redland", contested: false });
-  assert.deepEqual(mixedOwners["R-2"], { controller: "", contested: true });
+  assert.equal(mixedOwners["R-1"].controller, "Redland");
+  assert.equal(mixedOwners["R-1"].contested, false);
+  assert.deepEqual(mixedOwners["R-1"].keyHolders, { "key-a": "Redland", "key-b": "Redland" });
+  assert.equal(mixedOwners["R-2"].controller, "");
+  assert.equal(mixedOwners["R-2"].contested, true);
+  assert.deepEqual(mixedOwners["R-2"].holders, ["Blueland", "Redland"]);
+  assert.equal(mixedOwners["R-2"].sovereignty, "Redland");
 });
 
 // ---- exact scenario numbers -------------------------------------------------
@@ -681,23 +717,33 @@ test("Emutopia city and facility yields follow the formula, and overrides change
 
 // ---- control changes (Stage 3 hooks) ---------------------------------------
 
-test("capturing a key settlement moves its yield and manpower; a contested region splits cities and stops facility bonuses", () => {
+test("capturing a key settlement moves its yield and manpower; a contested region splits cities and keeps only facilities bound to a held key", () => {
   // Contested EMU-NSW: Sydney stays Emutopian, Canberra is held by Kiwiland.
+  // Stage 3: in a contested region each side keeps the facilities bound to the
+  // keys it holds. This Stage 2 fixture's tokens carry no marker coordinates,
+  // so tokenKeyBinding falls back to the region's administrative key — Canberra
+  // (key-canberra), now held by Kiwiland. Kiwiland therefore draws EMU-NSW's
+  // 40 SP/day of facilities (power 10 + power 10 + factory 20); Emutopia keeps
+  // its other regions' facilities. The nearest-key split with marker
+  // coordinates is covered by the dedicated Stage 3 tests below.
   const contested = emutopiaWorld();
   contested.keySettlements["EMU-NSW"] = [
     { ...contested.keySettlements["EMU-NSW"][0] },
     { ...contested.keySettlements["EMU-NSW"][1], controller: "Kiwiland" },
   ];
-  assert.deepEqual(regionControlMap(contested)["EMU-NSW"], { controller: "", contested: true });
+  const contestedControl = regionControlMap(contested)["EMU-NSW"];
+  assert.equal(contestedControl.controller, "");
+  assert.equal(contestedControl.contested, true);
+  assert.deepEqual(contestedControl.keyHolders, { "key-sydney": "Emutopia", "key-canberra": "Kiwiland" });
   const emu = controlledSources(contested, "Emutopia");
   const kiw = controlledSources(contested, "Kiwiland");
   assert.equal(emu.cityYield, 542 - 34, "Canberra (34) left Emutopia");
-  assert.equal(emu.facilityYield, 210 - 40, "no EMU-NSW facility bonus in a contested region");
+  assert.equal(emu.facilityYield, 210 - 40, "EMU-NSW's facilities follow the administrative key, now held by Kiwiland");
   assert.equal(emu.dailyYield, 678);
   assert.equal(emu.manpowerContribution, 171000 - 4500);
   assert.equal(kiw.cityYield, 209 + 34);
-  assert.equal(kiw.facilityYield, 95, "Kiwiland gains no facility bonus in contested EMU-NSW either");
-  assert.equal(kiw.dailyYield, 338);
+  assert.equal(kiw.facilityYield, 95 + 40, "Kiwiland draws the EMU-NSW facilities bound to Canberra");
+  assert.equal(kiw.dailyYield, 243 + 135);
   assert.equal(kiw.manpowerContribution, 29400 + 4500);
   assert.equal(emu.cities.some((city) => city.id === "key-canberra"), false);
 
@@ -705,7 +751,10 @@ test("capturing a key settlement moves its yield and manpower; a contested regio
   const captured = emutopiaWorld();
   captured.keySettlements["EMU-NSW"] = captured.keySettlements["EMU-NSW"].map((entry) => ({ ...entry, controller: "Kiwiland" }));
   captured.regionOwnershipOverrides["EMU-NSW"] = "Kiwiland";
-  assert.deepEqual(regionControlMap(captured)["EMU-NSW"], { controller: "Kiwiland", contested: false });
+  const capturedControl = regionControlMap(captured)["EMU-NSW"];
+  assert.equal(capturedControl.controller, "Kiwiland");
+  assert.equal(capturedControl.contested, false);
+  assert.deepEqual(capturedControl.holders, ["Kiwiland"]);
   const emuAfter = controlledSources(captured, "Emutopia");
   const kiwAfter = controlledSources(captured, "Kiwiland");
   assert.equal(emuAfter.cityYield, 542 - 165);
@@ -1930,3 +1979,475 @@ test("move/contact statuses from the order layer do not recover readiness; a wit
   assert.equal(r2.units.find((unit) => unit.id === "red-1st-rifles").readiness, 70);
   assert.equal(r2.units.find((unit) => unit.id === "red-1st-rifles").supplyState, "supplied");
 });
+
+// ---- Stage 3: control-aware supply (spec §10.1.1, R4/R5) -------------------
+
+// A compact two-sided frontier for capture economics. NSW has two keys (Sydney
+// on the coast, Canberra inland); each key has facility markers bound to economy
+// tokens near it. QLD is Emutopia's single-key home region; KIW is Kiwiland's.
+//   Sydney  pop 5,300,000 -> 131 SP/day, 53,000 manpower
+//   Canberra pop 450,000  ->  34 SP/day,  4,500 manpower
+//   Brisbane pop 2,500,000 -> 75 SP/day, 25,000 manpower
+//   Auckland pop 1,650,000 -> 58 SP/day, 16,500 manpower
+// Facilities: NSW factory (Sydney) 20, NSW power (Canberra) 10, NSW rig
+// (Canberra) 15, QLD factory 20, KIW power 10.
+// Start: Emutopia 240 city + 65 facility = 305/day, 82,500 manpower;
+//        Kiwiland  58 city + 10 facility =  68/day, 16,500 manpower.
+const stage3World = (overrides = {}) => ({
+  keySettlements: {
+    NSW: [
+      { id: "key-sydney", name: "Sydney", regionId: "NSW", kind: "city", city: "Sydney", lng: 151.2, lat: -33.86, population: 5300000, administrative: false, ownerCode: "Emutopia" },
+      { id: "key-canberra", name: "Canberra", regionId: "NSW", kind: "city", city: "Canberra", lng: 149.13, lat: -35.28, population: 450000, administrative: true, ownerCode: "Emutopia" },
+    ],
+    QLD: [
+      { id: "key-brisbane", name: "Brisbane", regionId: "QLD", kind: "city", city: "Brisbane", lng: 153.02, lat: -27.47, population: 2500000, administrative: true, ownerCode: "Emutopia" },
+    ],
+    KIW: [
+      { id: "key-auckland", name: "Auckland", regionId: "KIW", kind: "city", city: "Auckland", lng: 174.76, lat: -36.85, population: 1650000, administrative: true, ownerCode: "Kiwiland" },
+    ],
+  },
+  regionOwnershipOverrides: { NSW: "Emutopia", QLD: "Emutopia", KIW: "Kiwiland" },
+  supplyRules: { version: 1, startingStockMultiplier: 3 },
+  units: [
+    landUnit("emu-1st", "1st Emutopia", "Emutopia", "battalion", "infantry"),
+    landUnit("kiw-1st", "1st Kiwiland", "Kiwiland", "battalion", "infantry"),
+  ],
+  economyDefinition: {
+    tokens: {
+      instances: [
+        { id: "nsw-factory-near-syd", type: "factory", owner: "Emutopia", region: "NSW" },
+        { id: "nsw-power-near-cbr", type: "power", owner: "Emutopia", region: "NSW" },
+        { id: "nsw-rig-near-cbr", type: "onshore_rig", owner: "Emutopia", region: "NSW" },
+        { id: "qld-factory-bri", type: "factory", owner: "Emutopia", region: "QLD" },
+        { id: "kiw-power-akl", type: "power", owner: "Kiwiland", region: "KIW" },
+        { id: "nsw-office", type: "office", owner: "Emutopia", region: "NSW" },
+      ],
+    },
+  },
+  markers: [
+    { id: "marker-nsw-factory-syd", name: "Sydney Works", kind: "factory", ownerCode: "Emutopia", regionId: "NSW", lng: 151.0, lat: -33.8, status: "active", economySite: { tokenId: "nsw-factory-near-syd", type: "factory" } },
+    { id: "marker-nsw-power-cbr", name: "Canberra Grid", kind: "power", ownerCode: "Emutopia", regionId: "NSW", lng: 149.2, lat: -35.2, status: "active", economySite: { tokenId: "nsw-power-near-cbr", type: "power" } },
+    { id: "marker-nsw-rig-cbr", name: "Canberra Rig", kind: "onshore_rig", ownerCode: "Emutopia", regionId: "NSW", lng: 149.0, lat: -35.35, status: "active", economySite: { tokenId: "nsw-rig-near-cbr", type: "onshore_rig" } },
+    { id: "marker-qld-factory-bri", name: "Brisbane Works", kind: "factory", ownerCode: "Emutopia", regionId: "QLD", lng: 153.0, lat: -27.5, status: "active", economySite: { tokenId: "qld-factory-bri", type: "factory" } },
+    { id: "marker-kiw-power-akl", name: "Auckland Grid", kind: "power", ownerCode: "Kiwiland", regionId: "KIW", lng: 174.7, lat: -36.9, status: "active", economySite: { tokenId: "kiw-power-akl", type: "power" } },
+  ],
+  ownerCodes: ["Emutopia", "Kiwiland"],
+  ...overrides,
+});
+
+const facilityTokenIds = (sources) => sources.facilities.map((facility) => facility.tokenId);
+const cityIds = (sources) => sources.cities.map((city) => city.id);
+
+test("Stage 3 supply: capturing a key moves its yield, facilities and manpower to the captor; a contested region splits by nearest key", () => {
+  const world = stage3World();
+  const emu0 = controlledSources(world, "Emutopia");
+  const kiw0 = controlledSources(world, "Kiwiland");
+  assert.deepEqual([emu0.cityYield, emu0.facilityYield, emu0.dailyYield, emu0.manpowerContribution], [240, 65, 305, 82500]);
+  assert.deepEqual([kiw0.cityYield, kiw0.facilityYield, kiw0.dailyYield, kiw0.manpowerContribution], [58, 10, 68, 16500]);
+
+  // Kiwiland captures Canberra (the administrative key): NSW becomes contested.
+  const taken = applyCaptureControl(world, {
+    targetId: "key-canberra", captor: "Kiwiland", byUnitId: "kiw-1st", date: "2016-01-05", round: 2,
+  });
+  const after = taken.world;
+  assert.ok(taken.change && taken.change.keyChanged);
+  assert.equal(taken.change.regionChange.regionId, "NSW");
+  assert.equal(taken.change.regionChange.toContested, true);
+  assert.equal(taken.change.regionChange.toController, "");
+
+  // The key keeps its nominal owner, records its captor and date.
+  const canberra = keySettlementList(after).find((key) => key.id === "key-canberra");
+  assert.equal(canberra.controller, "Kiwiland");
+  assert.equal(canberra.ownerCode, "Emutopia", "capture never changes sovereignty");
+  assert.equal(canberra.controllerSince, "2016-01-05");
+  assert.equal(canberra.capturedBy, "kiw-1st");
+  const normalised = normalizeKeySettlements(after.keySettlements);
+  assert.equal(normalised.NSW.find((key) => key.id === "key-canberra").controllerSince, "2016-01-05");
+  assert.equal(normalised.NSW.find((key) => key.id === "key-canberra").capturedBy, "kiw-1st");
+
+  // Emutopia loses Canberra's city yield, manpower, power plant and rig; it
+  // keeps Sydney, the Sydney factory, Brisbane and its factory.
+  const emu = controlledSources(after, "Emutopia");
+  assert.deepEqual(cityIds(emu), ["key-sydney", "key-brisbane"]);
+  assert.deepEqual(facilityTokenIds(emu), ["nsw-factory-near-syd", "qld-factory-bri"]);
+  assert.deepEqual([emu.cityYield, emu.facilityYield, emu.dailyYield, emu.manpowerContribution], [206, 40, 246, 78000]);
+  assert.equal(emu.facilities.find((facility) => facility.tokenId === "nsw-factory-near-syd").controller, "Emutopia");
+  assert.equal(emu.facilities.find((facility) => facility.tokenId === "nsw-factory-near-syd").keyId, "key-sydney");
+
+  // Kiwiland gains Canberra's yield/manpower plus the facilities nearest it.
+  const kiw = controlledSources(after, "Kiwiland");
+  assert.deepEqual(cityIds(kiw), ["key-canberra", "key-auckland"]);
+  assert.deepEqual(facilityTokenIds(kiw), ["nsw-power-near-cbr", "nsw-rig-near-cbr", "kiw-power-akl"]);
+  assert.deepEqual([kiw.cityYield, kiw.facilityYield, kiw.dailyYield, kiw.manpowerContribution], [92, 35, 127, 21000]);
+  assert.equal(kiw.facilities.find((facility) => facility.tokenId === "nsw-power-near-cbr").controller, "Kiwiland");
+  assert.equal(kiw.facilities.find((facility) => facility.tokenId === "nsw-power-near-cbr").keyId, "key-canberra");
+  assert.equal(kiw.facilities.find((facility) => facility.tokenId === "nsw-power-near-cbr").markerId, "marker-nsw-power-cbr");
+  // Nothing is created or destroyed: the two sides' yields still sum to 373.
+  assert.equal(emu.dailyYield + kiw.dailyYield, 305 + 68);
+  assert.equal(emu.manpowerContribution + kiw.manpowerContribution, 82500 + 16500);
+
+  // The same split holds when the key controllers are set without markers
+  // carrying an explicit controller: attribution follows the nearest key.
+  const direct = stage3World();
+  direct.keySettlements.NSW[1].controller = "Kiwiland";
+  assert.deepEqual([cityIds(controlledSources(direct, "Emutopia")), facilityTokenIds(controlledSources(direct, "Emutopia"))], [
+    ["key-sydney", "key-brisbane"], ["nsw-factory-near-syd", "qld-factory-bri"],
+  ]);
+  assert.deepEqual([controlledSources(direct, "Emutopia").dailyYield, controlledSources(direct, "Kiwiland").dailyYield], [246, 127]);
+});
+
+test("Stage 3 supply: full control sweeps every facility to the controller, and recapture reverses it", () => {
+  const world = stage3World();
+  const afterCanberra = applyCaptureControl(world, {
+    targetId: "key-canberra", captor: "Kiwiland", byUnitId: "kiw-1st", date: "2016-01-05", round: 2,
+  }).world;
+
+  // Kiwiland takes Sydney too: NSW is now controlled by Kiwiland and every
+  // facility in the region follows the controller.
+  const controlled = applyCaptureControl(afterCanberra, {
+    targetId: "key-sydney", captor: "Kiwiland", byUnitId: "kiw-1st", date: "2016-01-07", round: 3,
+  }).world;
+  const control = regionControlMap(controlled).NSW;
+  assert.equal(control.controller, "Kiwiland");
+  assert.equal(control.contested, false);
+  assert.deepEqual(control.holders, ["Kiwiland"]);
+  assert.equal(control.sovereignty, "Emutopia", "sovereignty stays with the nominal owner");
+  assert.deepEqual(controlled.regionOwnershipOverrides.NSW, "Kiwiland", "the map/ledger controller changes");
+
+  const kiwFull = controlledSources(controlled, "Kiwiland");
+  assert.deepEqual(cityIds(kiwFull), ["key-sydney", "key-canberra", "key-auckland"]);
+  assert.deepEqual(facilityTokenIds(kiwFull), ["nsw-factory-near-syd", "nsw-power-near-cbr", "nsw-rig-near-cbr", "kiw-power-akl"]);
+  assert.deepEqual([kiwFull.cityYield, kiwFull.facilityYield, kiwFull.dailyYield, kiwFull.manpowerContribution], [223, 55, 278, 74000]);
+  assert.equal(kiwFull.facilities.every((facility) => facility.controller === "Kiwiland" && facility.keyId === ""), true);
+  const emuFull = controlledSources(controlled, "Emutopia");
+  assert.deepEqual(cityIds(emuFull), ["key-brisbane"]);
+  assert.deepEqual(facilityTokenIds(emuFull), ["qld-factory-bri"]);
+  assert.deepEqual([emuFull.cityYield, emuFull.facilityYield, emuFull.dailyYield, emuFull.manpowerContribution], [75, 20, 95, 25000]);
+  assert.equal(kiwFull.dailyYield + emuFull.dailyYield, 373);
+
+  // Recapture Canberra by Emutopia: NSW is contested again. Each side keeps the
+  // key and the facilities nearest the keys it holds (Emutopia: Canberra's
+  // power and rig; Kiwiland: Sydney's factory).
+  const recaptured = applyCaptureControl(controlled, {
+    targetId: "key-canberra", captor: "Emutopia", byUnitId: "emu-1st", date: "2016-01-09", round: 4,
+  }).world;
+  const split = regionControlMap(recaptured).NSW;
+  assert.equal(split.contested, true);
+  assert.equal(split.controller, "");
+  assert.deepEqual(split.keyHolders, { "key-sydney": "Kiwiland", "key-canberra": "Emutopia" });
+  const emuSplit = controlledSources(recaptured, "Emutopia");
+  const kiwSplit = controlledSources(recaptured, "Kiwiland");
+  assert.deepEqual(cityIds(emuSplit), ["key-canberra", "key-brisbane"]);
+  assert.deepEqual(facilityTokenIds(emuSplit), ["nsw-power-near-cbr", "nsw-rig-near-cbr", "qld-factory-bri"]);
+  assert.deepEqual([emuSplit.cityYield, emuSplit.facilityYield, emuSplit.dailyYield, emuSplit.manpowerContribution], [109, 45, 154, 29500]);
+  assert.deepEqual(cityIds(kiwSplit), ["key-sydney", "key-auckland"]);
+  assert.deepEqual(facilityTokenIds(kiwSplit), ["nsw-factory-near-syd", "kiw-power-akl"]);
+  assert.deepEqual([kiwSplit.cityYield, kiwSplit.facilityYield, kiwSplit.dailyYield, kiwSplit.manpowerContribution], [189, 30, 219, 69500]);
+  assert.equal(emuSplit.dailyYield + kiwSplit.dailyYield, 373);
+
+  // Emutopia retakes Sydney: full control, and the original numbers are restored.
+  const restored = applyCaptureControl(recaptured, {
+    targetId: "key-sydney", captor: "Emutopia", byUnitId: "emu-1st", date: "2016-01-11", round: 5,
+  }).world;
+  const emuRestored = controlledSources(restored, "Emutopia");
+  const kiwRestored = controlledSources(restored, "Kiwiland");
+  assert.deepEqual([emuRestored.cityYield, emuRestored.facilityYield, emuRestored.dailyYield, emuRestored.manpowerContribution], [240, 65, 305, 82500]);
+  assert.deepEqual([kiwRestored.cityYield, kiwRestored.facilityYield, kiwRestored.dailyYield, kiwRestored.manpowerContribution], [58, 10, 68, 16500]);
+  assert.deepEqual(facilityTokenIds(emuRestored), ["nsw-factory-near-syd", "nsw-power-near-cbr", "nsw-rig-near-cbr", "qld-factory-bri"]);
+  assert.equal(regionControlMap(restored).NSW.controller, "Emutopia");
+  assert.equal(regionControlMap(restored).NSW.contested, false);
+});
+
+test("Stage 3 supply: a facility captured inside a contested region yields to its captor (R5: each side keeps what it holds)", () => {
+  const world = stage3World();
+  const contested = applyCaptureControl(world, {
+    targetId: "key-canberra", captor: "Kiwiland", byUnitId: "kiw-1st", date: "2016-01-05", round: 2,
+  }).world;
+  // Emutopia captures the Canberra power plant (an ordinary site) while NSW is
+  // contested and Kiwiland holds nearby Canberra.
+  const taken = applyCaptureControl(contested, {
+    targetId: "marker-nsw-power-cbr", captor: "Emutopia", byUnitId: "emu-1st", date: "2016-01-06", round: 2,
+  });
+  const after = taken.world;
+  assert.equal(taken.change.targetKind, "site");
+  assert.equal(taken.change.keyChanged, false);
+  assert.equal(taken.change.regionChange, null, "an ordinary site capture does not change region control");
+  assert.equal(regionControlMap(after).NSW.contested, true, "the region is still contested");
+  const marker = after.markers.find((entry) => entry.id === "marker-nsw-power-cbr");
+  assert.equal(marker.controller, "Emutopia");
+  assert.equal(marker.capturedBy, "emu-1st", "the capturing formation is recorded on the marker");
+
+  // The captured plant now yields to Emutopia, not to Kiwiland whose key is
+  // nearer; every other contested facility stays with its side's key.
+  const emu = controlledSources(after, "Emutopia");
+  const kiw = controlledSources(after, "Kiwiland");
+  assert.deepEqual(facilityTokenIds(emu), ["nsw-factory-near-syd", "nsw-power-near-cbr", "qld-factory-bri"]);
+  assert.deepEqual([emu.cityYield, emu.facilityYield, emu.dailyYield], [206, 50, 256]);
+  assert.deepEqual(facilityTokenIds(kiw), ["nsw-rig-near-cbr", "kiw-power-akl"]);
+  assert.deepEqual([kiw.cityYield, kiw.facilityYield, kiw.dailyYield], [92, 25, 117]);
+  assert.equal(emu.dailyYield + kiw.dailyYield, 373);
+  assert.equal(emu.facilities.find((facility) => facility.tokenId === "nsw-power-near-cbr").controller, "Emutopia");
+});
+
+test("Stage 3 supply: a region with no keys behaves as before, and a facility captured there yields to its captor", () => {
+  const world = {
+    keySettlements: {},
+    regionOwnershipOverrides: { "R-1": "Redland" },
+    economyDefinition: { tokens: { instances: [{ id: "site-1", type: "factory", owner: "", region: "R-1" }] } },
+    markers: [{ id: "m-site-1", name: "Site One", kind: "factory", regionId: "R-1", lng: 5, lat: 5, ownerCode: "", status: "active", economySite: { tokenId: "site-1", type: "factory" } }],
+    ownerCodes: ["Blueland", "Redland"],
+  };
+  // No keys: the nominal region controller draws the site, exactly as in Stage 2.
+  assert.equal(controlledSources(world, "Redland").facilityYield, 20);
+  assert.equal(controlledSources(world, "Blueland").facilityYield, 0);
+  // Capture the facility itself: it now runs for the captor even though the
+  // region has no keys to flip.
+  const taken = applyCaptureControl(world, { targetId: "m-site-1", captor: "Blueland", byUnitId: "b-1st", date: "2016-01-02" }).world;
+  assert.equal(regionControlMap(taken)["R-1"].controller, "Redland", "region control is unchanged without keys");
+  assert.equal(controlledSources(taken, "Blueland").facilityYield, 20);
+  assert.equal(controlledSources(taken, "Redland").facilityYield, 0);
+});
+
+// ---- Stage 3: allied supply draw (spec §10.5) ------------------------------
+
+// A Redland in shortfall: 3 extra infantry battalions (upkeep 270/day against
+// 240/day yield) and no stock. Its 1st Rifles start at 80 readiness so the
+// readiness consequence of the covered shortfall is visible.
+const alliedWorld = ({
+  redExtras = 3,
+  bluExtras = 0,
+  redStock = 0,
+  bluStock = null,
+  grants = [],
+  extraPolities = [],
+  supplyRulesExtra = {},
+} = {}) => {
+  const world = tinyWorld();
+  for (let i = 0; i < redExtras; i += 1) {
+    world.units.push(landUnit(`red-extra-${i + 1}`, `Extra Redland ${i + 1}`, "Redland", "battalion", "infantry"));
+  }
+  for (let i = 0; i < bluExtras; i += 1) {
+    world.units.push(landUnit(`blue-extra-${i + 1}`, `Extra Blueland ${i + 1}`, "Blueland", "battalion", "infantry"));
+  }
+  world.units.find((unit) => unit.id === "red-1st-rifles").readiness = 80;
+  world.supply = { Redland: { stock: redStock, cap: 720 } };
+  if (bluStock !== null) world.supply.Blueland = { stock: bluStock, cap: 720 };
+  if (grants.length) world.logisticsAccess = grants.map((grant) => ({ ...grant }));
+  if (extraPolities.length) world.ownerCodes = [...world.ownerCodes, ...extraPolities];
+  if (Object.keys(supplyRulesExtra).length) world.supplyRules = { ...world.supplyRules, ...supplyRulesExtra };
+  return world;
+};
+
+const supplyGrant = (grantor, grantee, supplyShare, extra = {}) => ({
+  id: `grant-${grantor}-${grantee}-${supplyShare}`,
+  grantor,
+  grantee,
+  scopes: ["supply"],
+  targets: "all",
+  supplyShare,
+  since: "2016-01-01",
+  ...extra,
+});
+
+test("Stage 3 allied supply draw: a grant covers the shortfall up to its allowance and debits the host's stock", () => {
+  const tick = (world, over = {}) => advanceSupply(world, { elapsedDays: 1, date: "2016-01-01", round: 1, ...over });
+
+  // No grant: 30 SP/day short (270 required − 240 yield). Readiness falls by
+  // 40 × (30/270) = 4.44; no allied fields are invented.
+  const noGrant = tick(alliedWorld());
+  const red0 = noGrant.world.supply.Redland;
+  assert.equal(red0.stock, 0);
+  assert.equal(red0.shortfall, round6Value(30 / 270));
+  assert.equal(red0.shortfallDays, 1);
+  assert.equal("alliedReceived" in red0, false);
+  assert.equal("alliedDraw" in red0, false);
+  assert.equal("alliedGiven" in noGrant.world.supply.Blueland, false);
+  assert.equal(noGrant.world.supply.Blueland.stock, 720, "the host is untouched with no grant");
+  assert.equal(noGrant.world.units.find((unit) => unit.id === "red-1st-rifles").readiness, 75.56);
+  assert.equal(noGrant.world.units.find((unit) => unit.id === "red-1st-rifles").supplyState, "shortfall");
+
+  // Allowance 10 SP/day: 10 of the 30 SP gap is covered; the remaining 20 SP
+  // still bites (shortfall 20/270 = 0.074074; readiness 80 − 40 × 0.074074 = 77.04).
+  const partial = tick(alliedWorld({ grants: [supplyGrant("Blueland", "Redland", 10)] }));
+  const redP = partial.world.supply.Redland;
+  const bluP = partial.world.supply.Blueland;
+  assert.equal(redP.stock, 0);
+  assert.equal(redP.shortfall, round6Value(20 / 270));
+  assert.equal(redP.shortfallDays, 1);
+  assert.equal(redP.alliedReceived, 10);
+  assert.deepEqual(redP.alliedDraw, { Blueland: 10 });
+  assert.equal(bluP.stock, 710, "the host's stock is debited by what was drawn");
+  assert.equal(bluP.shortfall, 0);
+  assert.deepEqual(bluP.alliedGiven, { Redland: 10 });
+  assert.equal(partial.world.units.find((unit) => unit.id === "red-1st-rifles").readiness, 77.04);
+  assert.equal(partial.world.units.find((unit) => unit.id === "red-1st-rifles").supplyState, "shortfall");
+  // No new event types: the ordinary shortfall event still fires.
+  assert.equal(partial.events.every((event) => Object.values(SUPPLY_EVENT_CODES).includes(event.code)), true);
+
+  // Allowance 30 SP/day covers the gap exactly: no shortfall, readiness recovers
+  // (+10/day, rested), and the host paid exactly the 30 SP that was missing.
+  const covered = tick(alliedWorld({ grants: [supplyGrant("Blueland", "Redland", 30)] }));
+  const redC = covered.world.supply.Redland;
+  const bluC = covered.world.supply.Blueland;
+  assert.equal(redC.stock, 0);
+  assert.equal(redC.shortfall, 0);
+  assert.equal(redC.shortfallDays, 0);
+  assert.equal(redC.alliedReceived, 30);
+  assert.deepEqual(redC.alliedDraw, { Blueland: 30 });
+  assert.equal(bluC.stock, 690);
+  assert.equal(bluC.shortfall, 0);
+  assert.deepEqual(bluC.alliedGiven, { Redland: 30 });
+  assert.equal(covered.world.units.find((unit) => unit.id === "red-1st-rifles").readiness, 90);
+  assert.equal(covered.world.units.find((unit) => unit.id === "red-1st-rifles").supplyState, "supplied");
+  assert.equal(covered.events.length, 0, "a covered shortfall is not a shortfall event");
+
+  // A larger allowance never over-draws: only the unmet requirement is taken.
+  const big = tick(alliedWorld({ grants: [supplyGrant("Blueland", "Redland", 100)] }));
+  assert.equal(big.world.supply.Redland.alliedReceived, 30);
+  assert.deepEqual(big.world.supply.Redland.alliedDraw, { Blueland: 30 });
+  assert.equal(big.world.supply.Blueland.stock, 690);
+
+  // Sub-day tick (6 h = 0.25 day): allowance and gap scale with dt. Gap 7.5 SP,
+  // allowance 7.5 SP → covered; host stock 712.5, readiness +2.5.
+  const sixHours = advanceSupply(alliedWorld({ grants: [supplyGrant("Blueland", "Redland", 30)] }), {
+    elapsedDays: 0.25, date: "2016-01-01", round: 1,
+  });
+  const redQ = sixHours.world.supply.Redland;
+  assert.equal(redQ.shortfall, 0);
+  assert.equal(redQ.alliedReceived, 7.5);
+  assert.deepEqual(redQ.alliedDraw, { Blueland: 7.5 });
+  assert.equal(sixHours.world.supply.Blueland.stock, 712.5);
+  assert.deepEqual(sixHours.world.supply.Blueland.alliedGiven, { Redland: 7.5 });
+  assert.equal(sixHours.world.units.find((unit) => unit.id === "red-1st-rifles").readiness, 82.5);
+
+  // Two days: gap 60 SP, allowance 60 SP → covered exactly; host stock 660.
+  const twoDays = advanceSupply(alliedWorld({ grants: [supplyGrant("Blueland", "Redland", 30)] }), {
+    elapsedDays: 2, date: "2016-01-02", round: 2,
+  });
+  assert.equal(twoDays.world.supply.Redland.shortfall, 0);
+  assert.equal(twoDays.world.supply.Redland.alliedReceived, 60);
+  assert.deepEqual(twoDays.world.supply.Redland.alliedDraw, { Blueland: 60 });
+  assert.equal(twoDays.world.supply.Blueland.stock, 660);
+
+  // Next tick, no shortfall (the stock has been replenished): nothing is drawn
+  // and the previous tick's allied fields are dropped, not left stale.
+  const flush = clone(covered.world);
+  flush.supply.Redland.stock = 1000;
+  const after = tick(flush);
+  const redA = after.world.supply.Redland;
+  assert.equal(redA.shortfall, 0);
+  assert.equal("alliedReceived" in redA, false, "no stale alliedReceived");
+  assert.equal("alliedDraw" in redA, false, "no stale alliedDraw");
+  assert.equal("alliedGiven" in after.world.supply.Blueland, false, "no stale alliedGiven on the host");
+  assert.equal(after.world.supply.Blueland.stock, 690, "the host keeps the stock it did not give");
+});
+
+test("Stage 3 allied supply draw: a host that is itself short does not give, and grants to others do not help", () => {
+  // Blueland too is short (10 extra infantry, no stock): it gives nothing.
+  const bothShort = advanceSupply(alliedWorld({
+    bluExtras: 10,
+    bluStock: 0,
+    grants: [supplyGrant("Blueland", "Redland", 60)],
+  }), { elapsedDays: 1, date: "2016-01-01", round: 1 });
+  const red = bothShort.world.supply.Redland;
+  const blu = bothShort.world.supply.Blueland;
+  assert.equal(blu.shortfall, round6Value(100 / 340), "Blueland is short by 100/340");
+  assert.equal(blu.stock, 0);
+  assert.equal(red.stock, 0);
+  assert.equal(red.shortfall, round6Value(30 / 270), "the uncovered shortfall is unchanged");
+  assert.equal("alliedReceived" in red, false);
+  assert.equal("alliedDraw" in red, false);
+  assert.equal("alliedGiven" in blu, false);
+  assert.equal(bothShort.world.units.find((unit) => unit.id === "red-1st-rifles").readiness, 75.56);
+
+  // A grant to another polity (or a grant in the wrong direction) is not drawn.
+  const otherGrantee = advanceSupply(alliedWorld({
+    extraPolities: ["Cascadia"],
+    supplyRulesExtra: { startingStockOverrides: { Redland: 720, Blueland: 720, Cascadia: 500 } },
+    grants: [
+      supplyGrant("Blueland", "Cascadia", 100),
+      supplyGrant("Blueland", "Redland", 100, { scopes: ["ports", "airfields"] }),
+      supplyGrant("Redland", "Blueland", 100),
+    ],
+  }), { elapsedDays: 1, date: "2016-01-01", round: 1 });
+  assert.equal(otherGrantee.world.supply.Redland.alliedReceived, undefined);
+  assert.equal("alliedDraw" in otherGrantee.world.supply.Redland, false);
+  assert.equal(otherGrantee.world.supply.Redland.shortfall, round6Value(30 / 270));
+  assert.equal(otherGrantee.world.supply.Blueland.stock, 720, "neither a non-supply scope nor a wrong-direction grant moves stock");
+  assert.equal(otherGrantee.world.supply.Cascadia.stock, 500);
+
+  // A revoked grant draws nothing either.
+  const revoked = advanceSupply(alliedWorld({
+    grants: [
+      supplyGrant("Blueland", "Redland", 60, { revokedAt: "2016-01-01" }),
+      supplyGrant("Blueland", "Redland", 60, { scopes: ["depots"] }),
+    ],
+  }), { elapsedDays: 1, date: "2016-01-01", round: 1 });
+  assert.equal("alliedDraw" in revoked.world.supply.Redland, false);
+  assert.equal(revoked.world.supply.Redland.shortfall, round6Value(30 / 270));
+  assert.equal(revoked.world.supply.Blueland.stock, 720);
+});
+
+test("Stage 3 allied supply draw: multiple grantors draw in order, and supplyOverview exposes the draw", () => {
+  // Blueland (allowance 20) and Cascadia (allowance 25, no units/keys, 500
+  // stock from an override): the 30 SP gap is covered 20 + 10.
+  const world = alliedWorld({
+    extraPolities: ["Cascadia"],
+    supplyRulesExtra: { startingStockOverrides: { Redland: 720, Blueland: 720, Cascadia: 500 } },
+    grants: [
+      supplyGrant("Blueland", "Redland", 20),
+      supplyGrant("Cascadia", "Redland", 25),
+    ],
+  });
+  const snapshot = clone(world);
+  const result = advanceSupply(world, { elapsedDays: 1, date: "2016-01-01", round: 1 });
+  assert.deepEqual(world, snapshot, "advanceSupply never mutates the input");
+  const red = result.world.supply.Redland;
+  assert.equal(red.shortfall, 0);
+  assert.equal(red.alliedReceived, 30);
+  assert.deepEqual(red.alliedDraw, { Blueland: 20, Cascadia: 10 }, "grants are drawn in world order, each up to its allowance");
+  assert.equal(result.world.supply.Blueland.stock, 700);
+  assert.equal(result.world.supply.Cascadia.stock, 490);
+  assert.deepEqual(result.world.supply.Blueland.alliedGiven, { Redland: 20 });
+  assert.deepEqual(result.world.supply.Cascadia.alliedGiven, { Redland: 10 });
+
+  // Persisted state survives a JSON save/reload unchanged.
+  assert.deepEqual(JSON.parse(JSON.stringify(result.world.supply)), result.world.supply);
+
+  // Supply overview rows carry the allied fields for the drawer and the report.
+  const overview = supplyOverview(result.world);
+  const redRow = overview.polities.find((row) => row.polity === "Redland");
+  const bluRow = overview.polities.find((row) => row.polity === "Blueland");
+  const casRow = overview.polities.find((row) => row.polity === "Cascadia");
+  assert.equal(redRow.alliedReceived, 30);
+  assert.deepEqual(redRow.alliedDraw, { Blueland: 20, Cascadia: 10 });
+  assert.equal(redRow.alliedDrawTotal, 30);
+  assert.deepEqual(redRow.alliedGiven, {});
+  assert.equal(redRow.alliedGivenTotal, 0);
+  assert.equal(bluRow.alliedReceived, 0);
+  assert.deepEqual(bluRow.alliedDraw, {});
+  assert.equal(bluRow.alliedDrawTotal, 0);
+  assert.deepEqual(bluRow.alliedGiven, { Redland: 20 });
+  assert.equal(bluRow.alliedGivenTotal, 20);
+  assert.equal(casRow.alliedGivenTotal, 10);
+  assert.deepEqual(casRow.alliedGiven, { Redland: 10 });
+
+  // Filtered overview keeps the maps intact and adds no world mutation.
+  const redOnly = supplyOverview(result.world, { polity: "Redland" });
+  assert.deepEqual(redOnly.polities.map((row) => row.polity), ["Redland"]);
+  assert.deepEqual(redOnly.polities[0].alliedDraw, { Blueland: 20, Cascadia: 10 });
+  // With no draw the overview still exposes the fields as zero / empty objects.
+  const quiet = supplyOverview(tinyWorld());
+  for (const row of quiet.polities) {
+    assert.equal(row.alliedReceived, 0);
+    assert.deepEqual(row.alliedDraw, {});
+    assert.equal(row.alliedDrawTotal, 0);
+    assert.deepEqual(row.alliedGiven, {});
+    assert.equal(row.alliedGivenTotal, 0);
+  }
+});
+
+// round6 helper matching supply.js's shortfall rounding (kept local to the test).
+function round6Value(value) {
+  return Math.round(Number(value) * 1000000) / 1000000;
+}

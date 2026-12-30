@@ -399,6 +399,13 @@ export const normalizeEconomyState = (raw, definitionInput, { startDate = "" } =
     // War rules: an occupied building stays with its owner and records the
     // foreign controller holding the region. Omitted when empty.
     const occupiedBy = cleanText(rawToken.occupiedBy).slice(0, LIMITS.polityChars);
+    // Stage 3 control rights: a captured/explicitly controlled token records its
+    // controller (and who captured it). Preserved across saves, forecast
+    // normalization and the next tick, so an enclave token whose owner is the
+    // captor still operates for the captor while the region controller is the
+    // defender. Omitted when empty.
+    const controller = cleanText(rawToken.controller).slice(0, LIMITS.polityChars);
+    const capturedBy = cleanText(rawToken.capturedBy).slice(0, LIMITS.polityChars);
     const merged = {
       owner: cleanText(rawToken.owner).slice(0, LIMITS.polityChars) || initial.owner,
       explicitOwner,
@@ -409,6 +416,8 @@ export const normalizeEconomyState = (raw, definitionInput, { startDate = "" } =
       capacity: roundQty(numberIn(rawToken.capacity, 0, LIMITS.maxAmount, initial.capacity)),
       ...(hasReserve ? { reserve: roundQty(numberIn(rawToken.reserve, 0, LIMITS.maxAmount, initial.reserve ?? 0)) } : {}),
       ...(occupiedBy ? { occupiedBy } : {}),
+      ...(controller ? { controller } : {}),
+      ...(capturedBy ? { capturedBy } : {}),
       construction: normalizeConstruction(rawToken.construction, types, type.id),
       variables: {},
       flows: normalizeTokenFlows(rawToken.flows, type),

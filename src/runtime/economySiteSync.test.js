@@ -214,3 +214,50 @@ test("reconcileCommittedEconomySites keeps hook-removed tokens gone while preser
   }, base, base);
   assert.equal("site-new" in builtOnly.economy.tokens, true);
 });
+
+test("syncEconomySiteMarkers follows token controller and capturedBy after a Stage 3 capture, without touching legacy markers", () => {
+  const before = world();
+  // site-alpha was captured by Borland (Stage 3: owner = controller = captor);
+  // site-beta's token has no controller field (legacy path) and keeps the
+  // marker's controller untouched.
+  const captured = {
+    ...before,
+    markers: before.markers.map((m) => (m.id === "m-beta" ? { ...m, controller: "Borland", capturedBy: "Borland" } : m)),
+    economy: {
+      ...before.economy,
+      tokens: {
+        ...before.economy.tokens,
+        "site-alpha": {
+          ...before.economy.tokens["site-alpha"],
+          owner: "Borland",
+          explicitOwner: true,
+          controller: "Borland",
+          capturedBy: "Borland",
+        },
+      },
+    },
+  };
+  const after = syncEconomySiteMarkers(captured);
+  const alpha = after.markers.find((m) => m.id === "m-alpha");
+  assert.equal(alpha.ownerCode, "Borland", "marker owner follows the token owner");
+  assert.equal(alpha.controller, "Borland", "marker controller follows the token controller");
+  assert.equal(alpha.status, "active");
+  assert.equal(alpha.name, "Alpha Works");
+  assert.deepEqual(alpha.economySite, before.markers[0].economySite);
+  // site-beta's token has no controller field: its marker keeps the existing
+  // controller and keeps the ownerCode that already matches the token owner.
+  const beta = after.markers.find((m) => m.id === "m-beta");
+  assert.equal(beta.ownerCode, "Borland");
+  assert.equal(beta.controller, "Borland");
+  // The marker with no controller token keeps no controller key added.
+  const fort = after.markers.find((m) => m.id === "m-fort");
+  assert.equal(fort, before.markers.find((m) => m.id === "m-fort"));
+  // A token with no controller leaves an existing marker controller alone.
+  const legacy = {
+    ...before,
+    markers: before.markers.map((m) => (m.id === "m-alpha" ? { ...m, controller: "Cisland" } : m)),
+  };
+  const legacyAfter = syncEconomySiteMarkers(legacy);
+  assert.equal(legacyAfter.markers.find((m) => m.id === "m-alpha").controller, "Cisland");
+  assert.equal(syncEconomySiteMarkers(after), after, "idempotent");
+});

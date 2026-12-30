@@ -1456,6 +1456,19 @@ export const buildPendingUnitOrdersText = (world) => {
       return `- ${handles.get(unit.id) || unit.name} (${unit.type}, owner ${unit.ownerCode}) has an Attack order against ` +
         `${order.targetLabel || order.targetUnitId || order.targetId || "an enemy formation"}; the land engine advances it to contact and fights it.`;
     }
+    // A Capture order (Stage 3): a standing land order the ENGINE runs. It is not
+    // a move and must not be reported as one: the formation either marches to the
+    // site's zone of control ("on the way") or is pinned there capturing, with
+    // the capture timer owned by the land engine. Listed once per order; an order
+    // whose job is already running stays here as the same single standing order.
+    if (order.kind === "capture") {
+      const target = order.targetLabel || "a hostile settlement or site";
+      const pinned = unit.status === "capturing";
+      return `- ${handles.get(unit.id) || unit.name} (${unit.type}, owner ${unit.ownerCode}) has a Capture order for ${target}; ` +
+        (pinned
+          ? "it is pinned at the site capturing it and the land engine runs the capture timer."
+          : "the land engine marches it to the site and runs the capture timer once it is in position.");
+    }
     if (!Number.isFinite(Number(order.toLat)) || !Number.isFinite(Number(order.toLng))) return null;
     const remaining = Math.round(kmOnMap(unit.lat, unit.lng, order.toLat, order.toLng));
     if (order.kind === "patrol") {

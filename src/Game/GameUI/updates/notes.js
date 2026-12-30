@@ -54,6 +54,116 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Stage 3: site and key-settlement captures (Capture order, 3-day normal /
+    // 2-day undefended timer, garrison assault, pauses), control rights that
+    // follow the controller while sovereignty stays, and allied logistics access
+    // (ports, airfields, depots, supply allowance, host keeps control). The
+    // theme is a parchment land-registry deed with wax seals (themes/Charter.jsx).
+    // Not in this build: Stage 4 AI capture orders, Stage 5 theater command,
+    // Stage 6 fog, Stage 7 naval combat. Copy for players: analysis/stage3-update.md.
+    id: "2026-12-captures-and-control",
+    kind: "major",
+    date: "2026-12-31",
+    channel: "beta",
+    banners: [
+      {
+        theme: "charter",
+        scene: "capture",
+        title: "Take the Site, Hold the Ring",
+        subtitle: "Captures now run on a clock you can watch",
+        lead: "Sites and key settlements no longer change hands by accident. Send a land formation into a settlement's ring, hold the ground, and wait for the deed to be sealed.",
+        sections: [
+          {
+            heading: "Ordering a capture",
+            icon: "flag",
+            items: [
+              "Select one of your land formations, choose Capture, then click a hostile settlement or site on the map to send it in.",
+              "At peace, a confirmation asks first; open war and capture, or cancel and stay where you are.",
+              "The formation marches to the site and stops once the site is inside its own zone of control; the capture clock starts then.",
+              "A garrison at the site must be assaulted: order a Capture, and it falls after three days with the garrison neutralised.",
+            ],
+          },
+          {
+            heading: "Holding the ring",
+            icon: "wall",
+            items: [
+              "An undefended site falls in two days; a garrisoned one is a three-day assault.",
+              "Progress shows on the formation's card, on the map and on the timeline, so you can see how long is left.",
+              "An enemy formation whose zone covers the site pauses the capture, and so does any battle fought over it; the clock shows three days while paused and progress is kept.",
+              "A garrison stops automatic capture from starting; without a friendly formation still covering the site, the attempt is lost.",
+            ],
+          },
+        ],
+      },
+      {
+        theme: "charter",
+        scene: "control",
+        title: "Control, Not Conquest",
+        subtitle: "The keys change hands; the land keeps its sovereign",
+        lead: "A captured city now answers to whoever holds it, not its old owner. Run its facilities, collect its revenue and call up its people, while the land itself keeps its rightful sovereign.",
+        sections: [
+          {
+            heading: "Who holds the keys",
+            icon: "map",
+            items: [
+              "Capturing a key settlement changes who controls it; its original owner keeps the land as sovereign and still holds title.",
+              "Hold every key settlement in a region and the whole region comes under your control; split the keys and the region is contested.",
+              "In a contested region each side keeps the key settlements, sites and people it still holds; nothing flips until one side holds every key.",
+            ],
+          },
+          {
+            heading: "What control brings",
+            icon: "gear",
+            items: [
+              "Facilities, revenues, manpower and daily supply in controlled territory now follow whoever controls it, not the old owner.",
+              "Captured sites work for their captor: run their production, build and retool there, and draw their yield.",
+              "Recapture works the same way in reverse: take the keys back and the rights, yields and manpower return with them.",
+              "The ledger follows control: captured population, sites and taxes are credited to the power that now holds them.",
+            ],
+          },
+        ],
+      },
+      {
+        theme: "charter",
+        scene: "allies",
+        title: "Allies Welcome",
+        subtitle: "Share your ports, airfields, depots and supply — keep the keys",
+        lead: "Allies never fight each other and never take each other's sites. Open your ports, airfields, depots and supply to a friendly power, and keep control of everything you lend.",
+        sections: [
+          {
+            heading: "Friends never fall out",
+            icon: "people",
+            items: [
+              "Allied and friendly formations never fight each other and never capture each other's settlements or sites.",
+              "A capture ordered against a friendly power is refused, and the card says why.",
+              "Control stays with whoever captured it; there is no handing a captured region or site over to an ally.",
+            ],
+          },
+          {
+            heading: "Opening the door",
+            icon: "flag",
+            items: [
+              "Once you have an ally or friendly power, grant them access to your ports, airfields, depots or supply and set a daily supply allowance.",
+              "Grants are explicit: nothing is shared unless you allow it, and you can revoke a grant at any time.",
+              "You keep control of everything you share; the keys, the sites and the right to say who uses them stay yours.",
+            ],
+          },
+          {
+            heading: "What a grant does",
+            icon: "ship",
+            items: [
+              "Granted ports and airfields are marked on the map, and your grants are listed in the Supply & Manpower panel.",
+              "When time skips, a short ally may draw up to your daily allowance from your stock, and your stock falls by what they draw.",
+              "Access does not transfer control, territory or your cities' manpower, and it never lets an ally take your settlements.",
+              "A grant helps only the ally you name; it never opens your facilities to a third party.",
+            ],
+          },
+        ],
+        button: "Take command",
+      },
+    ],
+  },
+  {
     // Stage 1 + Stage 2: land operational combat (zone of control, contact,
     // engagements, Attack / Hold / Withdraw / Move, war declared when an
     // attack is confirmed) and supply / upkeep / readiness / manpower with the

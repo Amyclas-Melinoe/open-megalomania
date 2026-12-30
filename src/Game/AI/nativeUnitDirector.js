@@ -113,30 +113,45 @@ const eventText = (event) =>
 // current one contradicted it; the standing order because the engine is
 // already carrying the unit somewhere (world.pendingUnitOrders), and a new
 // order should follow it or knowingly replace it.
-const summarizeUnit = (unit, standingOrder = null) => ({
-  id: normalizeString(unit?.id),
-  name: normalizeString(unit?.name),
-  type: normalizeString(unit?.type),
-  ownerCode: normalizeString(unit?.ownerCode),
-  strength: Number(unit?.strength) || 0,
-  status: normalizeString(unit?.status),
-  posture: normalizeString(unit?.posture),
-  ...(normalizeString(unit?.composition) ? { composition: normalizeString(unit.composition) } : {}),
-  ...(unit?.covert === true ? { covert: true } : {}),
-  lng: Number(unit?.lng),
-  lat: Number(unit?.lat),
-  regionId: normalizeString(unit?.regionId),
-  ...(standingOrder ? {
-    standingOrder: {
-      kind: standingOrder.kind,
-      target: standingOrder.targetLabel
-        || (Number.isFinite(Number(standingOrder.toLat)) && Number.isFinite(Number(standingOrder.toLng))
-          ? `lat ${Number(standingOrder.toLat).toFixed(2)}, lng ${Number(standingOrder.toLng).toFixed(2)}`
-          : standingOrder.kind === "withdraw" ? "breaking contact" : standingOrder.kind === "attack" ? "enemy formation" : ""),
-      ...(standingOrder.untilRound > 0 ? { untilRound: standingOrder.untilRound } : {}),
-    },
-  } : {}),
-});
+// What the director is shown of a standing order. A Capture order (Stage 3)
+// always reads as a capture of its named target (or "a hostile settlement or
+// site"), never as a coordinate pair or a move: the engine, not the story,
+// marches the formation to the site and runs the timer.
+const summarizeStandingOrder = (order) => {
+  if (!order) return null;
+  let target = normalizeString(order.targetLabel);
+  if (!target) {
+    if (order.kind === "capture") target = "a hostile settlement or site";
+    else if (Number.isFinite(Number(order.toLat)) && Number.isFinite(Number(order.toLng))) {
+      target = `lat ${Number(order.toLat).toFixed(2)}, lng ${Number(order.toLng).toFixed(2)}`;
+    } else if (order.kind === "withdraw") target = "breaking contact";
+    else if (order.kind === "attack") target = "enemy formation";
+  }
+  return {
+    kind: normalizeString(order.kind),
+    target,
+    ...(order.untilRound > 0 ? { untilRound: order.untilRound } : {}),
+  };
+};
+
+const summarizeUnit = (unit, standingOrder = null) => {
+  const order = summarizeStandingOrder(standingOrder);
+  return {
+    id: normalizeString(unit?.id),
+    name: normalizeString(unit?.name),
+    type: normalizeString(unit?.type),
+    ownerCode: normalizeString(unit?.ownerCode),
+    strength: Number(unit?.strength) || 0,
+    status: normalizeString(unit?.status),
+    posture: normalizeString(unit?.posture),
+    ...(normalizeString(unit?.composition) ? { composition: normalizeString(unit.composition) } : {}),
+    ...(unit?.covert === true ? { covert: true } : {}),
+    lng: Number(unit?.lng),
+    lat: Number(unit?.lat),
+    regionId: normalizeString(unit?.regionId),
+    ...(order ? { standingOrder: order } : {}),
+  };
+};
 
 const opKey = (op) => {
   const kind = normalizeString(op?.op).toLowerCase();
@@ -323,6 +338,14 @@ export const sanitizeDirectorOrders = ({ events, orders, units, game }) => {
 
       if (kind === "attack") {
         reject("this build resolves fighting through narrated strength changes and postures; move the unit into contact with posture assaulting instead");
+        continue;
+      }
+
+      if (kind === "capture") {
+        // Stage 3: the player gives Capture orders on the map card and the land
+        // engine runs the capture timer. The director moves and raises AI units
+        // only; it never converts a story event into a Capture order.
+        reject("this build does not issue Capture orders from the story; Capture orders are given by the player and run by the land engine");
         continue;
       }
 

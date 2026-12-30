@@ -121,7 +121,9 @@ test("the unit map layers are all clickable targets and a unit-move mode turns t
   assert.match(nations, /for \(const layer of \["units-fill", "units-icons", "units-name"\]\) \{/);
   assert.match(nations, /const hit = hits\.find\(\(feature\) => feature\?\.properties\?\.id\);/);
   assert.match(nations, /import \{ onUnitSelected, focusUnit, dismissUnitPopup \} from "\.\.\/Selection\/Units";/);
-  assert.match(nations, /import \{[\s\S]{0,300}?moveUnit,[\s\S]{0,120}?ORDER_NOT_SAVED,[\s\S]{0,120}?UNIT_NOT_SAVED,[\s\S]{0,40}?\} from "\.\/unitsController\.js";/);
+  // Stage 3 added captureUnit / CAPTURE_TARGET_ERROR / getWorldSnapshot /
+  // subscribeUnits beside the existing names in the same import block.
+  assert.match(nations, /import \{[\s\S]{0,300}?moveUnit,[\s\S]{0,300}?ORDER_NOT_SAVED,[\s\S]{0,120}?UNIT_NOT_SAVED,[\s\S]{0,40}?\} from "\.\/unitsController\.js";/);
   // The unit-move branch runs before placement, unit-selection and feature clicks.
   const branch = nations.indexOf('if (mode.kind === "unit-move") {');
   assert.ok(branch > 0, "a unit-move branch exists");
@@ -153,7 +155,8 @@ test("an own movable formation's card offers Move and Hold position; enemy and g
   const ownStart = units.indexOf("{isOwn && (");
   const ownBlock = units.slice(ownStart, units.indexOf("document.body", ownStart));
   assert.ok(ownBlock.includes("data-unit-map-actions"));
-  assert.match(ownBlock, /\{\(canMove \|\| order \|\| \(canHold && inLine\) \|\| showAttack \|\| showWithdraw \|\| showReinforce\) && \(/);
+  // Stage 3 adds the Capture action beside Attack/Withdraw/Reinforce.
+  assert.match(ownBlock, /\{\(canMove \|\| order \|\| \(canHold && inLine\) \|\| showAttack \|\| showCapture \|\| showWithdraw \|\| showReinforce\) && \(/);
   assert.match(ownBlock, /\{canMove && \(\s*<ActionButton\s+label="Move"\s+action="move"\s+tone="primary"\s+disabled=\{turnRunning \|\| holding\}\s+onClick=\{beginMove\}\s*\/>/);
   assert.match(ownBlock, /\{\(order \|\| \(canHold && inLine\)\) && \(\s*<ActionButton\s+label=\{holding \? "Holding…" : "Hold position"\}\s+action="hold"\s+tone="neutral"\s+disabled=\{turnRunning \|\| holding \|\| disbanding\}\s+onClick=\{hold\}\s*\/>/);
   // Stage 1/2 orders on the same action row, plus the blocker notes that say
@@ -202,13 +205,14 @@ test("the apply step hands the requested skip length to the engine's standing-or
   assert.match(gameplay, /requestedDays: safeDays,/);
 });
 
-test("the map-orders-and-countries notice sits just below the newest notice and tells players what changed", () => {
+test("the map-orders-and-countries notice sits just below the newer notices and tells players what changed", () => {
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-map-orders-and-countries");
   assert.ok(notice, "the notice entry exists");
-  assert.equal(NOTICE_UPDATES[0].id, "2026-12-operations-and-supply", "the operations-and-supply notice is the newest notice");
-  assert.equal(NOTICE_UPDATES[1].id, "2026-12-fronts-off-and-fleets", "the fronts-off-and-fleets notice is next");
-  assert.equal(NOTICE_UPDATES[2].id, "2026-12-cassowary-rebels", "the Cassowary Rebels notice follows it");
-  assert.equal(NOTICE_UPDATES[3].id, "2026-12-map-orders-and-countries", "the map-orders-and-countries notice follows it");
+  assert.equal(NOTICE_UPDATES[0].id, "2026-12-captures-and-control", "the captures-and-control notice is the newest notice");
+  assert.equal(NOTICE_UPDATES[1].id, "2026-12-operations-and-supply", "the operations-and-supply notice follows it");
+  assert.equal(NOTICE_UPDATES[2].id, "2026-12-fronts-off-and-fleets", "the fronts-off-and-fleets notice follows it");
+  assert.equal(NOTICE_UPDATES[3].id, "2026-12-cassowary-rebels", "the Cassowary Rebels notice follows it");
+  assert.equal(NOTICE_UPDATES[4].id, "2026-12-map-orders-and-countries", "the map-orders-and-countries notice follows it");
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");
   assert.equal(notice.channel, "beta");
@@ -246,16 +250,18 @@ test("the map-orders-and-countries notice sits just below the newest notice and 
     "Tap the map to set the destination",
     "Garrisons hold their station and cannot be moved.",
     "Pick a destination at least 60 km away.",
-    "You can only move your own formations.",
+    // Stage 3: the refusal now covers every formation order, not only movement.
+    "You can only order your own formations.",
   ]) assert.ok(catalogSet.has(line), `catalog-en.json is missing the interface string: ${line}`);
 });
 
 test("the Cassowary Rebels notice is a minor notice and tells players what changed", () => {
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-cassowary-rebels");
   assert.ok(notice, "the notice entry exists");
-  assert.equal(NOTICE_UPDATES[0].id, "2026-12-operations-and-supply", "the operations-and-supply notice is the newest notice");
-  assert.equal(NOTICE_UPDATES[1].id, "2026-12-fronts-off-and-fleets", "the fronts-off-and-fleets notice follows it");
-  assert.equal(NOTICE_UPDATES[2].id, "2026-12-cassowary-rebels", "the Cassowary Rebels notice follows it");
+  assert.equal(NOTICE_UPDATES[0].id, "2026-12-captures-and-control", "the captures-and-control notice is the newest notice");
+  assert.equal(NOTICE_UPDATES[1].id, "2026-12-operations-and-supply", "the operations-and-supply notice follows it");
+  assert.equal(NOTICE_UPDATES[2].id, "2026-12-fronts-off-and-fleets", "the fronts-off-and-fleets notice follows it");
+  assert.equal(NOTICE_UPDATES[3].id, "2026-12-cassowary-rebels", "the Cassowary Rebels notice follows it");
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");
   assert.equal(notice.channel, "beta");

@@ -1,0 +1,2403 @@
+{
+  "ok": true,
+  "error": null,
+  "steps": [
+    {
+      "name": "tiny-01-unit-card-capture-ready.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\tiny-01-unit-card-capture-ready.png"
+    },
+    {
+      "name": "tiny-02-capture-target-banner.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\tiny-02-capture-target-banner.png"
+    },
+    {
+      "name": "tiny-03-declare-war-capture-dialog.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\tiny-03-declare-war-capture-dialog.png"
+    },
+    {
+      "name": "tiny-04-capture-order-card.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\tiny-04-capture-order-card.png"
+    },
+    {
+      "name": "tiny-05-unit-card-capturing.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\tiny-05-unit-card-capturing.png"
+    },
+    {
+      "name": "tiny-06-capture-progress-map.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\tiny-06-capture-progress-map.png"
+    },
+    {
+      "name": "tiny-07-capture-complete-map.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\tiny-07-capture-complete-map.png"
+    },
+    {
+      "name": "tiny-08-supply-panel-after-capture.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\tiny-08-supply-panel-after-capture.png"
+    },
+    {
+      "name": "tiny-09-phone-unit-card-390.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\tiny-09-phone-unit-card-390.png"
+    },
+    {
+      "name": "tiny-10-phone-supply-drawer-390.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\tiny-10-phone-supply-drawer-390.png"
+    },
+    {
+      "name": "emutopia-01-contested-map.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\emutopia-01-contested-map.png"
+    },
+    {
+      "name": "emutopia-02-region-card-contested.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\emutopia-02-region-card-contested.png"
+    },
+    {
+      "name": "emutopia-03-site-card-canberra.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\emutopia-03-site-card-canberra.png"
+    },
+    {
+      "name": "emutopia-04-site-card-wellington.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\emutopia-04-site-card-wellington.png"
+    },
+    {
+      "name": "emutopia-05-nsw-controlled-map.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\emutopia-05-nsw-controlled-map.png"
+    },
+    {
+      "name": "emutopia-06-region-card-controlled.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\emutopia-06-region-card-controlled.png"
+    },
+    {
+      "name": "emutopia-07-supply-panel-after-control.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\emutopia-07-supply-panel-after-control.png"
+    },
+    {
+      "name": "emutopia-08-allied-access-granted.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\emutopia-08-allied-access-granted.png"
+    },
+    {
+      "name": "emutopia-09-allied-access-port-badge.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\emutopia-09-allied-access-port-badge.png"
+    },
+    {
+      "name": "emutopia-10-allied-access-revoked.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\stage3-capture-ui\\emutopia-10-allied-access-revoked.png"
+    }
+  ],
+  "consoleErrors": [],
+  "consoleWarnings": [
+    "You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.",
+    "[ai] pregame bootstrap failed; the next open retries. Error: AI task \"pregameHistory\" failed: No model in your Fallback list can answer. default model (OpenAI Compatible): no endpoint set. Fix it in Settings → AI.\n    at mn (http://127.0.0.1:3039/assets/gameplay-DpBB4bgM.js:574:11655)\n    at async XR (http://127.0.0.1:3039/assets/gameplay-DpBB4bgM.js:843:155)\n    at async Module.Fie (http://127.0.0.1:3039/assets/gameplay-DpBB4bgM.js:845:867)",
+    "You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.",
+    "[ai] pregame bootstrap failed; the next open retries. Error: AI task \"pregameHistory\" failed: No model in your Fallback list can answer. default model (OpenAI Compatible): no endpoint set. Fix it in Settings → AI.\n    at mn (http://127.0.0.1:3039/assets/gameplay-DpBB4bgM.js:574:11655)\n    at async XR (http://127.0.0.1:3039/assets/gameplay-DpBB4bgM.js:843:155)\n    at async Module.Fie (http://127.0.0.1:3039/assets/gameplay-DpBB4bgM.js:845:867)",
+    "You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.",
+    "[ai] pregame bootstrap failed; the next open retries. Error: AI task \"pregameHistory\" failed: No model in your Fallback list can answer. default model (OpenAI Compatible): no endpoint set. Fix it in Settings → AI.\n    at mn (http://127.0.0.1:3039/assets/gameplay-DpBB4bgM.js:574:11655)\n    at async XR (http://127.0.0.1:3039/assets/gameplay-DpBB4bgM.js:843:155)\n    at async Module.Fie (http://127.0.0.1:3039/assets/gameplay-DpBB4bgM.js:845:867)"
+  ],
+  "aiRequests": [],
+  "assertions": [
+    {
+      "name": "Tiny fixture starts at peace: 0 wars, 0 orders, 0 capture jobs, Bluehaven Blueland's (sovereign = controller = Blueland)",
+      "ok": true,
+      "detail": {
+        "wars": 0,
+        "orders": 0,
+        "captures": 0,
+        "bluehaven": {
+          "id": "key-bluehaven",
+          "name": "Bluehaven",
+          "regionId": "BLU-W",
+          "kind": "city",
+          "city": "Bluehaven",
+          "lng": 5,
+          "lat": 0.25,
+          "population": 470000,
+          "administrative": true,
+          "ownerCode": "Blueland",
+          "controller": "Blueland",
+          "controllerSince": "",
+          "capturedBy": ""
+        }
+      }
+    },
+    {
+      "name": "Redland 1st Rifles card shows Capture beside Move/Attack and it is enabled at peace",
+      "ok": true,
+      "detail": {
+        "id": "red-1st-rifles",
+        "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Status Idle Upkeep/day 10 supply Supply state Supplied Location -2.0, 5.0 Move Attack Capture Request orders Disband",
+        "readiness": "100",
+        "actions": [
+          {
+            "action": "move",
+            "disabled": false,
+            "label": "Move"
+          },
+          {
+            "action": "attack",
+            "disabled": false,
+            "label": "Attack"
+          },
+          {
+            "action": "capture",
+            "disabled": false,
+            "label": "Capture"
+          }
+        ],
+        "capture": null,
+        "rect": {
+          "left": 592,
+          "top": 84,
+          "right": 832,
+          "bottom": 439,
+          "width": 240,
+          "height": 355
+        },
+        "dialog": false
+      }
+    },
+    {
+      "name": "clicking Capture arms capture-target mode with the banner 'Click a hostile settlement or site' (Cancel offered) while the card stays open",
+      "ok": true,
+      "detail": {
+        "text": "Click a hostile settlement or site to capture Cancel",
+        "cardClosed": false,
+        "error": ""
+      }
+    },
+    {
+      "name": "clicking the enemy key opens the war confirmation: 'Declare war?', Blueland named, 'Open war and capture'; nothing is written before confirming",
+      "ok": true,
+      "detail": {
+        "dialog": {
+          "text": "Declare war? This will open war with Blueland. Capture Bluehaven. Open war and capture Cancel",
+          "kind": "capture",
+          "target": "Capture Bluehaven.",
+          "yes": "Open war and capture",
+          "hasNo": true
+        },
+        "wars": 0,
+        "orders": 0
+      }
+    },
+    {
+      "name": "confirming opens exactly one Redland–Blueland war (cause capture), queues one Capture order for key-bluehaven and reopens the card with the capture order",
+      "ok": true,
+      "detail": {
+        "wars": [
+          {
+            "id": "war-redland-blueland-2026-01-01",
+            "status": "active",
+            "sideA": [
+              "Redland"
+            ],
+            "sideB": [
+              "Blueland"
+            ],
+            "cause": "War opened by a capture order"
+          }
+        ],
+        "warOpenings": [
+          {
+            "id": "war-open-war-redland-blueland-2026-01-01",
+            "warId": "war-redland-blueland-2026-01-01",
+            "aggressor": "Redland",
+            "target": "Blueland",
+            "cause": "capture",
+            "unitId": "red-1st-rifles",
+            "targetId": "key-bluehaven",
+            "date": "2026-01-01",
+            "round": 1
+          }
+        ],
+        "order": {
+          "id": "player-capture-red-1st-rifles",
+          "unitId": "red-1st-rifles",
+          "kind": "capture",
+          "toLng": 5,
+          "toLat": 0.25,
+          "radiusKm": 0,
+          "untilRound": 0,
+          "targetId": "key-bluehaven",
+          "targetKind": "key",
+          "targetOwner": "Blueland",
+          "targetLabel": "Bluehaven",
+          "note": "",
+          "issuedAt": "2026-01-01",
+          "issuedRound": 1
+        },
+        "card": {
+          "id": "red-1st-rifles",
+          "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Orders On the way to Bluehaven Status Moving Upkeep/day 10 supply Supply state Supplied Location -2.0, 5.0 Move Hold position Attack Capture Request orders Disband",
+          "readiness": "100",
+          "actions": [
+            {
+              "action": "move",
+              "disabled": false,
+              "label": "Move"
+            },
+            {
+              "action": "hold",
+              "disabled": false,
+              "label": "Hold position"
+            },
+            {
+              "action": "attack",
+              "disabled": false,
+              "label": "Attack"
+            },
+            {
+              "action": "capture",
+              "disabled": false,
+              "label": "Capture"
+            }
+          ],
+          "capture": null,
+          "rect": {
+            "left": 592,
+            "top": 27,
+            "right": 832,
+            "bottom": 439,
+            "width": 240,
+            "height": 412
+          },
+          "dialog": false
+        }
+      }
+    },
+    {
+      "name": "after 6 h: Bluehaven is still Blueland's, one explicit capture job is running (~5.98 h), the 1st Rifles is capturing and the order is kept; timeline has the start and war events",
+      "ok": true,
+      "detail": {
+        "game": {
+          "country": "Redland",
+          "difficulty": "standard",
+          "gameDate": "2026-01-01",
+          "language": "English",
+          "round": 2,
+          "startDate": "2026-01-01",
+          "scriptedEventState": {}
+        },
+        "key": {
+          "id": "key-bluehaven",
+          "name": "Bluehaven",
+          "regionId": "BLU-W",
+          "kind": "city",
+          "city": "Bluehaven",
+          "lng": 5,
+          "lat": 0.25,
+          "population": 470000,
+          "administrative": true,
+          "ownerCode": "Blueland",
+          "controller": "Blueland",
+          "controllerSince": "",
+          "capturedBy": ""
+        },
+        "jobs": [
+          {
+            "id": "cap-key-bluehaven-red-1st-rifles",
+            "targetId": "key-bluehaven",
+            "targetKind": "key",
+            "siteKind": "city",
+            "siteName": "Bluehaven",
+            "regionId": "BLU-W",
+            "lng": 5,
+            "lat": -2.05,
+            "captor": "Redland",
+            "byUnitId": "red-1st-rifles",
+            "explicit": true,
+            "startedAt": "2026-01-01",
+            "startedRound": 2,
+            "progressHours": 5.98,
+            "requiredHours": 48,
+            "paused": "",
+            "pausedBy": [],
+            "lastDate": "2026-01-01",
+            "lastRound": 2,
+            "lastEventDate": "2026-01-01"
+          }
+        ],
+        "orders": [
+          {
+            "id": "player-capture-red-1st-rifles",
+            "unitId": "red-1st-rifles",
+            "kind": "capture",
+            "toLng": 5,
+            "toLat": 0.25,
+            "radiusKm": 0,
+            "untilRound": 0,
+            "targetId": "key-bluehaven",
+            "targetKind": "key",
+            "targetOwner": "Blueland",
+            "targetLabel": "Bluehaven",
+            "note": "",
+            "issuedAt": "2026-01-01",
+            "issuedRound": 1
+          }
+        ],
+        "unit": {
+          "id": "red-1st-rifles",
+          "status": "capturing",
+          "posture": "holding",
+          "lng": 5,
+          "lat": -2.05,
+          "readiness": 100
+        },
+        "events": [
+          {
+            "code": "OP_WAR_OPEN",
+            "title": "War begins: Redland attacks Blueland"
+          },
+          {
+            "code": "OP_CAPTURE_START",
+            "title": "Capture of Bluehaven begins — Redland"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the unit card shows capture progress with target Bluehaven ('Capturing — ... / 2 days') and no paused reason",
+      "ok": true,
+      "detail": {
+        "id": "red-1st-rifles",
+        "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Posture Holding position Orders Capturing Bluehaven Capture Capturing — 0.2 / 2 days Bluehaven Upkeep/day 10 supply Supply state Supplied Location -2.0, 5.0 Move Hold position Attack Capture Request orders Disband",
+        "readiness": "100",
+        "actions": [
+          {
+            "action": "move",
+            "disabled": false,
+            "label": "Move"
+          },
+          {
+            "action": "hold",
+            "disabled": false,
+            "label": "Hold position"
+          },
+          {
+            "action": "attack",
+            "disabled": false,
+            "label": "Attack"
+          },
+          {
+            "action": "capture",
+            "disabled": false,
+            "label": "Capture"
+          }
+        ],
+        "capture": {
+          "status": null,
+          "progress": "5.98",
+          "required": "48",
+          "paused": "",
+          "target": "key-bluehaven",
+          "name": "Bluehaven",
+          "text": "Capture Capturing — 0.2 / 2 days Bluehaven"
+        },
+        "rect": {
+          "left": 592,
+          "top": 10,
+          "right": 832,
+          "bottom": 439,
+          "width": 240,
+          "height": 429
+        },
+        "dialog": false
+      }
+    },
+    {
+      "name": "the map shows the capture ring/progress at Bluehaven: key controller Blueland, capturing true, captureProgress between 0 and 1, capture ring rendered",
+      "ok": true,
+      "detail": {
+        "keys": {
+          "keys": [
+            {
+              "id": "key-bluehaven",
+              "controller": "Blueland",
+              "sovereign": "Blueland",
+              "contested": false,
+              "capturing": true,
+              "captureProgress": 0.125,
+              "captureLabel": "Capturing — 0.2 / 2 days",
+              "capturePaused": "",
+              "regionId": "BLU-W"
+            }
+          ],
+          "captureRings": 1,
+          "captureProgress": 1,
+          "contestedHalos": 0,
+          "accessBadges": 0
+        },
+        "captures": [
+          {
+            "targetId": "key-bluehaven",
+            "captureProgress": 0.125,
+            "captureLabel": "Capturing — 0.2 / 2 days",
+            "capturePaused": "",
+            "capturing": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "after 6 h + 1 day (about 30 h) the capture is still in progress and Bluehaven is still Blueland's",
+      "ok": true,
+      "detail": {
+        "key": "Blueland",
+        "jobs": [
+          {
+            "targetId": "key-bluehaven",
+            "progressHours": 29.98,
+            "explicit": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture completes: key-bluehaven controller Redland (capturedBy red-1st-rifles, ownerCode/sovereign still Blueland); BLU-W controller Redland, sovereignty Blueland, ownership override Redland, sovereignty override Blueland; job and order gone; timeline has 'Redland captures Bluehaven' and 'Redland controls BLU-W'",
+      "ok": true,
+      "detail": {
+        "key": {
+          "id": "key-bluehaven",
+          "name": "Bluehaven",
+          "regionId": "BLU-W",
+          "kind": "city",
+          "city": "Bluehaven",
+          "lng": 5,
+          "lat": 0.25,
+          "population": 470000,
+          "administrative": true,
+          "ownerCode": "Blueland",
+          "controller": "Redland",
+          "controllerSince": "2026-01-03",
+          "capturedBy": "red-1st-rifles"
+        },
+        "region": {
+          "controller": "Redland",
+          "administeringPolity": "Redland",
+          "contested": false,
+          "holders": [
+            "Redland"
+          ],
+          "keyHolders": {
+            "key-bluehaven": "Redland"
+          },
+          "sovereignty": "Blueland"
+        },
+        "ownershipOverride": "Redland",
+        "sovereigntyOverride": "Blueland",
+        "jobs": [],
+        "orders": [],
+        "unit": {
+          "id": "red-1st-rifles",
+          "status": "idle",
+          "posture": "holding"
+        },
+        "events": [
+          {
+            "code": "OP_WAR_OPEN",
+            "title": "War begins: Redland attacks Blueland"
+          },
+          {
+            "code": "OP_CAPTURE_START",
+            "title": "Capture of Bluehaven begins — Redland"
+          },
+          {
+            "code": "OP_CAPTURE_COMPLETE",
+            "title": "Redland captures Bluehaven"
+          },
+          {
+            "code": "OP_CONTROL_CHANGED",
+            "title": "Redland controls BLU-W"
+          }
+        ]
+      }
+    },
+    {
+      "name": "after completion the 1st Rifles card is idle/holding with no capture order or progress bar, and Capture is offered again",
+      "ok": true,
+      "detail": {
+        "id": "red-1st-rifles",
+        "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Posture Holding position Upkeep/day 10 supply Supply state Supplied Location -2.0, 5.0 Move Attack Capture Request orders Disband",
+        "readiness": "100",
+        "actions": [
+          {
+            "action": "move",
+            "disabled": false,
+            "label": "Move"
+          },
+          {
+            "action": "attack",
+            "disabled": false,
+            "label": "Attack"
+          },
+          {
+            "action": "capture",
+            "disabled": false,
+            "label": "Capture"
+          }
+        ],
+        "capture": null,
+        "rect": {
+          "left": 592,
+          "top": 84,
+          "right": 832,
+          "bottom": 439,
+          "width": 240,
+          "height": 355
+        },
+        "dialog": false
+      }
+    },
+    {
+      "name": "the map now shows Bluehaven with controller Redland and sovereign Blueland (capture ring gone, no contested halo)",
+      "ok": true,
+      "detail": {
+        "keys": {
+          "keys": [
+            {
+              "id": "key-bluehaven",
+              "controller": "Redland",
+              "sovereign": "Blueland",
+              "contested": false,
+              "capturing": false,
+              "captureProgress": 0,
+              "captureLabel": "",
+              "capturePaused": "",
+              "regionId": "BLU-W"
+            }
+          ],
+          "captureRings": 0,
+          "captureProgress": 0,
+          "contestedHalos": 0,
+          "accessBadges": 0
+        },
+        "captures": []
+      }
+    },
+    {
+      "name": "Supply & Manpower follows the capture: Redland yield 360 (+120), 3 controlled cities including Bluehaven, manpower 13,200, net +120 and stock 840 / 1,080",
+      "ok": true,
+      "detail": {
+        "view": "supply",
+        "stock": "840 / 1,080",
+        "yield": "360",
+        "upkeep": "240",
+        "net": "+120",
+        "manpower": "13,200",
+        "shortfall": "Supplies are holding — no shortfall.",
+        "cities": [
+          "city:key-redport",
+          "city:key-redford",
+          "city:key-bluehaven"
+        ],
+        "allSources": [
+          {
+            "source": "city:key-redport",
+            "control": "controlled"
+          },
+          {
+            "source": "city:key-redford",
+            "control": "controlled"
+          },
+          {
+            "source": "city:key-bluehaven",
+            "control": "controlled"
+          }
+        ],
+        "contestedRegions": [],
+        "alliedAccess": true,
+        "alliedText": "Allied access Ports, airfields, depots and supply for friends Let an ally use your ports, airfields, depots and supply network without giving up control. Only the ally you choose benefits, and you can revoke access at any time. Allied supply is drawn from your stock when time skips. Granted to allies 0 Active You have not granted logistics access to any ally. Received from allies 0 Active No ally has granted you logistics access. Grant access No allied or friendly country can receive access right now. Access can only be granted to a power fighting on your side or bound to you by an active alliance or military-access agreement.",
+        "alliedSupply": "",
+        "rect": {
+          "left": 1104,
+          "right": 1424,
+          "top": 0,
+          "bottom": 905,
+          "width": 320,
+          "height": 905
+        },
+        "docOverflow": 0
+      }
+    },
+    {
+      "name": "the 1st Rifles card reopens on the map after the capture before switching to phone width",
+      "ok": true,
+      "detail": {
+        "id": "red-1st-rifles",
+        "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Posture Holding position Upkeep/day 10 supply Supply state Supplied Location -2.0, 5.0 Move Attack Capture Request orders Disband",
+        "readiness": "100",
+        "actions": [
+          {
+            "action": "move",
+            "disabled": false,
+            "label": "Move"
+          },
+          {
+            "action": "attack",
+            "disabled": false,
+            "label": "Attack"
+          },
+          {
+            "action": "capture",
+            "disabled": false,
+            "label": "Capture"
+          }
+        ],
+        "capture": null,
+        "rect": {
+          "left": 592,
+          "top": 84,
+          "right": 832,
+          "bottom": 439,
+          "width": 240,
+          "height": 355
+        },
+        "dialog": false
+      }
+    },
+    {
+      "name": "at 390 px the unit card stays on screen with its action row (including Capture) visible and no horizontal document overflow",
+      "ok": true,
+      "detail": {
+        "width": 390,
+        "card": {
+          "left": 8,
+          "right": 382,
+          "top": 421,
+          "bottom": 764,
+          "width": 374,
+          "height": 343
+        },
+        "actions": {
+          "left": 21,
+          "right": 369,
+          "width": 348,
+          "height": 24
+        },
+        "docOverflow": 0,
+        "actionsCount": 3,
+        "captureVisible": true
+      }
+    },
+    {
+      "name": "at 390 px the Supply & Manpower drawer fits the viewport (yield 360, manpower 13,200) with no horizontal overflow",
+      "ok": true,
+      "detail": {
+        "view": "supply",
+        "stock": "840 / 1,080",
+        "yield": "360",
+        "upkeep": "240",
+        "net": "+120",
+        "manpower": "13,200",
+        "shortfall": "Supplies are holding — no shortfall.",
+        "cities": [
+          "city:key-redport",
+          "city:key-redford",
+          "city:key-bluehaven"
+        ],
+        "allSources": [
+          {
+            "source": "city:key-redport",
+            "control": "controlled"
+          },
+          {
+            "source": "city:key-redford",
+            "control": "controlled"
+          },
+          {
+            "source": "city:key-bluehaven",
+            "control": "controlled"
+          }
+        ],
+        "contestedRegions": [],
+        "alliedAccess": true,
+        "alliedText": "Allied access Ports, airfields, depots and supply for friends Let an ally use your ports, airfields, depots and supply network without giving up control. Only the ally you choose benefits, and you can revoke access at any time. Allied supply is drawn from your stock when time skips. Granted to allies 0 Active You have not granted logistics access to any ally. Received from allies 0 Active No ally has granted you logistics access. Grant access No allied or friendly country can receive access right now. Access can only be granted to a power fighting on your side or bound to you by an active alliance or military-access agreement.",
+        "alliedSupply": "",
+        "rect": {
+          "left": 0,
+          "right": 390,
+          "top": 0,
+          "bottom": 844,
+          "width": 390,
+          "height": 844
+        },
+        "docOverflow": 0
+      }
+    },
+    {
+      "name": "Emutopia fixture W1: NSW contested (Canberra Kiwiland, Sydney Emutopia, sovereignty Emutopia), KIW-LN controlled by Emutopia (sovereignty Kiwiland), 1 war, 1 alliance",
+      "ok": true,
+      "detail": {
+        "nsw": {
+          "controller": "",
+          "administeringPolity": "",
+          "contested": true,
+          "holders": [
+            "Emutopia",
+            "Kiwiland"
+          ],
+          "keyHolders": {
+            "key-sydney": "Emutopia",
+            "key-canberra": "Kiwiland"
+          },
+          "sovereignty": "Emutopia"
+        },
+        "kiwLn": {
+          "controller": "Emutopia",
+          "administeringPolity": "Emutopia",
+          "contested": false,
+          "holders": [
+            "Emutopia"
+          ],
+          "keyHolders": {
+            "key-wellington": "Emutopia"
+          },
+          "sovereignty": "Kiwiland"
+        },
+        "wars": 1,
+        "agreements": 1
+      }
+    },
+    {
+      "name": "contested map (New South Wales view): key-canberra controller Kiwiland / sovereign Emutopia / contested; key-sydney controller Emutopia / sovereign Emutopia / contested; contested halo(s) render",
+      "ok": true,
+      "detail": {
+        "nswKeys": [
+          {
+            "id": "key-canberra",
+            "controller": "Kiwiland",
+            "sovereign": "Emutopia",
+            "contested": true,
+            "capturing": false,
+            "captureProgress": 0,
+            "captureLabel": "",
+            "capturePaused": "",
+            "regionId": "EMU-NSW"
+          },
+          {
+            "id": "key-sydney",
+            "controller": "Emutopia",
+            "sovereign": "Emutopia",
+            "contested": true,
+            "capturing": false,
+            "captureProgress": 0,
+            "captureLabel": "",
+            "capturePaused": "",
+            "regionId": "EMU-NSW"
+          }
+        ],
+        "contestedHalos": 2
+      }
+    },
+    {
+      "name": "Wellington on the map: controller Emutopia, sovereign Kiwiland, not contested, no contested halo in view",
+      "ok": true,
+      "detail": {
+        "wellKey": {
+          "id": "key-wellington",
+          "controller": "Emutopia",
+          "sovereign": "Kiwiland",
+          "contested": false,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "KIW-LN"
+        },
+        "halos": 0
+      }
+    },
+    {
+      "name": "region card for EMU-NSW shows the operational control as contested with key holders (Sydney — Emutopia, Canberra (seat) — Kiwiland; each side keeps what it holds; sovereignty unchanged)",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "control": "EMU-NSW",
+        "state": "contested",
+        "operational": "Contested",
+        "keys": [
+          {
+            "key": "key-sydney",
+            "controller": "Emutopia",
+            "text": "Sydney — Emutopia"
+          },
+          {
+            "key": "key-canberra",
+            "controller": "Kiwiland",
+            "text": "Canberra (seat) — Kiwiland"
+          }
+        ],
+        "text": "No flag available ✕ Emutopia ⧉ ⓘ New South Wales ⧉ ⓘ Region control Contested Key settlements Sydney — Emutopia Canberra (seat) — Kiwiland Each side keeps the key settlements, sites and facilities it holds; region-wide control waits until one side holds every key. Sovereignty is unchanged. Construction Check in Rostra"
+      }
+    },
+    {
+      "name": "site card for Canberra Office shows Sovereign Emutopia vs Controller Kiwiland, contested state and control rights, with the player's actions not available for a site held by Kiwiland",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "state": "contested",
+        "summary": "Region contested — Sydney Held by Emutopia; Canberra Held by Kiwiland.",
+        "rights": "Each side keeps the key settlements, sites and facilities it holds; region-wide control waits until one side holds every key. Sovereignty stays with Emutopia.",
+        "keys": [
+          "Sydney Held by Emutopia",
+          "; Canberra Held by Kiwiland"
+        ],
+        "note": "controlled-by-other",
+        "actions": [],
+        "text": "📍 Canberra Federal Offices Map Feature · Office District ACTIVE ✕ Sovereign Emutopia Controller Kiwiland Status Active Type Office / City Capacity 34 Region New South Wales Economy site · Office / City CONTROL Region contested — Sydney Held by Emutopia; Canberra Held by Kiwiland. Each side keeps the key settlements, sites and facilities it holds; region-wide control waits until one side holds every key. Sovereignty stays with Emutopia. Held by Kiwiland — this site now works for whoever controls it. Take it back to use its facilities again."
+      }
+    },
+    {
+      "name": "site card for Wellington Office shows Sovereign Kiwiland vs Controller Emutopia (controlled), control rights, and the player's actions enabled for the controlled site",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "state": "controlled",
+        "summary": "Region controlled — every key settlement here is held by Emutopia.",
+        "rights": "Facilities, output, supply and manpower follow the controller. Sovereignty stays with Kiwiland.",
+        "note": "",
+        "actions": [
+          {
+            "action": "expand",
+            "disabled": false
+          },
+          {
+            "action": "retool",
+            "disabled": false
+          },
+          {
+            "action": "demolish",
+            "disabled": false
+          }
+        ],
+        "text": "📍 Taranaki–Wellington Office District Map Feature · Office District ACTIVE ✕ Sovereign Kiwiland Controller Emutopia Status Active Type Office / City Capacity 22 Region Taranaki – Wellington Economy site · Office / City CONTROL Region controlled — every key settlement here is held by Emutopia. Facilities, output, supply and manpower follow the controller. Sovereignty stays with Kiwiland. SITE ACTIONS Expand Retool Demolish"
+      }
+    },
+    {
+      "name": "full-control map: both key-canberra and key-sydney show controller Kiwiland, sovereign Emutopia, not contested; no contested halo",
+      "ok": true,
+      "detail": {
+        "nswKeysW2": [
+          {
+            "id": "key-canberra",
+            "controller": "Kiwiland",
+            "sovereign": "Emutopia",
+            "contested": false,
+            "capturing": false,
+            "captureProgress": 0,
+            "captureLabel": "",
+            "capturePaused": "",
+            "regionId": "EMU-NSW"
+          },
+          {
+            "id": "key-sydney",
+            "controller": "Kiwiland",
+            "sovereign": "Emutopia",
+            "contested": false,
+            "capturing": false,
+            "captureProgress": 0,
+            "captureLabel": "",
+            "capturePaused": "",
+            "regionId": "EMU-NSW"
+          }
+        ],
+        "contestedHalos": 0
+      }
+    },
+    {
+      "name": "region card for EMU-NSW now reads controlled (Kiwiland administers, sovereign Emutopia) with both key settlements held by Kiwiland",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "control": "EMU-NSW",
+        "state": "controlled",
+        "operational": "Controlled by Kiwiland",
+        "keys": [
+          {
+            "key": "key-sydney",
+            "controller": "Kiwiland"
+          },
+          {
+            "key": "key-canberra",
+            "controller": "Kiwiland"
+          }
+        ],
+        "text": "No flag available ✕ Kiwiland 💬 ⧉ ⓘ New South Wales ⧉ ⓘ Sovereign Emutopia Controlled by Kiwiland Status Occupied Region control Controlled by Kiwiland Key settlements Sydney — Kiwiland Canberra (seat) — Kiwiland Facilities, revenues, manpower and supply follow the controller. Sovereignty is unchanged. Check in Rostra"
+      }
+    },
+    {
+      "name": "Emutopia's Supply drawer reflects control (W2): yield equals the controlled-source yield computed from the world, 7 cities, Wellington among them, contested section lists NSW or nothing contested",
+      "ok": true,
+      "detail": {
+        "expected": {
+          "yield": 595,
+          "cities": 7,
+          "manpower": 117700
+        },
+        "panel": {
+          "yield": "595",
+          "manpower": "117,700",
+          "cities": [
+            "city:key-perth",
+            "city:key-darwin",
+            "city:key-adelaide",
+            "city:key-brisbane",
+            "city:key-melbourne",
+            "city:key-hobart",
+            "city:key-wellington"
+          ],
+          "stock": "1,785 / 1,785"
+        }
+      }
+    },
+    {
+      "name": "Allied access panel offers Kaguland as a grantee (Emutopia–Kaguland alliance) with scope checkboxes, supply allowance and no active grant yet",
+      "ok": true,
+      "detail": {
+        "player": "Emutopia",
+        "ready": "true",
+        "grantees": [
+          {
+            "value": "Kaguland",
+            "label": "Kaguland"
+          }
+        ],
+        "scopes": [
+          {
+            "scope": "ports",
+            "checked": true
+          },
+          {
+            "scope": "airfields",
+            "checked": true
+          },
+          {
+            "scope": "depots",
+            "checked": true
+          },
+          {
+            "scope": "supply",
+            "checked": true
+          }
+        ],
+        "noAllies": false,
+        "grantRows": 0,
+        "text": "Allied access Ports, airfields, depots and supply for friends Let an ally use your ports, airfields, depots and supply network without giving up control. Only the ally you choose benefits, and you can revoke access at any time. Allied supply is drawn from your stock when time skips. Granted to allies 0 Active You have not granted logistics access to any ally. Received from allies 0 Active No ally has granted you logistics access. Grant access Ally Kaguland What they may use Ports Airfields Depots Supply Supply allowance (SP/day) The most supply an ally may draw from your stock each day (0–500). Leave at 0 to share ports, airfields and depots without sharing supply. Targets All ports and depots This grant covers every place the chosen kinds apply to, and only this ally may use it. Grant access"
+      }
+    },
+    {
+      "name": "grant form is filled: grantee Kaguland, ports + supply scopes checked, allowance 25 SP/day, Grant access enabled",
+      "ok": true,
+      "detail": {
+        "grantee": "Kaguland",
+        "share": "25",
+        "scopes": [
+          {
+            "scope": "ports",
+            "checked": true
+          },
+          {
+            "scope": "airfields",
+            "checked": true
+          },
+          {
+            "scope": "depots",
+            "checked": true
+          },
+          {
+            "scope": "supply",
+            "checked": true
+          }
+        ],
+        "grantDisabled": false,
+        "text": "Allied access Ports, airfields, depots and supply for friends Let an ally use your ports, airfields, depots and supply network without giving up control. Only the ally you choose benefits, and you can revoke access at any time. Allied supply is drawn from your stock when time skips. Granted to allies 0 Active You have not granted logistics access to any ally. Received from allies 0 Active No ally has granted you logistics access. Grant access Ally Kaguland What they may use Ports Airfields Depots Supply Supply allowance (SP/day) The most supply an ally may draw from your stock each day (0–500). Leave at 0 to share ports, airfields and depots without sharing supply. Targets All ports and depots This grant covers every place the chosen kinds apply to, and only this ally may use it. Grant access"
+      }
+    },
+    {
+      "name": "Grant access persists an active grant Emutopia → Kaguland with ports + supply scopes and a 25 SP/day allowance, and the panel lists it as a granted row",
+      "ok": true,
+      "detail": {
+        "grant": {
+          "id": "la-emutopia-kaguland-1",
+          "grantor": "Emutopia",
+          "grantee": "Kaguland",
+          "scopes": [
+            "ports",
+            "airfields",
+            "depots",
+            "supply"
+          ],
+          "targets": "all",
+          "supplyShare": 25,
+          "since": ""
+        },
+        "rows": {
+          "rows": [
+            {
+              "id": "la-emutopia-kaguland-1",
+              "grantee": "Kaguland",
+              "text": "Kaguland Ports, Airfields, Depots and Supply · Up to 25 SP/day · All ports and depots Revoke"
+            }
+          ],
+          "status": "Access granted to Kaguland — Ports, Airfields, Depots and Supply, up to 25 SP/day.",
+          "statusKind": "ok",
+          "received": 0,
+          "supplyAllied": "Allied supply draw Last time skip No allied supply was drawn or given on the last time skip. Active access grants Granted to Kaguland: Ports, Airfields, Depots and Supply · up to 25 SP/day"
+        }
+      }
+    },
+    {
+      "name": "map port indicators: at least one operational-access-badge renders on Emutopia's granted ports with grantee Kaguland and scopes including ports",
+      "ok": true,
+      "detail": [
+        {
+          "id": "marker-port-darwin",
+          "alliedAccess": true,
+          "grantors": [
+            "Emutopia"
+          ],
+          "grantees": [
+            "Kaguland"
+          ],
+          "scopes": [
+            "ports",
+            "airfields",
+            "depots",
+            "supply"
+          ],
+          "label": "Allied access"
+        },
+        {
+          "id": "marker-cassowary-airfield",
+          "alliedAccess": true,
+          "grantors": [
+            "Emutopia"
+          ],
+          "grantees": [
+            "Kaguland"
+          ],
+          "scopes": [
+            "ports",
+            "airfields",
+            "depots",
+            "supply"
+          ],
+          "label": "Allied access"
+        }
+      ]
+    },
+    {
+      "name": "Revoke sets revokedAt on the grant, leaves no active grant, removes the granted row and the allied-access section's grant entry",
+      "ok": true,
+      "detail": {
+        "record": {
+          "id": "la-emutopia-kaguland-1",
+          "grantor": "Emutopia",
+          "grantee": "Kaguland",
+          "scopes": [
+            "ports",
+            "airfields",
+            "depots",
+            "supply"
+          ],
+          "targets": "all",
+          "supplyShare": 25,
+          "since": "",
+          "revokedAt": "revoked"
+        },
+        "grants": [
+          {
+            "id": "la-emutopia-kaguland-1",
+            "grantor": "Emutopia",
+            "grantee": "Kaguland",
+            "scopes": [
+              "ports",
+              "airfields",
+              "depots",
+              "supply"
+            ],
+            "targets": "all",
+            "supplyShare": 25,
+            "since": "",
+            "revokedAt": "revoked"
+          }
+        ],
+        "rows": {
+          "grantRows": 0,
+          "supplyAllied": false,
+          "status": "Access for Kaguland revoked.",
+          "text": "Supply & Manpower ✕ Engine-computed · updates on each time skip Supplied Country Emutopia Formations 4 Supplies are holding — no shortfall. STOCK 1,785 / 1,785 Current / cap DAILY YIELD 595 Cities 410 · Facilities 185 DAILY UPKEEP 88 Per day NET PER DAY +507 Yield minus upkeep MANPOWER 117,700 Base 117,700 Supply overlay Key settlements on the map, coloured by the controlling power. Zones of control and ongoing engagements stay shown. Daily yield breakdown Per day Key settlements +410 Facilities"
+        }
+      }
+    },
+    {
+      "name": "after revoke the map shows no allied-access port badge",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no AI provider requests were made during the evidence run",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no browser console errors were recorded",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "tiny": {
+    "fixture": {
+      "redRifles": {
+        "id": "red-1st-rifles",
+        "name": "1st Redland Rifles",
+        "type": "infantry",
+        "ownerCode": "Redland",
+        "strength": 100,
+        "lng": 5,
+        "lat": -2.05,
+        "composition": "1 infantry battalion",
+        "note": "Holds the Redland side of the border facing Blueland West.",
+        "status": "idle",
+        "source": "scenario",
+        "echelon": "battalion",
+        "maneuverClass": "infantry",
+        "regionId": "RED-E",
+        "posture": "",
+        "readiness": 100
+      },
+      "bluelandLand": [
+        "15,-1.3",
+        "16,-0.6000000000000001",
+        "17,0.09999999999999964",
+        "18,0.7999999999999998",
+        "14,1.5",
+        "15,-1.8000000000000007",
+        "16,-1.1000000000000005",
+        "17,-0.40000000000000036"
+      ],
+      "bluehaven": {
+        "lng": 5,
+        "lat": 0.25
+      }
+    },
+    "start": {
+      "wars": 0,
+      "orders": 0,
+      "captures": 0,
+      "bluehaven": {
+        "id": "key-bluehaven",
+        "name": "Bluehaven",
+        "regionId": "BLU-W",
+        "kind": "city",
+        "city": "Bluehaven",
+        "lng": 5,
+        "lat": 0.25,
+        "population": 470000,
+        "administrative": true,
+        "ownerCode": "Blueland",
+        "controller": "Blueland",
+        "controllerSince": "",
+        "capturedBy": ""
+      }
+    },
+    "cardBefore": {
+      "id": "red-1st-rifles",
+      "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Status Idle Upkeep/day 10 supply Supply state Supplied Location -2.0, 5.0 Move Attack Capture Request orders Disband",
+      "readiness": "100",
+      "actions": [
+        {
+          "action": "move",
+          "disabled": false,
+          "label": "Move"
+        },
+        {
+          "action": "attack",
+          "disabled": false,
+          "label": "Attack"
+        },
+        {
+          "action": "capture",
+          "disabled": false,
+          "label": "Capture"
+        }
+      ],
+      "capture": null,
+      "rect": {
+        "left": 592,
+        "top": 84,
+        "right": 832,
+        "bottom": 439,
+        "width": 240,
+        "height": 355
+      },
+      "dialog": false
+    },
+    "banner": {
+      "text": "Click a hostile settlement or site to capture Cancel",
+      "cardClosed": false,
+      "error": ""
+    },
+    "keyPixel": {
+      "x": 712,
+      "y": 453
+    },
+    "warDialog": {
+      "text": "Declare war? This will open war with Blueland. Capture Bluehaven. Open war and capture Cancel",
+      "kind": "capture",
+      "target": "Capture Bluehaven.",
+      "yes": "Open war and capture",
+      "hasNo": true
+    },
+    "afterConfirm": {
+      "wars": [
+        {
+          "id": "war-redland-blueland-2026-01-01",
+          "status": "active",
+          "sideA": [
+            "Redland"
+          ],
+          "sideB": [
+            "Blueland"
+          ],
+          "cause": "War opened by a capture order"
+        }
+      ],
+      "warOpenings": [
+        {
+          "id": "war-open-war-redland-blueland-2026-01-01",
+          "warId": "war-redland-blueland-2026-01-01",
+          "aggressor": "Redland",
+          "target": "Blueland",
+          "cause": "capture",
+          "unitId": "red-1st-rifles",
+          "targetId": "key-bluehaven",
+          "date": "2026-01-01",
+          "round": 1
+        }
+      ],
+      "order": {
+        "id": "player-capture-red-1st-rifles",
+        "unitId": "red-1st-rifles",
+        "kind": "capture",
+        "toLng": 5,
+        "toLat": 0.25,
+        "radiusKm": 0,
+        "untilRound": 0,
+        "targetId": "key-bluehaven",
+        "targetKind": "key",
+        "targetOwner": "Blueland",
+        "targetLabel": "Bluehaven",
+        "note": "",
+        "issuedAt": "2026-01-01",
+        "issuedRound": 1
+      },
+      "card": {
+        "id": "red-1st-rifles",
+        "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Orders On the way to Bluehaven Status Moving Upkeep/day 10 supply Supply state Supplied Location -2.0, 5.0 Move Hold position Attack Capture Request orders Disband",
+        "readiness": "100",
+        "actions": [
+          {
+            "action": "move",
+            "disabled": false,
+            "label": "Move"
+          },
+          {
+            "action": "hold",
+            "disabled": false,
+            "label": "Hold position"
+          },
+          {
+            "action": "attack",
+            "disabled": false,
+            "label": "Attack"
+          },
+          {
+            "action": "capture",
+            "disabled": false,
+            "label": "Capture"
+          }
+        ],
+        "capture": null,
+        "rect": {
+          "left": 592,
+          "top": 27,
+          "right": 832,
+          "bottom": 439,
+          "width": 240,
+          "height": 412
+        },
+        "dialog": false
+      }
+    },
+    "afterSixHours": {
+      "game": {
+        "country": "Redland",
+        "difficulty": "standard",
+        "gameDate": "2026-01-01",
+        "language": "English",
+        "round": 2,
+        "startDate": "2026-01-01",
+        "scriptedEventState": {}
+      },
+      "key": {
+        "id": "key-bluehaven",
+        "name": "Bluehaven",
+        "regionId": "BLU-W",
+        "kind": "city",
+        "city": "Bluehaven",
+        "lng": 5,
+        "lat": 0.25,
+        "population": 470000,
+        "administrative": true,
+        "ownerCode": "Blueland",
+        "controller": "Blueland",
+        "controllerSince": "",
+        "capturedBy": ""
+      },
+      "jobs": [
+        {
+          "id": "cap-key-bluehaven-red-1st-rifles",
+          "targetId": "key-bluehaven",
+          "targetKind": "key",
+          "siteKind": "city",
+          "siteName": "Bluehaven",
+          "regionId": "BLU-W",
+          "lng": 5,
+          "lat": -2.05,
+          "captor": "Redland",
+          "byUnitId": "red-1st-rifles",
+          "explicit": true,
+          "startedAt": "2026-01-01",
+          "startedRound": 2,
+          "progressHours": 5.98,
+          "requiredHours": 48,
+          "paused": "",
+          "pausedBy": [],
+          "lastDate": "2026-01-01",
+          "lastRound": 2,
+          "lastEventDate": "2026-01-01"
+        }
+      ],
+      "orders": [
+        {
+          "id": "player-capture-red-1st-rifles",
+          "unitId": "red-1st-rifles",
+          "kind": "capture",
+          "toLng": 5,
+          "toLat": 0.25,
+          "radiusKm": 0,
+          "untilRound": 0,
+          "targetId": "key-bluehaven",
+          "targetKind": "key",
+          "targetOwner": "Blueland",
+          "targetLabel": "Bluehaven",
+          "note": "",
+          "issuedAt": "2026-01-01",
+          "issuedRound": 1
+        }
+      ],
+      "unit": {
+        "id": "red-1st-rifles",
+        "status": "capturing",
+        "posture": "holding",
+        "lng": 5,
+        "lat": -2.05,
+        "readiness": 100
+      },
+      "events": [
+        {
+          "code": "OP_WAR_OPEN",
+          "title": "War begins: Redland attacks Blueland"
+        },
+        {
+          "code": "OP_CAPTURE_START",
+          "title": "Capture of Bluehaven begins — Redland"
+        }
+      ]
+    },
+    "cardCapturing": {
+      "id": "red-1st-rifles",
+      "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Posture Holding position Orders Capturing Bluehaven Capture Capturing — 0.2 / 2 days Bluehaven Upkeep/day 10 supply Supply state Supplied Location -2.0, 5.0 Move Hold position Attack Capture Request orders Disband",
+      "readiness": "100",
+      "actions": [
+        {
+          "action": "move",
+          "disabled": false,
+          "label": "Move"
+        },
+        {
+          "action": "hold",
+          "disabled": false,
+          "label": "Hold position"
+        },
+        {
+          "action": "attack",
+          "disabled": false,
+          "label": "Attack"
+        },
+        {
+          "action": "capture",
+          "disabled": false,
+          "label": "Capture"
+        }
+      ],
+      "capture": {
+        "status": null,
+        "progress": "5.98",
+        "required": "48",
+        "paused": "",
+        "target": "key-bluehaven",
+        "name": "Bluehaven",
+        "text": "Capture Capturing — 0.2 / 2 days Bluehaven"
+      },
+      "rect": {
+        "left": 592,
+        "top": 10,
+        "right": 832,
+        "bottom": 439,
+        "width": 240,
+        "height": 429
+      },
+      "dialog": false
+    },
+    "mapCapturing": {
+      "keys": {
+        "keys": [
+          {
+            "id": "key-bluehaven",
+            "controller": "Blueland",
+            "sovereign": "Blueland",
+            "contested": false,
+            "capturing": true,
+            "captureProgress": 0.125,
+            "captureLabel": "Capturing — 0.2 / 2 days",
+            "capturePaused": "",
+            "regionId": "BLU-W"
+          }
+        ],
+        "captureRings": 1,
+        "captureProgress": 1,
+        "contestedHalos": 0,
+        "accessBadges": 0
+      },
+      "captures": [
+        {
+          "targetId": "key-bluehaven",
+          "captureProgress": 0.125,
+          "captureLabel": "Capturing — 0.2 / 2 days",
+          "capturePaused": "",
+          "capturing": false
+        }
+      ]
+    },
+    "afterDay1": {
+      "key": "Blueland",
+      "jobs": [
+        {
+          "targetId": "key-bluehaven",
+          "progressHours": 29.98,
+          "explicit": true
+        }
+      ]
+    },
+    "afterCapture": {
+      "key": {
+        "id": "key-bluehaven",
+        "name": "Bluehaven",
+        "regionId": "BLU-W",
+        "kind": "city",
+        "city": "Bluehaven",
+        "lng": 5,
+        "lat": 0.25,
+        "population": 470000,
+        "administrative": true,
+        "ownerCode": "Blueland",
+        "controller": "Redland",
+        "controllerSince": "2026-01-03",
+        "capturedBy": "red-1st-rifles"
+      },
+      "region": {
+        "controller": "Redland",
+        "administeringPolity": "Redland",
+        "contested": false,
+        "holders": [
+          "Redland"
+        ],
+        "keyHolders": {
+          "key-bluehaven": "Redland"
+        },
+        "sovereignty": "Blueland"
+      },
+      "ownershipOverride": "Redland",
+      "sovereigntyOverride": "Blueland",
+      "jobs": [],
+      "orders": [],
+      "unit": {
+        "id": "red-1st-rifles",
+        "status": "idle",
+        "posture": "holding"
+      },
+      "events": [
+        {
+          "code": "OP_WAR_OPEN",
+          "title": "War begins: Redland attacks Blueland"
+        },
+        {
+          "code": "OP_CAPTURE_START",
+          "title": "Capture of Bluehaven begins — Redland"
+        },
+        {
+          "code": "OP_CAPTURE_COMPLETE",
+          "title": "Redland captures Bluehaven"
+        },
+        {
+          "code": "OP_CONTROL_CHANGED",
+          "title": "Redland controls BLU-W"
+        }
+      ]
+    },
+    "cardAfterCapture": {
+      "id": "red-1st-rifles",
+      "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Posture Holding position Upkeep/day 10 supply Supply state Supplied Location -2.0, 5.0 Move Attack Capture Request orders Disband",
+      "readiness": "100",
+      "actions": [
+        {
+          "action": "move",
+          "disabled": false,
+          "label": "Move"
+        },
+        {
+          "action": "attack",
+          "disabled": false,
+          "label": "Attack"
+        },
+        {
+          "action": "capture",
+          "disabled": false,
+          "label": "Capture"
+        }
+      ],
+      "capture": null,
+      "rect": {
+        "left": 592,
+        "top": 84,
+        "right": 832,
+        "bottom": 439,
+        "width": 240,
+        "height": 355
+      },
+      "dialog": false
+    },
+    "mapAfterCapture": {
+      "keys": {
+        "keys": [
+          {
+            "id": "key-bluehaven",
+            "controller": "Redland",
+            "sovereign": "Blueland",
+            "contested": false,
+            "capturing": false,
+            "captureProgress": 0,
+            "captureLabel": "",
+            "capturePaused": "",
+            "regionId": "BLU-W"
+          }
+        ],
+        "captureRings": 0,
+        "captureProgress": 0,
+        "contestedHalos": 0,
+        "accessBadges": 0
+      },
+      "captures": []
+    },
+    "supplyAfter": {
+      "view": "supply",
+      "stock": "840 / 1,080",
+      "yield": "360",
+      "upkeep": "240",
+      "net": "+120",
+      "manpower": "13,200",
+      "shortfall": "Supplies are holding — no shortfall.",
+      "cities": [
+        "city:key-redport",
+        "city:key-redford",
+        "city:key-bluehaven"
+      ],
+      "allSources": [
+        {
+          "source": "city:key-redport",
+          "control": "controlled"
+        },
+        {
+          "source": "city:key-redford",
+          "control": "controlled"
+        },
+        {
+          "source": "city:key-bluehaven",
+          "control": "controlled"
+        }
+      ],
+      "contestedRegions": [],
+      "alliedAccess": true,
+      "alliedText": "Allied access Ports, airfields, depots and supply for friends Let an ally use your ports, airfields, depots and supply network without giving up control. Only the ally you choose benefits, and you can revoke access at any time. Allied supply is drawn from your stock when time skips. Granted to allies 0 Active You have not granted logistics access to any ally. Received from allies 0 Active No ally has granted you logistics access. Grant access No allied or friendly country can receive access right now. Access can only be granted to a power fighting on your side or bound to you by an active alliance or military-access agreement.",
+      "alliedSupply": "",
+      "rect": {
+        "left": 1104,
+        "right": 1424,
+        "top": 0,
+        "bottom": 905,
+        "width": 320,
+        "height": 905
+      },
+      "docOverflow": 0
+    }
+  },
+  "emutopia": {
+    "fixture": {
+      "W1": {
+        "nsw": {
+          "controller": "",
+          "administeringPolity": "",
+          "contested": true,
+          "holders": [
+            "Emutopia",
+            "Kiwiland"
+          ],
+          "keyHolders": {
+            "key-sydney": "Emutopia",
+            "key-canberra": "Kiwiland"
+          },
+          "sovereignty": "Emutopia"
+        },
+        "kiwLn": {
+          "controller": "Emutopia",
+          "administeringPolity": "Emutopia",
+          "contested": false,
+          "holders": [
+            "Emutopia"
+          ],
+          "keyHolders": {
+            "key-wellington": "Emutopia"
+          },
+          "sovereignty": "Kiwiland"
+        }
+      },
+      "W2": {
+        "nsw": {
+          "controller": "Kiwiland",
+          "administeringPolity": "Kiwiland",
+          "contested": false,
+          "holders": [
+            "Kiwiland"
+          ],
+          "keyHolders": {
+            "key-sydney": "Kiwiland",
+            "key-canberra": "Kiwiland"
+          },
+          "sovereignty": "Emutopia"
+        },
+        "kiwLn": {
+          "controller": "Emutopia",
+          "administeringPolity": "Emutopia",
+          "contested": false,
+          "holders": [
+            "Emutopia"
+          ],
+          "keyHolders": {
+            "key-wellington": "Emutopia"
+          },
+          "sovereignty": "Kiwiland"
+        }
+      },
+      "expectedSupplyW1": {
+        "yield": 756,
+        "cities": 8,
+        "manpower": 170700
+      },
+      "expectedSupplyW2": {
+        "yield": 595,
+        "cities": 7,
+        "manpower": 117700
+      }
+    },
+    "w1": {
+      "nsw": {
+        "controller": "",
+        "administeringPolity": "",
+        "contested": true,
+        "holders": [
+          "Emutopia",
+          "Kiwiland"
+        ],
+        "keyHolders": {
+          "key-sydney": "Emutopia",
+          "key-canberra": "Kiwiland"
+        },
+        "sovereignty": "Emutopia"
+      },
+      "kiwLn": {
+        "controller": "Emutopia",
+        "administeringPolity": "Emutopia",
+        "contested": false,
+        "holders": [
+          "Emutopia"
+        ],
+        "keyHolders": {
+          "key-wellington": "Emutopia"
+        },
+        "sovereignty": "Kiwiland"
+      },
+      "wars": 1,
+      "agreements": 1
+    },
+    "contestedMap": {
+      "keys": [
+        {
+          "id": "key-adelaide",
+          "controller": "Emutopia",
+          "sovereign": "Emutopia",
+          "contested": false,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "EMU-SA"
+        },
+        {
+          "id": "key-brisbane",
+          "controller": "Emutopia",
+          "sovereign": "Emutopia",
+          "contested": false,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "EMU-QLD"
+        },
+        {
+          "id": "key-canberra",
+          "controller": "Kiwiland",
+          "sovereign": "Emutopia",
+          "contested": true,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "EMU-NSW"
+        },
+        {
+          "id": "key-melbourne",
+          "controller": "Emutopia",
+          "sovereign": "Emutopia",
+          "contested": false,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "EMU-VIC"
+        },
+        {
+          "id": "key-sydney",
+          "controller": "Emutopia",
+          "sovereign": "Emutopia",
+          "contested": true,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "EMU-NSW"
+        }
+      ],
+      "captureRings": 0,
+      "captureProgress": 0,
+      "contestedHalos": 2,
+      "accessBadges": 0
+    },
+    "wellingtonMap": {
+      "keys": [
+        {
+          "id": "key-auckland",
+          "controller": "Kiwiland",
+          "sovereign": "Kiwiland",
+          "contested": false,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "KIW-NA"
+        },
+        {
+          "id": "key-christchurch",
+          "controller": "Kiwiland",
+          "sovereign": "Kiwiland",
+          "contested": false,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "KIW-CS"
+        },
+        {
+          "id": "key-dunedin",
+          "controller": "Kiwiland",
+          "sovereign": "Kiwiland",
+          "contested": false,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "KIW-SL"
+        },
+        {
+          "id": "key-hamilton",
+          "controller": "Kiwiland",
+          "sovereign": "Kiwiland",
+          "contested": false,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "KIW-WB"
+        },
+        {
+          "id": "key-tauranga",
+          "controller": "Kiwiland",
+          "sovereign": "Kiwiland",
+          "contested": false,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "KIW-WB"
+        },
+        {
+          "id": "key-wellington",
+          "controller": "Emutopia",
+          "sovereign": "Kiwiland",
+          "contested": false,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "KIW-LN"
+        }
+      ],
+      "captureRings": 0,
+      "captureProgress": 0,
+      "contestedHalos": 0,
+      "accessBadges": 0
+    },
+    "regionCardContested": {
+      "found": true,
+      "control": "EMU-NSW",
+      "state": "contested",
+      "operational": "Contested",
+      "keys": [
+        {
+          "key": "key-sydney",
+          "controller": "Emutopia",
+          "text": "Sydney — Emutopia"
+        },
+        {
+          "key": "key-canberra",
+          "controller": "Kiwiland",
+          "text": "Canberra (seat) — Kiwiland"
+        }
+      ],
+      "text": "No flag available ✕ Emutopia ⧉ ⓘ New South Wales ⧉ ⓘ Region control Contested Key settlements Sydney — Emutopia Canberra (seat) — Kiwiland Each side keeps the key settlements, sites and facilities it holds; region-wide control waits until one side holds every key. Sovereignty is unchanged. Construction Check in Rostra"
+    },
+    "siteCardCanberra": {
+      "found": true,
+      "state": "contested",
+      "summary": "Region contested — Sydney Held by Emutopia; Canberra Held by Kiwiland.",
+      "rights": "Each side keeps the key settlements, sites and facilities it holds; region-wide control waits until one side holds every key. Sovereignty stays with Emutopia.",
+      "keys": [
+        "Sydney Held by Emutopia",
+        "; Canberra Held by Kiwiland"
+      ],
+      "note": "controlled-by-other",
+      "actions": [],
+      "text": "📍 Canberra Federal Offices Map Feature · Office District ACTIVE ✕ Sovereign Emutopia Controller Kiwiland Status Active Type Office / City Capacity 34 Region New South Wales Economy site · Office / City CONTROL Region contested — Sydney Held by Emutopia; Canberra Held by Kiwiland. Each side keeps the key settlements, sites and facilities it holds; region-wide control waits until one side holds every key. Sovereignty stays with Emutopia. Held by Kiwiland — this site now works for whoever controls it. Take it back to use its facilities again."
+    },
+    "siteCardWellington": {
+      "found": true,
+      "state": "controlled",
+      "summary": "Region controlled — every key settlement here is held by Emutopia.",
+      "rights": "Facilities, output, supply and manpower follow the controller. Sovereignty stays with Kiwiland.",
+      "note": "",
+      "actions": [
+        {
+          "action": "expand",
+          "disabled": false
+        },
+        {
+          "action": "retool",
+          "disabled": false
+        },
+        {
+          "action": "demolish",
+          "disabled": false
+        }
+      ],
+      "text": "📍 Taranaki–Wellington Office District Map Feature · Office District ACTIVE ✕ Sovereign Kiwiland Controller Emutopia Status Active Type Office / City Capacity 22 Region Taranaki – Wellington Economy site · Office / City CONTROL Region controlled — every key settlement here is held by Emutopia. Facilities, output, supply and manpower follow the controller. Sovereignty stays with Kiwiland. SITE ACTIONS Expand Retool Demolish"
+    },
+    "controlledMap": {
+      "keys": [
+        {
+          "id": "key-adelaide",
+          "controller": "Emutopia",
+          "sovereign": "Emutopia",
+          "contested": false,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "EMU-SA"
+        },
+        {
+          "id": "key-brisbane",
+          "controller": "Emutopia",
+          "sovereign": "Emutopia",
+          "contested": false,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "EMU-QLD"
+        },
+        {
+          "id": "key-canberra",
+          "controller": "Kiwiland",
+          "sovereign": "Emutopia",
+          "contested": false,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "EMU-NSW"
+        },
+        {
+          "id": "key-melbourne",
+          "controller": "Emutopia",
+          "sovereign": "Emutopia",
+          "contested": false,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "EMU-VIC"
+        },
+        {
+          "id": "key-sydney",
+          "controller": "Kiwiland",
+          "sovereign": "Emutopia",
+          "contested": false,
+          "capturing": false,
+          "captureProgress": 0,
+          "captureLabel": "",
+          "capturePaused": "",
+          "regionId": "EMU-NSW"
+        }
+      ],
+      "captureRings": 0,
+      "captureProgress": 0,
+      "contestedHalos": 0,
+      "accessBadges": 0
+    },
+    "regionCardControlled": {
+      "found": true,
+      "control": "EMU-NSW",
+      "state": "controlled",
+      "operational": "Controlled by Kiwiland",
+      "keys": [
+        {
+          "key": "key-sydney",
+          "controller": "Kiwiland"
+        },
+        {
+          "key": "key-canberra",
+          "controller": "Kiwiland"
+        }
+      ],
+      "text": "No flag available ✕ Kiwiland 💬 ⧉ ⓘ New South Wales ⧉ ⓘ Sovereign Emutopia Controlled by Kiwiland Status Occupied Region control Controlled by Kiwiland Key settlements Sydney — Kiwiland Canberra (seat) — Kiwiland Facilities, revenues, manpower and supply follow the controller. Sovereignty is unchanged. Check in Rostra"
+    },
+    "supplyW2": {
+      "view": "supply",
+      "stock": "1,785 / 1,785",
+      "yield": "595",
+      "upkeep": "88",
+      "net": "+507",
+      "manpower": "117,700",
+      "shortfall": "Supplies are holding — no shortfall.",
+      "cities": [
+        "city:key-perth",
+        "city:key-darwin",
+        "city:key-adelaide",
+        "city:key-brisbane",
+        "city:key-melbourne",
+        "city:key-hobart",
+        "city:key-wellington"
+      ],
+      "allSources": [
+        {
+          "source": "city:key-perth",
+          "control": "controlled"
+        },
+        {
+          "source": "city:key-darwin",
+          "control": "controlled"
+        },
+        {
+          "source": "city:key-adelaide",
+          "control": "controlled"
+        },
+        {
+          "source": "city:key-brisbane",
+          "control": "controlled"
+        },
+        {
+          "source": "city:key-melbourne",
+          "control": "controlled"
+        },
+        {
+          "source": "city:key-hobart",
+          "control": "controlled"
+        },
+        {
+          "source": "city:key-wellington",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-power-wa",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-metal-wa",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-rig-wa",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-power-nt",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-rare-nt",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-power-sa",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-metal-sa",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-rig-sa",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-power-qld",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-factory-qld",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-metal-qld",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-offshore-rig-qld",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-power-vic",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-factory-vic",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-power-tas",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:emu-metal-tas",
+          "control": "controlled"
+        },
+        {
+          "source": "facility:kiw-rig-ln",
+          "control": "controlled"
+        }
+      ],
+      "contestedRegions": [],
+      "alliedAccess": true,
+      "alliedText": "Allied access Ports, airfields, depots and supply for friends Let an ally use your ports, airfields, depots and supply network without giving up control. Only the ally you choose benefits, and you can revoke access at any time. Allied supply is drawn from your stock when time skips. Granted to allies 0 Active You have not granted logistics access to any ally. Received from allies 0 Active No ally has granted you logistics access. Grant access Ally Kaguland What they may use Ports Airfields Depots Supply Supply allowance (SP/day) The most supply an ally may draw from your stock each day (0–500). Leave at 0 to share ports, airfields and depots without sharing supply. Targets All ports and depots This grant covers every place the chosen kinds apply to, and only this ally may use it. Grant access",
+      "alliedSupply": "",
+      "rect": {
+        "left": 1104,
+        "right": 1424,
+        "top": 0,
+        "bottom": 905,
+        "width": 320,
+        "height": 905
+      },
+      "docOverflow": 0
+    },
+    "alliedBefore": {
+      "player": "Emutopia",
+      "ready": "true",
+      "grantees": [
+        {
+          "value": "Kaguland",
+          "label": "Kaguland"
+        }
+      ],
+      "scopes": [
+        {
+          "scope": "ports",
+          "checked": true
+        },
+        {
+          "scope": "airfields",
+          "checked": true
+        },
+        {
+          "scope": "depots",
+          "checked": true
+        },
+        {
+          "scope": "supply",
+          "checked": true
+        }
+      ],
+      "noAllies": false,
+      "grantRows": 0,
+      "text": "Allied access Ports, airfields, depots and supply for friends Let an ally use your ports, airfields, depots and supply network without giving up control. Only the ally you choose benefits, and you can revoke access at any time. Allied supply is drawn from your stock when time skips. Granted to allies 0 Active You have not granted logistics access to any ally. Received from allies 0 Active No ally has granted you logistics access. Grant access Ally Kaguland What they may use Ports Airfields Depots Supply Supply allowance (SP/day) The most supply an ally may draw from your stock each day (0–500). Leave at 0 to share ports, airfields and depots without sharing supply. Targets All ports and depots This grant covers every place the chosen kinds apply to, and only this ally may use it. Grant access"
+    },
+    "alliedForm": {
+      "grantee": "Kaguland",
+      "share": "25",
+      "scopes": [
+        {
+          "scope": "ports",
+          "checked": true
+        },
+        {
+          "scope": "airfields",
+          "checked": true
+        },
+        {
+          "scope": "depots",
+          "checked": true
+        },
+        {
+          "scope": "supply",
+          "checked": true
+        }
+      ],
+      "grantDisabled": false,
+      "text": "Allied access Ports, airfields, depots and supply for friends Let an ally use your ports, airfields, depots and supply network without giving up control. Only the ally you choose benefits, and you can revoke access at any time. Allied supply is drawn from your stock when time skips. Granted to allies 0 Active You have not granted logistics access to any ally. Received from allies 0 Active No ally has granted you logistics access. Grant access Ally Kaguland What they may use Ports Airfields Depots Supply Supply allowance (SP/day) The most supply an ally may draw from your stock each day (0–500). Leave at 0 to share ports, airfields and depots without sharing supply. Targets All ports and depots This grant covers every place the chosen kinds apply to, and only this ally may use it. Grant access"
+    },
+    "alliedAfterGrant": {
+      "grants": [
+        {
+          "id": "la-emutopia-kaguland-1",
+          "grantor": "Emutopia",
+          "grantee": "Kaguland",
+          "scopes": [
+            "ports",
+            "airfields",
+            "depots",
+            "supply"
+          ],
+          "targets": "all",
+          "supplyShare": 25,
+          "since": ""
+        }
+      ],
+      "rows": {
+        "rows": [
+          {
+            "id": "la-emutopia-kaguland-1",
+            "grantee": "Kaguland",
+            "text": "Kaguland Ports, Airfields, Depots and Supply · Up to 25 SP/day · All ports and depots Revoke"
+          }
+        ],
+        "status": "Access granted to Kaguland — Ports, Airfields, Depots and Supply, up to 25 SP/day.",
+        "statusKind": "ok",
+        "received": 0,
+        "supplyAllied": "Allied supply draw Last time skip No allied supply was drawn or given on the last time skip. Active access grants Granted to Kaguland: Ports, Airfields, Depots and Supply · up to 25 SP/day"
+      }
+    },
+    "accessBadges": [
+      {
+        "id": "marker-port-darwin",
+        "alliedAccess": true,
+        "grantors": [
+          "Emutopia"
+        ],
+        "grantees": [
+          "Kaguland"
+        ],
+        "scopes": [
+          "ports",
+          "airfields",
+          "depots",
+          "supply"
+        ],
+        "label": "Allied access"
+      },
+      {
+        "id": "marker-cassowary-airfield",
+        "alliedAccess": true,
+        "grantors": [
+          "Emutopia"
+        ],
+        "grantees": [
+          "Kaguland"
+        ],
+        "scopes": [
+          "ports",
+          "airfields",
+          "depots",
+          "supply"
+        ],
+        "label": "Allied access"
+      }
+    ],
+    "alliedAfterRevoke": {
+      "grants": [
+        {
+          "id": "la-emutopia-kaguland-1",
+          "grantor": "Emutopia",
+          "grantee": "Kaguland",
+          "scopes": [
+            "ports",
+            "airfields",
+            "depots",
+            "supply"
+          ],
+          "targets": "all",
+          "supplyShare": 25,
+          "since": "",
+          "revokedAt": "revoked"
+        }
+      ],
+      "rows": {
+        "grantRows": 0,
+        "supplyAllied": false,
+        "status": "Access for Kaguland revoked.",
+        "text": "Supply & Manpower ✕ Engine-computed · updates on each time skip Supplied Country Emutopia Formations 4 Supplies are holding — no shortfall. STOCK 1,785 / 1,785 Current / cap DAILY YIELD 595 Cities 410 · Facilities 185 DAILY UPKEEP 88 Per day NET PER DAY +507 Yield minus upkeep MANPOWER 117,700 Base 117,700 Supply overlay Key settlements on the map, coloured by the controlling power. Zones of control and ongoing engagements stay shown. Daily yield breakdown Per day Key settlements +410 Facilities"
+      }
+    },
+    "accessBadgesAfterRevoke": []
+  },
+  "phone": {
+    "card": {
+      "id": "red-1st-rifles",
+      "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Posture Holding position Upkeep/day 10 supply Supply state Supplied Location -2.0, 5.0 Move Attack Capture Request orders Disband",
+      "readiness": "100",
+      "actions": [
+        {
+          "action": "move",
+          "disabled": false,
+          "label": "Move"
+        },
+        {
+          "action": "attack",
+          "disabled": false,
+          "label": "Attack"
+        },
+        {
+          "action": "capture",
+          "disabled": false,
+          "label": "Capture"
+        }
+      ],
+      "capture": null,
+      "rect": {
+        "left": 8,
+        "top": 421,
+        "right": 382,
+        "bottom": 764,
+        "width": 374,
+        "height": 343
+      },
+      "dialog": false
+    },
+    "cardGeometry": {
+      "width": 390,
+      "card": {
+        "left": 8,
+        "right": 382,
+        "top": 421,
+        "bottom": 764,
+        "width": 374,
+        "height": 343
+      },
+      "actions": {
+        "left": 21,
+        "right": 369,
+        "width": 348,
+        "height": 24
+      },
+      "docOverflow": 0,
+      "actionsCount": 3,
+      "captureVisible": true
+    },
+    "supply": {
+      "view": "supply",
+      "stock": "840 / 1,080",
+      "yield": "360",
+      "upkeep": "240",
+      "net": "+120",
+      "manpower": "13,200",
+      "shortfall": "Supplies are holding — no shortfall.",
+      "cities": [
+        "city:key-redport",
+        "city:key-redford",
+        "city:key-bluehaven"
+      ],
+      "allSources": [
+        {
+          "source": "city:key-redport",
+          "control": "controlled"
+        },
+        {
+          "source": "city:key-redford",
+          "control": "controlled"
+        },
+        {
+          "source": "city:key-bluehaven",
+          "control": "controlled"
+        }
+      ],
+      "contestedRegions": [],
+      "alliedAccess": true,
+      "alliedText": "Allied access Ports, airfields, depots and supply for friends Let an ally use your ports, airfields, depots and supply network without giving up control. Only the ally you choose benefits, and you can revoke access at any time. Allied supply is drawn from your stock when time skips. Granted to allies 0 Active You have not granted logistics access to any ally. Received from allies 0 Active No ally has granted you logistics access. Grant access No allied or friendly country can receive access right now. Access can only be granted to a power fighting on your side or bound to you by an active alliance or military-access agreement.",
+      "alliedSupply": "",
+      "rect": {
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "bottom": 844,
+        "width": 390,
+        "height": 844
+      },
+      "docOverflow": 0
+    }
+  },
+  "cleanup": {
+    "dataDirRemoved": true,
+    "live3022": {
+      "activeGameId": "emutopia-vs-kiwiland-session-3",
+      "total": 10
+    }
+  }
+}

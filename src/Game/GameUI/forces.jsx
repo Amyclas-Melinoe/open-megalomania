@@ -101,6 +101,7 @@ const MODE_HINT = {
   "structure-place": "Click the map where this structure really is",
   "unit-move": "Click the map to set the destination",
   "unit-attack": "Click an enemy land formation to attack",
+  "unit-capture": "Click a hostile settlement or site to capture",
   "unit-attack-confirm": "Confirm or cancel the attack",
 };
 // The same instruction where there is no mouse to click with.
@@ -110,6 +111,7 @@ const TOUCH_MODE_HINT = {
   "structure-place": "Tap the map where this structure really is",
   "unit-move": "Tap the map to set the destination",
   "unit-attack": "Tap an enemy land formation to attack",
+  "unit-capture": "Tap a hostile settlement or site to capture",
   "unit-attack-confirm": "Confirm or cancel the attack",
 };
 
@@ -457,6 +459,7 @@ export const ForcesPanel = ({ mapRef, topOffset = "0px", open = false, onToggle 
       {mode.kind !== "idle" && (
         <div
           data-unit-mode-banner={mode.kind}
+          data-capture-banner={mode.kind === "unit-capture" || (mode.kind === "unit-attack-confirm" && mode.orderKind === "capture") ? "" : undefined}
           style={{
             ...surface,
             position: "fixed",
@@ -479,7 +482,9 @@ export const ForcesPanel = ({ mapRef, topOffset = "0px", open = false, onToggle 
         >
           {/* A placement that could not be saved stays armed and says why. */}
           <span role={mode.error ? "alert" : undefined} data-unit-mode-error={mode.error ? "" : undefined} style={mode.error ? { color: "#fca5a5" } : undefined}>
-            {mode.error || ((isTouch ? TOUCH_MODE_HINT : MODE_HINT)[mode.kind] ?? "Select a target")}
+            {mode.error || (mode.kind === "unit-attack-confirm" && mode.orderKind === "capture"
+              ? "Confirm or cancel the capture"
+              : ((isTouch ? TOUCH_MODE_HINT : MODE_HINT)[mode.kind] ?? "Select a target"))}
           </span>
           <button
             className="oh-tap-row"

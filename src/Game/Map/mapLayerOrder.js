@@ -117,8 +117,10 @@ export const MAP_LAYER_ORDER = [
   "units-heading",
   "units-station",
   // Operational land layer (OperationalLayers.jsx, fronts-off games): zones of
-  // control, engagement zones/contact marks and key settlements sit over the
-  // map fills and cities, under polity labels and unit counters.
+  // control, engagement zones/contact marks, key settlements (controller fill,
+  // sovereign pip, contested halo), capturable sites, capture progress and
+  // allied-access badges sit over the map fills and cities, under polity labels
+  // and unit counters.
   "operational-zoc-fill",
   "operational-zoc-line",
   "operational-engagement-fill",
@@ -126,7 +128,16 @@ export const MAP_LAYER_ORDER = [
   "operational-contact-points",
   "operational-contact-labels",
   "operational-settlements",
+  "operational-settlement-sovereign",
+  "operational-contested-halos",
   "operational-settlement-labels",
+  "operational-capturable-sites",
+  "operational-capturable-labels",
+  "operational-capture-rings",
+  "operational-capture-progress",
+  "operational-capture-labels",
+  "operational-access-badges",
+  "operational-access-labels",
 
   // Political labels.
   "country-curved-labels",

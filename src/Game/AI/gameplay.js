@@ -498,7 +498,7 @@ import { HELD_TURN_STALE_NOTE, heldTurnOutdated, mergeActionsAtCommit, restorePo
 import { getLibraryState, readGameParkedTurn, removeGameParkedTurn, writeGameParkedTurn } from "../../runtime/library.js";
 import { getActivePlayerFocus, getActiveWorldDirection, idleDiplomacyChancePerMinute, isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
 import { describeIntervention, journalTurn, truncateTurn } from "./intervene.js";
-import { buildLedgerPromptBlock, buildTurnMapFacts, commitLedgerForTurn, engineEventsForTimeline, forecastLedgerForSkip, isEngineEconomyEvent, ledgerForecastForTurn, ledgerTurnSettings, prepareEngineOnlyTurn } from "./economyTurn.js";
+import { buildLedgerPromptBlock, buildTurnMapFacts, commitLedgerForTurn, engineEventsForTimeline, forecastLedgerForSkip, isEngineEconomyEvent, ledgerForecastForTurn, ledgerTurnSettings, prepareEngineOnlyTurn, reconcileControlRightsForTurn } from "./economyTurn.js";
 import { reconcileCommittedEconomySites } from "../../runtime/economySiteSync.js";
 import { applyChatActionBatch, describeChatActionFeedback } from "./chatActions.js";
 import { partitionInstitutionChatActions } from "./institutionChatActions.js";
@@ -3173,6 +3173,13 @@ ${brief}`);
   // rule that the model narrates it rather than deciding it. "" with fronts on.
   const operational = frontsOn() ? "" : buildOperationalPromptBlock(world, { player: normalizeString(game?.country), operational: true });
   if (operational) blocks.push(operational);
+  // Stage 3: in a fronts-off operational world the engine owns capture and
+  // control. The general territory rules above still ask the model to write
+  // regionControlOps for any capture it narrates; override that plainly so the
+  // story cannot move control and the model is not asked to try.
+  if (operationalControlWorld(world)) {
+    blocks.push("[Operational Control]\nLand capture, key-settlement controllers, region control (controlled/contested) and supply are resolved only by the game's operational land engine from the formations and Capture orders it is given. Do not write regionControlOps, captures, occupations, liberations, key-settlement control changes or region flips; ignore any rule above that asks for a regionControlOps entry for a capture. Do not narrate a capture or control change the engine's report does not show. Narrate the report as given.");
+  }
   // The engine-owned economy ledger as this skip leaves it (economyTurn.js,
   // forecast before the prompt, zero AI). A live record rather than a static
   // rule: the numbers move every skip. "" with the Economy feature off, no
@@ -7775,8 +7782,21 @@ const LEGAL_TRANSFER_LANGUAGE = /\b(annex\w*|cedes?|ceded|ceding|cession|soverei
 // words state a capture and whose it is; this finds the places and writes the
 // operation, after the event's own territory operations and placements have
 // been resolved. Mutates the events' impacts; returns how many were added.
+// Stage 3: a fronts-off operational world (one with key settlements) has its
+// capture and control changes produced only by the engine. The narrative layer
+// must not add regionControlOps, march story capturers, or demand control
+// operations for prose; the GM console's explicit ops and legal transfers keep
+// their own path.
+const operationalControlWorld = (world) => {
+  if (frontsOn()) return false;
+  const keys = world?.keySettlements;
+  if (!keys || typeof keys !== "object") return false;
+  return Array.isArray(keys) ? keys.length > 0 : Object.keys(keys).length > 0;
+};
+
 const completeNarratedCaptures = async (containers, world, { receipt = null, renderedRegions = null, lookupContext = null } = {}) => {
   const worldState = normalizeWorldState(world);
+  if (operationalControlWorld(worldState)) return 0;
   const unitsById = new Map(normalizeArray(worldState.units).map((unit) => [normalizeString(unit?.id), unit]));
   const finitePoint = (lng, lat) => (lng != null && lat != null && Number.isFinite(Number(lng)) && Number.isFinite(Number(lat))
     && !(Number(lng) === 0 && Number(lat) === 0) ? [Number(lng), Number(lat)] : null);
@@ -7930,6 +7950,7 @@ const completeNarratedAnnexations = async (containers, { receipt = null, lookupC
 // (storyMarch.js, where the rule is told in full). The map is read here.
 const marchCapturersIn = async (containers, world, { receipt = null, renderedRegions = null, lookupContext = null } = {}) => {
   const worldState = normalizeWorldState(world);
+  if (operationalControlWorld(worldState)) return 0;
   const asks = normalizeArray(containers).some(({ impacts }) => normalizeArray(impacts?.regionControlOps)
     .some((op) => normalizeString(op?.op).toLowerCase() === "control" && op?.wholeCountry !== true && normalizeString(op?.regionId) && normalizeString(op?.toCode)));
   if (!asks || !normalizeArray(worldState.units).length) return 0;
@@ -8305,12 +8326,12 @@ export const validateGeneratedWorldChanges = async (candidate, world, {
   // control operation written for it, is finished here. Only on the answer
   // that is kept: an attempt that can still be sent back is told instead, by
   // the reluctance guard below.
-  if (!strict && captureGuard && !resolvedRegionIdsOnly && Array.isArray(candidate?.events)) {
+  if (!strict && captureGuard && !resolvedRegionIdsOnly && Array.isArray(candidate?.events) && !operationalControlWorld(world)) {
     await completeNarratedCaptures(containers, world, { receipt, renderedRegions, lookupContext });
   }
   // And the other way round: a region an event gives a power, with none of its
   // formations sent there, has the nearest of them march in (marchCapturersIn).
-  if (!strict && !resolvedRegionIdsOnly && Array.isArray(candidate?.events)) {
+  if (!strict && !resolvedRegionIdsOnly && Array.isArray(candidate?.events) && !operationalControlWorld(world)) {
     await marchCapturersIn(containers, world, { receipt, renderedRegions, lookupContext });
   }
   // The places each event says it is about, found on the map as the kind each
@@ -8334,7 +8355,7 @@ export const validateGeneratedWorldChanges = async (candidate, world, {
   // and the final attempt always passes through salvage, so it can never cost a
   // finished turn. Only for event-shaped payloads: a $.impacts container has no
   // narration to check.
-  if (strict && captureGuard && Array.isArray(candidate?.events)) {
+  if (strict && captureGuard && Array.isArray(candidate?.events) && !operationalControlWorld(world)) {
     const totalTransfers = containers.reduce(
       (sum, { impacts }) => sum + normalizeArray(impacts?.regionTransfers).length,
       0,
@@ -9757,6 +9778,55 @@ const applySimulationResult = async ({
     })
     : [];
 
+  // Stage 3: the engine owns capture and control in fronts-off operational
+  // worlds. Strip any regionControlOps a model wrote (the prompt forbids them;
+  // this is the belt to its braces), so a story cannot flip a key settlement,
+  // a region or the economy. Legal regionTransfers (treaties, cessions) are
+  // left to the ordinary path and reconcile through the same key sync.
+  if (operationalControlWorld(baseWorld) || operationalControlWorld(nextWorld)) {
+    // Capturable sites are the engine's: a story may describe them, rename
+    // them or record their population, but it may not change their owner,
+    // kind/status or remove them (which would change an enclave's controller
+    // in a contested region or deny a capture by deleting the target).
+    const capturableById = new Map();
+    const capturableByName = new Map();
+    for (const marker of (Array.isArray(baseWorld?.markers) ? baseWorld.markers : [])) {
+      const capturable = Boolean(normalizeString(marker?.economySite?.tokenId)) || normalizeString(marker?.kind).toLowerCase() === "port";
+      if (!capturable) continue;
+      if (normalizeString(marker?.id)) capturableById.set(normalizeString(marker.id).toLowerCase(), marker);
+      if (normalizeString(marker?.name)) capturableByName.set(normalizeString(marker.name).toLowerCase(), marker);
+    }
+    const forbiddenMarkerFields = ["ownerCode", "status", "kind"];
+    for (const event of freshEvents) {
+      let stripped = false;
+      if (Array.isArray(event?.impacts?.regionControlOps) && event.impacts.regionControlOps.length) {
+        event.impacts = { ...event.impacts, regionControlOps: [] };
+        stripped = true;
+      }
+      const markerOps = Array.isArray(event?.impacts?.markerOps) ? event.impacts.markerOps : [];
+      if (markerOps.length) {
+        const kept = markerOps.filter((op) => {
+          const id = normalizeString(op?.markerId || op?.marker?.id || "").toLowerCase();
+          const name = normalizeString(op?.marker?.name || op?.name || "").toLowerCase();
+          if (!capturableById.has(id) && !capturableByName.has(name)) return true;
+          const opKind = normalizeString(op?.op).toLowerCase();
+          if (opKind === "remove" || opKind === "destroy") return false;
+          if (opKind !== "update" && opKind !== "modify") return true;
+          const changes = op?.changes && typeof op.changes === "object" ? op.changes : op;
+          return !forbiddenMarkerFields.some((field) => Object.prototype.hasOwnProperty.call(changes ?? {}, field));
+        });
+        if (kept.length !== markerOps.length) {
+          event.impacts = { ...event.impacts, markerOps: kept };
+          stripped = true;
+        }
+      }
+      if (stripped) {
+        logDebugEvent("turn", `Operational control: ignored story-written control/site changes on event "${normalizeString(event?.title)}".`, {
+          eventTitle: normalizeString(event?.title),
+        }, { verbose: true });
+      }
+    }
+  }
   const impactMerge = applyEventImpactsToWorld({
     colors: baseColors,
     events: freshEvents,
@@ -10906,6 +10976,20 @@ const applySimulationResult = async ({
         logDebugEvent("turn", "Economy ledger already holds this forecast; the commit is a no-op.", undefined, { verbose: true });
       }
       nextWorld = reconcileCommittedEconomySites(nextWorld, baseWorld, worldBeforeLedgerCommit);
+      // Stage 3: after the forecast ledger has been committed, move economy
+      // tokens and population to the new controllers (keys, ordinary sites,
+      // full-control regions) and sync bound markers. Idempotent, so a retry or
+      // a second apply is a no-op; a no-capture turn changes nothing.
+      try {
+        nextWorld = reconcileControlRightsForTurn(nextWorld, {
+          date: normalizeString(nextGame?.gameDate),
+          round: Number(nextGame?.round) || 0,
+        });
+      } catch (error) {
+        logDebugEvent("turn", "Economy control-rights reconciliation failed; token and population transfers for this turn were not applied.", {
+          message: normalizeString(error?.message),
+        }, { problem: true });
+      }
     } else if (ledgerEventIds.length) {
       // Never leave native ledger events on the timeline for a ledger that did
       // not advance: take them out of the turn's events and its history entry.

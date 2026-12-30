@@ -1458,3 +1458,93 @@ test("modern forecast commits identically, replays, stays idempotent and rejects
     /stale/,
   );
 });
+
+// ---------------------------------------------------------------------------
+// Stage 3 control rights: captured sites operate for their controller
+// ---------------------------------------------------------------------------
+
+const stage3Facts = ({ controllers = {}, sovereigns = {} } = {}) => buildMapFacts({
+  regions: syntheticRegionsFeatureCollection(),
+  world: { ...SYNTHETIC_WORLD, regionOwnershipOverrides: controllers, regionSovereigntyOverrides: sovereigns },
+});
+
+test("Stage 3: an enclave token (token.controller = captor = owner) operates for its captor while the region is still held by the defender — no occupation, no destruction roll", () => {
+  const fixture = build({
+    modern: { captureDestructionChance: 1 },
+    instances: [{ id: "ali-office", type: "office", region: "reg-ali-2", capacity: 1, owner: "Borland", label: "Enclave Office" }],
+    polities: [aland(), borland()],
+  });
+  const facts = stage3Facts({ controllers: { "reg-ali-2": "Aland" }, sovereigns: { "reg-ali-2": "Aland" } });
+  // Reconciliation's result: the enclave token's owner and recorded controller
+  // are the captor, while the region controller is still the defender.
+  const base = {
+    ...fixture.state,
+    tokens: {
+      ...fixture.state.tokens,
+      "ali-office": { ...fixture.state.tokens["ali-office"], owner: "Borland", explicitOwner: true, controller: "Borland", capturedBy: "Borland" },
+    },
+  };
+  const out = tickEconomy({ definition: fixture.definition, state: base, mapFacts: facts, mode: "constrained", date: dateAt(1) });
+  const token = out.state.tokens["ali-office"];
+  assert.ok(token, "no capture-destruction roll (chance 1 would destroy a legacy occupation)");
+  assert.equal(token.owner, "Borland");
+  assert.equal(token.controller, "Borland");
+  assert.equal(token.capturedBy, "Borland");
+  assert.equal(Object.prototype.hasOwnProperty.call(token, "occupiedBy"), false, "not occupied");
+  assert.equal(out.events.some((event) => event.code === "site_destroyed" || event.code === "site_captured"), false);
+  assert.ok(out.state.modern.polities.Borland.gdpMonthly > 0, "the captured office produces GDP for the captor");
+  assert.equal(out.state.modern.polities.Aland.gdpMonthly, 0, "the sovereign no longer draws GDP from the enclave");
+
+  // The controller metadata survives a tick normalization and the next tick
+  // still runs the enclave for its captor (round-trip through the ledger).
+  const second = tickEconomy({ definition: fixture.definition, state: out.state, mapFacts: facts, mode: "constrained", date: dateAt(2) });
+  assert.ok(second.state.tokens["ali-office"], "the enclave survives the next tick");
+  assert.equal(Object.prototype.hasOwnProperty.call(second.state.tokens["ali-office"], "occupiedBy"), false);
+  assert.equal(second.state.tokens["ali-office"].controller, "Borland");
+  assert.equal(second.events.some((event) => event.code === "site_destroyed"), false);
+  assert.ok(second.state.modern.polities.Borland.gdpMonthly > 0);
+});
+
+test("Stage 3: a captured token in a fully controlled region (controller = owner, sovereign = old owner) operates for the controller with no destruction roll", () => {
+  const fixture = build({
+    modern: { captureDestructionChance: 1 },
+    instances: [{ id: "ali-office", type: "office", region: "reg-ali-2", capacity: 1, owner: "Borland", label: "Captured Office" }],
+    polities: [aland(), borland()],
+  });
+  // Full control by Borland; sovereignty stays Aland.
+  const facts = stage3Facts({ controllers: { "reg-ali-2": "Borland" }, sovereigns: { "reg-ali-2": "Aland" } });
+  const base = {
+    ...fixture.state,
+    tokens: {
+      ...fixture.state.tokens,
+      "ali-office": { ...fixture.state.tokens["ali-office"], owner: "Borland", explicitOwner: true, controller: "Borland", capturedBy: "Borland" },
+    },
+  };
+  const out = tickEconomy({ definition: fixture.definition, state: base, mapFacts: facts, mode: "constrained", date: dateAt(1) });
+  const token = out.state.tokens["ali-office"];
+  assert.ok(token, "the captured building survives (no Rule 2 capture-destruction roll)");
+  assert.equal(token.owner, "Borland");
+  assert.equal(token.explicitOwner, true);
+  assert.equal(Object.prototype.hasOwnProperty.call(token, "occupiedBy"), false);
+  assert.equal(out.events.some((event) => event.code === "site_destroyed" || event.code === "site_captured"), false, "no second capture event for a building already held by the controller");
+  assert.ok(out.state.modern.polities.Borland.gdpMonthly > 0, "the controller runs the captured office");
+  assert.equal(out.state.modern.polities.Aland.gdpMonthly, 0);
+});
+
+test("Stage 3: the legacy foreign-occupier rule is unchanged for a token still owned by the sovereign with no capture metadata", () => {
+  const fixture = build({
+    modern: { captureDestructionChance: 0 },
+    instances: [{ id: "ali-office", type: "office", region: "reg-ali-2", capacity: 1, owner: "Aland", label: "Occupied Office" }],
+    polities: [aland(), borland()],
+  });
+  // Foreign controller, sovereign owner, no token.controller/capturedBy.
+  const facts = stage3Facts({ controllers: { "reg-ali-2": "Borland" }, sovereigns: { "reg-ali-2": "Aland" } });
+  const out = tickEconomy({ definition: fixture.definition, state: fixture.state, mapFacts: facts, mode: "constrained", date: dateAt(1) });
+  const token = out.state.tokens["ali-office"];
+  assert.equal(token.owner, "Aland");
+  assert.equal(token.occupiedBy, "Borland", "still occupied by the foreign controller");
+  assert.equal(token.flows.capacityUsed, 0, "occupied building stays idle");
+  assert.equal(out.state.modern.polities.Aland.gdpMonthly, 0);
+  assert.equal(out.state.modern.polities.Borland.gdpMonthly, 0);
+  assert.equal(out.events.some((event) => event.code === "site_destroyed"), false);
+});

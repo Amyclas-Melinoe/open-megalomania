@@ -37,11 +37,14 @@ const main = read("./main.jsx");
 const layers = read("../Map/OperationalLayers.jsx");
 const mapScene = read("../Map/MapScene.jsx");
 const features = read("../Map/operationalMapFeatures.js");
+const panel = read("./AlliedAccessPanel.jsx");
+const accessController = read("./alliedAccessController.js");
 
 const stripComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const supplyCode = stripComments(supply);
 const layersCode = stripComments(layers);
 const mainCode = stripComments(main);
+const panelCode = stripComments(panel);
 
 test("supply.jsx reads the world from the units controller and the numbers from runtime/supply.js", () => {
   // The controller: the snapshot + its pub/sub, the player, the sync starter and raiseUnit.
@@ -133,8 +136,20 @@ test("the panel covers stock, yield breakdown, upkeep, net, manpower, shortfall,
   assert.match(supplyCode, /data-supply-source=\{`facility:/);
   assert.match(supplyCode, /No controlled key settlements are paying in\./);
   assert.match(supplyCode, /No controlled facilities are paying in\./);
-  assert.match(supplyCode, /Contested regions pay nothing/);
-  assert.match(supplyCode, /Key settlements in a contested region pay no yield or manpower until one power controls every key settlement there:/);
+  // Stage 3 (spec §10.1.1 / R5): a contested region no longer stops every
+  // payment. Each side keeps the key settlements and facilities it holds and
+  // those still pay their holder; only region-wide control waits for one power
+  // to hold every key. The card was updated to say exactly that (the old
+  // "Contested regions pay nothing" wording described Stage 2 and would now
+  // contradict the supply engine, which yields held cities to their controller).
+  assert.match(supplyCode, />Contested regions<\/div>/);
+  assert.match(supplyCode, /No single power holds every key settlement in a contested region, so region-wide control waits until one side takes them all\. Each side keeps the key settlements and facilities it holds — those still pay their holder:/);
+  assert.match(supplyCode, /data-supply-contested-holders=""/);
+  assert.match(supplyCode, /data-supply-contested-region=\{regionId\}/);
+  // Control-aware source labels: contested key settlements and facilities say so.
+  assert.match(supplyCode, /data-supply-control=\{cityContested \? "contested" : "controlled"\}/);
+  assert.match(supplyCode, /data-supply-control=\{facilityContested \? "contested" : "controlled"\}/);
+  assert.match(supplyCode, /data-supply-control-chip="contested"/);
   assert.match(supplyCode, /const otherRows = polities\.filter\(\(entry\) => entry !== row\);/);
   assert.match(supplyCode, /data-supply-other=\{String\(other\?\.polity \?\? index\)\}/);
   assert.match(supplyCode, /"Shortfall" : "Holding"/);
@@ -220,7 +235,11 @@ test("the overlay toggle drives localStorage oh:supply-overlay and the window ev
   assert.match(layersCode, /const \[showSettlements, setShowSettlements\] = useState\(readOverlayVisible\);/);
   assert.match(layersCode, /window\.addEventListener\(OVERLAY_EVENT, onOverlay\)/);
   assert.match(layersCode, /detail\.visible/);
-  assert.match(layersCode, /operationalOverlayFeatures\(world, \{ showSettlements \}\)/);
+  // Stage 3: the overlay builds settlements, capturable sites, capture jobs and
+  // allied-access badges in one call; civilians keeps the key-settlement switch
+  // through showSettlements (forced on in Capture target mode) and always asks
+  // for the capturable sites so the layer can filter them for the mode.
+  assert.match(layersCode, /operationalOverlayFeatures\(world, \{\s*showSettlements: showSettlements \|\| captureMode,\s*showSites: true,\s*\}\)/);
   assert.match(layersCode, /window\.addEventListener\("storage", onStorage\)/);
 });
 
@@ -286,7 +305,9 @@ test("MapScene mounts OperationalLayers before Units, and the overlay mounts in 
   // The pure helper is the only source of geometry; the layer file does not
   // build rings itself.
   assert.doesNotMatch(layersCode, /mapRing\(|worldMeasureOf\(/);
-  assert.match(features, /export const operationalOverlayFeatures = \(world, \{ measure, showSettlements = true \} = \{\}\) => \{/);
+  // Stage 3 signature: sites (capturable places) and access badges join the
+  // Stage 1/2 collections; both switches default on.
+  assert.match(features, /export const operationalOverlayFeatures = \(world, \{ measure, showSettlements = true, showSites = true \} = \{\}\) => \{/);
 });
 
 test("main.jsx wires the Supply panel lazily, the HUD button above Industry, and the exclusive drawer state", () => {
@@ -362,10 +383,181 @@ test("phone layouts reflow: the drawer fills the screen, cards and fields wrap, 
 });
 
 test("no gradients and no purple anywhere in the new supply/overlay UI", () => {
-  for (const [name, source] of [["supply.jsx", supply], ["OperationalLayers.jsx", layers], ["operationalMapFeatures.js", features], ["operationalMapFeatures.test.js", read("../Map/operationalMapFeatures.test.js")]]) {
+  for (const [name, source] of [["supply.jsx", supply], ["AlliedAccessPanel.jsx", panel], ["alliedAccessController.js", accessController], ["OperationalLayers.jsx", layers], ["operationalMapFeatures.js", features], ["operationalMapFeatures.test.js", read("../Map/operationalMapFeatures.test.js")]]) {
     assert.doesNotMatch(source, /linear-gradient|radial-gradient|conic-gradient|repeating-linear-gradient|repeating-radial-gradient/i, `${name} uses a gradient`);
     assert.doesNotMatch(source, /\bpurple\b|\bviolet\b|\bmagenta\b|#(?:a855f7|8b5cf6|9333ea|7c3aed|6d28d9|c084fc|d8b4fe|e9d5ff)/i, `${name} uses purple`);
   }
+});
+
+// ---- Stage 3: allied logistics access and control-aware supply ---------------
+
+test("the Allied access panel offers a friendly-only grant form, active grants and revoke with the evidence hooks", () => {
+  // The panel reads the rules and the controller, never the world writer.
+  assert.match(panelCode, /import \{ LOGISTICS_ACCESS_MESSAGES, LOGISTICS_ACCESS_SCOPES, describeAccessScopes \} from "\.\.\/\.\.\/runtime\/logisticsAccess\.js";/);
+  assert.match(panelCode, /import \{ accessErrorMessage, getAccessSnapshot, grantAccess, revokeAccess \} from "\.\/alliedAccessController\.js";/);
+  assert.doesNotMatch(panelCode, /writeWorldState|mutateWorldState|readWorldState\(|fetch\(|XMLHttpRequest|localStorage/);
+
+  // Evidence hooks from the contract: root, form, grant, revoke and status.
+  for (const hook of [
+    "data-allied-access",
+    "data-access-grant",
+    "data-access-revoke",
+    "data-access-status",
+    "data-access-grantee",
+    "data-access-scope",
+    "data-access-share",
+    "data-access-targets",
+    "data-access-grant-row",
+    "data-access-received-row",
+  ]) {
+    assert.ok(panelCode.includes(hook), `AlliedAccessPanel.jsx is missing ${hook}`);
+  }
+  assert.match(panelCode, /<section style=\{sectionStyle\} data-allied-access="" data-allied-access-player=\{snapshot\.player \|\| ""\} data-allied-access-ready=\{ready \? "true" : "false"\}>/);
+  assert.match(panelCode, /data-access-grant-row=\{grant\.id\}/);
+  assert.match(panelCode, /data-access-received-row=\{grant\.id\}/);
+  assert.match(panelCode, /data-access-revoke=\{grant\.id\}/);
+  assert.match(panelCode, /data-access-grant=""\s+disabled=\{!canGrant\}/);
+  assert.match(panelCode, /data-access-status=\{status\.tone\}/);
+  assert.match(panelCode, /data-access-grantee=""/);
+  assert.match(panelCode, /data-access-scope=\{scope\}/);
+  assert.match(panelCode, /data-access-share=""/);
+  assert.match(panelCode, /data-access-targets=""/);
+
+  // The four scopes with player words; Supply controls the SP/day allowance.
+  assert.match(panelCode, /const SCOPE_LABELS = Object\.freeze\(\{ ports: "Ports", airfields: "Airfields", depots: "Depots", supply: "Supply" \}\);/);
+  assert.match(panelCode, /const chosenScopes = LOGISTICS_ACCESS_SCOPES\.filter\(\(scope\) => scopes\[scope\] === true\);/);
+  assert.match(panelCode, /const supplyOn = scopes\.supply === true;/);
+  assert.match(panelCode, /\{supplyOn && \(\s*<label style=\{fieldStyle\}>\s*<span style=\{fieldLabelStyle\}>Supply allowance \(SP\/day\)<\/span>/);
+  assert.match(panelCode, /data-access-share=""[\s\S]{0,220}min="0"[\s\S]{0,80}max="500"/);
+  assert.match(panelCode, /The most supply an ally may draw from your stock each day \(0–500\)\./);
+  // Targets default to "all" and read "All ports and depots", never raw ids.
+  assert.match(panelCode, /const ALL_TARGETS_LABEL = "All ports and depots";/);
+  assert.match(panelCode, /<select data-access-targets="" value="all" onChange=\{\(\) => \{\}\} disabled=\{busy\} style=\{fieldControlStyle\}>\s*<option value="all">\{ALL_TARGETS_LABEL\}<\/option>/);
+  assert.match(panelCode, /targets: "all",/);
+  assert.match(panelCode, /export const targetsLabel = \(targets\) => \{/);
+  assert.match(panelCode, /if \(targets === "all" \|\| !Array\.isArray\(targets\) \|\| targets\.length === 0\) return ALL_TARGETS_LABEL;/);
+
+  // The grantee list only offers friendly polities; when there are none the
+  // panel says so instead of showing a dead form.
+  assert.match(panelCode, /const \{ ready, summary, candidates \} = snapshot;/);
+  assert.match(panelCode, /const effectiveGrantee = candidates\.find\(\(name\) => fold\(name\) === fold\(grantee\)\) \?\? candidates\[0\] \?\? "";/);
+  assert.match(panelCode, /\{candidates\.length === 0 \? \(\s*<p style=\{proseStyle\} data-access-no-allies="">\s*No allied or friendly country can receive access right now\. Access can only be granted to a power fighting on your side or bound to you by an active alliance or military-access agreement\./);
+  assert.match(panelCode, /candidates\.map\(\(name\) => \(\s*<option key=\{name\} value=\{name\}>\{name\}<\/option>/);
+  assert.match(panelCode, /const canGrant = ready && candidates\.length > 0 && chosenScopes\.length > 0 && !busy;/);
+
+  // Grant carries the chosen ally, scopes, "all" targets and allowance to the
+  // controller; revoke names the grant and the player; refusals use the
+  // runtime's player-word messages and the local form checks.
+  assert.match(panelCode, /const result = await grantAccess\(\{\s*grantee: effectiveGrantee,\s*scopes: chosenScopes,\s*targets: "all",\s*supplyShare: share,\s*actor: snapshot\.player,\s*\}\);/);
+  assert.match(panelCode, /const result = await revokeAccess\(\{ grantId: grant\.id, actor: snapshot\.player \}\);/);
+  assert.match(panelCode, /setStatus\(\{ tone: "error", text: accessErrorMessage\(result\) \}\);/);
+  assert.match(panelCode, /LOGISTICS_ACCESS_MESSAGES\.badShare/);
+  assert.match(panelCode, /LOGISTICS_ACCESS_MESSAGES\.noScopes/);
+  assert.match(panelCode, /LOGISTICS_ACCESS_MESSAGES\.noGrantee/);
+  assert.match(panelCode, /if \(busyRef\.current\) return;/);
+  assert.match(panelCode, /`Access granted to \$\{effectiveGrantee\} — \$\{scopeText\}, up to \$\{formatNumber\(shareValue\)\} SP\/day\.`/);
+  assert.match(panelCode, /`Access granted to \$\{effectiveGrantee\} — \$\{scopeText\}\.`/);
+  assert.match(panelCode, /`Access for \$\{grant\.grantee\} revoked\.`/);
+
+  // Lists: granted (with Revoke) and received (with scope indicators), names,
+  // scopes, allowance and targets; empty states explain themselves.
+  assert.match(panelCode, />Granted to allies<\/h4>/);
+  assert.match(panelCode, />Received from allies<\/h4>/);
+  assert.match(panelCode, /You have not granted logistics access to any ally\./);
+  assert.match(panelCode, /No ally has granted you logistics access\./);
+  assert.match(panelCode, /\{grant\.scopes\.includes\("supply"\) \? <span> · Up to \{formatNumber\(grant\.supplyShare\)\} SP\/day<\/span> : null\}/);
+  assert.match(panelCode, /<span> · \{targetsLabel\(grant\.targets\)\}<\/span>/);
+  assert.match(panelCode, /data-access-indicator=\{scope\}/);
+  assert.match(panelCode, />\s*Revoke\s*<\/button>/);
+  assert.match(panelCode, /\{busy \? "Saving…" : "Grant access"\}/);
+  assert.match(panelCode, /Let an ally use your ports, airfields, depots and supply network without giving up control\./);
+  // No raw scope ids or world fields leak into the visible copy; no gradients.
+  assert.doesNotMatch(panelCode, /gradient/i);
+  assert.doesNotMatch(panelCode, /data-access-grant="">\s*\{busy \? "Saving…" : "Grant access"\}/);
+});
+
+test("alliedAccessController writes through the canonical world writer and the pure rules, never its own fetch", () => {
+  assert.match(accessController, /import \{ getPlayerCode, getWorldSnapshot, unitsLocked \} from "\.\.\/Map\/unitsController\.js";/);
+  assert.match(accessController, /import \{ TURN_RUNNING_NOTE \} from "\.\.\/AI\/simulationStatus\.js";/);
+  assert.match(accessController, /import \{ mutateWorldState \} from "\.\.\/\.\.\/runtime\/gameState\.js";/);
+  assert.match(accessController, /import \{\s*LOGISTICS_ACCESS_MESSAGES,\s*activeLogisticsGrants,\s*friendlyPolitiesFor,\s*grantLogisticsAccess,\s*logisticsAccessSummary,\s*revokeLogisticsAccess,\s*\} from "\.\.\/\.\.\/runtime\/logisticsAccess\.js";/);
+  assert.match(accessController, /export const subscribeAccess = \(fn\) => \{/);
+  assert.match(accessController, /export const getAccessSnapshot = \(world = null, player = ""\) => \{/);
+  assert.match(accessController, /export const accessErrorMessage = \(result\) => \{/);
+  assert.match(accessController, /export const grantAccess = async \(\{/);
+  assert.match(accessController, /export const revokeAccess = async \(\{/);
+  // Snapshot gives the panel summary, active grants and friendly candidates.
+  assert.match(accessController, /summary: logisticsAccessSummary\(current, me\),\s*active: activeLogisticsGrants\(current\),\s*candidates: friendlyPolitiesFor\(current, me\),/);
+  // Both writes go through mutateWorldState and refuse to write on a rule refusal.
+  assert.equal((accessController.match(/await mutateWorldState\(\(world\) => \{/g) || []).length, 2, "grant and revoke are the only two writes");
+  assert.match(accessController, /outcome = grantLogisticsAccess\(world, \{\s*grantor,\s*grantee: clean\(grantee\),\s*scopes: Array\.isArray\(scopes\) \? scopes : \[\],\s*targets,\s*supplyShare,\s*terms: clean\(terms, 400\),\s*date: clean\(world\?\.currentDate, 40\),/);
+  assert.match(accessController, /outcome = revokeLogisticsAccess\(world, \{\s*grantId: clean\(grantId, 120\),\s*actor: actorName,\s*date: clean\(world\?\.currentDate, 40\),\s*\}\);/);
+  assert.match(accessController, /return outcome\?\.ok \? outcome\.world : null;/);
+  assert.equal((accessController.match(/return outcome\?\.ok \? outcome\.world : null;/g) || []).length, 2);
+  assert.match(accessController, /if \(!outcome\?\.ok\) return failure\(outcome\?\.error \|\| "grantFailed"\);/);
+  // Mid-turn changes are refused like raiseUnit, so a landing turn cannot erase them.
+  assert.equal((accessController.match(/if \(unitsLocked\(\)\) return failure\("locked", TURN_RUNNING_NOTE\);/g) || []).length, 2);
+  // No alternate persistence or network path.
+  assert.doesNotMatch(stripComments(accessController), /fetch\(|XMLHttpRequest|writeWorldState|readWorldState\(|writeJson|localStorage|Math\.random|Date\.now/);
+  // The player is always the grantor/actor; only friendly candidates are offered.
+  assert.match(accessController, /const grantor = clean\(actor\) \|\| clean\(getPlayerCode\(\)\);/);
+  assert.match(accessController, /const actorName = clean\(actor\) \|\| clean\(getPlayerCode\(\)\);/);
+});
+
+test("the Supply drawer adds control-aware source labels, contested holders and the allied supply draw section", () => {
+  // Imports: the panel, the pure access query and the region-control key names.
+  assert.match(supplyCode, /import AlliedAccessPanel from "\.\/AlliedAccessPanel\.jsx";/);
+  assert.match(supplyCode, /import \{ activeLogisticsGrants, describeAccessScopes \} from "\.\.\/\.\.\/runtime\/logisticsAccess\.js";/);
+  assert.match(supplyCode, /import \{ keySettlementList \} from "\.\.\/\.\.\/runtime\/regionControl\.js";/);
+  // The panel is rendered in the drawer body for supply, empty and inactive views.
+  assert.equal((supplyCode.match(/<AlliedAccessPanel world=\{world\} player=\{player\} \/>/g) || []).length, 3);
+  // Region control index and key names for contested labels/holders.
+  assert.match(supplyCode, /const regionControlIndex = useMemo\(\(\) => \{/);
+  assert.match(supplyCode, /const controlForRegion = \(regionId\) => \{/);
+  assert.match(supplyCode, /for \(const key of keySettlementList\(world\)\) \{/);
+  // Source rows say when their region is contested (cities and facilities).
+  assert.match(supplyCode, /const cityContested = cityControl\?\.contested === true;/);
+  assert.match(supplyCode, /const facilityContested = facilityControl\?\.contested === true;/);
+  assert.match(supplyCode, /data-supply-control=\{cityContested \? "contested" : "controlled"\}/);
+  assert.match(supplyCode, /data-supply-control=\{facilityContested \? "contested" : "controlled"\}/);
+  assert.match(supplyCode, /data-supply-control-chip="contested"/);
+  assert.match(supplyCode, /held in a contested region — it still pays the power that holds it/);
+  assert.match(supplyCode, /operating for the power that holds it in a contested region/);
+  // Contested card names each key settlement and its holder.
+  assert.match(supplyCode, /data-supply-contested-holders=""/);
+  assert.match(supplyCode, /data-supply-contested-region=\{regionId\}/);
+  // Stage 3 copy: holders read "Region — Holder" (an em dash), not "held by".
+  assert.match(supplyCode, /" — "/);
+  // Allied supply draw/given rows: overview row first, raw state fallback,
+  // object-map or array shapes, per grantor/grantee, with totals.
+  assert.match(supplyCode, /const readSpEntries = \(raw, nameKeys = \["grantor", "grantee", "polity", "name"\]\) => \{/);
+  assert.match(supplyCode, /const alliedDrawRows = readSpEntries\(row\?\.alliedDraw \?\? rowSupplyEntry\.alliedDraw, \["grantor"\]\);/);
+  assert.match(supplyCode, /const alliedGivenRows = readSpEntries\(row\?\.alliedGiven \?\? rowSupplyEntry\.alliedGiven, \["grantee"\]\);/);
+  assert.match(supplyCode, /row\?\.alliedReceived \?\? rowSupplyEntry\.alliedReceived \?\? alliedDrawRows\.reduce/);
+  assert.match(supplyCode, /data-supply-allied=""/);
+  assert.match(supplyCode, />Allied supply draw<\/h3>/);
+  assert.match(supplyCode, /data-supply-allied-draw=\{entry\.name\}/);
+  assert.match(supplyCode, /data-supply-allied-given=\{entry\.name\}/);
+  assert.match(supplyCode, /data-supply-allied-received=\{String\(alliedReceivedTotal\)\}/);
+  assert.match(supplyCode, /data-supply-allied-giventotal=\{String\(alliedGivenTotal\)\}/);
+  assert.match(supplyCode, /data-supply-allied-grant=\{grant\.id\}/);
+  assert.match(supplyCode, /Supplied you/);
+  assert.match(supplyCode, /You supplied them/);
+  assert.match(supplyCode, /Allied supply drawn from this ally on the last skip/);
+  assert.match(supplyCode, /Allied supply you gave this ally on the last skip/);
+  assert.match(supplyCode, /No allied supply was drawn or given on the last time skip\./);
+  // Active grants are listed with scopes and allowance.
+  assert.match(supplyCode, /const allActiveGrants = useMemo\(\(\) => \{/);
+  assert.match(supplyCode, /const grantScopeLine = \(grant\) => \{/);
+  assert.match(supplyCode, /const ownGrants = allActiveGrants\.filter\(\(grant\) => foldKey\(grant\.grantor\) === foldKey\(row\?\.polity\)\);/);
+  assert.match(supplyCode, /const receivedGrants = allActiveGrants\.filter\(\(grant\) => foldKey\(grant\.grantee\) === foldKey\(row\?\.polity\)\);/);
+  assert.match(supplyCode, /Active access grants/);
+  // The panel keeps phone reflow: auto-fit scope grid, wrapping rows, no fixed
+  // wide min-widths, and the drawer still writes only through raiseUnit.
+  assert.match(panelCode, /gridTemplateColumns: "repeat\(auto-fit, minmax\(6\.2rem, 1fr\)\)"/);
+  assert.match(panelCode, /flexWrap: "wrap"/);
+  assert.doesNotMatch(panelCode, /minWidth: "\d{3,}px"/);
+  assert.equal((supplyCode.match(/await raiseUnit\(/g) || []).length, 1, "the panel's writes go through the controller, not the drawer");
 });
 
 test("the panel is lazy-loaded and never imported eagerly by main.jsx", () => {

@@ -30,7 +30,9 @@ import {
   ledgerTurnMode,
   ledgerTurnSettings,
   prepareEngineOnlyTurn,
+  reconcileControlRightsForTurn,
 } from "./economyTurn.js";
+import { applyCaptureControl } from "../../runtime/regionControl.js";
 
 const gameplaySource = fs.readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
 const lazySource = fs.readFileSync(new URL("./gameplayLazy.js", import.meta.url), "utf8");
@@ -640,4 +642,142 @@ test("the advisor reads the same ledger brief as the skip and the workspace", ()
   assert.match(advisor, /const advisorLedgerBrief = advisorEconomy\?\.enabled && worldData\?\.economyDefinition\s*\n\s*\? ledgerBriefForWorld\(\{\s*\n\s*\.\.\.worldData,/);
   assert.match(advisor, /worldRules: \{ schemaVersion: 1, economy: \{ mode: advisorEconomy\.mode, plan: advisorEconomy\.plan \} \},/);
   assert.match(advisor, /describeWorldLedgersForAdvisor\(worldData, chatData, gameData\?\.country \|\| ""\),\s*\n\s*advisorLedgerBrief,/);
+});
+
+// ---------------------------------------------------------------------------
+// Stage 3: control-rights reconciliation in the turn commit
+// ---------------------------------------------------------------------------
+
+const controlRightsWorld = async () => {
+  const fixture = buildM1Fixture();
+  const definition = normalizeEconomyDefinition({
+    ...fixture.definition,
+    // Modern economy so a transferred population persists through the forecast
+    // commit/retry normalization (legacy definitions keep their static
+    // definition population by design).
+    modern: {},
+    tokens: {
+      types: [{ id: "factory", label: "Factory", role: "factory", inputs: [], laborPerCapacity: 1, priority: 60 }],
+      instances: [
+        { id: "site-coral", type: "factory", label: "Coral Works", owner: "Aland", region: "reg-ali-2", capacity: 2 },
+        { id: "site-coral-depot", type: "factory", label: "Coral Depot", owner: "Aland", region: "reg-ali-2", capacity: 1 },
+      ],
+    },
+  });
+  const world = {
+    ...SYNTHETIC_WORLD,
+    worldRules: { schemaVersion: 1, economy: { mode: "constrained", plan: "engine-only" } },
+    economyDefinition: definition,
+    economy: createEconomyState(definition, { startDate: "2016-01-01" }),
+    keySettlements: {
+      "reg-ali-2": [{ id: "key-coral", name: "Coral City", regionId: "reg-ali-2", kind: "city", city: "Coral City", lng: 20, lat: 2, population: 1000, administrative: true, ownerCode: "Aland" }],
+      "reg-ali-1": [{ id: "key-west", name: "West City", regionId: "reg-ali-1", kind: "city", city: "West City", lng: 2, lat: 2, population: 9000, administrative: true, ownerCode: "Aland" }],
+    },
+    markers: [
+      { id: "m-coral", name: "Coral Works", kind: "factory", ownerCode: "Aland", status: "active", lng: 20, lat: 2, regionId: "reg-ali-2", economySite: { tokenId: "site-coral", type: "factory" } },
+    ],
+    polityOverrides: {
+      Aland: { code: "Aland", name: "Aland", aliases: [], color: "", note: "" },
+      Borland: { code: "Borland", name: "Borland", aliases: [], color: "", note: "" },
+    },
+    countryStats: { Aland: { indices: { internationalReputation: 10 } } },
+  };
+  const built = await buildTurnMapFacts(world, syntheticRegionsFeatureCollection());
+  return { world, built };
+};
+
+test("reconcileControlRightsForTurn moves captured tokens and population and syncs bound markers; it is idempotent", async () => {
+  const { world, built } = await controlRightsWorld();
+  // Baseline: no capture yet — the first call records the applied state and
+  // moves nothing.
+  const baseline = reconcileControlRightsForTurn(world, { date: "2016-01-01", round: 1 });
+  assert.equal(baseline.controlRights.keys["key-coral"], "Aland");
+  assert.equal(baseline.economy.tokens["site-coral"].owner, "Aland");
+  assert.equal(baseline.economy.tokens["site-coral"].controller, undefined);
+  assert.deepEqual(baseline.economy.polities.Aland.population, world.economy.polities.Aland.population);
+
+  // Borland captures Coral City (key-coral): full control of reg-ali-2. The
+  // lead's applyCaptureControl updates keys/markers/regionControl only.
+  const captured = applyCaptureControl(baseline, { targetId: "key-coral", captor: "Borland", byUnitId: "unit-1", date: "2016-01-05", round: 2 }).world;
+  assert.equal(captured.regionControl["reg-ali-2"].controller, "Borland");
+  assert.equal(captured.economy.tokens["site-coral"].owner, "Aland", "capture does not touch the economy");
+  const alandBefore = baseline.economy.polities.Aland.population;
+  const borlandBefore = baseline.economy.polities.Borland.population;
+  // Aland held key-coral 1000 + key-west 9000 = 10000; Coral City's share is 0.1.
+  const expectedMoved = Math.round(alandBefore * 0.1);
+
+  const reconciled = reconcileControlRightsForTurn(captured, { date: "2016-01-05", round: 2 });
+  for (const tokenId of ["site-coral", "site-coral-depot"]) {
+    const token = reconciled.economy.tokens[tokenId];
+    assert.equal(token.owner, "Borland", `${tokenId} owner follows control`);
+    assert.equal(token.explicitOwner, true);
+    assert.equal(token.controller, "Borland");
+    assert.equal(token.capturedBy, "Borland");
+  }
+  assert.equal(reconciled.economy.polities.Aland.population, alandBefore - expectedMoved);
+  assert.equal(reconciled.economy.polities.Borland.population, borlandBefore + expectedMoved);
+  assert.equal(reconciled.economy.polities.Aland.population + reconciled.economy.polities.Borland.population, alandBefore + borlandBefore, "population is conserved");
+  // Bound marker follows the token owner and controller.
+  const marker = reconciled.markers.find((entry) => entry.id === "m-coral");
+  assert.equal(marker.ownerCode, "Borland");
+  assert.equal(marker.controller, "Borland");
+  assert.equal(marker.status, "active");
+  assert.equal(reconciled.controlRights.keys["key-coral"], "Borland");
+  assert.equal(reconciled.controlRights.regions["reg-ali-2"], "Borland");
+  assert.equal(reconciled.controlRights.sites["m-coral"], "Borland");
+  // Never mutates its input.
+  assert.equal(captured.economy.tokens["site-coral"].owner, "Aland");
+  assert.equal(captured.controlRights.keys["key-coral"], "Aland");
+
+  // A second call (the gameplay hook after reconcileCommittedEconomySites) is a no-op.
+  const again = reconcileControlRightsForTurn(reconciled, { date: "2016-01-05", round: 2 });
+  assert.deepEqual(again, reconciled);
+  assert.equal(again.economy, reconciled.economy);
+  assert.equal(again.markers, reconciled.markers);
+  // Save round-trip through the canonical world normalizer keeps the applied
+  // control-rights state, the moved population and the token metadata, and a
+  // replay on the normalized world moves nothing further.
+  const normalized = normalizeWorldState(reconciled);
+  assert.deepEqual(normalized.controlRights, reconciled.controlRights);
+  assert.equal(normalized.economy.tokens["site-coral"].owner, "Borland");
+  assert.equal(normalized.economy.tokens["site-coral"].controller, "Borland");
+  assert.equal(normalized.economy.tokens["site-coral"].capturedBy, "Borland");
+  assert.equal(normalized.economy.polities.Aland.population, alandBefore - expectedMoved);
+  assert.equal(normalized.economy.polities.Borland.population, borlandBefore + expectedMoved);
+  const replayed = reconcileControlRightsForTurn(normalized, { date: "2016-01-05", round: 2 });
+  assert.deepEqual(replayed.economy, normalized.economy);
+  assert.deepEqual(replayed.controlRights, normalized.controlRights);
+  // The brief gained the control line; the no-capture baseline brief did not.
+  const capturedBrief = forecastLedgerForSkip({ world: reconciled, game, fromDate: "2016-01-05", toDate: "2016-02-05", mode: "constrained", mapFacts: built.mapFacts, round: 2 });
+  assert.match(capturedBrief.brief, /Control: .*Controlled: reg-ali-2: Borland/);
+  const quietBrief = forecastLedgerForSkip({ world: baseline, game, fromDate: "2016-01-01", toDate: "2016-01-31", mode: "constrained", mapFacts: built.mapFacts, round: 1 });
+  assert.doesNotMatch(quietBrief.brief, /Control: /, "a no-capture brief keeps its old shape");
+});
+
+test("commitLedgerForTurn reconciles control rights after the forecast commit so the forecast does not overwrite transfers", async () => {
+  const { world, built } = await controlRightsWorld();
+  const baseline = reconcileControlRightsForTurn(world, { date: "2016-01-01", round: 1 });
+  const prepared = forecastLedgerForSkip({ world: baseline, game, fromDate: "2016-01-01", toDate: "2016-01-31", mode: "constrained", mapFacts: built.mapFacts, round: 1 });
+  assert.ok(prepared);
+  const captured = applyCaptureControl(baseline, { targetId: "key-coral", captor: "Borland", byUnitId: "unit-1", date: "2016-01-20", round: 2 }).world;
+  const alandBefore = baseline.economy.polities.Aland.population;
+  const borlandBefore = baseline.economy.polities.Borland.population;
+  const committed = commitLedgerForTurn(captured, prepared.forecast, { date: "2016-01-31", round: 2 });
+  assert.equal(committed.committed, true);
+  // The forecast state was computed from the pre-capture base; the commit's
+  // post-commit reconciliation moves the tokens and population to Borland.
+  assert.equal(committed.world.economy.tokens["site-coral"].owner, "Borland");
+  assert.equal(committed.world.economy.tokens["site-coral"].controller, "Borland");
+  assert.equal(committed.world.economy.tokens["site-coral-depot"].owner, "Borland");
+  assert.equal(committed.world.economy.polities.Aland.population, alandBefore - Math.round(alandBefore * 0.1));
+  assert.equal(committed.world.economy.polities.Borland.population, borlandBefore + Math.round(alandBefore * 0.1));
+  const marker = committed.world.markers.find((entry) => entry.id === "m-coral");
+  assert.equal(marker.ownerCode, "Borland");
+  assert.equal(marker.controller, "Borland");
+  assert.equal(committed.world.controlRights.keys["key-coral"], "Borland");
+  // A retry on the committed world is a no-op with no new events.
+  const retried = commitLedgerForTurn(committed.world, prepared.forecast, { date: "2016-01-31", round: 2 });
+  assert.equal(retried.alreadyCommitted, true);
+  assert.deepEqual(retried.world.economy, committed.world.economy);
+  assert.deepEqual(retried.world.controlRights, committed.world.controlRights);
 });

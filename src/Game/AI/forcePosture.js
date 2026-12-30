@@ -71,6 +71,15 @@ const describeOrder = (unit, order) => {
   }
   if (order.kind === "withdraw") return "withdrawing from contact to safety";
   if (order.kind === "attack") return `advancing to attack ${norm(order.targetLabel) || "an enemy formation"}`;
+  // A Capture order (Stage 3): the engine marches the formation to the site and
+  // runs the capture timer itself. A pinned formation is capturing, not marching;
+  // no distance is claimed because the move is not the point of the order.
+  if (order.kind === "capture") {
+    const target = norm(order.targetLabel) || "a hostile settlement or site";
+    return unit.status === "capturing"
+      ? `holding and capturing ${target}`
+      : `advancing to capture ${target}`;
+  }
   if (!Number.isFinite(Number(order.toLat)) || !Number.isFinite(Number(order.toLng))) return "";
   const remaining = Math.round(kmOnMap(unit.lat, unit.lng, order.toLat, order.toLng));
   const target = norm(order.targetLabel) || `${order.toLat.toFixed(1)}, ${order.toLng.toFixed(1)}`;

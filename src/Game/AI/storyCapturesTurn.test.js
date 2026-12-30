@@ -56,5 +56,8 @@ test("off any battlefield, as many of the taker's free land formations as the re
   // A region on an open battlefield the taker fights on is the engine's.
   assert.match(body, /if \(!row \|\| !taker \|\| onFront\(row, taker\)\) continue;/);
   // Run on the answer that is kept, after the narrated captures.
-  assert.match(gameplay, /await completeNarratedCaptures\(containers, world, \{ receipt, renderedRegions, lookupContext \}\);\r?\n  \}\r?\n[\s\S]{0,200}if \(!strict && !resolvedRegionIdsOnly && Array\.isArray\(candidate\?\.events\)\) \{\r?\n    await marchCapturersIn\(containers, world, \{ receipt, renderedRegions, lookupContext \}\);/);
+  // Stage 3: both story-capture passes are skipped in fronts-off operational
+  // worlds (where the engine owns capture and control), so each guard also
+  // carries `&& !operationalControlWorld(world)`; the order is unchanged.
+  assert.match(gameplay, /await completeNarratedCaptures\(containers, world, \{ receipt, renderedRegions, lookupContext \}\);\r?\n  \}\r?\n[\s\S]{0,260}if \(!strict && !resolvedRegionIdsOnly && Array\.isArray\(candidate\?\.events\)(?: && !operationalControlWorld\(world\))?\) \{\r?\n    await marchCapturersIn\(containers, world, \{ receipt, renderedRegions, lookupContext \}\);/);
 });

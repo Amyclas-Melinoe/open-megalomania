@@ -73,7 +73,11 @@ import {
 import { noteMapMeasure } from "./mapMeasure.js";
 import { normalizeEchelon, normalizeManeuverClass } from "./unitEchelons.js";
 import { navalClassOf, normalizeHitPoints, normalizePayload } from "./navalVessels.js";
-import { normalizeKeySettlements, normalizeSupplyRules } from "./supply.js";
+import { normalizeSupplyRules } from "./supply.js";
+import { normalizeKeySettlements, regionControlMap, syncRegionKeysSovereignty, syncRegionKeysToController } from "./regionControl.js";
+import { normalizeSiteCaptures } from "./siteCapture.js";
+import { normalizeLogisticsAccess } from "./logisticsAccess.js";
+import { normalizeControlRights } from "../engine/economy/controlRights.js";
 import { compareGameDates, normalizeGameDate } from "./gameDates.js";
 import { normalizeBattlefields, withWarIdFrontsRenamed } from "./fronts/record.js";
 import { normalizeTransports } from "./fronts/transports.js";
@@ -372,7 +376,11 @@ const UNIT_TYPE_SET = new Set(UNIT_TYPES);
 // "pending" = a player deployment awaiting AI resolution (rendered translucent).
 // "withdrawing" = executing a Withdraw order; "routed" = pushed back this skip.
 export const UNIT_STATUSES = ["idle", "moving", "engaged", "withdrawing", "routed", "defeated", "pending"];
-const UNIT_STATUS_SET = new Set(UNIT_STATUSES);
+// Stage 3: a formation pinned in position running a capture timer is
+// "capturing" while the engine works; it is kept on read/write so the card and
+// the saved world agree with the job. It is not added to the editable
+// UNIT_STATUSES dropdown (the Force Manager lists the lifecycle statuses only).
+const UNIT_STATUS_SET = new Set([...UNIT_STATUSES, "capturing"]);
 const UNIT_SOURCE_SET = new Set(["player", "ai", "scenario"]);
 // What a formation is DOING, as distinct from `status`, which is its lifecycle.
 // Posture is what makes the map readable at a glance — "massing" on a border and
@@ -1501,7 +1509,7 @@ export const normalizeUnits = (units) =>
 // function (here and unitCombat.js's `distanceKm`); now there is one.
 export { haversineKm, kmOnMap };
 
-const PENDING_ORDER_KIND_SET = new Set(["move", "patrol", "attack", "withdraw"]);
+const PENDING_ORDER_KIND_SET = new Set(["move", "patrol", "attack", "withdraw", "capture"]);
 
 // A standing multi-turn order the engine advances every turn: "move" travels to
 // a destination, "patrol" works a station centred on it. Independent of the
@@ -1540,6 +1548,14 @@ const normalizePendingUnitOrderEntry = (entry, index = 0) => {
     untilRound: numberOr(entry.untilRound, 0),
     targetId,
     ...(kind === "attack" && targetId ? { targetUnitId: targetId } : {}),
+    // Stage 3 Capture: the target's kind (key settlement or ordinary site) and
+    // the polity whose war is opened/confirmed against travel with the order.
+    ...(kind === "capture"
+      ? {
+        targetKind: normalizeOptionalString(entry.targetKind) === "site" ? "site" : "key",
+        targetOwner: normalizeOptionalString(entry.targetOwner),
+      }
+      : {}),
     targetLabel: normalizeOptionalString(entry.targetLabel),
     note: normalizeOptionalString(entry.note),
     issuedAt: normalizeOptionalString(entry.issuedAt),
@@ -1581,7 +1597,7 @@ export const pruneSatisfiedUnitOrders = (units, orders) => {
     // Operational orders are cleared by the land engine when they resolve
     // (contact, arrival, completion) or by Hold; the prune must not mistake a
     // stationary target or an ongoing withdrawal for an arrived move.
-    if (order.kind === "attack" || order.kind === "withdraw") return true;
+    if (order.kind === "attack" || order.kind === "withdraw" || order.kind === "capture") return true;
     // A unit still on its way keeps its order until it arrives: a step that stops
     // inside the radius but short of the destination is not an arrival. Dropping
     // it there left a division 59 km short of its destination reading "moving" with
@@ -4021,6 +4037,10 @@ export const normalizeEventEntry = (entry, index = 0) => {
     // joins or ends, and for actual combat the polities on the field from both
     // sides (AI/nativeWarLedger.js validates them against the ledger).
     warId: normalizeOptionalString(entry.warId),
+    // Stage 3 engine events carry the site/region/captor they concern.
+    ...(normalizeOptionalString(entry.siteId) ? { siteId: normalizeOptionalString(entry.siteId) } : {}),
+    ...(normalizeOptionalString(entry.regionId) ? { regionId: normalizeOptionalString(entry.regionId) } : {}),
+    ...(normalizeOptionalString(entry.captor) ? { captor: normalizeOptionalString(entry.captor) } : {}),
     combatants: [...new Set(
       normalizeActionParticipants(entry.combatants)
         .map((name) => toCountryName(normalizeOptionalString(name)) || normalizeOptionalString(name))
@@ -4928,6 +4948,15 @@ export const normalizeWorldState = (world) => {
     // read/write pass (the "new world field" trap): scenario data normalized,
     // runtime state preserved safely, fresh games start empty.
     keySettlements: normalizeKeySettlements(nextWorld.keySettlements),
+    // Stage 3: region control is derived from the key holders every read, so a
+    // capture, recapture, event transfer or hand-edited save cannot leave a
+    // stale controller behind. `regionControlUpdatedAt` records the last date
+    // control moved.
+    regionControl: regionControlMap(nextWorld),
+    regionControlUpdatedAt: normalizeOptionalString(nextWorld.regionControlUpdatedAt),
+    siteCaptures: normalizeSiteCaptures(nextWorld.siteCaptures),
+    logisticsAccess: normalizeLogisticsAccess(nextWorld.logisticsAccess),
+    controlRights: normalizeControlRights(nextWorld),
     supplyRules: nextWorld.supplyRules && typeof nextWorld.supplyRules === "object" && !Array.isArray(nextWorld.supplyRules)
       ? normalizeSupplyRules(nextWorld.supplyRules)
       : null,
@@ -6370,6 +6399,17 @@ export const applyEventImpactsToWorld = ({
       ));
     }
 
+    // Stage 3: remember which regions an event's own control ops / transfers
+    // touch, so the key-settlement registry follows a direct change of control
+    // the same way it follows a capture (spec §10.3).
+    const territoryRegions = [...new Set([
+      ...normalizeArray(event.impacts.regionControlOps).filter((op) => op?.op === "control").map((op) => normalizeOptionalString(op.regionId)),
+      ...normalizeArray(event.impacts.regionTransfers).map((transfer) => normalizeOptionalString(transfer.regionId)),
+    ].filter(Boolean))];
+    const ownersBeforeTerritory = new Map(territoryRegions.map((regionId) => [
+      regionId,
+      normalizeOptionalString(nextWorld.regionOwnershipOverrides[regionId]),
+    ]));
     const renamedHere = applyPolityAndTerritoryImpacts({
       colors: nextColors,
       eventDate: event.date,
@@ -6381,6 +6421,22 @@ export const applyEventImpactsToWorld = ({
       resolveOwner,
       world: nextWorld,
     });
+    for (const regionId of territoryRegions) {
+      const afterOwner = normalizeOptionalString(nextWorld.regionOwnershipOverrides[regionId]);
+      if (afterOwner && afterOwner !== (ownersBeforeTerritory.get(regionId) || "")) {
+        const synced = syncRegionKeysToController(nextWorld, regionId, afterOwner, { date: event.date });
+        if (synced.changed) Object.assign(nextWorld, synced.world);
+      }
+    }
+    // Legal transfers move the nominal owner: re-title the keys so a later
+    // capture keeps the new sovereign. Control ops leave `ownerCode` alone.
+    for (const transfer of normalizeArray(event.impacts.regionTransfers)) {
+      const regionId = normalizeOptionalString(transfer.regionId);
+      const toCode = normalizeOptionalString(transfer.toCode);
+      if (!regionId || !toCode) continue;
+      const synced = syncRegionKeysSovereignty(nextWorld, regionId, toCode, { date: event.date });
+      if (synced.changed) Object.assign(nextWorld, synced.world);
+    }
     if (renamedHere.length) {
       renamedPolities.push(...renamedHere);
       // The polity is keyed by its new name now: this event's unit, Political

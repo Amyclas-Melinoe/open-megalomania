@@ -25,6 +25,7 @@ import { addRuntimeVariable, createEconomyState, normalizeEconomyState } from ".
 import { forecastEconomy } from "./forecast.js";
 import { commitEconomyForecast } from "./forecast.js";
 import { buildLedgerBrief, projectLedger } from "./summary.js";
+import { controlRightsSummary } from "./controlRights.js";
 
 export const WORLD_RULES_ECONOMY_DEFAULTS = Object.freeze({
   mode: "constrained",
@@ -194,6 +195,7 @@ export const ledgerBriefForWorld = (world, { player = "", focusPolity = "", maxC
     mode: rules.economy.mode,
     player,
     focusPolity: focusPolity || player,
+    controlRights: controlRightsSummary(world),
     ...(maxChars === undefined ? {} : { maxChars }),
   });
 };
@@ -206,6 +208,7 @@ export const ledgerProjectionForWorld = (world, { player = "", focusPolity = "" 
     mode: rules.economy.mode,
     player,
     focusPolity: focusPolity || player,
+    controlRights: controlRightsSummary(world),
   });
 };
 

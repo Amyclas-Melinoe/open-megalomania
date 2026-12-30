@@ -290,6 +290,26 @@ export const tickModernEconomy = ({
       if (!controller) dormantTokens.add(tokenId);
       continue;
     }
+    // Stage 3 control rights (§10.1.1/§10.3): a captured site operates for its
+    // controller even when the owner is no longer the sovereign or the region
+    // is still held by the other side. Reconciliation moves the token's owner
+    // to the controller and stamps `token.controller` (and `capturedBy`) on
+    // every token it transfers — including an enclave whose region controller
+    // is still the defender. A token whose recorded controller equals its
+    // owner therefore holds the site: operate normally, with no occupation and
+    // no capture-destruction roll.
+    //
+    // Deliberately NOT a bare "region controller === owner" rule: a legal
+    // cession (sovereignty has left the owner while the old owner still
+    // controls the region) has controller === owner with no capture metadata
+    // and must keep the legacy Rule 2 title-pass/occupation behaviour, exactly
+    // like a token still owned by the sovereign under a foreign controller
+    // (the old fronts-on occupation) keeps Rule 1.
+    const recordedController = cleanText(tokenState.controller);
+    if (recordedController && recordedController === owner) {
+      delete tokenState.occupiedBy;
+      continue;
+    }
     const previousOccupier = cleanText(tokenState.occupiedBy);
     const destroy = () => {
       delete state.tokens[tokenId];

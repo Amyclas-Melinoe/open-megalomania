@@ -26,15 +26,26 @@ import {
   getInteractionMode,
   clearInteractionMode,
   attackUnit,
+  captureUnit,
   withdrawUnit,
   reinforceUnit,
 } from "../Map/unitsController.js";
 import { UNIT_MAP_ORDER_MESSAGES, unitMapMoveBlockReason } from "../../runtime/unitMapOrders.js";
 import {
   unitMapAttackBlockReason,
+  unitMapCaptureBlockReason,
   unitMapWithdrawBlockReason,
   unitCanHold,
 } from "../../runtime/unitMapOrders.js";
+import {
+  CAPTURE_PAUSE_TEXT,
+  captureDaysText,
+  captureJobHours,
+  capturePauseLabel,
+  captureProgressOf,
+  captureRequiredHours,
+  captureStatusLabel,
+} from "../Map/operationalMapFeatures.js";
 import { reinforceManpowerCost, supplyActive, unitUpkeepPerDay } from "../../runtime/supply.js";
 import { useEventsById } from "./eventLookup.js";
 // One posture vocabulary and one set of strength bands for the popup and the
@@ -103,6 +114,7 @@ const TYPE_GLYPH = {
 const STATUS_LABEL = {
   idle: "Idle",
   moving: "Moving",
+  capturing: "Capturing",
   engaged: "Engaged",
   withdrawing: "Withdrawing",
   routed: "Routing",
@@ -222,12 +234,19 @@ const InfoRow = ({ label, children, style, ...rest }) => (
 // Phrased the same way the AI's own prompt text describes standing orders
 // (promptContext.js's buildPendingUnitOrdersText), so the UI and the model never
 // tell the player two different stories about the same order.
-const describeOrder = (unit, order) => {
+const describeOrder = (unit, order, captureJob = null) => {
   if (!order) return null;
   if (order.kind === "patrol") {
     return `Patrolling · ${Math.round(order.radiusKm)} km station`;
   }
   if (order.kind === "withdraw") return "Withdrawing from contact";
+  if (order.kind === "capture") {
+    // A formation marching on the site reads "On the way to <site>"; once the
+    // job has started the dedicated Capture block shows progress, and the
+    // order line names the place being taken.
+    const destination = order.targetLabel || captureJob?.siteName || "the site";
+    return captureJob ? `Capturing ${destination}` : `On the way to ${destination}`;
+  }
   if (order.kind === "attack") {
     const remaining = Math.round(kmOnMap(unit.lat, unit.lng, order.toLat, order.toLng));
     const destination = order.targetLabel || "the target";
@@ -240,23 +259,30 @@ const describeOrder = (unit, order) => {
 };
 
 // The war declaration dialog ("This will open war with <owner>."), shown when
-// an attack click lands on a power the player is at peace with. It is a portal
-// of its own because the card closes when Attack is armed and this dialog
-// stands in its place. Yes opens the war and issues the attack order; No
-// cancels the armed attack.
+// an Attack or a Capture click lands on a power the player is at peace with.
+// It is a portal of its own because the card closes when Attack/Capture is
+// armed and this dialog stands in its place. Yes opens the war and issues the
+// order (Attack or Capture, per mode.orderKind); No cancels the armed mode.
 const WarConfirmDialog = ({ mode, ownerName }) => {
   const [confirming, setConfirming] = useState(false);
   const { current: cardMap } = useMap();
   const owner = ownerName || mode.targetOwner || "";
+  // Capture confirmation rides the same dialog: same title and declaration
+  // sentence, a "Capture <site>." target line and an "Open war and capture"
+  // primary button. Attack keeps its own wording.
+  const isCapture = mode.orderKind === "capture";
+  const captureTarget = mode.targetName || mode.targetLabel || "the site";
 
   const confirm = async () => {
     if (confirming) return;
     setConfirming(true);
     let result = null;
     try {
-      result = await attackUnit(mode.unitId, mode.targetUnitId, { confirm: true });
+      result = isCapture
+        ? await captureUnit(mode.unitId, mode.targetId, { confirm: true })
+        : await attackUnit(mode.unitId, mode.targetUnitId, { confirm: true });
     } catch (error) {
-      console.error("Failed to confirm the attack:", error);
+      console.error(isCapture ? "Failed to confirm the capture:" : "Failed to confirm the attack:", error);
     }
     setConfirming(false);
     if (result?.ok) {
@@ -281,6 +307,7 @@ const WarConfirmDialog = ({ mode, ownerName }) => {
   return createPortal(
     <div
       data-war-confirm=""
+      data-war-confirm-kind={isCapture ? "capture" : "attack"}
       role="dialog"
       aria-modal="true"
       aria-label="Declare war?"
@@ -312,8 +339,18 @@ const WarConfirmDialog = ({ mode, ownerName }) => {
         <div style={{ fontSize: "12px", lineHeight: 1.45, color: "rgba(255,255,255,0.85)" }}>
           {`This will open war with ${owner}.`}
         </div>
-        {mode.targetLabel && (
-          <div style={{ fontSize: "11px", lineHeight: 1.4, color: "rgba(255,255,255,0.55)", marginTop: "5px" }}>
+        {isCapture ? (
+          <div
+            data-war-confirm-target=""
+            style={{ fontSize: "11px", lineHeight: 1.4, color: "rgba(255,255,255,0.55)", marginTop: "5px" }}
+          >
+            {`Capture ${captureTarget}.`}
+          </div>
+        ) : mode.targetLabel && (
+          <div
+            data-war-confirm-target=""
+            style={{ fontSize: "11px", lineHeight: 1.4, color: "rgba(255,255,255,0.55)", marginTop: "5px" }}
+          >
             {`Target: ${mode.targetLabel}`}
           </div>
         )}
@@ -345,7 +382,7 @@ const WarConfirmDialog = ({ mode, ownerName }) => {
               opacity: confirming ? 0.6 : 1,
             }}
           >
-            {confirming ? "Opening war…" : "Open war and attack"}
+            {confirming ? "Opening war…" : isCapture ? "Open war and capture" : "Open war and attack"}
           </button>
           <button
             className="oh-tap-row"
@@ -393,6 +430,10 @@ const UnitPopup = () => {
   // The armed map interaction (unit-move / unit-attack / unit-attack-confirm):
   // the card listens so the war dialog can appear even with the card closed.
   const [mode, setMode] = useState(getInteractionMode());
+  // Bumped on every controller emit so the card re-renders when only the world
+  // snapshot's capture jobs change: a pinned formation's own fields can stay
+  // identical for days while siteCaptures' progressHours climbs.
+  const [, setWorldTick] = useState(0);
   const [withdrawing, setWithdrawing] = useState(false);
   const [reinforcing, setReinforcing] = useState(false);
   // A short success line after reinforcing (the strength bar alone is easy to miss).
@@ -436,6 +477,7 @@ const UnitPopup = () => {
   useEffect(() => {
     const unsubscribe = subscribeUnits(() => {
       setMode(getInteractionMode());
+      setWorldTick((tick) => tick + 1);
       if (!_currentSelection) return;
       const fresh = getUnitById(_currentSelection.id);
       if (!fresh) {
@@ -509,6 +551,18 @@ const UnitPopup = () => {
   const player = getPlayerCode();
   const isOwn = String(unit.ownerCode ?? "").toLowerCase() === String(player ?? "").toLowerCase() && Boolean(player);
   const world = getWorldSnapshot();
+  // The capture job this formation is running right now (one job per
+  // formation, world.siteCaptures is the engine's persisted list) and the
+  // capture order that put it there.
+  const captureJobs = Array.isArray(world?.siteCaptures) ? world.siteCaptures : [];
+  const captureJob = captureJobs.find((job) => job && job.byUnitId === unit.id) || null;
+  const captureOrder = order?.kind === "capture" ? order : null;
+  const capturePaused = captureJob ? String(captureJob.paused || "") : "";
+  const captureHours = captureJob ? captureJobHours(captureJob) : 0;
+  const captureRequired = captureJob ? captureRequiredHours(captureJob) : 0;
+  const captureStatusText = captureJob ? captureStatusLabel(captureJob) : "";
+  const capturePausedText = capturePaused ? (CAPTURE_PAUSE_TEXT[capturePaused] || "") : "";
+  const capturePct = captureJob ? Math.max(2, Math.round(captureProgressOf(captureJob) * 100)) : 0;
   // What stops this formation being given a map Move (garrison, artillery,
   // pending confirmation, engaged, withdrawing, routed, defeated) — "" when it
   // can be moved.
@@ -525,6 +579,15 @@ const UnitPopup = () => {
   const landType = unit.type !== "naval" && unit.type !== "air" && unit.type !== "garrison";
   const statusToken = String(unit.status ?? "").toLowerCase();
   const showAttack = isOwn && landType && attackBlocked !== "notManeuver" && !["defeated", "routed", "pending"].includes(statusToken);
+  // Capture: the same own land manoeuvre formations that can attack (not
+  // ineffective, withdrawing, routed, cooling down, engaged or pending). With
+  // no target yet the probe reports "targetUnknown"; the target's
+  // owned/friendly/battlefield checks happen in unitMapCaptureBlockReason via
+  // captureUnit when the site is clicked.
+  const captureProbe = isOwn ? unitMapCaptureBlockReason(unit, player, null, world) : "notMine";
+  const captureBlocked = captureProbe === "targetUnknown" ? "" : captureProbe;
+  const canCapture = isOwn && captureBlocked === "";
+  const showCapture = isOwn && landType && captureBlocked !== "notManeuver" && !["defeated", "routed", "pending"].includes(statusToken);
   // Withdraw: an own land manoeuvre formation in contact (engaged/committed) or
   // already breaking away; artillery/garrison are refused with a note.
   const withdrawBlocked = isOwn ? unitMapWithdrawBlockReason(unit, player) : "notMine";
@@ -571,11 +634,12 @@ const UnitPopup = () => {
   if (isOwn) {
     if (moveBlocked && moveBlocked !== "notMine") addBlockerNote(moveBlocked);
     if (showAttack && attackBlocked) addBlockerNote(attackBlocked);
+    if (showCapture && captureBlocked) addBlockerNote(captureBlocked);
     if (showWithdraw && withdrawBlocked && withdrawBlocked !== "alreadyWithdrawing") addBlockerNote(withdrawBlocked);
   }
   // Strength is a percentage of established strength, so the bar is the value.
   const strengthPct = Math.max(2, Math.min(100, unit.strength));
-  const orderText = describeOrder(unit, order);
+  const orderText = describeOrder(unit, order, captureJob);
   const postureText = POSTURE_LABEL[unit.posture] || "";
 
   // Formation role (runtime/unitEchelons.js): shown only when the record names
@@ -671,6 +735,19 @@ const UnitPopup = () => {
     setOrderError("");
     setOrderNotice("");
     setInteractionMode({ kind: "unit-attack", unitId: unit.id });
+    _dismiss?.();
+  };
+
+  // Capture: close the card and arm the map's capture-target banner; the next
+  // click on a hostile key settlement or capturable site issues the capture
+  // order (Nations.jsx → unitsController.captureUnit). If the two powers are at
+  // peace, that click comes back needing confirmation and the war dialog asks
+  // first ("Open war and capture").
+  const beginCapture = () => {
+    if (!canCapture || turnRunning || holding) return;
+    setOrderError("");
+    setOrderNotice("");
+    setInteractionMode({ kind: "unit-capture", unitId: unit.id });
     _dismiss?.();
   };
 
@@ -1012,6 +1089,52 @@ const UnitPopup = () => {
 
           {postureText && <InfoRow label="Posture">{postureText}</InfoRow>}
           {orderText && <InfoRow label="Orders">{orderText}</InfoRow>}
+          {/* Capture job at this formation's target: progress in days out of
+              the 2- or 3-day timer, or the pause reason while progress is kept.
+              The site's name rides on the Capture row; the data-* hooks let the
+              browser checks read progress and pause without parsing the text. */}
+          {captureJob && (
+            <div
+              data-unit-capture=""
+              data-capture-target={captureJob.targetId || ""}
+              data-capture-name={captureJob.siteName || captureOrder?.targetLabel || ""}
+              data-capture-progress={captureHours}
+              data-capture-required={captureRequired}
+              data-capture-paused={capturePaused}
+              style={{ marginTop: "6px" }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "10px", fontSize: "11px" }}>
+                <span style={{ flexShrink: 0, color: "rgba(255,255,255,0.6)" }}>Capture</span>
+                <span
+                  data-capture-status={capturePaused ? "paused" : "capturing"}
+                  style={{ textAlign: "right", fontWeight: 600, color: capturePaused ? "#fcd34d" : "rgba(255,255,255,0.92)" }}
+                >
+                  {captureStatusText}
+                </span>
+              </div>
+              {captureJob.siteName && (
+                <div style={{ marginTop: "2px", fontSize: "10.5px", color: "rgba(255,255,255,0.6)", textAlign: "right" }}>
+                  {captureJob.siteName}
+                </div>
+              )}
+              {!capturePaused && (
+                <div
+                  data-capture-bar=""
+                  style={{ height: "5px", borderRadius: "3px", background: "rgba(255,255,255,0.12)", overflow: "hidden", marginTop: "4px" }}
+                >
+                  <div style={{ width: `${capturePct}%`, height: "100%", background: "#fbbf24" }} />
+                </div>
+              )}
+              {capturePaused && (
+                <div
+                  data-capture-paused-reason={capturePaused}
+                  style={{ marginTop: "3px", fontSize: "10px", lineHeight: 1.4, color: "#fcd34d", textAlign: "right" }}
+                >
+                  {capturePausedText || `Progress kept — ${capturePauseLabel(capturePaused)}.`}
+                </div>
+              )}
+            </div>
+          )}
           {(postureText ? (engaged || withdrawingState) : true) && (
             <InfoRow label="Status">{STATUS_LABEL[statusToken] || unit.status}</InfoRow>
           )}
@@ -1038,7 +1161,7 @@ const UnitPopup = () => {
 
           {isOwn && (
             <>
-              {(canMove || order || (canHold && inLine) || showAttack || showWithdraw || showReinforce) && (
+              {(canMove || order || (canHold && inLine) || showAttack || showCapture || showWithdraw || showReinforce) && (
                 <div data-unit-map-actions="" style={{ display: "flex", flexWrap: "wrap", gap: "5px", marginTop: "10px" }}>
                   {canMove && (
                     <ActionButton
@@ -1065,6 +1188,15 @@ const UnitPopup = () => {
                       tone="danger"
                       disabled={turnRunning || holding || !canAttack}
                       onClick={beginAttack}
+                    />
+                  )}
+                  {showCapture && (
+                    <ActionButton
+                      label="Capture"
+                      action="capture"
+                      tone="danger"
+                      disabled={turnRunning || holding || !canCapture}
+                      onClick={beginCapture}
                     />
                   )}
                   {showWithdraw && (

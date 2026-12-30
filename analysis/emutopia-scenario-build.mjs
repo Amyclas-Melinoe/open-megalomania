@@ -1871,6 +1871,27 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
     verification.checks = runChecks(verification, buildFacts, definition);
     verification.passed = verification.checks.every((check) => check.pass);
 
+    // ---- Stage 3: captures, region control, control rights and supply --------
+    // Offline, on clones: raw served world for control/supply, the already-ticked
+    // ledger world for control-rights transfers and the next modern tick.
+    try {
+      const stage3 = await stage3Checks({
+        servedWorld: gameWorld,
+        tickedWorld: advanced.world,
+        mapFacts: servedFacts,
+      });
+      verification.stage3 = stage3.report;
+      verification.checks.push(...stage3.checks);
+    } catch (error) {
+      verification.stage3 = { error: String(error?.message || error) };
+      verification.checks.push({
+        name: "Stage 3: capture, region-control, supply and control-rights checks ran on the served world and the ticked ledger world",
+        pass: false,
+        detail: String(error?.stack || error).slice(0, 1200),
+      });
+    }
+    verification.passed = verification.checks.every((check) => check.pass);
+
     // ---- optional headless UI probe -------------------------------------------
     if (runUi) {
       try {
@@ -2382,6 +2403,313 @@ const runChecks = (verification, buildFacts, definition) => {
       return [name, { upkeep: actual?.upkeep, expected: EXPECTED_SUPPLY[name].upkeep, units: actual?.units.map((unit) => `${unit.id}:${unit.upkeep}`) }];
     }))));
   return checks;
+};
+
+// ---------------------------------------------------------------------------
+// Stage 3 checks: captures, key settlements, region control, supply and the
+// economy control rights, run offline on clones of the served game world and of
+// the already-ticked ledger world (the real-UI capture flow is exercised
+// separately by analysis/stage3-capture-ui-shot.mjs). Pure modules only; the
+// verification server is not written to by these checks.
+// ---------------------------------------------------------------------------
+const stage3Checks = async ({ servedWorld, tickedWorld, mapFacts }) => {
+  const {
+    applyCaptureControl, regionControlMap, capturableSites, keySettlementList,
+  } = await load("src/runtime/regionControl.js");
+  const { controlledSources, advanceSupply, ensureSupplyState } = await load("src/runtime/supply.js");
+  const { reconcileControlRights, normalizeControlRights } = await load("src/engine/economy/controlRights.js");
+  const { advanceWorldLedger } = await load("src/engine/economy/integrate.js");
+  const clone = (value) => JSON.parse(JSON.stringify(value));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const near = (actual, expected, tolerance = 0.01) => Math.abs(Number(actual) - Number(expected)) <= tolerance;
+  const checks = [];
+  const add = (name, pass, detail = "") => checks.push({ name, pass: Boolean(pass), ...(detail ? { detail: String(detail) } : {}) });
+  const report = {};
+  const POLITIES = ["Emutopia", "Kiwiland", "Kaguland", "Cassowary Rebels"];
+  const sourceRow = (world, polity) => {
+    const sources = controlledSources(world, polity);
+    return {
+      cities: sources.cities.map((city) => city.id), cityCount: sources.cities.length, cityYield: sources.cityYield,
+      facilityCount: sources.facilities.length, facilityYield: sources.facilityYield, dailyYield: sources.dailyYield,
+      manpower: sources.manpowerContribution,
+      facilities: sources.facilities.map((facility) => `${facility.tokenId}:${facility.yield}`).sort(),
+    };
+  };
+  const regionRow = (world, regionId) => {
+    const entry = regionControlMap(world)[regionId];
+    return entry ? { controller: entry.controller, administeringPolity: entry.administeringPolity, contested: entry.contested, holders: entry.holders, keyHolders: entry.keyHolders, sovereignty: entry.sovereignty } : null;
+  };
+
+  // --- 1. Initial control: 16 regions, 19 keys, 94 capturable sites ----------
+  const control0 = regionControlMap(servedWorld);
+  const keys0 = keySettlementList(servedWorld);
+  const sites0 = capturableSites(servedWorld);
+  const regionIds0 = Object.keys(control0).sort();
+  const ownerCounts = Object.fromEntries(POLITIES.map((name) => [name, keys0.filter((key) => key.ownerCode === name).length]));
+  const initialRegionsOk = regionIds0.length === 16 && regionIds0.every((id) => {
+    const entry = control0[id];
+    const owner = mapFacts.regions[id]?.owner;
+    const override = servedWorld.regionOwnershipOverrides?.[id];
+    return entry.contested === false && entry.controller === owner && entry.sovereignty === owner
+      && entry.administeringPolity === owner && entry.holders.length === 1 && entry.holders[0] === owner
+      && (override === undefined || override === owner);
+  });
+  const initialKeysOk = keys0.length === 19 && keys0.every((key) => key.controller === key.ownerCode && key.capturedBy === "" && key.controllerSince === "")
+    && same(ownerCounts, { Emutopia: 8, Kiwiland: 6, Kaguland: 3, "Cassowary Rebels": 2 });
+  const sitesByKind = sites0.reduce((acc, site) => { acc[site.siteKind] = (acc[site.siteKind] ?? 0) + 1; return acc; }, {});
+  report.initial = {
+    regions: regionIds0.length, keys: keys0.length, keyOwners: ownerCounts, sites: sites0.length, sitesByKind,
+    controlled: regionIds0.reduce((acc, id) => { acc[control0[id].controller] = (acc[control0[id].controller] ?? 0) + 1; return acc; }, {}),
+    debug: {
+      regionsOk: initialRegionsOk, keysOk: initialKeysOk,
+      regionFailures: regionIds0.filter((id) => {
+        const entry = control0[id]; const owner = mapFacts.regions[id]?.owner; const override = servedWorld.regionOwnershipOverrides?.[id];
+        return !(entry.contested === false && entry.controller === owner && entry.sovereignty === owner && entry.administeringPolity === owner && entry.holders.length === 1 && entry.holders[0] === owner && (override === undefined || override === owner));
+      }).map((id) => ({ id, owner: mapFacts.regions[id]?.owner, entry: control0[id], override: servedWorld.regionOwnershipOverrides?.[id] })),
+      keyFailures: keys0.filter((key) => !(key.controller === key.ownerCode && key.capturedBy === "" && key.controllerSince === "")).map((key) => ({ id: key.id, controller: key.controller, ownerCode: key.ownerCode, capturedBy: key.capturedBy, controllerSince: key.controllerSince })),
+    },
+  };
+  add("Stage 3: initial control on the served world — the 16 regions are controlled by their owners (none contested), the 19 keys have controller = sovereign = ownerCode (Emutopia 8, Kiwiland 6, Kaguland 3, Cassowary Rebels 2), and there are 94 capturable sites (19 keys + 67 economy sites + 8 ports)",
+    initialRegionsOk && initialKeysOk && sites0.length === 94 && sitesByKind.city === 19 && sitesByKind.economy === 67 && sitesByKind.port === 8,
+    JSON.stringify({ ...report.initial, regionControl: Object.fromEntries(regionIds0.map((id) => [id, `${control0[id].controller}/${control0[id].sovereignty}`])) }));
+
+  // --- 2. No-capture supply baseline (the old Stage 2 figures) ---------------
+  const baseSources = Object.fromEntries(POLITIES.map((name) => [name, sourceRow(servedWorld, name)]));
+  const baseTick = advanceSupply(clone(servedWorld), { elapsedDays: 1, fromDate: "2016-01-31", toDate: "2016-02-01", date: "2016-02-01", round: 2 });
+  const baseState = (polity) => ({ stock: baseTick.world.supply[polity].stock, cap: baseTick.world.supply[polity].cap, dailyYield: baseTick.world.supply[polity].dailyYield, dailyUpkeep: baseTick.world.supply[polity].dailyUpkeep, manpowerPool: baseTick.world.supply[polity].manpowerPool, manpowerBase: baseTick.world.supply[polity].manpowerBase, shortfall: baseTick.world.supply[polity].shortfall });
+  const baseSupplyOk = baseSources.Emutopia.cityYield === 542 && baseSources.Emutopia.facilityYield === 210 && baseSources.Emutopia.dailyYield === 752
+    && baseSources.Emutopia.cities.length === 8 && baseSources.Emutopia.facilityCount === 19 && baseSources.Emutopia.manpower === 171000
+    && baseSources.Kiwiland.cityYield === 209 && baseSources.Kiwiland.facilityYield === 95 && baseSources.Kiwiland.dailyYield === 304
+    && baseSources.Kiwiland.cities.length === 6 && baseSources.Kiwiland.facilityCount === 8 && baseSources.Kiwiland.manpower === 29400
+    && baseSources.Kaguland.dailyYield === 125 && baseSources.Kaguland.manpower === 2600
+    && baseSources["Cassowary Rebels"].dailyYield === 87 && baseSources["Cassowary Rebels"].manpower === 3650;
+  const baseTickOk = POLITIES.every((name) => baseTick.world.supply[name].shortfall === 0 && baseTick.world.supply[name].manpowerPool === baseSources[name].manpower && baseTick.world.supply[name].manpowerBase === baseSources[name].manpower)
+    && baseState("Emutopia").stock === 2256 && baseState("Emutopia").cap === 2256 && baseState("Emutopia").dailyUpkeep === 88
+    && baseState("Kiwiland").stock === 912 && baseState("Kiwiland").dailyUpkeep === 55
+    && baseState("Kaguland").stock === 375 && baseState("Cassowary Rebels").stock === 261;
+  add("Stage 3: no capture leaves the old supply figures untouched — Emutopia 752 = 542 + 210 (8 cities, 19 facilities, 171,000 manpower), Kiwiland 304 = 209 + 95 (6, 8, 29,400), Kaguland 125, Cassowary Rebels 87; one tick keeps stocks 2,256 / 912 / 375 / 261, upkeep 88 / 55, pools 171,000 / 29,400 / 2,600 / 3,650 and no shortfall",
+    baseSupplyOk && baseTickOk,
+    JSON.stringify({ sources: baseSources, state: Object.fromEntries(POLITIES.map((name) => [name, baseState(name)])) }));
+
+  // --- 3. Emutopia captures Wellington (single-key region, sovereignty kept) --
+  const wCapture = applyCaptureControl(servedWorld, { targetId: "key-wellington", captor: "Emutopia", byUnitId: "qa-emu-1", date: "2016-02-01", round: 2 });
+  const wWorld = wCapture.world;
+  const wKey = keySettlementList(wWorld).find((key) => key.id === "key-wellington");
+  const wSites = capturableSites(wWorld).filter((site) => site.regionId === "KIW-LN");
+  const otherRegionsOk = regionIds0.filter((id) => id !== "KIW-LN").every((id) => same(regionRow(wWorld, id), regionRow(servedWorld, id)));
+  const otherKeysOk = keySettlementList(wWorld).filter((key) => key.id !== "key-wellington")
+    .every((key) => { const before = keys0.find((entry) => entry.id === key.id); return key.controller === before.controller && key.ownerCode === before.ownerCode; });
+  const wControlOk = Boolean(wCapture.change) && wKey?.controller === "Emutopia" && wKey?.ownerCode === "Kiwiland" && wKey?.capturedBy === "qa-emu-1" && wKey?.controllerSince === "2016-02-01"
+    && regionRow(wWorld, "KIW-LN").controller === "Emutopia" && regionRow(wWorld, "KIW-LN").contested === false && regionRow(wWorld, "KIW-LN").sovereignty === "Kiwiland"
+    && same(regionRow(wWorld, "KIW-LN").keyHolders, { "key-wellington": "Emutopia" })
+    && wWorld.regionOwnershipOverrides["KIW-LN"] === "Emutopia" && wWorld.regionSovereigntyOverrides["KIW-LN"] === "Kiwiland"
+    && otherRegionsOk && otherKeysOk
+    && wSites.length > 0 && wSites.every((site) => site.controller === "Emutopia" && site.ownerCode === "Kiwiland");
+  report.wellingtonCapture = {
+    region: wCapture.change?.regionChange ?? null, key: wKey ? { id: wKey.id, controller: wKey.controller, ownerCode: wKey.ownerCode, capturedBy: wKey.capturedBy, controllerSince: wKey.controllerSince } : null,
+    sitesFollow: wSites.map((site) => site.targetId), markerChanges: wCapture.change?.markerChanges?.length ?? 0,
+    ownershipOverride: wWorld.regionOwnershipOverrides["KIW-LN"], sovereigntyOverride: wWorld.regionSovereigntyOverrides["KIW-LN"], otherRegionsUnchanged: otherRegionsOk, otherKeysUnchanged: otherKeysOk,
+  };
+  add("Stage 3: Emutopia captures Wellington on the served world — key-wellington controller Emutopia (since 2016-02-01, capturedBy qa-emu-1) with ownerCode (sovereign) still Kiwiland; KIW-LN controller/administering Emutopia, contested false, sovereignty Kiwiland, keyHolders {key-wellington: Emutopia}; ownership override Emutopia, sovereignty override Kiwiland; every KIW-LN site follows Emutopia; the other 15 regions and 18 keys are unchanged",
+    wControlOk, JSON.stringify(report.wellingtonCapture));
+
+  // --- 4. Supply follows the captured key in the same tick --------------------
+  const wSources = { Emutopia: sourceRow(wWorld, "Emutopia"), Kiwiland: sourceRow(wWorld, "Kiwiland"), Kaguland: sourceRow(wWorld, "Kaguland"), "Cassowary Rebels": sourceRow(wWorld, "Cassowary Rebels") };
+  const wPrepared = { ...clone(wWorld), supply: ensureSupplyState(clone(servedWorld)).supply };
+  const wTick = advanceSupply(wPrepared, { elapsedDays: 1, fromDate: "2016-01-31", toDate: "2016-02-01", date: "2016-02-01", round: 2 });
+  const wState = (polity) => ({ stock: wTick.world.supply[polity].stock, cap: wTick.world.supply[polity].cap, dailyYield: wTick.world.supply[polity].dailyYield, dailyUpkeep: wTick.world.supply[polity].dailyUpkeep, manpowerPool: wTick.world.supply[polity].manpowerPool, manpowerBase: wTick.world.supply[polity].manpowerBase, shortfall: wTick.world.supply[polity].shortfall });
+  const wSupplyOk = wSources.Emutopia.dailyYield === 800 && wSources.Emutopia.cityYield === 575 && wSources.Emutopia.facilityYield === 225
+    && wSources.Emutopia.cities.length === 9 && wSources.Emutopia.facilityCount === 20 && wSources.Emutopia.manpower === 175200
+    && wSources.Emutopia.cities.includes("key-wellington") && wSources.Emutopia.facilities.includes("kiw-rig-ln:15")
+    && wSources.Kiwiland.dailyYield === 256 && wSources.Kiwiland.cityYield === 176 && wSources.Kiwiland.facilityYield === 80
+    && wSources.Kiwiland.cities.length === 5 && wSources.Kiwiland.facilityCount === 7 && wSources.Kiwiland.manpower === 25200
+    && !wSources.Kiwiland.cities.includes("key-wellington") && !wSources.Kiwiland.facilities.includes("kiw-rig-ln:15")
+    && wSources.Kaguland.dailyYield === 125 && wSources["Cassowary Rebels"].dailyYield === 87;
+  const wTickOk = wState("Emutopia").stock === 2400 && wState("Emutopia").cap === 2400 && wState("Emutopia").dailyYield === 800 && wState("Emutopia").dailyUpkeep === 88
+    && wState("Emutopia").manpowerPool === 175200 && wState("Emutopia").manpowerBase === 175200 && wState("Emutopia").shortfall === 0
+    && wState("Kiwiland").stock === 768 && wState("Kiwiland").cap === 768 && wState("Kiwiland").dailyYield === 256 && wState("Kiwiland").dailyUpkeep === 55
+    && wState("Kiwiland").manpowerPool === 25200 && wState("Kiwiland").manpowerBase === 25200 && wState("Kiwiland").shortfall === 0;
+  add("Stage 3: supply follows the captured key in the same tick — Emutopia 800 = 575 cities + 225 facilities (9 cities, 20 facilities incl. kiw-rig-ln +15, 175,200 manpower); Kiwiland 256 = 176 + 80 (5 cities, 7 facilities, 25,200); after one tick Emutopia stock 2,400 / cap 2,400 and Kiwiland 768 / 768, pools 175,200 / 25,200, no shortfall; Kaguland 125 and Cassowary Rebels 87 unchanged",
+    wSupplyOk && wTickOk,
+    JSON.stringify({ sources: wSources, state: { Emutopia: wState("Emutopia"), Kiwiland: wState("Kiwiland") } }));
+
+  // --- 5. Recapture restores the region and the baseline supply --------------
+  const wBack = applyCaptureControl(wWorld, { targetId: "key-wellington", captor: "Kiwiland", byUnitId: "qa-kiw-1", date: "2016-02-02", round: 3 }).world;
+  const wBackKey = keySettlementList(wBack).find((key) => key.id === "key-wellington");
+  const wBackSupply = { Emutopia: sourceRow(wBack, "Emutopia"), Kiwiland: sourceRow(wBack, "Kiwiland") };
+  const wBackState = ensureSupplyState(clone(wBack));
+  const wRecaptureOk = wBackKey.controller === "Kiwiland" && wBackKey.ownerCode === "Kiwiland" && wBackKey.capturedBy === "qa-kiw-1"
+    && regionRow(wBack, "KIW-LN").controller === "Kiwiland" && regionRow(wBack, "KIW-LN").contested === false && regionRow(wBack, "KIW-LN").sovereignty === "Kiwiland"
+    && wBack.regionOwnershipOverrides["KIW-LN"] === "Kiwiland" && !Object.prototype.hasOwnProperty.call(wBack.regionSovereigntyOverrides ?? {}, "KIW-LN")
+    && wBackSupply.Emutopia.dailyYield === 752 && wBackSupply.Emutopia.manpower === 171000 && wBackSupply.Kiwiland.dailyYield === 304 && wBackSupply.Kiwiland.manpower === 29400
+    && wBackState.supply.Emutopia.dailyYield === 752 && wBackState.supply.Kiwiland.dailyYield === 304
+    && wBackState.supply.Emutopia.manpowerBase === 171000 && wBackState.supply.Kiwiland.manpowerBase === 29400
+    && wBackState.supply.Emutopia.manpowerPool === 171000 && wBackState.supply.Kiwiland.manpowerPool === 29400;
+  report.wellingtonRecapture = { key: wBackKey ? { controller: wBackKey.controller, ownerCode: wBackKey.ownerCode, capturedBy: wBackKey.capturedBy } : null, region: regionRow(wBack, "KIW-LN"), ownershipOverride: wBack.regionOwnershipOverrides["KIW-LN"], sovereigntyOverride: wBack.regionSovereigntyOverrides?.["KIW-LN"] ?? null, supply: wBackSupply };
+  add("Stage 3: Kiwiland recaptures Wellington — key and region controller Kiwiland, ownerCode Kiwiland, ownership override Kiwiland, KIW-LN sovereignty override removed; supply returns to the baseline 752 / 304 and 171,000 / 29,400 manpower (cap, yield and pools)",
+    wRecaptureOk, JSON.stringify(report.wellingtonRecapture));
+
+  // --- 6. Contested New South Wales: Kiwiland takes Canberra only ------------
+  const nswBase = clone(servedWorld);
+  const nsw1 = applyCaptureControl(nswBase, { targetId: "key-canberra", captor: "Kiwiland", byUnitId: "qa-kiw-2", date: "2016-02-01", round: 2 });
+  const nsw1World = nsw1.world;
+  const nsw1Keys = Object.fromEntries(keySettlementList(nsw1World).filter((key) => key.regionId === "EMU-NSW").map((key) => [key.id, key.controller]));
+  const nsw1Markers = nsw1World.markers.filter((marker) => marker.regionId === "EMU-NSW" && marker.economySite?.tokenId);
+  const nsw1ByController = nsw1Markers.reduce((acc, marker) => { const controller = marker.controller || marker.ownerCode; (acc[controller] ??= []).push(marker.id); return acc; }, {});
+  const nsw1Sources = { Emutopia: sourceRow(nsw1World, "Emutopia"), Kiwiland: sourceRow(nsw1World, "Kiwiland"), Kaguland: sourceRow(nsw1World, "Kaguland"), "Cassowary Rebels": sourceRow(nsw1World, "Cassowary Rebels") };
+  const nsw1Ok = nsw1Keys["key-canberra"] === "Kiwiland" && nsw1Keys["key-sydney"] === "Emutopia" && Object.keys(nsw1Keys).length === 2
+    && regionRow(nsw1World, "EMU-NSW").contested === true && regionRow(nsw1World, "EMU-NSW").controller === "" && regionRow(nsw1World, "EMU-NSW").administeringPolity === ""
+    && regionRow(nsw1World, "EMU-NSW").sovereignty === "Emutopia"
+    && regionRow(nsw1World, "EMU-NSW").keyHolders["key-canberra"] === "Kiwiland" && regionRow(nsw1World, "EMU-NSW").keyHolders["key-sydney"] === "Emutopia"
+    && regionRow(nsw1World, "EMU-NSW").holders.slice().sort().join(",") === "Emutopia,Kiwiland"
+    && nsw1World.regionOwnershipOverrides["EMU-NSW"] === "Emutopia"
+    && keySettlementList(nsw1World).find((key) => key.id === "key-sydney").ownerCode === "Emutopia"
+    && keySettlementList(nsw1World).find((key) => key.id === "key-canberra").ownerCode === "Emutopia"
+    && (nsw1ByController.Kiwiland ?? []).sort().join(",") === ["marker-site-emu-office-canberra", "marker-site-emu-power-canberra", "marker-site-emu-welfare-canberra"].sort().join(",")
+    && (nsw1ByController.Emutopia ?? []).sort().join(",") === ["marker-site-emu-office-nsw", "marker-site-emu-welfare-nsw", "marker-site-emu-power-nsw", "marker-site-emu-factory-nsw"].sort().join(",")
+    && nsw1Sources.Emutopia.dailyYield === 708 && nsw1Sources.Emutopia.cityYield === 508 && nsw1Sources.Emutopia.facilityYield === 200
+    && nsw1Sources.Emutopia.cities.length === 7 && nsw1Sources.Emutopia.facilityCount === 18 && nsw1Sources.Emutopia.manpower === 166500
+    && nsw1Sources.Kiwiland.dailyYield === 348 && nsw1Sources.Kiwiland.cityYield === 243 && nsw1Sources.Kiwiland.facilityYield === 105
+    && nsw1Sources.Kiwiland.cities.length === 7 && nsw1Sources.Kiwiland.facilityCount === 9 && nsw1Sources.Kiwiland.manpower === 33900
+    && nsw1Sources.Kiwiland.facilities.includes("emu-power-canberra:10") && !nsw1Sources.Emutopia.facilities.includes("emu-power-canberra:10")
+    && nsw1Sources.Kaguland.dailyYield === 125 && nsw1Sources["Cassowary Rebels"].dailyYield === 87;
+  report.nswContested = {
+    debug: {
+      keys: same(nsw1Keys, { "key-canberra": "Kiwiland", "key-sydney": "Emutopia" }),
+      control: regionRow(nsw1World, "EMU-NSW").contested === true && regionRow(nsw1World, "EMU-NSW").controller === "" && regionRow(nsw1World, "EMU-NSW").administeringPolity === "" && regionRow(nsw1World, "EMU-NSW").sovereignty === "Emutopia",
+      holders: same(regionRow(nsw1World, "EMU-NSW").keyHolders, { "key-canberra": "Kiwiland", "key-sydney": "Emutopia" }) && same(regionRow(nsw1World, "EMU-NSW").holders, ["Emutopia", "Kiwiland"]),
+      override: nsw1World.regionOwnershipOverrides["EMU-NSW"] === "Emutopia",
+      owners: keySettlementList(nsw1World).find((key) => key.id === "key-sydney").ownerCode === "Emutopia" && keySettlementList(nsw1World).find((key) => key.id === "key-canberra").ownerCode === "Emutopia",
+      markers: (nsw1ByController.Kiwiland ?? []).sort().join(",") === ["marker-site-emu-office-canberra", "marker-site-emu-power-canberra", "marker-site-emu-welfare-canberra"].sort().join(",") && (nsw1ByController.Emutopia ?? []).sort().join(",") === ["marker-site-emu-office-nsw", "marker-site-emu-welfare-nsw", "marker-site-emu-power-nsw", "marker-site-emu-factory-nsw"].sort().join(","),
+      emuSupply: nsw1Sources.Emutopia.dailyYield === 708 && nsw1Sources.Emutopia.cityYield === 508 && nsw1Sources.Emutopia.facilityYield === 200 && nsw1Sources.Emutopia.cities.length === 7 && nsw1Sources.Emutopia.facilityCount === 18 && nsw1Sources.Emutopia.manpower === 166500,
+      kiwSupply: nsw1Sources.Kiwiland.dailyYield === 348 && nsw1Sources.Kiwiland.cityYield === 243 && nsw1Sources.Kiwiland.facilityYield === 105 && nsw1Sources.Kiwiland.cities.length === 7 && nsw1Sources.Kiwiland.facilityCount === 9 && nsw1Sources.Kiwiland.manpower === 33900,
+      kiwFacility: nsw1Sources.Kiwiland.facilities.includes("emu-power-canberra:10") && !nsw1Sources.Emutopia.facilities.includes("emu-power-canberra:10"),
+      others: nsw1Sources.Kaguland.dailyYield === 125 && nsw1Sources["Cassowary Rebels"].dailyYield === 87,
+      facilityIds: { kiw: nsw1Sources.Kiwiland.facilities, emu: nsw1Sources.Emutopia.facilities, emuCount: nsw1Sources.Emutopia.facilityCount, kiwCount: nsw1Sources.Kiwiland.facilityCount },
+    },
+    region: regionRow(nsw1World, "EMU-NSW"), ownershipOverride: nsw1World.regionOwnershipOverrides["EMU-NSW"], sovereigntyOverride: nsw1World.regionSovereigntyOverrides?.["EMU-NSW"] ?? null,
+    keys: nsw1Keys, markersByController: nsw1ByController, sources: { Emutopia: { cities: nsw1Sources.Emutopia.cityCount, facilityYield: nsw1Sources.Emutopia.facilityYield, dailyYield: nsw1Sources.Emutopia.dailyYield, manpower: nsw1Sources.Emutopia.manpower }, Kiwiland: { cities: nsw1Sources.Kiwiland.cityCount, facilityYield: nsw1Sources.Kiwiland.facilityYield, dailyYield: nsw1Sources.Kiwiland.dailyYield, manpower: nsw1Sources.Kiwiland.manpower } },
+  };
+  add("Stage 3 contested New South Wales: Kiwiland captures Canberra only — EMU-NSW is contested (controller '', administeringPolity '', holders Emutopia + Kiwiland, keyHolders Canberra→Kiwiland / Sydney→Emutopia), sovereignty Emutopia, ownership override stays Emutopia; the defender keeps key-sydney (ownerCode Emutopia) and its 4 Sydney-bound sites; Canberra's 3 economy sites (office, welfare, power) follow Kiwiland; supply splits Emutopia 708 = 508 + 200 (7 cities, 18 facilities, 166,500) and Kiwiland 348 = 243 + 105 (7 cities, 9 facilities incl. emu-power-canberra +10, 33,900); Kaguland 125 and Cassowary Rebels 87 unchanged",
+    nsw1Ok, JSON.stringify(report.nswContested));
+
+  // --- 7. Completing the key set: Kiwiland also takes Sydney ------------------
+  const nsw2 = applyCaptureControl(nsw1World, { targetId: "key-sydney", captor: "Kiwiland", byUnitId: "qa-kiw-3", date: "2016-02-02", round: 3 });
+  const nsw2World = nsw2.world;
+  const nsw2Keys = Object.fromEntries(keySettlementList(nsw2World).filter((key) => key.regionId === "EMU-NSW").map((key) => [key.id, key.controller]));
+  const nsw2Markers = nsw2World.markers.filter((marker) => marker.regionId === "EMU-NSW" && marker.economySite?.tokenId);
+  const nsw2Sources = { Emutopia: sourceRow(nsw2World, "Emutopia"), Kiwiland: sourceRow(nsw2World, "Kiwiland"), Kaguland: sourceRow(nsw2World, "Kaguland"), "Cassowary Rebels": sourceRow(nsw2World, "Cassowary Rebels") };
+  const nsw2Ok = nsw2Keys["key-canberra"] === "Kiwiland" && nsw2Keys["key-sydney"] === "Kiwiland" && Object.keys(nsw2Keys).length === 2
+    && regionRow(nsw2World, "EMU-NSW").contested === false && regionRow(nsw2World, "EMU-NSW").controller === "Kiwiland" && regionRow(nsw2World, "EMU-NSW").administeringPolity === "Kiwiland"
+    && regionRow(nsw2World, "EMU-NSW").sovereignty === "Emutopia"
+    && nsw2World.regionOwnershipOverrides["EMU-NSW"] === "Kiwiland" && nsw2World.regionSovereigntyOverrides["EMU-NSW"] === "Emutopia"
+    && nsw2Markers.length === 7 && nsw2Markers.every((marker) => marker.controller === "Kiwiland" && marker.sovereignOwner === "Emutopia")
+    && keySettlementList(nsw2World).filter((key) => key.regionId === "EMU-NSW").every((key) => key.ownerCode === "Emutopia")
+    && nsw2Sources.Emutopia.dailyYield === 547 && nsw2Sources.Emutopia.cityYield === 377 && nsw2Sources.Emutopia.facilityYield === 170
+    && nsw2Sources.Emutopia.cities.length === 6 && nsw2Sources.Emutopia.facilityCount === 16 && nsw2Sources.Emutopia.manpower === 113500
+    && nsw2Sources.Kiwiland.dailyYield === 509 && nsw2Sources.Kiwiland.cityYield === 374 && nsw2Sources.Kiwiland.facilityYield === 135
+    && nsw2Sources.Kiwiland.cities.length === 8 && nsw2Sources.Kiwiland.facilityCount === 11 && nsw2Sources.Kiwiland.manpower === 86900
+    && nsw2Sources.Kaguland.dailyYield === 125 && nsw2Sources["Cassowary Rebels"].dailyYield === 87;
+  report.nswControlled = {
+    region: regionRow(nsw2World, "EMU-NSW"), ownershipOverride: nsw2World.regionOwnershipOverrides["EMU-NSW"], sovereigntyOverride: nsw2World.regionSovereigntyOverrides["EMU-NSW"],
+    keys: nsw2Keys, sitesFollowing: nsw2Markers.map((marker) => marker.id),
+    sources: { Emutopia: { cities: nsw2Sources.Emutopia.cityCount, cityYield: nsw2Sources.Emutopia.cityYield, facilityYield: nsw2Sources.Emutopia.facilityYield, dailyYield: nsw2Sources.Emutopia.dailyYield, manpower: nsw2Sources.Emutopia.manpower }, Kiwiland: { cities: nsw2Sources.Kiwiland.cityCount, cityYield: nsw2Sources.Kiwiland.cityYield, facilityYield: nsw2Sources.Kiwiland.facilityYield, dailyYield: nsw2Sources.Kiwiland.dailyYield, manpower: nsw2Sources.Kiwiland.manpower } },
+  };
+  add("Stage 3 complete key set: Kiwiland also captures Sydney — EMU-NSW is controlled by Kiwiland (administering Kiwiland), sovereignty Emutopia, ownership override Kiwiland, sovereignty override Emutopia; all 7 economy sites in the region follow Kiwiland (capturedBy/sovereignOwner recorded); supply Emutopia 547 = 377 + 170 (6 cities, 16 facilities, 113,500) and Kiwiland 509 = 374 + 135 (8 cities, 11 facilities, 86,900); Kaguland 125 and Cassowary Rebels 87 unchanged",
+    nsw2Ok, JSON.stringify(report.nswControlled));
+
+  // --- 8. Control rights on the ticked ledger world ---------------------------
+  const controlInit = reconcileControlRights(tickedWorld, { date: "2016-01-31", round: 1 });
+  const controlInitAgain = reconcileControlRights(controlInit, { date: "2016-01-31", round: 2 });
+  const controlInitOk = Object.keys(controlInit.controlRights.keys).length === 19
+    && Object.keys(controlInit.controlRights.sites).length === 75
+    && Object.keys(controlInit.controlRights.regions).length === 16
+    && Object.values(controlInit.controlRights.regions).filter((value) => value === "contested").length === 0
+    && controlInit.controlRights.keys["key-wellington"] === "Kiwiland" && controlInit.controlRights.regions["KIW-LN"] === "Kiwiland" && controlInit.controlRights.regions["EMU-NSW"] === "Emutopia"
+    && controlInit.controlRights.sites["marker-site-emu-factory-nsw"] === "Emutopia"
+    && same(controlInit.economy, tickedWorld.economy)
+    && same(controlInitAgain, controlInit)
+    && same(normalizeControlRights(tickedWorld), controlInit.controlRights);
+  report.controlRightsInit = { keys: Object.keys(controlInit.controlRights.keys).length, sites: Object.keys(controlInit.controlRights.sites).length, regions: Object.keys(controlInit.controlRights.regions).length, noTransfer: same(controlInit.economy, tickedWorld.economy), idempotent: same(controlInitAgain, controlInit) };
+  add("Stage 3 control rights (initialise): reconcileControlRights on the ticked Emutopia ledger world records 19 keys, 75 ordinary sites and 16 regions from the current controllers with NO transfer (the economy is unchanged), the second call is idempotent and normalizeControlRights derives the same baseline",
+    controlInitOk, JSON.stringify(report.controlRightsInit));
+
+  // --- 9. Wellington transfer + next ledger tick attributes it to Emutopia ----
+  const wControl = applyCaptureControl(controlInit, { targetId: "key-wellington", captor: "Emutopia", byUnitId: "qa-emu-1", date: "2016-02-01", round: 2 });
+  const wReconciled = reconcileControlRights(wControl.world, { date: "2016-02-01", round: 2 });
+  const wReconciledAgain = reconcileControlRights(wReconciled, { date: "2016-02-01", round: 3 });
+  const popBefore = { Emutopia: controlInit.economy.polities.Emutopia.population, Kiwiland: controlInit.economy.polities.Kiwiland.population };
+  const popAfter = { Emutopia: wReconciled.economy.polities.Emutopia.population, Kiwiland: wReconciled.economy.polities.Kiwiland.population };
+  const kiwKeyPopTotal = keys0.filter((key) => key.ownerCode === "Kiwiland").reduce((sum, key) => sum + key.population, 0);
+  const wellingtonPop = keys0.find((key) => key.id === "key-wellington").population;
+  const expectedMoved = Math.round(popBefore.Kiwiland * wellingtonPop / kiwKeyPopTotal);
+  const movedTokens = Object.entries(wReconciled.economy.tokens).filter(([, token]) => token.region === "KIW-LN").map(([id, token]) => ({ id, owner: token.owner, controller: token.controller, capturedBy: token.capturedBy })).sort((a, b) => a.id.localeCompare(b.id));
+  const nextSpan = { fromDate: "2016-01-31", toDate: "2016-03-02", round: 2, mode: "constrained", plan: "engine-only" };
+  const noCapNext = advanceWorldLedger(controlInit, { ...nextSpan, mapFacts });
+  const rawNext = advanceWorldLedger(tickedWorld, { ...nextSpan, mapFacts });
+  const capNext = advanceWorldLedger(wReconciled, { ...nextSpan, mapFacts });
+  const figures = (world) => Object.fromEntries(POLITIES.map((name) => {
+    const modern = world.economy.modern.polities[name];
+    return [name, { population: modern.welfare.populationAfter, gdpMonthly: modern.gdpMonthly, taxRevenue: modern.taxRevenue, officeWorkers: modern.officeWorkers, costCentreWorkers: modern.costCentreWorkers }];
+  }));
+  const figNoCap = figures(noCapNext.world);
+  const figCap = figures(capNext.world);
+  const figRaw = figures(rawNext.world);
+  const movedOk = popBefore.Emutopia === 27842724.5345 && popBefore.Kiwiland === 5366137.15
+    && near(popAfter.Emutopia, popBefore.Emutopia + expectedMoved, 0.01) && near(popAfter.Kiwiland, popBefore.Kiwiland - expectedMoved, 0.01)
+    && expectedMoved === 766591
+    && near(popAfter.Emutopia, 28609315.5345, 0.01) && near(popAfter.Kiwiland, 4599546.15, 0.01);
+  const tokensOk = movedTokens.length === 3 && movedTokens.every((token) => token.owner === "Emutopia" && token.controller === "Emutopia" && token.capturedBy === "Emutopia")
+    && same(movedTokens.map((token) => token.id), ["kiw-office-ln", "kiw-rig-ln", "kiw-welfare-ln"])
+    && wReconciled.regionControl["KIW-LN"].controller === "Emutopia" && wReconciled.regionControl["KIW-LN"].sovereignty === "Kiwiland"
+    && wReconciled.controlRights.keys["key-wellington"] === "Emutopia" && wReconciled.controlRights.regions["KIW-LN"] === "Emutopia"
+    && wReconciled.controlRights.sites["marker-site-kiw-office-ln"] === "Emutopia"
+    && same(wReconciledAgain, wReconciled);
+  const noCapUnchanged = same(figNoCap, figRaw) && same(figNoCap, figures(noCapNext.world));
+  const capTickOk = near(figNoCap.Emutopia.gdpMonthly, 174803731446.23, 0.05) && near(figNoCap.Emutopia.taxRevenue, 48945044804.94, 0.05)
+    && near(figNoCap.Kiwiland.gdpMonthly, 25967565177.5, 0.05) && near(figNoCap.Kiwiland.taxRevenue, 7270918249.7, 0.05)
+    && near(figCap.Emutopia.gdpMonthly, 179613339404.56, 0.05) && near(figCap.Emutopia.taxRevenue, 50291735033.28, 0.05)
+    && near(figCap.Emutopia.population, 28652229.507802, 0.01) && near(figCap.Emutopia.officeWorkers, 28547815.5345, 0.01) && near(figCap.Emutopia.costCentreWorkers, 61500, 0.01)
+    && near(figCap.Kiwiland.gdpMonthly, 21825000000, 0.05) && near(figCap.Kiwiland.taxRevenue, 6111000000, 0.05)
+    && near(figCap.Kiwiland.population, 4599546.15, 0.01) && near(figCap.Kiwiland.officeWorkers, 4500000, 0.01) && near(figCap.Kiwiland.costCentreWorkers, 9850, 0.01)
+    && near(figNoCap.Emutopia.officeWorkers, 27783374.5345, 0.01) && near(figNoCap.Emutopia.costCentreWorkers, 59350, 0.01)
+    && near(figNoCap.Kiwiland.officeWorkers, 5354137.15, 0.01) && near(figNoCap.Kiwiland.costCentreWorkers, 12000, 0.01)
+    && capNext.events.length === 0;
+  report.controlRightsWellington = {
+    populationBefore: popBefore, populationAfter: popAfter, expectedMoved, movedTokens, region: regionRow(wReconciled, "KIW-LN"),
+    idempotent: same(wReconciledAgain, wReconciled), noCaptureNextTickEqualsNoControlRights: noCapUnchanged,
+    nextTickNoCapture: { Emutopia: figNoCap.Emutopia, Kiwiland: figNoCap.Kiwiland }, nextTickCaptured: { Emutopia: figCap.Emutopia, Kiwiland: figCap.Kiwiland },
+  };
+  add("Stage 3 control rights (Wellington): after Emutopia captures Wellington on the ticked ledger world, reconcileControlRights moves 766,591 people (Emutopia 27,842,724.53 → 28,609,315.53; Kiwiland 5,366,137.15 → 4,599,546.15; round(5,366,137.15 × 420,000 / 2,940,000)) and all 3 KIW-LN tokens (kiw-office-ln, kiw-rig-ln, kiw-welfare-ln) to Emutopia; region KIW-LN controller Emutopia / sovereignty Kiwiland; the second call changes nothing",
+    movedOk && tokensOk, JSON.stringify({ populationBefore: popBefore, populationAfter: popAfter, expectedMoved, movedTokens }));
+  add("Stage 3 ledger tick after capture: the next 30-day tick operates Wellington's sites for Emutopia — Emutopia GDP 179,613,339,404.56 vs 174,803,731,446.23 without the capture, tax 50,291,735,033.28 vs 48,945,044,804.94, office workers 28,547,815.53 vs 27,783,374.53, cost-centre 61,500 vs 59,350, population 28,652,229.51 vs 27,884,488.62; Kiwiland GDP 21,825,000,000 vs 25,967,565,177.50, tax 6,111,000,000 vs 7,270,918,249.70, office workers 4,500,000 vs 5,354,137.15, cost-centre 9,850 vs 12,000 — while the no-capture next tick is identical to the same tick run on the ticked world without any controlRights state (old figures unchanged)",
+    capTickOk && noCapUnchanged, JSON.stringify({ noCapture: { Emutopia: figNoCap.Emutopia, Kiwiland: figNoCap.Kiwiland }, captured: { Emutopia: figCap.Emutopia, Kiwiland: figCap.Kiwiland } }));
+
+  // --- 10. Contested NSW through the ledger: population and tokens -------------
+  const nswC1 = reconcileControlRights(applyCaptureControl(controlInit, { targetId: "key-canberra", captor: "Kiwiland", byUnitId: "qa-kiw-2", date: "2016-02-01", round: 2 }).world, { date: "2016-02-01", round: 2 });
+  const nswC1Moved = Object.entries(nswC1.economy.tokens).filter(([, token]) => token.capturedBy === "Kiwiland").map(([id, token]) => `${id}:${token.region}:${token.owner}`).sort();
+  const nswC1Ok = near(nswC1.economy.polities.Emutopia.population, 27110021.5345, 0.01) && near(nswC1.economy.polities.Kiwiland.population, 6098840.15, 0.01)
+    && same(nswC1Moved, ["emu-office-canberra:EMU-NSW:Kiwiland", "emu-power-canberra:EMU-NSW:Kiwiland", "emu-welfare-canberra:EMU-NSW:Kiwiland"])
+    && nswC1.regionControl["EMU-NSW"].contested === true && nswC1.controlRights.regions["EMU-NSW"] === "contested"
+    && nswC1.economy.tokens["emu-factory-nsw"].owner === "Emutopia" && nswC1.economy.tokens["emu-office-nsw"].owner === "Emutopia"
+    && nswC1.regionOwnershipOverrides["EMU-NSW"] === "Emutopia";
+  const nswC2 = reconcileControlRights(applyCaptureControl(nswC1, { targetId: "key-sydney", captor: "Kiwiland", byUnitId: "qa-kiw-3", date: "2016-02-02", round: 3 }).world, { date: "2016-02-02", round: 3 });
+  const nswC2Moved = Object.entries(nswC2.economy.tokens).filter(([, token]) => token.capturedBy === "Kiwiland").map(([id]) => id).sort();
+  const nswC2Ok = near(nswC2.economy.polities.Emutopia.population, 18480405.5345, 0.01) && near(nswC2.economy.polities.Kiwiland.population, 14728456.15, 0.01)
+    && nswC2Moved.length === 7 && same(nswC2Moved, ["emu-factory-nsw", "emu-office-canberra", "emu-office-nsw", "emu-power-canberra", "emu-power-nsw", "emu-welfare-canberra", "emu-welfare-nsw"])
+    && nswC2.regionControl["EMU-NSW"].controller === "Kiwiland" && nswC2.regionControl["EMU-NSW"].contested === false && nswC2.regionControl["EMU-NSW"].sovereignty === "Emutopia"
+    && nswC2.regionOwnershipOverrides["EMU-NSW"] === "Kiwiland" && nswC2.regionSovereigntyOverrides["EMU-NSW"] === "Emutopia"
+    && nswC2.controlRights.regions["EMU-NSW"] === "Kiwiland"
+    && same(reconcileControlRights(nswC2, { date: "2016-02-03" }), nswC2);
+  report.controlRightsNsw = {
+    contested: { population: { Emutopia: nswC1.economy.polities.Emutopia.population, Kiwiland: nswC1.economy.polities.Kiwiland.population }, movedTokens: nswC1Moved },
+    full: { population: { Emutopia: nswC2.economy.polities.Emutopia.population, Kiwiland: nswC2.economy.polities.Kiwiland.population }, movedTokens: nswC2Moved, region: regionRow(nswC2, "EMU-NSW") },
+  };
+  add("Stage 3 control rights (contested NSW): Kiwiland takes Canberra only → reconcile moves 732,704 people (Emutopia 27,842,724.53 → 27,110,021.53; Kiwiland 5,366,137.15 → 6,098,840.15) and the 3 Canberra-bound tokens (emu-office-canberra, emu-power-canberra, emu-welfare-canberra), while Sydney's 4 tokens stay with Emutopia; completing the set with Sydney moves 8,629,616 more (Emutopia → 18,480,405.53, Kiwiland → 14,728,456.15) and the remaining 4 NSW tokens (7 moved in total), region controlled by Kiwiland, sovereignty Emutopia, ownership override Kiwiland, sovereignty override Emutopia; idempotent",
+    nswC1Ok && nswC2Ok, JSON.stringify(report.controlRightsNsw));
+
+  report.sources = { baseline: baseSources };
+  return { checks, report };
 };
 
 // ---------------------------------------------------------------------------
