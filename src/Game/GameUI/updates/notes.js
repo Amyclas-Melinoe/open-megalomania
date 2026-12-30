@@ -54,6 +54,28 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Industry drawer (analysis/playable-modern-followups.md §3) + Construction
+    // expansion/retool (§4): production lines and tax policy in GameUI/industry.jsx
+    // (setLine/cancelLine/setPolicy orders), shared factory pool with construction,
+    // expand/retool orders and completion notices.
+    id: "2026-12-industry-orders",
+    kind: "minor",
+    date: "2026-12-30",
+    channel: "beta",
+    banners: [
+      {
+        title: "Run your factories",
+        items: [
+          "A new Industry button above Construction opens a panel where you start production lines, set each line's IC/day, change what a line makes and cancel it.",
+          "Lines make equipment one unit after another into your stocks; changing a line's product retools it, pausing work while efficiency and progress start over.",
+          "The panel shows each line's progress, efficiency, workers, payroll and last tick's output, and lets you set the tax rate from 0% to 100% with the monthly revenue it should raise.",
+          "Production lines and construction projects draw on the same factory IC/day, so every factory you build is shared between them.",
+          "Existing sites can now be expanded or retooled from the Construction panel, with a notice when a site or change finishes; all orders take effect on the next tick and can be withdrawn until then.",
+        ],
+      },
+    ],
+  },
+  {
     // Construction lines + the player Construction drawer (analysis/construction-lines.md):
     // buildable token recipes (modernPreset.js), orderConstruction/setConstructionAllocation/
     // cancelConstruction commands applied from world.economy.modern.pendingOrders at the next

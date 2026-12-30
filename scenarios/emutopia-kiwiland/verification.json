@@ -1,0 +1,1600 @@
+{
+  "schema": "open-megalomania-emutopia-kiwiland-verification/1",
+  "generatedAt": "2026-12-30T10:01:34.578Z",
+  "scenario": {
+    "id": "emutopia-kiwiland",
+    "name": "Emutopia vs Kiwiland",
+    "subtitle": "The Kaguland arms race",
+    "description": "Five years. Two rivals. One contested archipelago. Emutopia fields a $2,099B economy and a $167B military against Kiwiland's $312B economy and $31B military, while a Cassowary insurgency simmers at home. Run your factories, set your tax rate, build and expand sites, and see who can out-produce the other over Kaguland.",
+    "accentColor": "#3f9e8c",
+    "features": {
+      "economy": {
+        "mode": "constrained",
+        "plan": "engine-only"
+      }
+    },
+    "worldRules": {
+      "schemaVersion": 1,
+      "economy": {
+        "mode": "constrained",
+        "plan": "engine-only"
+      }
+    },
+    "playerCountry": "Emutopia",
+    "startDate": "2016-01-01",
+    "gameDate": "2016-01-01",
+    "difficulty": "standard",
+    "language": "English"
+  },
+  "bundle": {
+    "path": "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\emutopia-kiwiland.bundle.json",
+    "bytes": 157292,
+    "schema": "open-historia-scenario-bundle/2",
+    "version": 2,
+    "mode": "full",
+    "assets": {
+      "cover": {
+        "mode": "default",
+        "fileName": "cover-image.bin"
+      },
+      "colors": {
+        "mode": "embedded",
+        "fileName": "colors.json",
+        "dataKind": "object"
+      },
+      "flags": {
+        "mode": "default",
+        "fileName": "flags.json"
+      },
+      "institutionLogos": {
+        "mode": "default",
+        "fileName": "institution-logos.json"
+      },
+      "tags": {
+        "mode": "default",
+        "fileName": "tags.json"
+      },
+      "stats": {
+        "mode": "default",
+        "fileName": "stats.json"
+      },
+      "countries": {
+        "mode": "default",
+        "fileName": "countries.pmtiles"
+      },
+      "regions": {
+        "mode": "default",
+        "fileName": "regions.pmtiles"
+      },
+      "regionsGeojson": {
+        "mode": "embedded",
+        "fileName": "regions.geojson",
+        "dataKind": "FeatureCollection"
+      },
+      "citiesGeojson": {
+        "mode": "embedded",
+        "fileName": "cities.geojson",
+        "dataKind": "FeatureCollection"
+      },
+      "backgroundData": {
+        "mode": "default",
+        "fileName": "background.json"
+      },
+      "ownBasemapsData": {
+        "mode": "default",
+        "fileName": "own-basemaps.json"
+      }
+    }
+  },
+  "map": {
+    "regions": 14,
+    "landRegions": 14,
+    "coastalLandRegions": 14,
+    "landAdjacencyPairs": 12,
+    "fingerprint": "mf1-048pce211ktmsc",
+    "projection": {
+      "type": "mercator"
+    },
+    "regionIds": [
+      "EMU-01",
+      "EMU-02",
+      "EMU-03",
+      "EMU-04",
+      "EMU-05",
+      "EMU-06",
+      "KAG-01",
+      "KAG-02",
+      "KAG-03",
+      "KIW-01",
+      "KIW-02",
+      "KIW-03",
+      "KIW-04",
+      "KIW-05"
+    ],
+    "countries": {
+      "Emutopia": {
+        "regions": [
+          "EMU-01",
+          "EMU-02",
+          "EMU-03",
+          "EMU-04",
+          "EMU-05",
+          "EMU-06"
+        ],
+        "regionNames": [
+          "Cassowary Coast",
+          "Coral Vale",
+          "Verdant Bay",
+          "Ember Highlands",
+          "Sunward Plains",
+          "Tidewater Reach"
+        ],
+        "coastal": 6,
+        "portRegions": [
+          "EMU-04",
+          "EMU-05"
+        ]
+      },
+      "Kiwiland": {
+        "regions": [
+          "KIW-01",
+          "KIW-02",
+          "KIW-03",
+          "KIW-04",
+          "KIW-05"
+        ],
+        "regionNames": [
+          "Kauri Sound",
+          "Fernmark",
+          "Harbour Fern",
+          "Mount Kettle",
+          "Willowmere"
+        ],
+        "coastal": 5,
+        "portRegions": [
+          "KIW-01"
+        ]
+      },
+      "Kaguland": {
+        "regions": [
+          "KAG-01",
+          "KAG-02",
+          "KAG-03"
+        ],
+        "regionNames": [
+          "Driftwood Landing",
+          "Mango Cay",
+          "Reefwatch"
+        ],
+        "coastal": 3,
+        "portRegions": [
+          "KAG-01",
+          "KAG-02"
+        ]
+      }
+    },
+    "adjacency": {
+      "EMU-01": [
+        "EMU-02",
+        "EMU-04"
+      ],
+      "EMU-02": [
+        "EMU-01",
+        "EMU-03",
+        "EMU-05"
+      ],
+      "EMU-03": [
+        "EMU-02",
+        "EMU-06"
+      ],
+      "EMU-04": [
+        "EMU-01",
+        "EMU-05"
+      ],
+      "EMU-05": [
+        "EMU-02",
+        "EMU-04",
+        "EMU-06"
+      ],
+      "EMU-06": [
+        "EMU-03",
+        "EMU-05"
+      ],
+      "KAG-01": [
+        "KAG-02",
+        "KAG-03"
+      ],
+      "KAG-02": [
+        "KAG-01"
+      ],
+      "KAG-03": [
+        "KAG-01"
+      ],
+      "KIW-01": [
+        "KIW-02",
+        "KIW-03"
+      ],
+      "KIW-02": [
+        "KIW-01"
+      ],
+      "KIW-03": [
+        "KIW-01"
+      ],
+      "KIW-04": [
+        "KIW-05"
+      ],
+      "KIW-05": [
+        "KIW-04"
+      ]
+    },
+    "noCrossCountryLandBorders": true,
+    "allRegionsCoastal": true
+  },
+  "definition": {
+    "id": "emutopia-kiwiland-modern",
+    "label": "Emutopia–Kiwiland industrial economy",
+    "mapFingerprint": "mf1-048pce211ktmsc",
+    "fingerprintMatches": true,
+    "tokenTypes": [
+      "office",
+      "welfare",
+      "factory",
+      "power",
+      "metal_mine",
+      "rare_mine",
+      "oilfield"
+    ],
+    "tokenInstances": 52,
+    "equipment": 90,
+    "productionLinesPreSeeded": 0,
+    "runtimeEconomyInScenarioWorld": false,
+    "polities": [
+      {
+        "polity": "Emutopia",
+        "population": 27801023,
+        "gdpPerPerson": 75500,
+        "treasury": 60000000000,
+        "taxRate": 0.28,
+        "stocks": {
+          "metals": 400000,
+          "rare_materials": 40000,
+          "parts": 60000,
+          "fuel": 100000,
+          "electricity": 0
+        },
+        "equipmentStock": {
+          "light-infantry-battalion": 3,
+          "mbt-battalion": 2,
+          "shell-155": 12000,
+          "cruise-2": 18
+        }
+      },
+      {
+        "polity": "Kiwiland",
+        "population": 5358100,
+        "gdpPerPerson": 58200,
+        "treasury": 12000000000,
+        "taxRate": 0.28,
+        "stocks": {
+          "metals": 120000,
+          "rare_materials": 12000,
+          "parts": 20000,
+          "fuel": 30000,
+          "electricity": 0
+        },
+        "equipmentStock": {
+          "light-infantry-battalion": 2,
+          "shell-155": 4000
+        }
+      },
+      {
+        "polity": "Kaguland",
+        "population": 1200000,
+        "gdpPerPerson": 4000,
+        "treasury": 400000000,
+        "taxRate": 0.15,
+        "stocks": {
+          "metals": 5000,
+          "rare_materials": 500,
+          "parts": 1000,
+          "fuel": 3000,
+          "electricity": 0
+        },
+        "equipmentStock": {
+          "light-infantry-battalion": 1,
+          "shell-155": 500
+        }
+      }
+    ],
+    "sitesByPolity": {
+      "Emutopia": {
+        "total": 27,
+        "byType": {
+          "office": 570,
+          "welfare": 112,
+          "power": 11,
+          "factory": 22,
+          "oilfield": 3,
+          "metal_mine": 5,
+          "rare_mine": 1
+        },
+        "sites": [
+          {
+            "id": "emu-office-cassowary",
+            "type": "office",
+            "region": "EMU-01",
+            "capacity": 170,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-welfare-cassowary",
+            "type": "welfare",
+            "region": "EMU-01",
+            "capacity": 34,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-power-cassowary",
+            "type": "power",
+            "region": "EMU-01",
+            "capacity": 4,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-factory-cassowary",
+            "type": "factory",
+            "region": "EMU-01",
+            "capacity": 10,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-oil-cassowary",
+            "type": "oilfield",
+            "region": "EMU-01",
+            "capacity": 1,
+            "reserve": 300000,
+            "owner": "Emutopia",
+            "ownerMode": "follows land"
+          },
+          {
+            "id": "emu-office-coral",
+            "type": "office",
+            "region": "EMU-02",
+            "capacity": 110,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-welfare-coral",
+            "type": "welfare",
+            "region": "EMU-02",
+            "capacity": 22,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-power-coral",
+            "type": "power",
+            "region": "EMU-02",
+            "capacity": 2,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-metal-coral",
+            "type": "metal_mine",
+            "region": "EMU-02",
+            "capacity": 2,
+            "reserve": 600000,
+            "owner": "Emutopia",
+            "ownerMode": "follows land"
+          },
+          {
+            "id": "emu-factory-coral",
+            "type": "factory",
+            "region": "EMU-02",
+            "capacity": 6,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-office-verdant",
+            "type": "office",
+            "region": "EMU-03",
+            "capacity": 90,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-welfare-verdant",
+            "type": "welfare",
+            "region": "EMU-03",
+            "capacity": 18,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-power-verdant",
+            "type": "power",
+            "region": "EMU-03",
+            "capacity": 2,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-factory-verdant",
+            "type": "factory",
+            "region": "EMU-03",
+            "capacity": 6,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-oil-verdant",
+            "type": "oilfield",
+            "region": "EMU-03",
+            "capacity": 1,
+            "reserve": 300000,
+            "owner": "Emutopia",
+            "ownerMode": "follows land"
+          },
+          {
+            "id": "emu-office-ember",
+            "type": "office",
+            "region": "EMU-04",
+            "capacity": 80,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-welfare-ember",
+            "type": "welfare",
+            "region": "EMU-04",
+            "capacity": 16,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-power-ember",
+            "type": "power",
+            "region": "EMU-04",
+            "capacity": 2,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-metal-ember",
+            "type": "metal_mine",
+            "region": "EMU-04",
+            "capacity": 2,
+            "reserve": 600000,
+            "owner": "Emutopia",
+            "ownerMode": "follows land"
+          },
+          {
+            "id": "emu-rare-ember",
+            "type": "rare_mine",
+            "region": "EMU-04",
+            "capacity": 1,
+            "reserve": 60000,
+            "owner": "Emutopia",
+            "ownerMode": "follows land"
+          },
+          {
+            "id": "emu-office-sunward",
+            "type": "office",
+            "region": "EMU-05",
+            "capacity": 70,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-welfare-sunward",
+            "type": "welfare",
+            "region": "EMU-05",
+            "capacity": 12,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-power-sunward",
+            "type": "power",
+            "region": "EMU-05",
+            "capacity": 1,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-metal-sunward",
+            "type": "metal_mine",
+            "region": "EMU-05",
+            "capacity": 1,
+            "reserve": 300000,
+            "owner": "Emutopia",
+            "ownerMode": "follows land"
+          },
+          {
+            "id": "emu-oil-sunward",
+            "type": "oilfield",
+            "region": "EMU-05",
+            "capacity": 1,
+            "reserve": 300000,
+            "owner": "Emutopia",
+            "ownerMode": "follows land"
+          },
+          {
+            "id": "emu-office-tidewater",
+            "type": "office",
+            "region": "EMU-06",
+            "capacity": 50,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-welfare-tidewater",
+            "type": "welfare",
+            "region": "EMU-06",
+            "capacity": 10,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          }
+        ]
+      },
+      "Kiwiland": {
+        "total": 17,
+        "byType": {
+          "office": 112,
+          "welfare": 22,
+          "power": 3,
+          "factory": 6,
+          "metal_mine": 1,
+          "rare_mine": 1,
+          "oilfield": 1
+        },
+        "sites": [
+          {
+            "id": "kiw-office-kauri",
+            "type": "office",
+            "region": "KIW-01",
+            "capacity": 40,
+            "owner": "Kiwiland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kiw-welfare-kauri",
+            "type": "welfare",
+            "region": "KIW-01",
+            "capacity": 8,
+            "owner": "Kiwiland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kiw-power-kauri",
+            "type": "power",
+            "region": "KIW-01",
+            "capacity": 2,
+            "owner": "Kiwiland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kiw-factory-kauri",
+            "type": "factory",
+            "region": "KIW-01",
+            "capacity": 4,
+            "owner": "Kiwiland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kiw-office-fern",
+            "type": "office",
+            "region": "KIW-02",
+            "capacity": 28,
+            "owner": "Kiwiland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kiw-welfare-fern",
+            "type": "welfare",
+            "region": "KIW-02",
+            "capacity": 6,
+            "owner": "Kiwiland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kiw-metal-fern",
+            "type": "metal_mine",
+            "region": "KIW-02",
+            "capacity": 1,
+            "reserve": 300000,
+            "owner": "Kiwiland",
+            "ownerMode": "follows land"
+          },
+          {
+            "id": "kiw-office-harbour",
+            "type": "office",
+            "region": "KIW-03",
+            "capacity": 20,
+            "owner": "Kiwiland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kiw-welfare-harbour",
+            "type": "welfare",
+            "region": "KIW-03",
+            "capacity": 4,
+            "owner": "Kiwiland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kiw-power-harbour",
+            "type": "power",
+            "region": "KIW-03",
+            "capacity": 1,
+            "owner": "Kiwiland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kiw-factory-harbour",
+            "type": "factory",
+            "region": "KIW-03",
+            "capacity": 2,
+            "owner": "Kiwiland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kiw-office-kettle",
+            "type": "office",
+            "region": "KIW-04",
+            "capacity": 14,
+            "owner": "Kiwiland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kiw-welfare-kettle",
+            "type": "welfare",
+            "region": "KIW-04",
+            "capacity": 2,
+            "owner": "Kiwiland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kiw-rare-kettle",
+            "type": "rare_mine",
+            "region": "KIW-04",
+            "capacity": 1,
+            "reserve": 30000,
+            "owner": "Kiwiland",
+            "ownerMode": "follows land"
+          },
+          {
+            "id": "kiw-office-willow",
+            "type": "office",
+            "region": "KIW-05",
+            "capacity": 10,
+            "owner": "Kiwiland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kiw-welfare-willow",
+            "type": "welfare",
+            "region": "KIW-05",
+            "capacity": 2,
+            "owner": "Kiwiland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kiw-oil-willow",
+            "type": "oilfield",
+            "region": "KIW-05",
+            "capacity": 1,
+            "reserve": 300000,
+            "owner": "Kiwiland",
+            "ownerMode": "follows land"
+          }
+        ]
+      },
+      "Kaguland": {
+        "total": 8,
+        "byType": {
+          "office": 2,
+          "welfare": 3,
+          "power": 1,
+          "factory": 1,
+          "oilfield": 0.5
+        },
+        "sites": [
+          {
+            "id": "kag-office-driftwood",
+            "type": "office",
+            "region": "KAG-01",
+            "capacity": 1,
+            "owner": "Kaguland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kag-welfare-driftwood",
+            "type": "welfare",
+            "region": "KAG-01",
+            "capacity": 1,
+            "owner": "Kaguland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kag-power-driftwood",
+            "type": "power",
+            "region": "KAG-01",
+            "capacity": 1,
+            "owner": "Kaguland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kag-factory-driftwood",
+            "type": "factory",
+            "region": "KAG-01",
+            "capacity": 1,
+            "owner": "Kaguland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kag-office-mango",
+            "type": "office",
+            "region": "KAG-02",
+            "capacity": 1,
+            "owner": "Kaguland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kag-welfare-mango",
+            "type": "welfare",
+            "region": "KAG-02",
+            "capacity": 1,
+            "owner": "Kaguland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kag-welfare-reefwatch",
+            "type": "welfare",
+            "region": "KAG-03",
+            "capacity": 1,
+            "owner": "Kaguland",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "kag-oil-reefwatch",
+            "type": "oilfield",
+            "region": "KAG-03",
+            "capacity": 0.5,
+            "reserve": 15000,
+            "owner": "Kaguland",
+            "ownerMode": "follows land"
+          }
+        ]
+      }
+    },
+    "powerBalance": {
+      "Emutopia": {
+        "powerCapacity": 11,
+        "powerMWh": 11000,
+        "fullLoadDemandMWh": 10010,
+        "fullLoadCovered": true,
+        "spareMWh": 990,
+        "officeCapacity": 570,
+        "housingCapacity": 28500000,
+        "welfareCapacity": 112,
+        "welfareCoveragePeople": 28000000,
+        "factoryICPerDay": 22
+      },
+      "Kiwiland": {
+        "powerCapacity": 3,
+        "powerMWh": 3000,
+        "fullLoadDemandMWh": 2070,
+        "fullLoadCovered": true,
+        "spareMWh": 930,
+        "officeCapacity": 112,
+        "housingCapacity": 5600000,
+        "welfareCapacity": 22,
+        "welfareCoveragePeople": 5500000,
+        "factoryICPerDay": 6
+      },
+      "Kaguland": {
+        "powerCapacity": 1,
+        "powerMWh": 1000,
+        "fullLoadDemandMWh": 150,
+        "fullLoadCovered": true,
+        "spareMWh": 850,
+        "officeCapacity": 2,
+        "housingCapacity": 100000,
+        "welfareCapacity": 3,
+        "welfareCoveragePeople": 750000,
+        "factoryICPerDay": 1
+      }
+    }
+  },
+  "markers": {
+    "total": 66,
+    "economySites": 52,
+    "landmarks": 14,
+    "ports": 5,
+    "cities": 14,
+    "sample": [
+      {
+        "id": "marker-site-emu-office-cassowary",
+        "name": "Cassowary Capital District",
+        "kind": "office district",
+        "regionId": "EMU-01",
+        "ownerCode": "Emutopia",
+        "lng": 12.22013,
+        "lat": 22.19491
+      },
+      {
+        "id": "marker-site-emu-welfare-cassowary",
+        "name": "Cassowary Coast Welfare",
+        "kind": "welfare site",
+        "regionId": "EMU-01",
+        "ownerCode": "Emutopia",
+        "lng": 13.62013,
+        "lat": 22.19491
+      },
+      {
+        "id": "marker-site-emu-power-cassowary",
+        "name": "Cassowary Sound Power",
+        "kind": "power plant",
+        "regionId": "EMU-01",
+        "ownerCode": "Emutopia",
+        "lng": 15.02013,
+        "lat": 22.19491
+      }
+    ],
+    "allSitesBound": true,
+    "noMarkerIdDuplicates": true
+  },
+  "isolated": {
+    "dataDir": "C:\\Python\\Open Megalomania\\analysis\\emutopia-data",
+    "port": 3022,
+    "copiedFrom": "C:\\Python\\Open Megalomania\\open-megalomania\\server\\data",
+    "skipped": [
+      "ai-secrets.json",
+      "logs",
+      "agent",
+      "games",
+      "game-manifest.json"
+    ],
+    "import": {
+      "httpStatus": 201,
+      "scenarioId": "emutopia-kiwiland",
+      "name": "Emutopia vs Kiwiland",
+      "subtitle": "The Kaguland arms race",
+      "accentColor": "#3f9e8c",
+      "features": {
+        "espionage": {
+          "enabled": true
+        },
+        "groups": {
+          "enabled": true
+        },
+        "fronts": {
+          "enabled": true,
+          "battlefields": true,
+          "air": true,
+          "navies": true,
+          "railTransport": true,
+          "seaTransport": true,
+          "airTransport": true
+        },
+        "socialMedia": {
+          "enabled": true
+        },
+        "idleDiplomacy": {
+          "enabled": true,
+          "averageMinutes": 8
+        },
+        "pregameHistory": {
+          "enabled": true
+        },
+        "worldDirection": {
+          "enabled": true,
+          "eventPace": 100,
+          "worldShare": 35,
+          "priorityRules": "",
+          "scriptedEvents": [],
+          "territoryTempo": 0
+        },
+        "playerFocus": {
+          "enabled": true,
+          "level": "balanced"
+        },
+        "economy": {
+          "enabled": true,
+          "mode": "constrained",
+          "plan": "engine-only"
+        }
+      },
+      "assetStatus": {
+        "cover": false,
+        "colors": true,
+        "institutionLogos": false,
+        "flags": false,
+        "tags": false,
+        "stats": false,
+        "cities": false,
+        "countries": false,
+        "regions": false,
+        "terrain": false,
+        "regionsGeojson": true,
+        "citiesGeojson": true,
+        "backgroundData": false,
+        "ownBasemapsData": false
+      }
+    },
+    "library": {
+      "httpStatus": 200,
+      "listed": true,
+      "listedName": "Emutopia vs Kiwiland",
+      "listedEconomyFeature": {
+        "enabled": true,
+        "mode": "constrained",
+        "plan": "engine-only"
+      },
+      "listedEconomyEnabled": true
+    },
+    "game": {
+      "httpStatus": 201,
+      "gameId": "emutopia-session",
+      "scenarioId": "emutopia-kiwiland",
+      "name": "Emutopia vs Kiwiland Session",
+      "features": {},
+      "active": true,
+      "activeGameId": "emutopia-session",
+      "gamesListed": [
+        "emutopia-session"
+      ]
+    },
+    "runtime": {
+      "gameGetStatus": 200,
+      "gameFile": {
+        "country": "Emutopia",
+        "startDate": "2016-01-01",
+        "gameDate": "2016-01-01",
+        "difficulty": "standard",
+        "language": "English"
+      },
+      "worldRules": {
+        "schemaVersion": 1,
+        "economy": {
+          "mode": "constrained",
+          "plan": "engine-only"
+        }
+      },
+      "hasEconomyDefinition": true,
+      "definitionId": "emutopia-kiwiland-modern",
+      "definitionFingerprint": "mf1-048pce211ktmsc",
+      "runtimeEconomyPresent": false,
+      "customRegions": true,
+      "customCities": true,
+      "regionsServed": 14,
+      "citiesServed": 14,
+      "colorsServed": {
+        "Emutopia": [
+          86,
+          156,
+          110
+        ],
+        "Kiwiland": [
+          72,
+          124,
+          190
+        ],
+        "Kaguland": [
+          214,
+          132,
+          70
+        ]
+      },
+      "markers": 66,
+      "units": 8,
+      "recomputedFingerprint": "mf1-048pce211ktmsc",
+      "fingerprintMatches": true,
+      "servedTokenInstances": 52,
+      "servedSitesMatchBundle": true,
+      "initialLines": 0,
+      "initialConstructions": 0
+    },
+    "serverStopped": true
+  },
+  "tick": {
+    "mode": "constrained",
+    "plan": "engine-only",
+    "fromDate": "2016-01-01",
+    "toDate": "2016-01-31",
+    "ticks": 1,
+    "tickDates": [
+      "2016-01-31"
+    ],
+    "lastTickDate": "2016-01-31",
+    "events": [],
+    "eventCount": 0,
+    "rejectedCommands": 0,
+    "runtimeEconomyPresentBefore": false,
+    "runtimeEconomyPresentAfter": true,
+    "linesAfter": 0,
+    "constructionsAfter": 0,
+    "pendingOrdersAfter": 0,
+    "polities": {
+      "Emutopia": {
+        "populationBefore": 27801023,
+        "populationAfter": 27842724.5345,
+        "officeWorkers": 27741723,
+        "costCentreWorkers": 59300,
+        "unemployed": 0,
+        "gdpMonthly": 174541673875,
+        "annualisedGdp": 2094500086500,
+        "taxRevenue": 48871668685,
+        "payroll": 205202708.33,
+        "interest": 0,
+        "borrowing": 0,
+        "financingGap": 0,
+        "fundedRatio": 1,
+        "welfare": {
+          "coverage": 1,
+          "coveredPeople": 28000000,
+          "housingCapacity": 28500000,
+          "growthRate": 0.0015,
+          "populationBefore": 27801023,
+          "populationAfter": 27842724.5345
+        },
+        "factory": {
+          "capacityIC": 22,
+          "allocatedIC": 0,
+          "usedIC": 0,
+          "workers": 0
+        },
+        "officeCapacity": 570,
+        "welfareCapacity": 112,
+        "factoryCapacity": 22,
+        "powerProducedMWh": 11000,
+        "powerConsumedMWh": 9460,
+        "powerDiscardedMWh": 1540,
+        "powerBalanced": true,
+        "treasuryBefore": 60000000000,
+        "treasuryAfter": 108666465976.67,
+        "debt": 0,
+        "stocks": {
+          "metals": 425000,
+          "rare_materials": 40500,
+          "parts": 60000,
+          "fuel": 114780,
+          "electricity": 0
+        },
+        "stockpile": [
+          {
+            "equipmentId": "mbt-battalion",
+            "label": "MBT (Western) Battalion",
+            "category": "land",
+            "issue": "1 battalion",
+            "count": 2
+          },
+          {
+            "equipmentId": "light-infantry-battalion",
+            "label": "Light Infantry Battalion (motorized)",
+            "category": "land",
+            "issue": "1 battalion",
+            "count": 3
+          },
+          {
+            "equipmentId": "cruise-2",
+            "label": "Cruise Missile Gen 2",
+            "category": "munitions",
+            "issue": "1 missile",
+            "count": 18
+          },
+          {
+            "equipmentId": "shell-155",
+            "label": "155 mm Artillery Shell",
+            "category": "ammunition",
+            "issue": "1 round",
+            "count": 12000
+          }
+        ],
+        "tokensOwned": 27,
+        "lines": 0,
+        "constructions": 0,
+        "bottlenecks": [],
+        "flowsUnmet": {
+          "metals": 0,
+          "rare_materials": 0,
+          "parts": 0,
+          "fuel": 0,
+          "electricity": 0
+        }
+      },
+      "Kiwiland": {
+        "populationBefore": 5358100,
+        "populationAfter": 5366137.15,
+        "officeWorkers": 5346100,
+        "costCentreWorkers": 12000,
+        "unemployed": 0,
+        "gdpMonthly": 25928585000,
+        "annualisedGdp": 311143020000,
+        "taxRevenue": 7260003800,
+        "payroll": 32010000,
+        "interest": 0,
+        "borrowing": 0,
+        "financingGap": 0,
+        "fundedRatio": 1,
+        "welfare": {
+          "coverage": 1,
+          "coveredPeople": 5500000,
+          "housingCapacity": 5600000,
+          "growthRate": 0.0015,
+          "populationBefore": 5358100,
+          "populationAfter": 5366137.15
+        },
+        "factory": {
+          "capacityIC": 6,
+          "allocatedIC": 0,
+          "usedIC": 0,
+          "workers": 0
+        },
+        "officeCapacity": 112,
+        "welfareCapacity": 22,
+        "factoryCapacity": 6,
+        "powerProducedMWh": 3000,
+        "powerConsumedMWh": 1920,
+        "powerDiscardedMWh": 1080,
+        "powerBalanced": true,
+        "treasuryBefore": 12000000000,
+        "treasuryAfter": 19227993800,
+        "debt": 0,
+        "stocks": {
+          "metals": 125000,
+          "rare_materials": 12500,
+          "parts": 20000,
+          "fuel": 34940,
+          "electricity": 0
+        },
+        "stockpile": [
+          {
+            "equipmentId": "light-infantry-battalion",
+            "label": "Light Infantry Battalion (motorized)",
+            "category": "land",
+            "issue": "1 battalion",
+            "count": 2
+          },
+          {
+            "equipmentId": "shell-155",
+            "label": "155 mm Artillery Shell",
+            "category": "ammunition",
+            "issue": "1 round",
+            "count": 4000
+          }
+        ],
+        "tokensOwned": 17,
+        "lines": 0,
+        "constructions": 0,
+        "bottlenecks": [],
+        "flowsUnmet": {
+          "metals": 0,
+          "rare_materials": 0,
+          "parts": 0,
+          "fuel": 0,
+          "electricity": 0
+        }
+      },
+      "Kaguland": {
+        "populationBefore": 1200000,
+        "populationAfter": 1200000,
+        "officeWorkers": 100000,
+        "costCentreWorkers": 1725,
+        "unemployed": 1098275,
+        "gdpMonthly": 33333333.33,
+        "annualisedGdp": 399999999.96,
+        "taxRevenue": 5000000,
+        "payroll": 316250,
+        "interest": 0,
+        "borrowing": 0,
+        "financingGap": 0,
+        "fundedRatio": 1,
+        "welfare": {
+          "coverage": 0.625,
+          "coveredPeople": 750000,
+          "housingCapacity": 100000,
+          "growthRate": 0.0011250000000000001,
+          "populationBefore": 1200000,
+          "populationAfter": 1200000
+        },
+        "factory": {
+          "capacityIC": 1,
+          "allocatedIC": 0,
+          "usedIC": 0,
+          "workers": 0
+        },
+        "officeCapacity": 2,
+        "welfareCapacity": 3,
+        "factoryCapacity": 1,
+        "powerProducedMWh": 1000,
+        "powerConsumedMWh": 125,
+        "powerDiscardedMWh": 875,
+        "powerBalanced": true,
+        "treasuryBefore": 400000000,
+        "treasuryAfter": 404683750,
+        "debt": 0,
+        "stocks": {
+          "metals": 5000,
+          "rare_materials": 500,
+          "parts": 1000,
+          "fuel": 5480,
+          "electricity": 0
+        },
+        "stockpile": [
+          {
+            "equipmentId": "light-infantry-battalion",
+            "label": "Light Infantry Battalion (motorized)",
+            "category": "land",
+            "issue": "1 battalion",
+            "count": 1
+          },
+          {
+            "equipmentId": "shell-155",
+            "label": "155 mm Artillery Shell",
+            "category": "ammunition",
+            "issue": "1 round",
+            "count": 500
+          }
+        ],
+        "tokensOwned": 8,
+        "lines": 0,
+        "constructions": 0,
+        "bottlenecks": [],
+        "flowsUnmet": {
+          "metals": 0,
+          "rare_materials": 0,
+          "parts": 0,
+          "fuel": 0,
+          "electricity": 0
+        }
+      }
+    }
+  },
+  "ui": {
+    "ok": true,
+    "consoleErrors": [],
+    "steps": [],
+    "screenshots": [
+      "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\library-emutopia.png",
+      "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\map-custom-regions.png",
+      "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\map-world-view.png",
+      "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\map-emutopia.png",
+      "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\map-emutopia-capital.png",
+      "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\map-kiwiland-kaguland.png",
+      "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\map-kiwiland-north.png",
+      "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\map-world-view-2.png",
+      "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\after-engine-only-skip.png",
+      "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\ledger-emutopia.png",
+      "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\construction-emutopia.png",
+      "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\industry-emutopia.png"
+    ],
+    "library": {
+      "tabClicked": true,
+      "hasScenarioCard": true,
+      "hasSubtitle": true,
+      "excerpt": "Emutopia vs Kiwiland\n27,801,023 Emus. 5,358,100 Kiwis. Five years to decide who holds Kaguland.\nThe Kaguland arms race\nNew Game\nEdit\nClone Scenario\nSCENARIO\nBUILT-IN\n0 games\nModern Day\nLead any nation from 1 January 2016 on the built-in wor"
+    },
+    "map": {
+      "hasBodyCountry": true,
+      "bodyExcerpt": "Open Historia\nEmutopia vs Kiwiland Session / Emutopia / 2016-01-01\n⌂ Exit Game\nTimeline\n1/1/2016\n1/1/2016\n6 hours\n1/2/2016\n1 day\n1/4/2016\n3 days\n1/8/2016\n1 week\n1/31/2016\n1 month\n3/31/2016\n3 months\n6/29/2016\n6 months\n12/31/2016\n1 year\nAuto-",
+      "hasMapHandle": true,
+      "center": {
+        "lng": 27.53303733783457,
+        "lat": 13.162268410156852
+      },
+      "zoom": 3.546453673620079,
+      "bounds": {
+        "west": -15.314276390855724,
+        "south": -13.815467981661016,
+        "east": 70.38035106652302,
+        "north": 37.50411225678525
+      },
+      "sources": [
+        "satellite-lowres",
+        "satellite",
+        "terrain-source",
+        "custom-regions-source",
+        "ownership-transition-sweep-source",
+        "polity-boundaries-source",
+        "country-curved-label-source",
+        "country-live-polity-line-label-source",
+        "country-live-polity-point-label-source",
+        "country-point-label-source",
+        "markers-source",
+        "units-orders-source",
+        "units-source",
+        "seasons-tint-source",
+        "fronts-weather-source",
+        "cities-source"
+      ],
+      "customRegionLayers": [
+        "custom-regions-fill-far",
+        "custom-regions-fill",
+        "custom-regions-local-outline"
+      ],
+      "markerLayers": [
+        "markers-shapes-strategic",
+        "markers-labels-strategic",
+        "markers-shapes-regional",
+        "markers-labels-regional",
+        "markers-shapes-local",
+        "markers-labels-local"
+      ],
+      "allLayers": [
+        "strategy-map-base",
+        "satellite-lowres-layer",
+        "satellite-layer",
+        "hills",
+        "custom-regions-fill-far",
+        "custom-regions-fill",
+        "ownership-transition-sweep-fill",
+        "custom-regions-local-outline",
+        "seasons-tint",
+        "polity-boundaries-shadow",
+        "polity-boundaries",
+        "fronts-weather-wash",
+        "fronts-weather-pattern",
+        "fronts-weather-pattern-b",
+        "fronts-weather-pattern-c",
+        "units-heading",
+        "units-station",
+        "country-curved-labels",
+        "country-line-labels-live-world",
+        "country-line-labels-live-detail",
+        "country-labels-live-managed",
+        "country-labels-live-overlap",
+        "country-labels",
+        "cities-shapes",
+        "cities-capitals",
+        "cities-labels",
+        "markers-shapes-strategic",
+        "markers-labels-strategic",
+        "markers-shapes-regional",
+        "markers-labels-regional",
+        "markers-shapes-local",
+        "markers-labels-local",
+        "units-fill",
+        "units-icons",
+        "units-name"
+      ],
+      "markersInDom": 0,
+      "title": "Open Historia"
+    },
+    "engineOnlySkip": {
+      "attempted": true,
+      "completed": true,
+      "elapsedMs": 1105,
+      "gameDate": "2016-01-31",
+      "startDate": "2016-01-01",
+      "round": 2,
+      "runtimeEconomyPresent": true,
+      "ticks": 1,
+      "lastTickDate": "2016-01-31",
+      "worldRules": {
+        "schemaVersion": 1,
+        "economy": {
+          "mode": "constrained",
+          "plan": "engine-only"
+        }
+      },
+      "economyDefinitionId": "emutopia-kiwiland-modern",
+      "emutopia": {
+        "officeWorkers": 27741723,
+        "gdpMonthly": 174541673875,
+        "taxRevenue": 48871668685,
+        "payroll": 205202708.33,
+        "populationAfter": 27842724.5345,
+        "bottlenecks": 0
+      },
+      "uiDateShowsJan31": true,
+      "bodyExcerpt": "Open Historia\nEmutopia vs Kiwiland Session / Emutopia / 2016-01-01\n⌂ Exit Game\nTimeline\n↩ Undo last turn\n1 turn can be undone\n1/31/2016\n1/31/2016\n6 hours\n2/1/2016\n1 day\n2/3/2016\n3 days\n2/7/2016\n1 week\n3/1/2016\n1 month\n4/30/2016\n3 months\n7/29/2016\n6 months\n1/30/2017\n1 year\nAuto-jump\nhours\ndays\nweeks\nmonths\nyears\nGo\n0 AI"
+    },
+    "ledger": {
+      "buttonFound": true,
+      "panelFound": true,
+      "view": "ledger",
+      "hasEmutopia": true,
+      "hasKiwiland": true,
+      "hasKaguland": true,
+      "hasGdp": true,
+      "hasWorkforce": true,
+      "hasWelfare": true,
+      "hasBottlenecks": true,
+      "hasUnemployed": true,
+      "ranAtLeastOneTick": true,
+      "ticksOne": true,
+      "lastTickShowsJan31": true,
+      "hasGdpFigure": true,
+      "hasTreasury": true,
+      "excerpt": "Ledger\n✕\nEngine-computed · read only\nConstrained ledger\nUnit Dollars\nTicks 1\nLast tick 2016-01-31\nCarry (days) 0\nYOUR COUNTRY\nEmutopia\nTREASURY\n108,666,465,976.67 Dollars\nRevenue 48,871,668,685 Dollars\nSpending 205,202,708.33 Dollars of 205,202,708.33 Dollars planned\nTOP BOTTLENECKS\n0\nNo bottlenecks are recorded.\nWORKFORCE & PAYROLL\nGDP (monthly)\n174,541,673,875 Dollars\nTax revenue\n48,871,668,685 Dollars\nPayroll\n205,202,708.33 Dollars\nInterest\n0 Dollars\nOffice workers\n27,741,723\nCost-centre workers\n59,300\nUnemployed\n0\nFactory capacity\n22 IC/day\nFactory allocated\n0 IC/day\nFactory used\n0 IC/day\nFactory workers\n0\nWELFARE\nCoverage\n100%\nCovered people\n28,000,000 / 27,842,724.53\nHousing capacity\n28,500,000\nGrowth rate\n0.15%\nPopulation\n27,801,023 → 27,842,724.53\nPRODUCTION LINES\n0\nNo production lines are set for this economy.\nEQUIPMENT STOCK\n4\nMBT (Western) Battalion\n2\n1 battalion\nLight Infantr"
+    },
+    "construction": {
+      "buttonFound": true,
+      "panelFound": true,
+      "hasFactoryOption": true,
+      "hasExpand": true,
+      "hasRetool": true,
+      "hasOrderControls": true,
+      "excerpt": "Construction\n✕\nEngine-computed · orders apply next tick\nConstrained ledger\nCountry Emutopia\nUnit Dollars\nTicks 1\nLast tick 2016-01-31\nYOUR COUNTRY\nEmutopia\nFACTORY POOL\nShared with production lines\nTOTAL IC/DAY\n22 IC/day\nPRODUCTION LINES\n0 IC/day\nCONSTRUCTION\n0 IC/day\nSPARE IC/DAY\n22 IC/day\nFACTORY WORKERS\n0\nUSED LAST TICK\n0 IC/day\n\nConstruction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally.\n\nACTIVE CONSTRUCTION PROJECTS\n0\nNo construction projects are under way. Start one below.\nEXPAND OR RETOOL AN EXISTING SITE\nFor sites you already own\nExisting site\nCassowary Capital District — Office / City · capacity 170 · Cassowary Coast\nCassowary Coast Welfare — Welfare / Services · capacity 34 · Ca"
+    },
+    "industry": {
+      "buttonPresent": true,
+      "panelFound": true,
+      "hasTaxRate": true,
+      "hasFactoryPool": true,
+      "hasStartLine": true,
+      "excerpt": "Industry\n✕\nEngine-computed · orders apply next tick\nConstrained ledger\nCountry Emutopia\nUnit Dollars\nTicks 1\nLast tick 2016-01-31\nYOUR COUNTRY\nEmutopia\nFACTORY POOL\nShared with construction\nTOTAL IC/DAY\n22 IC/day\nPRODUCTION LINES\n0 IC/day\nCONSTRUCTION\n0 IC/day\nSPARE IC/DAY\n22 IC/day\nFACTORY WORKERS\n0\nUSED LAST TICK\n0 IC/day\n\nProduction lines and construction projects draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally.\n\nPRODUCTION LINES\n0\nNo production lines are running. Start one below.\nSTART A PRODUCTION LINE\nCosts and time shown before you order\nSearch products\nProduct\nChoose a product\nHeavy (tank) Brigade — 1 brigade (3 tank + 1 arty + logistics)\nMedium (IFV) Brigade — 1 brigade (3 IFV + 1 arty + logistics)\nLight (motor"
+    }
+  },
+  "limitations": [
+    "The modern factory pool starts idle by design: no production lines or construction projects are pre-seeded, so the first tick uses 0 of 22 IC/day (Emutopia), 0 of 6 (Kiwiland) and 0 of 1 (Kaguland). Full-load electricity is checked statically against the installed sites (Emutopia 11,000 MWh vs 10,010 MWh demand; Kiwiland 3,000 vs 2,070; Kaguland 1,000 vs 150).",
+    "Kaguland is deliberately a minor economy: 2 office capacity houses 100,000 people, so its first tick employs 100,000 of 1,200,000 people, generates $33.33M monthly GDP, covers 750,000 people with welfare (62.5%) and does not grow until more offices are built. No bottleneck is recorded because its welfare sites run at full capacity.",
+    "The custom landmasses sit on the built-in unlabelled ocean-relief basemap (world.basemap = 'ocean', world.background = null): no Earth labels or stock cities are shown (customRegions and customCities are both true), but Earth's coastlines remain visible under the fictional regions. Set a plain or vector background if a pure fictional sea is wanted.",
+    "UI evidence was captured against the dist/ build present at verification time. The Industry drawer and the Construction expand/retool section were still being built in source by other agents and were not in that build; the scenario carries everything those controls need (90-item equipment catalog, 52 owned sites, factory capacity, construction recipes). Re-run `node analysis/emutopia-scenario-build.mjs --ui` after the final UI build to refresh the UI evidence.",
+    "The isolated verification starts from a fresh data dir copied from server/data minus ai-secrets.json, logs, agent and games; it never touches the live save or ports 3000/3021. The offline first-tick check and the headless UI skip are independent: the offline check runs on a copy of the game world, while the UI skip commits to the isolated game (games/emutopia-session) through the real runtime APIs."
+  ],
+  "checks": [
+    {
+      "name": "map has 14 land regions (6 Emutopia, 5 Kiwiland, 3 Kaguland)",
+      "pass": true,
+      "detail": "{\"regions\":14,\"byCountry\":{\"Emutopia\":6,\"Kiwiland\":5,\"Kaguland\":3}}"
+    },
+    {
+      "name": "all 14 land regions are coastal; every country has port regions",
+      "pass": true,
+      "detail": "{\"Emutopia\":[\"EMU-04\",\"EMU-05\"],\"Kiwiland\":[\"KIW-01\"],\"Kaguland\":[\"KAG-01\",\"KAG-02\"]}"
+    },
+    {
+      "name": "no cross-country land borders (three separate landmasses)",
+      "pass": true
+    },
+    {
+      "name": "expected adjacency (Emutopia 7 pairs, Kiwiland 3, Kaguland 2, 12 total)",
+      "pass": true,
+      "detail": "pairs=12"
+    },
+    {
+      "name": "definition mapFingerprint matches bundle MapFacts",
+      "pass": true,
+      "detail": "mf1-048pce211ktmsc"
+    },
+    {
+      "name": "served scenario fingerprint matches runtime world + definition",
+      "pass": true,
+      "detail": "mf1-048pce211ktmsc"
+    },
+    {
+      "name": "economy catalog has 90 equipment items and 52 token instances",
+      "pass": true,
+      "detail": "equipment=90 tokens=52"
+    },
+    {
+      "name": "scenario world has no runtime economy and no pre-seeded lines/constructions",
+      "pass": true
+    },
+    {
+      "name": "all 52 economy sites have markers with regionId + economySite bindings",
+      "pass": true,
+      "detail": "52/66 markers, 14 cities"
+    },
+    {
+      "name": "every port marker region detected as hasPort",
+      "pass": true
+    },
+    {
+      "name": "scenario metadata / features / worldRules as specified",
+      "pass": true
+    },
+    {
+      "name": "scenario library lists the imported scenario with the economy feature on",
+      "pass": true
+    },
+    {
+      "name": "new game created from the scenario is active and loads",
+      "pass": true
+    },
+    {
+      "name": "Emutopia full-load electricity covered (offices 570, welfare 112, factories 22, mines 5/1/3)",
+      "pass": true,
+      "detail": "{\"powerCapacity\":11,\"powerMWh\":11000,\"fullLoadDemandMWh\":10010,\"fullLoadCovered\":true,\"spareMWh\":990,\"officeCapacity\":570,\"housingCapacity\":28500000,\"welfareCapacity\":112,\"welfareCoveragePeople\":28000000,\"factoryICPerDay\":22}"
+    },
+    {
+      "name": "Kiwiland full-load electricity covered (offices 112, welfare 22, factories 6, mines 1/1/1)",
+      "pass": true,
+      "detail": "{\"powerCapacity\":3,\"powerMWh\":3000,\"fullLoadDemandMWh\":2070,\"fullLoadCovered\":true,\"spareMWh\":930,\"officeCapacity\":112,\"housingCapacity\":5600000,\"welfareCapacity\":22,\"welfareCoveragePeople\":5500000,\"factoryICPerDay\":6}"
+    },
+    {
+      "name": "Kaguland full-load electricity covered (offices 2, welfare 3, factory 1, oil 0.5)",
+      "pass": true,
+      "detail": "{\"powerCapacity\":1,\"powerMWh\":1000,\"fullLoadDemandMWh\":150,\"fullLoadCovered\":true,\"spareMWh\":850,\"officeCapacity\":2,\"housingCapacity\":100000,\"welfareCapacity\":3,\"welfareCoveragePeople\":750000,\"factoryICPerDay\":1}"
+    },
+    {
+      "name": "Emutopia site distribution per §5",
+      "pass": true,
+      "detail": "{\"total\":27,\"byType\":{\"office\":570,\"welfare\":112,\"power\":11,\"factory\":22,\"oilfield\":3,\"metal_mine\":5,\"rare_mine\":1}}"
+    },
+    {
+      "name": "Kiwiland site distribution per §5",
+      "pass": true,
+      "detail": "{\"total\":17,\"byType\":{\"office\":112,\"welfare\":22,\"power\":3,\"factory\":6,\"metal_mine\":1,\"rare_mine\":1,\"oilfield\":1}}"
+    },
+    {
+      "name": "Kaguland site distribution per §5",
+      "pass": true,
+      "detail": "{\"total\":8,\"byType\":{\"office\":2,\"welfare\":3,\"power\":1,\"factory\":1,\"oilfield\":0.5}}"
+    },
+    {
+      "name": "first skip is one engine-only month (2016-01-01 -> 2016-01-31)",
+      "pass": true,
+      "detail": "{\"mode\":\"constrained\",\"plan\":\"engine-only\",\"ticks\":1,\"tickDates\":[\"2016-01-31\"]}"
+    },
+    {
+      "name": "first tick creates runtime ledger state, no rejected orders, no pre-seeded lines/constructions",
+      "pass": true
+    },
+    {
+      "name": "Emutopia first tick: GDP, tax, payroll, treasury, population",
+      "pass": true,
+      "detail": "{\"officeWorkers\":27741723,\"gdpMonthly\":174541673875,\"taxRevenue\":48871668685,\"payroll\":205202708.33,\"treasuryAfter\":108666465976.67,\"populationAfter\":27842724.5345,\"expected\":{\"officeWorkers\":27741723,\"gdpMonthly\":174541673875,\"taxRevenue\":48871668685,\"payroll\":205202708.33,\"treasuryAfter\":108666465976.67,\"monthlyWage\":3460.4166666666665}}"
+    },
+    {
+      "name": "Kiwiland first tick: GDP, tax, payroll, treasury, population",
+      "pass": true,
+      "detail": "{\"officeWorkers\":5346100,\"gdpMonthly\":25928585000,\"taxRevenue\":7260003800,\"payroll\":32010000,\"treasuryAfter\":19227993800,\"populationAfter\":5366137.15,\"expected\":{\"officeWorkers\":5346100,\"gdpMonthly\":25928585000,\"taxRevenue\":7260003800,\"payroll\":32010000,\"treasuryAfter\":19227993800,\"monthlyWage\":2667.5000000000005}}"
+    },
+    {
+      "name": "Kaguland first tick: small open economy runs (housing-capped GDP, welfare 62.5%, no growth past 100k housing)",
+      "pass": true,
+      "detail": "{\"officeWorkers\":100000,\"gdpMonthly\":33333333.33,\"taxRevenue\":5000000,\"payroll\":316250,\"treasuryAfter\":404683750,\"welfare\":{\"coverage\":0.625,\"coveredPeople\":750000,\"housingCapacity\":100000,\"growthRate\":0.0011250000000000001,\"populationBefore\":1200000,\"populationAfter\":1200000},\"expected\":{\"officeWorkers\":100000,\"gdpMonthly\":33333333.33,\"taxRevenue\":5000000,\"payroll\":316250,\"treasuryAfter\":404683750,\"monthlyWage\":183.33333333333334}}"
+    },
+    {
+      "name": "first tick has no bottlenecks and no ledger events for any polity",
+      "pass": true,
+      "detail": "{\"bottlenecks\":{\"Emutopia\":[],\"Kiwiland\":[],\"Kaguland\":[]},\"events\":0}"
+    },
+    {
+      "name": "electricity balances: produced = consumed + discarded, power runs offices/welfare/mines in the first tick",
+      "pass": true,
+      "detail": "{\"Emutopia\":{\"produced\":11000,\"consumed\":9460,\"discarded\":1540},\"Kiwiland\":{\"produced\":3000,\"consumed\":1920,\"discarded\":1080},\"Kaguland\":{\"produced\":1000,\"consumed\":125,\"discarded\":875}}"
+    },
+    {
+      "name": "office / welfare run at full capacity (Emutopia offices 570, welfare 112; Kiwiland 112 / 22); factories idle at 0 used IC",
+      "pass": true,
+      "detail": "{\"emuWelfare\":{\"coverage\":1,\"coveredPeople\":28000000,\"housingCapacity\":28500000,\"growthRate\":0.0015,\"populationBefore\":27801023,\"populationAfter\":27842724.5345},\"kiwWelfare\":{\"coverage\":1,\"coveredPeople\":5500000,\"housingCapacity\":5600000,\"growthRate\":0.0015,\"populationBefore\":5358100,\"populationAfter\":5366137.15},\"kagWelfare\":{\"coverage\":0.625,\"coveredPeople\":750000,\"housingCapacity\":100000,\"growthRate\":0.0011250000000000001,\"populationBefore\":1200000,\"populationAfter\":1200000},\"factories\":{\"Emutopia\":{\"capacityIC\":22,\"allocatedIC\":0,\"usedIC\":0,\"workers\":0},\"Kiwiland\":{\"capacityIC\":6,\"allocatedIC\":0,\"usedIC\":0,\"workers\":0},\"Kaguland\":{\"capacityIC\":1,\"allocatedIC\":0,\"usedIC\":0,\"workers\":0}}}"
+    },
+    {
+      "name": "stocks: Emutopia 425k metals / 40.5k rare / 60k parts / 114,780 fuel; Kiwiland 125k / 12.5k / 20k / 34,940; Kaguland 5k / 500 / 1k / 5,480",
+      "pass": true,
+      "detail": "{\"Emutopia\":{\"metals\":425000,\"rare_materials\":40500,\"parts\":60000,\"fuel\":114780,\"electricity\":0},\"Kiwiland\":{\"metals\":125000,\"rare_materials\":12500,\"parts\":20000,\"fuel\":34940,\"electricity\":0},\"Kaguland\":{\"metals\":5000,\"rare_materials\":500,\"parts\":1000,\"fuel\":5480,\"electricity\":0}}"
+    },
+    {
+      "name": "starting equipment stockpiles preserved after the tick",
+      "pass": true,
+      "detail": "{\"Emutopia\":{\"mbt-battalion\":2,\"light-infantry-battalion\":3,\"cruise-2\":18,\"shell-155\":12000},\"Kiwiland\":{\"light-infantry-battalion\":2,\"shell-155\":4000},\"Kaguland\":{\"light-infantry-battalion\":1,\"shell-155\":500}}"
+    },
+    {
+      "name": "ending stocks/demand flows are shortage-free (unmet=0 for every polity/resource)",
+      "pass": true
+    },
+    {
+      "name": "headless UI: Scenarios lists the scenario, game opens, custom-regions map renders, real engine-only 1-month skip completes (2016-01-31, ticks=1, zero console errors)",
+      "pass": true,
+      "detail": "{\"ok\":true,\"scenarioCard\":true,\"mapHandle\":true,\"customRegionLayers\":[\"custom-regions-fill-far\",\"custom-regions-fill\",\"custom-regions-local-outline\"],\"skip\":{\"attempted\":true,\"completed\":true,\"gameDate\":\"2016-01-31\",\"ticks\":1},\"consoleErrors\":0}"
+    },
+    {
+      "name": "headless UI: Ledger shows the tick-1 ledger after the skip (Ticks 1, last tick 2016-01-31, GDP figure, no bottlenecks)",
+      "pass": true,
+      "detail": "{\"ranAtLeastOneTick\":true,\"ticksOne\":true,\"lastTickShowsJan31\":true,\"hasGdpFigure\":true}"
+    }
+  ],
+  "passed": true
+}

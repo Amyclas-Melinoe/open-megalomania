@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { LEDGER_ENGINE_PHRASE, LIMITS } from "./schema.js";
 import { buildLedgerBrief, projectLedger } from "./summary.js";
+import { createEconomyState } from "./state.js";
 
 // Raw (pre-normalization) modern scenario: two polities, three equipment
 // entries producing one stockpile item, one resource and one retool target.
@@ -468,6 +469,57 @@ test("modern projection attaches workforce, fiscal, welfare, factory, lines and 
   assert.deepEqual(bland.modern.stockpile, []);
   // Deterministic projection.
   assert.deepEqual(projection, projectLedger({ definition, state, mode: "constrained", player: "Aland" }));
+});
+
+test("modern projection reads factory pool capacity from live factory tokens before tick 1 and after expansion", () => {
+  const definition = modernDefinition();
+  definition.tokens = {
+    types: [{
+      id: "factory",
+      label: "Factory",
+      role: "factory",
+      output: "",
+      outputPerCapacity: 0,
+      inputs: [],
+      priority: 40,
+      markerKind: "factory",
+      buildCost: 0,
+      buildTicks: 0,
+      expandCostPerCapacity: 0,
+      expandTicks: 0,
+      retoolCost: 0,
+      retoolTicks: 0,
+      construction: { icDaysPerCapacity: 100, inputs: [{ resource: "metals", perCapacity: 1 }] },
+    }],
+    instances: [
+      { id: "ali-works", type: "factory", owner: "Aland", region: "reg-ali", capacity: 7, label: "Aland Works" },
+      { id: "bland-works", type: "factory", owner: "Bland", region: "reg-bland", capacity: 3, label: "Bland Works" },
+    ],
+  };
+  const freshState = createEconomyState(definition, { startDate: "2026-01-01" });
+  assert.equal(freshState.ticks, 0);
+  assert.equal(freshState.modern.polities.Aland.factory.capacityIC, 0, "the engine row is empty before the first tick");
+
+  // Before tick 1 the pooling row is all zeros; the tokens are what the first
+  // tick will actually allocate against.
+  const before = projectLedger({ definition, state: freshState, mode: "constrained", player: "Aland" });
+  const alandBefore = before.polities.find((polity) => polity.polity === "Aland");
+  const blandBefore = before.polities.find((polity) => polity.polity === "Bland");
+  assert.equal(alandBefore.modern.factory.capacityIC, 7);
+  assert.equal(alandBefore.modern.factory.spareIC, 7);
+  assert.equal(blandBefore.modern.factory.capacityIC, 3, "foreign factories are not in Aland's pool");
+
+  // Expansion completes at the end of a tick: the token already holds the new
+  // capacity while the engine's last-tick row still reports the old number.
+  const expanded = JSON.parse(JSON.stringify(freshState));
+  expanded.ticks = 1;
+  expanded.tokens["ali-works"].capacity = 9;
+  expanded.modern.polities.Aland.factory = { capacityIC: 7, allocatedIC: 4, usedIC: 4, workers: 200 };
+  const after = projectLedger({ definition, state: expanded, mode: "constrained", player: "Aland" });
+  const alandAfter = after.polities.find((polity) => polity.polity === "Aland");
+  assert.equal(alandAfter.modern.factory.capacityIC, 9);
+  assert.equal(alandAfter.modern.factory.allocatedIC, 4, "last tick's allocation is still reported as such");
+  assert.equal(alandAfter.modern.factory.spareIC, 9, "next tick's spare pool uses the live capacity");
 });
 
 test("modern projection falls back to zeros/empty lists for pending, missing and malformed modern state", () => {

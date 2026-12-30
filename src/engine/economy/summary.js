@@ -77,6 +77,7 @@ const flattenBottlenecks = (polities) => {
 // malformed values fall back to zero/empty lists instead of throwing.
 const MODERN_LINE_STATUSES = new Set(["active", "retooling", "paused"]);
 const MODERN_CONSTRUCTION_STATUSES = new Set(["active", "paused"]);
+const MODERN_CONSTRUCTION_KINDS = new Set(["build", "expand", "retool"]);
 const MODERN_BRIEF_LINE_LIMIT = 4;
 const MODERN_BRIEF_CONSTRUCTION_LIMIT = 4;
 const MODERN_BRIEF_STOCKPILE_LIMIT = 4;
@@ -101,6 +102,11 @@ const finiteNumber = (value) => {
 const nonNegative = (value) => Math.max(0, finiteNumber(value));
 const ratioNumber = (value) => Math.min(1, nonNegative(value));
 const wholeNumber = (value) => Math.max(0, Math.trunc(finiteNumber(value)));
+// Old saves and malformed rows have no `kind`; behave exactly as a build.
+const modernConstructionKind = (value) => {
+  const kind = cleanText(value).toLowerCase();
+  return MODERN_CONSTRUCTION_KINDS.has(kind) ? kind : "build";
+};
 
 const modernEquipmentList = (modernDefinition) => {
   const equipment = Array.isArray(modernDefinition?.equipment) ? modernDefinition.equipment : [];
@@ -356,6 +362,8 @@ const projectModernConstructions = ({ context, polityName }) => {
   for (const { key, project } of entries) {
     if (cleanText(project.polity) !== polityName) continue;
     const id = cleanText(project.id) || key;
+    const kind = modernConstructionKind(project.kind);
+    const tokenId = cleanText(project.tokenId);
     const tokenType = cleanText(project.tokenType);
     const type = context.tokenTypesById.get(tokenType) ?? null;
     const construction = isRecord(type?.construction) ? type.construction : null;
@@ -380,6 +388,7 @@ const projectModernConstructions = ({ context, polityName }) => {
     rows.push({
       id,
       polity: polityName,
+      kind,
       tokenType,
       tokenTypeLabel,
       role,
@@ -387,7 +396,8 @@ const projectModernConstructions = ({ context, polityName }) => {
       capacity,
       reserve,
       label: cleanText(project.label) || tokenTypeLabel || id,
-      tokenId: cleanText(project.tokenId),
+      tokenId,
+      targetTokenId: kind === "build" ? "" : tokenId,
       icAllocated,
       progressICDays,
       targetICDays,
@@ -421,7 +431,7 @@ const projectModernPendingOrders = ({ context, polityName }) => {
   return rows;
 };
 
-const projectModernPolity = ({ context, polityName }) => {
+const projectModernPolity = ({ context, polityName, tokens = {} }) => {
   const rawPolities = isRecord(context.modernState?.polities) ? context.modernState.polities : {};
   const rawPolity = isRecord(rawPolities[polityName]) ? rawPolities[polityName] : {};
   const welfare = isRecord(rawPolity.welfare) ? rawPolity.welfare : {};
@@ -429,7 +439,23 @@ const projectModernPolity = ({ context, polityName }) => {
   const lines = projectModernLines({ context, polityName });
   const constructions = projectModernConstructions({ context, polityName });
   const pendingOrders = projectModernPendingOrders({ context, polityName });
-  const capacityIC = nonNegative(factory.capacityIC);
+  // The engine's last-tick row lags the live pool in two places a player sees
+  // immediately: it is all zeros before the first tick, and it still carries
+  // the old capacity for one tick after an expansion completes. The factory
+  // tokens are authoritative for the pool the next tick will allocate, so take
+  // total capacity from them and fall back to the row for partial fixtures or
+  // saves without token states.
+  const liveFactoryCapacityIC = roundTo(
+    Object.values(isRecord(tokens) ? tokens : {}).reduce((sum, tokenState) => {
+      if (!isRecord(tokenState) || cleanText(tokenState.owner) !== polityName) return sum;
+      if (tokenState.construction && tokenState.construction.kind !== "expand") return sum;
+      const type = context.tokenTypesById.get(cleanText(tokenState.type));
+      if (cleanText(type?.role) !== "factory") return sum;
+      return sum + nonNegative(tokenState.capacity);
+    }, 0),
+    6,
+  );
+  const capacityIC = liveFactoryCapacityIC > 0 ? liveFactoryCapacityIC : nonNegative(factory.capacityIC);
   const allocatedIC = nonNegative(factory.allocatedIC);
   const productionAllocatedIC = roundTo(lines.reduce((sum, line) => sum + line.icAllocated, 0), 6);
   const constructionAllocatedIC = roundTo(constructions.reduce((sum, project) => sum + project.icAllocated, 0), 6);
@@ -646,7 +672,7 @@ export const projectLedger = ({ definition: definitionInput = null, state = null
         })),
       };
     });
-    const modern = modernContext ? projectModernPolity({ context: modernContext, polityName: name }) : null;
+    const modern = modernContext ? projectModernPolity({ context: modernContext, polityName: name, tokens: ledger?.tokens ?? {} }) : null;
     return {
       polity: name,
       isPlayer: Boolean(player && name === player),
@@ -789,10 +815,11 @@ export const buildLedgerBrief = ({
       out.push(`  Construction: ${projectText}${orderText}.`);
       const shown = constructions.slice(0, MODERN_BRIEF_CONSTRUCTION_LIMIT);
       for (const project of shown) {
+        const kindPrefix = project.kind === "expand" ? "Expand " : project.kind === "retool" ? "Retool " : "";
         const progress = project.targetICDays > 0
           ? `${fmt(project.progressICDays)}/${fmt(project.targetICDays)} IC-days (${fmt(project.progressRatio * 100, 1)}%), eff ${percent(project.efficiency)}`
           : `${fmt(project.progressICDays)} IC-days, eff ${percent(project.efficiency)}`;
-        out.push(`  Construction: ${project.label} ${project.status}, IC ${fmt(project.icAllocated)}/day, progress ${progress}.`);
+        out.push(`  Construction: ${kindPrefix}${project.label} ${project.status}, IC ${fmt(project.icAllocated)}/day, progress ${progress}.`);
       }
       if (constructions.length > shown.length) {
         const rest = constructions.length - shown.length;

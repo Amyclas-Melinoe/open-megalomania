@@ -215,12 +215,12 @@ test("main.jsx wires the Ledger button beside the Advisor, lazily and exclusivel
   assert.match(hud, /<LedgerButton\s+isLedgerOpen=\{isLedgerOpen\}\s+isMobile=\{isMobile\}\s+dockStyle=\{advisorDockStyle\}/);
 
   // Opening the Ledger closes the other right-hand drawers, and they close it.
-  assert.match(main, /<LedgerButton\s+isLedgerOpen=\{isLedgerOpen\}\s+isMobile=\{isMobile\}\s+dockStyle=\{advisorDockStyle\}\s+onToggle=\{\(\) => \{\s+setIsWarRoomOpen\(false\);\s+setIsCountryOpen\(false\);\s+setIsAdvisorOpen\(false\);\s+setIsConstructionOpen\(false\);\s+setIsLedgerOpen\(\(open\) => !open\);\s+\}\}\s*\/>/);
+  assert.match(main, /<LedgerButton\s+isLedgerOpen=\{isLedgerOpen\}\s+isMobile=\{isMobile\}\s+dockStyle=\{advisorDockStyle\}\s+onToggle=\{\(\) => \{\s+setIsWarRoomOpen\(false\);\s+setIsCountryOpen\(false\);\s+setIsAdvisorOpen\(false\);\s+setIsConstructionOpen\(false\);\s+setIsIndustryOpen\(false\);\s+setIsLedgerOpen\(\(open\) => !open\);\s+\}\}\s*\/>/);
   assert.match(main, /<AdvisorButton[\s\S]*?setIsAdvisorOpen\(\(open\) => !open\);\s+setIsLedgerOpen\(false\);\s+\}\}\s*\/>/);
-  assert.match(main, /const openAdvisor = useCallback\(\(seedPrompt\) => \{\s*setIsCountryOpen\(false\);\s*setIsLedgerOpen\(false\);\s*setIsConstructionOpen\(false\);\s*setIsAdvisorOpen\(true\);/);
-  assert.match(main, /const toggleCountry = \(\) => \{\s*setIsWarRoomOpen\(false\);\s*setIsAdvisorOpen\(false\);\s*setIsConstructionOpen\(false\);\s*setIsCountryOpen\(\(open\) => !open\);\s*setIsLedgerOpen\(false\);\s*\};/);
-  assert.match(main, /const toggleWarRoom = \(\) => \{[\s\S]*?setIsWarRoomOpen\(\(open\) => !open\);\s*setIsLedgerOpen\(false\);\s*setIsConstructionOpen\(false\);\s*\};/);
-  assert.match(main, /const rightDrawerOpen = isAdvisorOpen \|\| isCountryOpen \|\| isLedgerOpen \|\| isConstructionOpen \|\| isWarRoomOpen;/);
+  assert.match(main, /const openAdvisor = useCallback\(\(seedPrompt\) => \{\s*setIsCountryOpen\(false\);\s*setIsLedgerOpen\(false\);\s*setIsConstructionOpen\(false\);\s*setIsIndustryOpen\(false\);\s*setIsAdvisorOpen\(true\);/);
+  assert.match(main, /const toggleCountry = \(\) => \{\s*setIsWarRoomOpen\(false\);\s*setIsAdvisorOpen\(false\);\s*setIsConstructionOpen\(false\);\s*setIsIndustryOpen\(false\);\s*setIsCountryOpen\(\(open\) => !open\);\s*setIsLedgerOpen\(false\);\s*\};/);
+  assert.match(main, /const toggleWarRoom = \(\) => \{[\s\S]*?setIsWarRoomOpen\(\(open\) => !open\);\s*setIsLedgerOpen\(false\);\s*setIsConstructionOpen\(false\);\s*setIsIndustryOpen\(false\);\s*\};/);
+  assert.match(main, /const rightDrawerOpen = isAdvisorOpen \|\| isCountryOpen \|\| isLedgerOpen \|\| isConstructionOpen \|\| isIndustryOpen \|\| isWarRoomOpen;/);
   assert.match(main, /useBackToClose\(isLedgerOpen, \(\) => setIsLedgerOpen\(false\)\);/);
   // The phone's bottom-panel effect and the map card's Stats button put it away too.
   const phone = main.slice(main.indexOf("if (!isMobile || !activeBottomPanel) return undefined;"), main.indexOf("const onCardOpened"));

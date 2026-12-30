@@ -347,6 +347,7 @@ const expectedAlandConstructions = () => [
   {
     id: "build-mine-1",
     polity: "Aland",
+    kind: "build",
     tokenType: "metal_mine",
     tokenTypeLabel: "Metal Mine",
     role: "source",
@@ -355,6 +356,7 @@ const expectedAlandConstructions = () => [
     reserve: 300000,
     label: "Outback mine",
     tokenId: "site-metal_mine-1",
+    targetTokenId: "",
     icAllocated: 2,
     progressICDays: 300,
     targetICDays: 600,
@@ -375,6 +377,7 @@ const expectedAlandConstructions = () => [
   {
     id: "build-office-1",
     polity: "Aland",
+    kind: "build",
     tokenType: "office",
     tokenTypeLabel: "Office / City",
     role: "office",
@@ -383,6 +386,7 @@ const expectedAlandConstructions = () => [
     reserve: null,
     label: "Civic office",
     tokenId: "site-office-1",
+    targetTokenId: "",
     icAllocated: 3,
     progressICDays: 600,
     targetICDays: 2000,
@@ -406,6 +410,7 @@ const expectedBlandConstructions = () => [
   {
     id: "build-factory-1",
     polity: "Bland",
+    kind: "build",
     tokenType: "factory",
     tokenTypeLabel: "Factory",
     role: "factory",
@@ -414,6 +419,7 @@ const expectedBlandConstructions = () => [
     reserve: null,
     label: "Border factory",
     tokenId: "site-factory-1",
+    targetTokenId: "",
     icAllocated: 1,
     progressICDays: 20,
     targetICDays: 100,
@@ -421,6 +427,198 @@ const expectedBlandConstructions = () => [
     efficiency: 0.5,
     status: "paused",
     last: { workICDays: 0, inputs: [], workers: 0, payroll: 0 },
+  },
+];
+
+// Raw state mixing an old build project with no `kind` (defaults to build), an
+// expansion targeting an owned office, a retool of a mine to a factory and a
+// retool of an office to a source mine (which carries a derived reserve).
+const expansionState = () => {
+  const state = baseState();
+  state.tokens = {
+    "site-office-a": { type: "office", owner: "Aland", explicitOwner: true, label: "Civic office", region: "reg-a", capacity: 2, links: [] },
+    "site-mine-a": { type: "metal_mine", owner: "Aland", explicitOwner: true, label: "Outback mine", region: "reg-b", capacity: 1, reserve: 300000, links: [] },
+    "site-office-b": { type: "office", owner: "Aland", explicitOwner: true, label: "Old bureau", region: "reg-a", capacity: 3, links: [] },
+  };
+  state.modern.constructions = {
+    "build-welfare-1": {
+      id: "build-welfare-1",
+      polity: "Aland",
+      tokenType: "welfare",
+      tokenId: "site-welfare-1",
+      region: "reg-a",
+      capacity: 1,
+      label: "New welfare",
+      icAllocated: 1,
+      progressICDays: 100,
+      efficiency: 0.5,
+      status: "active",
+      last: { workICDays: 30, inputs: { metals: 1200, rare_materials: 70, parts: 300 }, workers: 50, payroll: 300 },
+    },
+    "expand-office-a": {
+      id: "expand-office-a",
+      kind: "expand",
+      polity: "Aland",
+      tokenType: "office",
+      tokenId: "site-office-a",
+      region: "reg-a",
+      capacity: 2,
+      label: "Civic office",
+      icAllocated: 4,
+      progressICDays: 500,
+      efficiency: 0.8,
+      status: "active",
+      last: { workICDays: 120, inputs: { metals: 3600, rare_materials: 48, parts: 300 }, workers: 200, payroll: 1200 },
+    },
+    "retool-mine-a": {
+      id: "retool-mine-a",
+      kind: "retool",
+      polity: "Aland",
+      tokenType: "factory",
+      tokenId: "site-mine-a",
+      region: "reg-b",
+      capacity: 2,
+      label: "Outback factory",
+      icAllocated: 2,
+      progressICDays: 50,
+      efficiency: 1,
+      status: "paused",
+      last: { workICDays: 0, inputs: {}, workers: 0, payroll: 0 },
+    },
+    "retool-office-b": {
+      id: "retool-office-b",
+      kind: "retool",
+      polity: "Aland",
+      tokenType: "metal_mine",
+      tokenId: "site-office-b",
+      region: "reg-a",
+      capacity: 2,
+      reserve: 600000,
+      label: "Old bureau",
+      icAllocated: 3,
+      progressICDays: 600,
+      efficiency: 0.75,
+      status: "active",
+      last: { workICDays: 90, inputs: { metals: 20000, rare_materials: 400, parts: 3000 }, workers: 150, payroll: 900 },
+    },
+  };
+  state.modern.pendingOrders = [];
+  // 12 IC/day to production lines + 10 IC/day to construction = 22 allocated.
+  state.modern.polities.Aland.factory = { capacityIC: 24, allocatedIC: 22, usedIC: 20, workers: 400 };
+  return state;
+};
+
+const expectedExpansionConstructions = () => [
+  {
+    id: "build-welfare-1",
+    polity: "Aland",
+    kind: "build",
+    tokenType: "welfare",
+    tokenTypeLabel: "Welfare / Services",
+    role: "welfare",
+    region: "reg-a",
+    capacity: 1,
+    reserve: null,
+    label: "New welfare",
+    tokenId: "site-welfare-1",
+    targetTokenId: "",
+    icAllocated: 1,
+    progressICDays: 100,
+    targetICDays: 1000,
+    progressRatio: 0.1,
+    efficiency: 0.5,
+    status: "active",
+    last: {
+      workICDays: 30,
+      inputs: [
+        { resourceId: "metals", label: "Metals", unit: "t", amount: 1200 },
+        { resourceId: "rare_materials", label: "Rare materials", unit: "t", amount: 70 },
+        { resourceId: "parts", label: "Parts", unit: "t", amount: 300 },
+      ],
+      workers: 50,
+      payroll: 300,
+    },
+  },
+  {
+    id: "expand-office-a",
+    polity: "Aland",
+    kind: "expand",
+    tokenType: "office",
+    tokenTypeLabel: "Office / City",
+    role: "office",
+    region: "reg-a",
+    capacity: 2,
+    reserve: null,
+    label: "Civic office",
+    tokenId: "site-office-a",
+    targetTokenId: "site-office-a",
+    icAllocated: 4,
+    progressICDays: 500,
+    targetICDays: 2000,
+    progressRatio: 0.25,
+    efficiency: 0.8,
+    status: "active",
+    last: {
+      workICDays: 120,
+      inputs: [
+        { resourceId: "metals", label: "Metals", unit: "t", amount: 3600 },
+        { resourceId: "rare_materials", label: "Rare materials", unit: "t", amount: 48 },
+        { resourceId: "parts", label: "Parts", unit: "t", amount: 300 },
+      ],
+      workers: 200,
+      payroll: 1200,
+    },
+  },
+  {
+    id: "retool-mine-a",
+    polity: "Aland",
+    kind: "retool",
+    tokenType: "factory",
+    tokenTypeLabel: "Factory",
+    role: "factory",
+    region: "reg-b",
+    capacity: 2,
+    reserve: null,
+    label: "Outback factory",
+    tokenId: "site-mine-a",
+    targetTokenId: "site-mine-a",
+    icAllocated: 2,
+    progressICDays: 50,
+    targetICDays: 200,
+    progressRatio: 0.25,
+    efficiency: 1,
+    status: "paused",
+    last: { workICDays: 0, inputs: [], workers: 0, payroll: 0 },
+  },
+  {
+    id: "retool-office-b",
+    polity: "Aland",
+    kind: "retool",
+    tokenType: "metal_mine",
+    tokenTypeLabel: "Metal Mine",
+    role: "source",
+    region: "reg-a",
+    capacity: 2,
+    reserve: 600000,
+    label: "Old bureau",
+    tokenId: "site-office-b",
+    targetTokenId: "site-office-b",
+    icAllocated: 3,
+    progressICDays: 600,
+    targetICDays: 1200,
+    progressRatio: 0.5,
+    efficiency: 0.75,
+    status: "active",
+    last: {
+      workICDays: 90,
+      inputs: [
+        { resourceId: "metals", label: "Metals", unit: "t", amount: 20000 },
+        { resourceId: "rare_materials", label: "Rare materials", unit: "t", amount: 400 },
+        { resourceId: "parts", label: "Parts", unit: "t", amount: 3000 },
+      ],
+      workers: 150,
+      payroll: 900,
+    },
   },
 ];
 
@@ -468,6 +666,12 @@ test("construction rows join token type labels, roles, recipes and last-tick inp
   assert.equal(mine.targetICDays, 600 * 1);
   assert.equal(mine.reserve, 300000, "source projects keep their derived reserve");
   assert.equal(office.reserve, null, "non-source projects have no reserve");
+  // Raw old projects without `kind` behave as builds: tokenId is the new site,
+  // and targetTokenId is empty.
+  for (const project of [...aland.modern.constructions, ...bland.modern.constructions]) {
+    assert.equal(project.kind, "build");
+    assert.equal(project.targetTokenId, "");
+  }
   // Deterministic projection.
   assert.deepEqual(projection, projectLedger({ definition, state, mode: "constrained", player: "Aland" }));
 });
@@ -618,6 +822,94 @@ test("the Construction brief block lists at most four projects and respects the 
   assert.ok(tiny.includes(LEDGER_ENGINE_PHRASE));
 });
 
+test("expand and retool construction rows expose kind and targetTokenId with recipe-based target IC-days", () => {
+  const definition = constructionDefinition();
+  const state = expansionState();
+  const before = JSON.stringify({ definition, state });
+  const projection = projectLedger({ definition, state, mode: "constrained", player: "Aland" });
+  assert.equal(projection.installed, true);
+  assert.equal(projection.pending, false);
+  assert.equal(projection.error, "");
+  assert.equal(JSON.stringify({ definition, state }), before, "projectLedger must not mutate definition or state");
+  assert.equal(projection.polities[0].polity, "Aland", "the player's polity is focused first");
+  const aland = projection.polities.find((polity) => polity.polity === "Aland");
+  const bland = projection.polities.find((polity) => polity.polity === "Bland");
+  assert.deepEqual(aland.modern.constructions, expectedExpansionConstructions());
+  assert.deepEqual(bland.modern.constructions, [], "expand/retool projects stay scoped to their owning polity");
+
+  // Rows are sorted by project id; targetTokenId repeats tokenId for
+  // expand/retool (the existing site) and is empty for build (the new site).
+  assert.deepEqual(aland.modern.constructions.map((project) => project.id), [
+    "build-welfare-1",
+    "expand-office-a",
+    "retool-mine-a",
+    "retool-office-b",
+  ]);
+  for (const project of aland.modern.constructions) {
+    if (project.kind === "build") {
+      assert.equal(project.targetTokenId, "", `${project.id} is a build and has no target token`);
+      assert.ok(project.tokenId.length > 0, `${project.id} keeps its new tokenId`);
+    } else {
+      assert.ok(["expand", "retool"].includes(project.kind));
+      assert.equal(project.targetTokenId, project.tokenId, `${project.id} targets its existing token id`);
+    }
+  }
+
+  // targetICDays is always tokenType's construction recipe × capacity:
+  // expand uses the ADDED capacity (office 1000 × 2), retool uses the TARGET
+  // capacity with the NEW type's recipe (factory 100 × 2, metal_mine 600 × 2),
+  // and an old build without `kind` keeps the existing build calculation.
+  const byId = new Map(aland.modern.constructions.map((project) => [project.id, project]));
+  const build = byId.get("build-welfare-1");
+  assert.equal(build.kind, "build", "a raw project without kind defaults to build");
+  assert.equal(build.targetICDays, 1000 * 1);
+  const expand = byId.get("expand-office-a");
+  assert.equal(expand.kind, "expand");
+  assert.equal(expand.tokenType, "office");
+  assert.equal(expand.capacity, 2, "expand capacity is the added capacity");
+  assert.equal(expand.targetICDays, 1000 * 2);
+  assert.equal(expand.reserve, null, "expanding a non-source site has no reserve");
+  const retoolFactory = byId.get("retool-mine-a");
+  assert.equal(retoolFactory.kind, "retool");
+  assert.equal(retoolFactory.tokenType, "factory", "retool rows use the NEW target type for labels, role and recipe");
+  assert.equal(retoolFactory.tokenTypeLabel, "Factory");
+  assert.equal(retoolFactory.capacity, 2, "retool capacity is the target capacity");
+  assert.equal(retoolFactory.targetICDays, 100 * 2);
+  assert.equal(retoolFactory.reserve, null, "retooling to a non-source type has no reserve");
+  const retoolSource = byId.get("retool-office-b");
+  assert.equal(retoolSource.kind, "retool");
+  assert.equal(retoolSource.tokenType, "metal_mine");
+  assert.equal(retoolSource.targetICDays, 600 * 2);
+  assert.equal(retoolSource.reserve, 600000, "retooling to a source keeps the derived reserve");
+  assert.equal(retoolSource.tokenId, "site-office-b", "retool rows keep the target's stable token id");
+
+  // Every kind shares the construction IC pool.
+  assert.equal(aland.modern.factory.productionAllocatedIC, 12);
+  assert.equal(aland.modern.factory.constructionAllocatedIC, 1 + 4 + 2 + 3);
+  assert.equal(aland.modern.factory.spareIC, 24 - 12 - 10);
+  // Deterministic projection.
+  assert.deepEqual(projection, projectLedger({ definition, state, mode: "constrained", player: "Aland" }));
+});
+
+test("buildLedgerBrief prefixes Expand/Retool only for non-build construction lines", () => {
+  const definition = constructionDefinition();
+  const state = expansionState();
+  const brief = buildLedgerBrief({ definition, state, mode: "constrained", player: "Aland" });
+  assert.ok(brief.startsWith("[Ledger Brief — engine-owned; mode: constrained; plan: engine-only]"));
+  assert.ok(brief.includes(LEDGER_ENGINE_PHRASE));
+  assert.ok(brief.length <= LIMITS.briefChars, `brief is ${brief.length} chars, cap is ${LIMITS.briefChars}`);
+  assert.ok(brief.includes("  Construction: 4 projects (3 active, 1 paused)."), brief);
+  // A build row (here a raw old project with no kind) keeps the unchanged text.
+  assert.ok(brief.includes("  Construction: New welfare active, IC 1/day, progress 100/1,000 IC-days (10%), eff 50%."), brief);
+  // Expand / retool rows carry the kind label in front of the project label.
+  assert.ok(brief.includes("  Construction: Expand Civic office active, IC 4/day, progress 500/2,000 IC-days (25%), eff 80%."), brief);
+  assert.ok(brief.includes("  Construction: Retool Outback factory paused, IC 2/day, progress 50/200 IC-days (25%), eff 100%."), brief);
+  assert.ok(brief.includes("  Construction: Retool Old bureau active, IC 3/day, progress 600/1,200 IC-days (50%), eff 75%."), brief);
+  // Build lines are never prefixed with the kind name.
+  assert.ok(!brief.includes("Construction: Build "), brief);
+  assert.equal(brief, buildLedgerBrief({ definition, state, mode: "constrained", player: "Aland" }));
+});
+
 test("malformed construction state and pending orders never throw and fall back safely", () => {
   const definition = constructionDefinition();
 
@@ -724,6 +1016,8 @@ test("malformed construction state and pending orders never throw and fall back 
   assert.ok(["active", "paused"].includes(partial.status));
   assert.equal(partial.reserve, null);
   assert.equal(partial.tokenId, "site-partial-1");
+  assert.equal(partial.kind, "build", "a raw project without kind projects as a build");
+  assert.equal(partial.targetTokenId, "", "a build has no target token");
   assert.ok(partial.label.length > 0, "label falls back to the token type label");
   assert.equal(partial.last.workICDays, 0);
   assert.equal(partial.last.workers, 0);

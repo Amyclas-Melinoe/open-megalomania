@@ -104,3 +104,7 @@ The demo is seeded by `analysis/modern-demo-seed.mjs` and captured by `analysis/
 ## Follow-up: construction lines and office electricity (same day)
 
 The interim construction limitation above is superseded by [construction-lines.md](construction-lines.md) on branch `feat/construction-lines`: token types now carry a construction recipe (IC-days + materials per capacity), construction projects share the factory pool with production lines and complete into real tokens, the player has a Construction drawer to order/allocate/pause/cancel sites, and every token role — including offices — consumes its declared `inputs` generically. Evidence is in [construction-ui/](construction-ui/).
+
+## Playable follow-up (2026-12-30)
+
+[playable-modern-followups.md](playable-modern-followups.md) turns the above into a playable loop: the player **Industry** drawer starts/updates/retools/cancels production lines and sets tax policy, existing sites can be **expanded or retooled** as construction jobs that emit "Construction complete" events, the factory pool reads live token capacity (so turn 0 shows the true 22 IC/day and a completed expansion counts immediately), and the compact **Emutopia vs Kiwiland** scenario ships as [scenarios/emutopia-kiwiland/](../scenarios/emutopia-kiwiland/README.md). Real-UI evidence (desktop + phone, five engine-only months) is in [playable-modern-ui/](playable-modern-ui/); these follow-ups ship as `v2.5.6-open-megalomania.5`.

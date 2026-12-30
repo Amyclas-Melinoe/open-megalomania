@@ -48,6 +48,10 @@ export const constructionTargetICDays = (type, capacity) => {
   return roundQty(clamp(recipe.icDaysPerCapacity * num(capacity, 0), 0, LIMITS.maxAmount));
 };
 
+// Construction project kinds: `build` creates a new token; `expand` and
+// `retool` modify the existing token named by the project's `tokenId`.
+export const CONSTRUCTION_KINDS = Object.freeze(["build", "expand", "retool"]);
+
 // `last` records what one construction project did on the previous tick.
 export const emptyConstructionLast = (type) => ({
   workICDays: 0,
@@ -62,13 +66,26 @@ const reserveForConstruction = (type, capacity) => {
   return roundQty(clamp(recipe.reservePerCapacity * num(capacity, 0), 0, LIMITS.maxAmount));
 };
 
-export const createModernConstruction = (definition, { id, polity, tokenType, tokenId, region, capacity, ic = 0, label = "" }) => {
+export const createModernConstruction = (definition, {
+  id, kind = "build", polity, tokenType, tokenId, region, capacity, ic = 0, label = "", reserve: reserveInput,
+}) => {
   const type = tokenTypeIndex(definition).get(tokenType);
   const cleanCapacity = roundQty(nonNeg(capacity, 0));
-  const reserve = reserveForConstruction(type, cleanCapacity);
+  const normalizedKind = CONSTRUCTION_KINDS.includes(kind) ? kind : "build";
+  let reserve;
+  if (normalizedKind === "expand") {
+    // An expansion keeps the target's existing reserve (if it has one) rather
+    // than deriving a new one from the added capacity.
+    if (type?.role === "source" && reserveInput !== undefined && reserveInput !== null && reserveInput !== "" && isFiniteNumber(Number(reserveInput))) {
+      reserve = roundQty(nonNeg(reserveInput, 0));
+    }
+  } else {
+    reserve = reserveForConstruction(type, cleanCapacity);
+  }
   const icAllocated = roundQty(nonNeg(ic, 0));
   return {
     id,
+    kind: normalizedKind,
     polity,
     tokenType: type?.id ?? tokenType,
     tokenId,
@@ -258,15 +275,25 @@ const normalizeConstructionLast = (raw, type) => {
 // modern polity and a buildable token type, carries a valid token id, has a
 // positive capacity and a non-empty region. Numbers are clamped and `last`
 // inputs are keyed by the recipe's resources.
-const normalizeConstructionProject = (key, raw, definition, { typesById, takenTokenIds }) => {
+const normalizeConstructionProject = (key, raw, definition, { typesById, existingTokenIds, takenTokenIds }) => {
   if (!ID_PATTERN.test(key) || !isRecord(raw)) return null;
   const polity = cleanText(raw.polity);
   if (!definition.polities.some((entry) => entry.polity === polity)) return null;
+  const kind = cleanText(raw.kind) || "build";
+  if (!CONSTRUCTION_KINDS.includes(kind)) return null;
   const tokenType = cleanText(raw.tokenType);
   const type = typesById.get(tokenType);
   if (!type || !type.construction) return null;
   const tokenId = cleanText(raw.tokenId);
-  if (!ID_PATTERN.test(tokenId) || takenTokenIds.has(tokenId)) return null;
+  if (!ID_PATTERN.test(tokenId)) return null;
+  if (kind === "build") {
+    // A build project creates its own new token id, which cannot collide with
+    // an existing token or another project's new token.
+    if (takenTokenIds.has(tokenId)) return null;
+  } else if (existingTokenIds && !existingTokenIds.has(tokenId)) {
+    // Expand/retool projects must name an existing target token.
+    return null;
+  }
   const region = cleanText(raw.region);
   if (!region || region.length > LIMITS.regionIdChars) return null;
   const rawCapacity = num(raw.capacity, 0);
@@ -275,9 +302,16 @@ const normalizeConstructionProject = (key, raw, definition, { typesById, takenTo
   const targetICDays = constructionTargetICDays(type, capacity);
   const icAllocated = roundQty(nonNeg(raw.icAllocated, 0));
   let reserve;
-  if (type.role === "source" && type.construction.reservePerCapacity !== undefined) {
-    const derived = reserveForConstruction(type, capacity) ?? 0;
-    reserve = roundQty(nonNeg(raw.reserve, derived));
+  if (type.role === "source") {
+    if (kind === "expand") {
+      // Preserve the targeted source's reserve; no new reserve is derived.
+      if (raw.reserve !== undefined && raw.reserve !== null && raw.reserve !== "" && isFiniteNumber(Number(raw.reserve))) {
+        reserve = roundQty(nonNeg(raw.reserve, 0));
+      }
+    } else if (type.construction.reservePerCapacity !== undefined) {
+      const derived = reserveForConstruction(type, capacity) ?? 0;
+      reserve = roundQty(nonNeg(raw.reserve, derived));
+    }
   }
   const savedStatus = cleanText(raw.status);
   const status = savedStatus === "active" || savedStatus === "paused"
@@ -285,6 +319,7 @@ const normalizeConstructionProject = (key, raw, definition, { typesById, takenTo
     : (icAllocated > 0 ? "active" : "paused");
   return {
     id: key,
+    kind,
     polity,
     tokenType: type.id,
     tokenId,
@@ -322,13 +357,14 @@ export const normalizeModernState = (raw, definition, { tokenIds = null } = {}) 
     if (line) lines[key] = line;
   }
   const typesById = tokenTypeIndex(definition);
-  const takenTokenIds = new Set(tokenIds ?? []);
+  const existingTokenIds = tokenIds === null || tokenIds === undefined ? null : new Set(tokenIds);
+  const takenTokenIds = new Set(existingTokenIds ?? []);
   const constructions = {};
   const rawConstructions = isRecord(raw) && isRecord(raw.constructions) ? raw.constructions : {};
   for (const [key, value] of Object.entries(rawConstructions)) {
-    const project = normalizeConstructionProject(key, value, definition, { typesById, takenTokenIds });
+    const project = normalizeConstructionProject(key, value, definition, { typesById, existingTokenIds, takenTokenIds });
     if (!project) continue;
-    takenTokenIds.add(project.tokenId);
+    if (project.kind === "build") takenTokenIds.add(project.tokenId);
     constructions[key] = project;
   }
   const pendingOrders = normalizePendingOrders(isRecord(raw) ? raw.pendingOrders : undefined);

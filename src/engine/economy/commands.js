@@ -10,7 +10,7 @@ import { createModernConstruction, createModernLine, emptyLineLast, seedTokenVar
 
 export const LEDGER_COMMAND_TYPES = Object.freeze([
   "setPolicy", "buildToken", "expandToken", "retoolToken", "setLine", "cancelLine",
-  "orderConstruction", "setConstructionAllocation", "cancelConstruction",
+  "orderConstruction", "orderExpansion", "orderRetool", "setConstructionAllocation", "cancelConstruction",
 ]);
 
 const reject = (index, command, reason) => {
@@ -160,7 +160,7 @@ export const validateLedgerCommands = (commandsInput, definition, { state = null
       accepted.push({ type, polity, id, product, ic: roundQty(ic) });
       continue;
     }
-    if (type === "orderConstruction" || type === "setConstructionAllocation" || type === "cancelConstruction") {
+    if (type === "orderConstruction" || type === "orderExpansion" || type === "orderRetool" || type === "setConstructionAllocation" || type === "cancelConstruction") {
       if (!modern) {
         rejected.push(reject(index, raw, `${type} needs a modern economy definition`));
         continue;
@@ -208,6 +208,166 @@ export const validateLedgerCommands = (commandsInput, definition, { state = null
         // null marks the project as cancelled for later commands in this batch.
         batchConstructions.set(id, null);
         accepted.push({ type, polity, id });
+        continue;
+      }
+      if (type === "orderExpansion" || type === "orderRetool") {
+        const targetTokenId = cleanText(raw.tokenId);
+        const targetToken = stateTokens[targetTokenId];
+        if (!targetToken) {
+          rejected.push(reject(index, raw, `unknown token "${targetTokenId || "(empty)"}"`));
+          continue;
+        }
+        if (tokenOwner(targetToken) !== polity) {
+          rejected.push(reject(index, raw, `token "${targetTokenId}" is not owned by "${polity}"`));
+          continue;
+        }
+        if (targetToken.construction || batchTokens.has(targetTokenId)) {
+          rejected.push(reject(index, raw, `token "${targetTokenId}" already has construction in progress`));
+          continue;
+        }
+        // A target may carry only one construction project at a time, counting
+        // saved projects (unless changed/cancelled earlier in this batch) and
+        // projects ordered earlier in the same batch.
+        let blockingProjectId = "";
+        for (const [projectId, project] of Object.entries(constructions)) {
+          if (batchConstructions.has(projectId)) continue;
+          if (isRecord(project) && cleanText(project.tokenId) === targetTokenId) {
+            blockingProjectId = projectId;
+            break;
+          }
+        }
+        if (!blockingProjectId) {
+          for (const [projectId, project] of batchConstructions.entries()) {
+            if (isRecord(project) && cleanText(project.tokenId) === targetTokenId) {
+              blockingProjectId = projectId;
+              break;
+            }
+          }
+        }
+        if (blockingProjectId) {
+          rejected.push(reject(index, raw, `token "${targetTokenId}" is already targeted by construction "${blockingProjectId}"`));
+          continue;
+        }
+        const region = cleanText(targetToken.region);
+        if (!region) {
+          rejected.push(reject(index, raw, "region must not be empty"));
+          continue;
+        }
+        if (region.length > LIMITS.regionIdChars) {
+          rejected.push(reject(index, raw, "region id is too long"));
+          continue;
+        }
+        let recipe;
+        let roundedCapacity;
+        let label;
+        let reserve;
+        let commandLabel = "";
+        if (type === "orderExpansion") {
+          recipe = types.get(targetToken.type);
+          if (!recipe) {
+            rejected.push(reject(index, raw, `token "${targetTokenId}" has an unknown type`));
+            continue;
+          }
+          if (!isRecord(recipe.construction)) {
+            rejected.push(reject(index, raw, `token type "${recipe.id}" has no construction recipe`));
+            continue;
+          }
+          const capacity = Number(raw.capacity);
+          if (raw.capacity === undefined || raw.capacity === null || raw.capacity === "" || typeof raw.capacity === "boolean" || !isFiniteNumber(capacity) || !(capacity > 0) || capacity > LIMITS.maxAmount) {
+            rejected.push(reject(index, raw, "capacity must be a positive finite number"));
+            continue;
+          }
+          roundedCapacity = roundQty(capacity);
+          const targetICDays = recipe.construction.icDaysPerCapacity * roundedCapacity;
+          if (!isFiniteNumber(targetICDays) || targetICDays > LIMITS.maxAmount) {
+            rejected.push(reject(index, raw, "capacity is too large for this construction recipe"));
+            continue;
+          }
+          label = cleanText(targetToken.label).slice(0, LIMITS.labelChars) || recipe.label;
+          if (recipe.role === "source" && targetToken.reserve !== undefined && targetToken.reserve !== null && targetToken.reserve !== "" && isFiniteNumber(Number(targetToken.reserve))) {
+            reserve = roundQty(Math.max(0, Number(targetToken.reserve)));
+          }
+        } else {
+          const targetTypeId = cleanText(raw.tokenType);
+          recipe = types.get(targetTypeId);
+          if (!recipe) {
+            rejected.push(reject(index, raw, `unknown token type "${targetTypeId || "(empty)"}"`));
+            continue;
+          }
+          if (!isRecord(recipe.construction)) {
+            rejected.push(reject(index, raw, `token type "${recipe.id}" has no construction recipe`));
+            continue;
+          }
+          if (targetToken.type === recipe.id) {
+            rejected.push(reject(index, raw, `token "${targetTokenId}" is already of type "${recipe.id}"`));
+            continue;
+          }
+          const capacityProvided = raw.capacity !== undefined && raw.capacity !== null && raw.capacity !== "";
+          const capacity = Number(capacityProvided ? raw.capacity : Number(targetToken.capacity ?? 0));
+          if ((capacityProvided && typeof raw.capacity === "boolean") || !isFiniteNumber(capacity) || !(capacity > 0) || capacity > LIMITS.maxAmount) {
+            rejected.push(reject(index, raw, "capacity must be a positive finite number"));
+            continue;
+          }
+          roundedCapacity = roundQty(capacity);
+          const targetICDays = recipe.construction.icDaysPerCapacity * roundedCapacity;
+          if (!isFiniteNumber(targetICDays) || targetICDays > LIMITS.maxAmount) {
+            rejected.push(reject(index, raw, "capacity is too large for this construction recipe"));
+            continue;
+          }
+          if (recipe.role === "source" && recipe.construction.reservePerCapacity !== undefined) {
+            const derivedReserve = roundedCapacity * recipe.construction.reservePerCapacity;
+            if (!isFiniteNumber(derivedReserve) || derivedReserve > LIMITS.maxAmount) {
+              rejected.push(reject(index, raw, "capacity is too large for this construction recipe"));
+              continue;
+            }
+          }
+          commandLabel = cleanText(raw.label).slice(0, LIMITS.labelChars);
+          const targetLabel = cleanText(targetToken.label).slice(0, LIMITS.labelChars) || recipe.label;
+          label = commandLabel || targetLabel;
+        }
+        const ic = Number(raw.ic);
+        if (raw.ic === undefined || raw.ic === null || raw.ic === "" || typeof raw.ic === "boolean" || !isFiniteNumber(ic) || ic < 0 || ic > LIMITS.maxAmount) {
+          rejected.push(reject(index, raw, "ic must be a non-negative finite number"));
+          continue;
+        }
+        const requestedId = cleanText(raw.id);
+        let id;
+        if (requestedId) {
+          if (!ID_PATTERN.test(requestedId)) {
+            rejected.push(reject(index, raw, "construction id must start with a letter and use only letters, digits, \"_\" or \"-\" (at most 48 characters)"));
+            continue;
+          }
+          if (knownConstruction(requestedId)) {
+            rejected.push(reject(index, raw, `construction "${requestedId}" already exists`));
+            continue;
+          }
+          id = requestedId;
+        } else {
+          const prefix = `${type === "orderExpansion" ? "expand" : "retool"}-${targetTokenId}`;
+          id = "";
+          for (let n = 1; n < 100000; n += 1) {
+            const suffix = `-${n}`;
+            const candidate = `${prefix.slice(0, 48 - suffix.length)}${suffix}`;
+            if (ID_PATTERN.test(candidate) && !batchConstructions.has(candidate) && !isRecord(constructions[candidate])) { id = candidate; break; }
+          }
+          if (!id) {
+            rejected.push(reject(index, raw, "could not allocate a construction id"));
+            continue;
+          }
+        }
+        const kind = type === "orderExpansion" ? "expand" : "retool";
+        batchConstructions.set(id, {
+          id, kind, polity, tokenType: recipe.id, tokenId: targetTokenId, region,
+          capacity: roundedCapacity, label, icAllocated: roundQty(ic), status: ic > 0 ? "active" : "paused",
+        });
+        if (type === "orderExpansion") {
+          accepted.push({ type, polity, id, tokenId: targetTokenId, capacity: roundedCapacity, ic: roundQty(ic) });
+        } else {
+          accepted.push({
+            type, polity, id, tokenId: targetTokenId, tokenType: recipe.id, capacity: roundedCapacity, ic: roundQty(ic),
+            ...(commandLabel ? { label: commandLabel } : {}),
+          });
+        }
         continue;
       }
       // orderConstruction
@@ -585,6 +745,38 @@ export const applyLedgerCommands = (state, commands, { definition = null } = {})
         capacity: command.capacity,
         ic: command.ic,
         label: command.label || recipe.label,
+      });
+      continue;
+    }
+    if (command.type === "orderExpansion" || command.type === "orderRetool") {
+      if (!state.modern || !isRecord(state.modern)) continue;
+      if (!isRecord(state.modern.constructions)) state.modern.constructions = {};
+      if (isRecord(state.modern.constructions[command.id])) continue;
+      const targetToken = state.tokens?.[command.tokenId];
+      if (!targetToken) continue;
+      const kind = command.type === "orderExpansion" ? "expand" : "retool";
+      const targetType = types.get(targetToken.type);
+      // An expansion receipt omits tokenType (it is the target's current type);
+      // a retool receipt carries the new type to build.
+      const recipe = kind === "expand" ? targetType : types.get(command.tokenType);
+      if (!recipe || !isRecord(recipe.construction)) continue;
+      const targetLabel = cleanText(targetToken.label).slice(0, LIMITS.labelChars) || targetType?.label || targetToken.type;
+      let reserve;
+      if (kind === "expand" && targetType?.role === "source" && targetToken.reserve !== undefined && targetToken.reserve !== null && targetToken.reserve !== "" && isFiniteNumber(Number(targetToken.reserve))) {
+        reserve = roundQty(Math.max(0, Number(targetToken.reserve)));
+      }
+      const commandLabel = cleanText(command.label).slice(0, LIMITS.labelChars);
+      state.modern.constructions[command.id] = createModernConstruction(definition, {
+        id: command.id,
+        kind,
+        polity: command.polity,
+        tokenType: recipe.id,
+        tokenId: command.tokenId,
+        region: cleanText(targetToken.region),
+        capacity: command.capacity,
+        ic: command.ic,
+        label: kind === "expand" ? targetLabel : (commandLabel || targetLabel),
+        reserve,
       });
       continue;
     }

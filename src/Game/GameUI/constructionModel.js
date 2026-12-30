@@ -27,10 +27,37 @@ export const CONSTRUCTION_MESSAGES = Object.freeze({
   regionRequired: "Choose a region for this site.",
   typeRequired: "Choose a site type to build.",
   playerRequired: "No country is set for this game, so construction orders cannot be placed.",
+  siteRequired: "Choose an existing site to expand or retool.",
+  siteUnavailable: "That site is no longer available to expand or retool.",
+  actionRequired: "Choose Expand or Retool.",
+  retoolTypeRequired: "Choose a new site type to retool to.",
+  sameType: "Choose a site type different from the site's current type.",
 });
 
 const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const cleanText = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+
+// Pending-order types the Construction drawer owns. The Industry drawer owns
+// production-line and tax orders, so the two lists never show each other's.
+// Withdraw still uses each order's original `index` in the full pending list.
+export const CONSTRUCTION_ORDER_TYPES = Object.freeze([
+  "orderConstruction",
+  "setConstructionAllocation",
+  "cancelConstruction",
+  "orderExpansion",
+  "orderRetool",
+]);
+const CONSTRUCTION_ORDER_TYPE_SET = new Set(CONSTRUCTION_ORDER_TYPES);
+
+export const isConstructionOrderType = (type) => CONSTRUCTION_ORDER_TYPE_SET.has(cleanText(type));
+
+// The construction-domain slice of `row.modern.pendingOrders`, keeping each
+// order object (and its original `index`) untouched.
+export const filterConstructionOrders = (orders) => (
+  Array.isArray(orders)
+    ? orders.filter((order) => isRecord(order) && isConstructionOrderType(order.type))
+    : []
+);
 
 // A finite number from an input string/number, or null when blank or not one.
 export const finiteNumber = (value) => {
@@ -51,6 +78,45 @@ export const formatConstructionNumber = (value) => {
   const number = finiteNumber(value);
   if (number === null) return "";
   return String(Math.round(number * 1000) / 1000);
+};
+
+// The kind of an existing construction project: `build` (the default for old
+// saves and projections that predate the field), `expand` or `retool`. Unknown
+// values fall back to `build` so a malformed row never breaks the list.
+export const projectKindOf = (project) => {
+  const kind = cleanText(project?.kind).toLowerCase();
+  return kind === "expand" || kind === "retool" ? kind : "build";
+};
+
+// The one-line, plain-words label for a project row: "Build Factory",
+// "Expand Darwin Office District by 1 capacity", "Retool Darwin Office District
+// to Factory". Dynamic values make the line data-no-translate in the card.
+export const describeProjectKind = (project) => {
+  if (!isRecord(project)) return "";
+  const kind = projectKindOf(project);
+  const typeLabel = cleanText(project.tokenTypeLabel) || cleanText(project.tokenType) || "site";
+  const name = cleanText(project.label) || typeLabel || cleanText(project.id) || "project";
+  if (kind === "expand") {
+    return `Expand ${name} by ${formatConstructionNumber(nonNegative(project.capacity))} capacity`;
+  }
+  if (kind === "retool") {
+    return `Retool ${name} to ${typeLabel}`;
+  }
+  return `Build ${typeLabel}`;
+};
+
+// The target IC-days a project card shows: the projection's `targetICDays`
+// when present and positive (the summary computes it for build, expand and
+// retool), otherwise the site type's recipe × capacity as a safe fallback.
+export const projectTargetICDays = (project, buildable) => {
+  const direct = finiteNumber(project?.targetICDays);
+  if (direct !== null && direct > 0) return direct;
+  const tokenType = cleanText(project?.tokenType);
+  const recipe = (Array.isArray(buildable) ? buildable : []).find((type) => isRecord(type) && cleanText(type.id) === tokenType);
+  const icDaysPerCapacity = finiteNumber(recipe?.icDaysPerCapacity);
+  const capacity = finiteNumber(project?.capacity);
+  if (icDaysPerCapacity === null || capacity === null) return 0;
+  return Math.max(0, icDaysPerCapacity) * Math.max(0, capacity);
 };
 
 // What one construction project of `capacity` costs (spec §3/§8): IC-days,
@@ -90,6 +156,12 @@ export const ownerRuleOf = (buildable) => {
   const role = cleanText(buildable?.role);
   return role === "source" ? "land" : "country";
 };
+
+// Expand keeps the site's existing ownership semantics ("keep"); retooling to a
+// source makes the site follow the land while any other retool stays with the
+// country that owns it.
+export const ownerRuleForExpansion = () => "keep";
+export const ownerRuleForRetool = (buildable) => ownerRuleOf(buildable);
 
 // Simulate the efficiency ramp tick by tick: each tick does
 // icPerDay × efficiency × workDaysPerTick IC-days and then raises efficiency
@@ -141,6 +213,134 @@ export const effectiveConstructionIC = ({ requestedIC, existingAllocatedIC = 0, 
   return total > capacity + 1e-9 ? (requested * capacity) / total : requested;
 };
 
+// ---------------------------------------------------------------------------
+// Expanding or retooling an existing site.
+
+// The player's own existing sites that can be expanded or retooled right now:
+// active tokens whose type has a construction recipe and that are not already
+// targeted by a construction project or queued expansion/retool order. Returns
+// sorted rows carrying exactly what the picker and live previews read.
+export const eligibleExpansionSites = ({ tokens = [], buildable = [], owner = "", targetedTokenIds = [] } = {}) => {
+  const buildableIds = new Set(
+    (Array.isArray(buildable) ? buildable : [])
+      .map((type) => cleanText(type?.id))
+      .filter(Boolean),
+  );
+  const ownerName = cleanText(owner).toLowerCase();
+  // The drawer keeps its targeted sites in a Set; direct callers and tests
+  // pass an array. Accept either, or the exclusion silently does nothing.
+  const targetedIds = targetedTokenIds instanceof Set
+    ? [...targetedTokenIds]
+    : Array.isArray(targetedTokenIds) ? targetedTokenIds : [];
+  const targeted = new Set(
+    targetedIds
+      .map((id) => cleanText(id))
+      .filter(Boolean),
+  );
+  const rows = [];
+  for (const token of Array.isArray(tokens) ? tokens : []) {
+    if (!isRecord(token)) continue;
+    const id = cleanText(token.id);
+    const typeId = cleanText(token.typeId ?? token.type);
+    if (!id || !typeId || !buildableIds.has(typeId)) continue;
+    const tokenOwner = cleanText(token.owner);
+    if (ownerName && tokenOwner && tokenOwner.toLowerCase() !== ownerName) continue;
+    const status = cleanText(token.status).toLowerCase() || "active";
+    if (status !== "active") continue;
+    if (targeted.has(id)) continue;
+    const rawReserve = finiteNumber(token.reserve);
+    rows.push({
+      id,
+      label: cleanText(token.label) || cleanText(token.typeLabel) || id,
+      typeId,
+      typeLabel: cleanText(token.typeLabel) || typeId,
+      role: cleanText(token.role),
+      region: cleanText(token.region),
+      capacity: Math.max(0, finiteNumber(token.capacity) ?? 0),
+      reserve: rawReserve !== null && rawReserve >= 0 ? rawReserve : null,
+      status,
+    });
+  }
+  rows.sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id));
+  return rows;
+};
+
+// Why the picker is empty: "" when at least one site is eligible, otherwise
+// "no-sites" (owns no sites), "no-buildable-sites" (owns sites, but their types
+// have no construction recipe) or "sites-busy" (every buildable site is under
+// construction or has an expansion/retool already queued).
+export const siteChangeUnavailableReason = ({ tokens = [], buildable = [], owner = "", targetedTokenIds = [] } = {}) => {
+  const ownerName = cleanText(owner).toLowerCase();
+  const buildableIds = new Set(
+    (Array.isArray(buildable) ? buildable : [])
+      .map((type) => cleanText(type?.id))
+      .filter(Boolean),
+  );
+  const owned = (Array.isArray(tokens) ? tokens : []).filter((token) => {
+    if (!isRecord(token)) return false;
+    const tokenOwner = cleanText(token.owner);
+    return !ownerName || !tokenOwner || tokenOwner.toLowerCase() === ownerName;
+  });
+  if (owned.length === 0) return "no-sites";
+  const buildableOwned = owned.filter((token) => buildableIds.has(cleanText(token.typeId ?? token.type)));
+  if (buildableOwned.length === 0) return "no-buildable-sites";
+  return eligibleExpansionSites({ tokens, buildable, owner, targetedTokenIds }).length === 0 ? "sites-busy" : "";
+};
+
+// The buildable types a site can be retooled to: every buildable type except
+// the site's current one, in definition order.
+export const retoolTypeOptions = (site, buildable) => {
+  const currentTypeId = cleanText(site?.typeId ?? site?.type);
+  return (Array.isArray(buildable) ? buildable : []).filter((type) => {
+    if (!isRecord(type)) return false;
+    const id = cleanText(type.id);
+    return Boolean(id) && id !== currentTypeId;
+  });
+};
+
+// What adding `addedCapacity` to an existing site costs: IC-days and materials
+// as for a build, but no derived reserve — expanding keeps the target's own
+// reserve and ownership.
+export const expansionCost = (buildable, addedCapacity) => {
+  const cost = constructionCost(buildable, addedCapacity);
+  return { ...cost, reserve: null, reservePerCapacity: null };
+};
+
+// What retooling a site to `targetCapacity` of `buildable` costs: IC-days,
+// materials, and the derived reserve (capacity × reservePerCapacity) when the
+// new type is a source. Non-sources derive no reserve.
+export const retoolCost = (buildable, targetCapacity) => constructionCost(buildable, targetCapacity);
+
+// One live estimate for the expand/retool form: the cost above, the spare-aware
+// effective IC/day the request gets from the shared factory pool, and the
+// efficiency-ramp ETA for that work.
+export const estimateSiteChange = ({
+  action = "expand",
+  recipe,
+  capacity,
+  requestedIC,
+  existingAllocatedIC = 0,
+  capacityIC = 0,
+  efficiency = 0,
+  efficiencyGainPerTick = 0,
+  workDaysPerTick = 30,
+} = {}) => {
+  const retool = cleanText(action).toLowerCase() === "retool";
+  const cost = retool ? retoolCost(recipe, capacity) : expansionCost(recipe, capacity);
+  const requested = finiteNumber(requestedIC);
+  const effectiveIC = effectiveConstructionIC({ requestedIC: requested ?? 0, existingAllocatedIC, capacityIC });
+  const eta = requested !== null && cost.targetICDays > 0
+    ? estimateConstructionTicks({
+      remainingICDays: cost.targetICDays,
+      icPerDay: effectiveIC,
+      efficiency,
+      efficiencyGainPerTick,
+      workDaysPerTick,
+    })
+    : null;
+  return { cost, requestedIC: requested, effectiveIC, eta };
+};
+
 // Which polity owns a region: `world.regionOwnershipOverrides` wins over the
 // map's own baked owner/country on the catalog row. An explicit empty override
 // means the region has no owner (it does not fall back to the baked country).
@@ -185,10 +385,16 @@ const projectNameOf = (order, projectNames) => {
   return cleanText(projectNames?.[id]) || id || "project";
 };
 
+// The player's short name for a target token in a queued-order line.
+const tokenNameOf = (order, tokenNames) => {
+  const id = cleanText(order?.tokenId);
+  return cleanText(tokenNames?.[id]) || id || "site";
+};
+
 // A plain-words description of one raw pending order for the Queued orders
-// list. Names come from the catalog/buildable/projects when available and fall
-// back to the raw id; the whole line is rendered data-no-translate.
-export const describePendingOrder = (order, { regionNames = {}, typeLabels = {}, projectNames = {} } = {}) => {
+// list. Names come from the catalog/buildable/projects/tokens when available
+// and fall back to the raw id; the whole line is rendered data-no-translate.
+export const describePendingOrder = (order, { regionNames = {}, typeLabels = {}, projectNames = {}, tokenNames = {} } = {}) => {
   if (!isRecord(order)) return "";
   const type = cleanText(order.type);
   if (type === "orderConstruction") {
@@ -208,6 +414,22 @@ export const describePendingOrder = (order, { regionNames = {}, typeLabels = {},
   }
   if (type === "cancelConstruction") {
     return `Cancel ${projectNameOf(order, projectNames)}`;
+  }
+  if (type === "orderExpansion") {
+    const siteName = tokenNameOf(order, tokenNames);
+    const capacity = formatLedgerNumber(nonNegative(order.capacity));
+    const ic = formatLedgerNumber(nonNegative(order.ic));
+    return `Expand ${siteName} by ${capacity} capacity (${ic} IC/day)`;
+  }
+  if (type === "orderRetool") {
+    const siteName = tokenNameOf(order, tokenNames);
+    const tokenType = cleanText(order.tokenType);
+    const typeLabel = cleanText(typeLabels?.[tokenType]) || tokenType || "site";
+    const capacity = formatLedgerNumber(nonNegative(order.capacity));
+    const ic = formatLedgerNumber(nonNegative(order.ic));
+    const label = cleanText(order.label);
+    const labelPart = label && label !== siteName && label !== typeLabel ? ` as “${label}”` : "";
+    return `Retool ${siteName} to ${typeLabel}${labelPart} (capacity ${capacity}, ${ic} IC/day)`;
   }
   return `Queued order: ${type || "unknown"}`;
 };
@@ -229,6 +451,43 @@ export const parseConstructionForm = ({ siteType, capacity, region, ic } = {}) =
     ok: Object.keys(errors).length === 0,
     errors,
     values: { siteType: siteTypeId, region: regionId, capacity: capacityValue, ic: icValue },
+  };
+};
+
+// Validate the Expand/Retool form. Capacity (added or target) must be at least
+// 0.1 and IC/day a finite number of 0 or more; a retool must name a new
+// buildable type different from the site's current one. The optional label
+// only applies to a retool.
+export const parseSiteChangeForm = ({ action, siteId, capacity, ic, tokenType, label, site } = {}) => {
+  const errors = {};
+  const rawAction = cleanText(action).toLowerCase();
+  const actionValue = rawAction === "retool" ? "retool" : rawAction === "expand" ? "expand" : "";
+  const siteIdValue = cleanText(siteId);
+  const capacityValue = finiteNumber(capacity);
+  const icValue = finiteNumber(ic);
+  const tokenTypeId = cleanText(tokenType);
+  const labelValue = cleanText(label);
+  const currentTypeId = cleanText(site?.typeId ?? site?.type);
+  if (!actionValue) errors.action = CONSTRUCTION_MESSAGES.actionRequired;
+  if (!siteIdValue) errors.site = CONSTRUCTION_MESSAGES.siteRequired;
+  else if (!isRecord(site)) errors.site = CONSTRUCTION_MESSAGES.siteUnavailable;
+  if (capacityValue === null || capacityValue < 0.1) errors.capacity = CONSTRUCTION_MESSAGES.badCapacity;
+  if (icValue === null || icValue < 0) errors.ic = CONSTRUCTION_MESSAGES.badIc;
+  if (actionValue === "retool") {
+    if (!tokenTypeId) errors.tokenType = CONSTRUCTION_MESSAGES.retoolTypeRequired;
+    else if (currentTypeId && tokenTypeId === currentTypeId) errors.tokenType = CONSTRUCTION_MESSAGES.sameType;
+  }
+  return {
+    ok: Object.keys(errors).length === 0,
+    errors,
+    values: {
+      action: actionValue,
+      siteId: siteIdValue,
+      tokenType: actionValue === "retool" ? tokenTypeId : currentTypeId,
+      capacity: capacityValue,
+      ic: icValue,
+      label: actionValue === "retool" ? labelValue : "",
+    },
   };
 };
 
@@ -261,6 +520,32 @@ export const buildCancelOrder = ({ polity, id } = {}) => ({
   polity: cleanText(polity),
   id: cleanText(id),
 });
+
+// The two existing-site ledger commands (follow-up contract §1.2): expansion
+// adds capacity to the target token; retool changes its type/capacity (and
+// optionally its label). `label` is omitted when blank so the engine keeps the
+// target's label.
+export const buildExpansionOrder = ({ polity, tokenId, capacity, ic } = {}) => ({
+  type: "orderExpansion",
+  polity: cleanText(polity),
+  tokenId: cleanText(tokenId),
+  capacity: finiteNumber(capacity) ?? 0,
+  ic: finiteNumber(ic) ?? 0,
+});
+
+export const buildRetoolOrder = ({ polity, tokenId, tokenType, capacity, ic, label } = {}) => {
+  const order = {
+    type: "orderRetool",
+    polity: cleanText(polity),
+    tokenId: cleanText(tokenId),
+    tokenType: cleanText(tokenType),
+    capacity: finiteNumber(capacity) ?? 0,
+    ic: finiteNumber(ic) ?? 0,
+  };
+  const cleanLabel = cleanText(label);
+  if (cleanLabel) order.label = cleanLabel;
+  return order;
+};
 
 // Pure transform behind "Start construction" / Update / Pause / Resume /
 // Cancel: returns a NEW world whose `economy.modern.pendingOrders` ends with

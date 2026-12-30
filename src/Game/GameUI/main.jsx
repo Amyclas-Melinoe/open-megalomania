@@ -123,6 +123,11 @@ const LazyLedgerPanel = lazy(() =>
 const LazyConstructionPanel = lazy(() =>
   import("./construction.jsx").then((module) => ({ default: module.ConstructionPanel })),
 );
+// The Industry drawer (industry.jsx): runs production lines and sets tax
+// policy; loaded only once the player opens it.
+const LazyIndustryPanel = lazy(() =>
+  import("./industry.jsx").then((module) => ({ default: module.IndustryPanel })),
+);
 // The war room (warRoom.jsx): nothing of it loads until there is a war and the
 // player opens it.
 // A war's after-action report, put before the player once a battlefield of theirs closes (afterAction.jsx).
@@ -350,6 +355,49 @@ const ConstructionButton = ({ isConstructionOpen, isMobile, dockStyle, onToggle 
   </button>
 );
 
+// The Industry drawer's glyph, drawn like the other HUD icons: a factory.
+const IndustryDockIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 20V10l5 3V10l5 3V7l4 3V4h3v16Z" />
+    <path d="M7 20v-3M11 20v-3M15 20v-3" />
+  </svg>
+);
+
+// The Industry drawer's button, above Construction's (a phone hides the
+// country badge, so the stack there stands just above Construction's button).
+const IndustryButton = ({ isIndustryOpen, isMobile, dockStyle, onToggle }) => (
+  <button
+    type="button"
+    title="Industry"
+    aria-label="Industry"
+    aria-pressed={isIndustryOpen}
+    data-oh-theme-hud=""
+    data-oh-industry-button=""
+    onClick={onToggle}
+    style={{
+      ...baseStyle,
+      ...dockStyle,
+      // Above the Construction button (16rem + 4rem) on a desktop; on a phone
+      // above Construction's (10.6rem + 3.2rem).
+      bottom: `calc(${isMobile ? "14.1rem" : "20.4rem"} + ${SAFE_BOTTOM})`,
+      // Rides beside the open drawer, under the open panels, as the others do.
+      zIndex: 9997,
+      height: isMobile ? "3.2rem" : "4rem",
+      width: isMobile ? "3.2rem" : "4rem",
+      cursor: "pointer",
+      fontSize: isMobile ? "1.25rem" : "1.5rem",
+      borderRadius: isMobile ? "12px" : "14px",
+      background: isIndustryOpen
+        ? "var(--oh-ui-glass-active, rgba(255,255,255,0.085))"
+        : "var(--oh-ui-glass-pill, rgba(35,35,39,0.53))",
+      borderColor: isIndustryOpen ? "var(--oh-ui-glass-active-line, var(--oh-hud-border))" : "var(--oh-hud-border)",
+      transition: `${dockStyle.transition}, background 0.15s ease`,
+    }}
+  >
+    <IndustryDockIcon />
+  </button>
+);
+
 // The war room's button: a disc of red metal brushed in circles
 // (brushedMetal.js), with crossed swords cut into it. It is on screen only
 // while the player's troops are on a battlefield, and stands beside the
@@ -442,6 +490,7 @@ const Main = ({
   const [isCountryOpen, setIsCountryOpen] = useState(false);
   const [isLedgerOpen, setIsLedgerOpen] = useState(false);
   const [isConstructionOpen, setIsConstructionOpen] = useState(false);
+  const [isIndustryOpen, setIsIndustryOpen] = useState(false);
   const [isWarRoomOpen, setIsWarRoomOpen] = useState(false);
   const [shouldLoadWarRoom, setShouldLoadWarRoom] = useState(false);
   const [advisorWidth, setAdvisorWidth] = useState(readAdvisorWidth);
@@ -466,6 +515,7 @@ const Main = ({
   const [shouldLoadCountry, setShouldLoadCountry] = useState(false);
   const [shouldLoadLedger, setShouldLoadLedger] = useState(false);
   const [shouldLoadConstruction, setShouldLoadConstruction] = useState(false);
+  const [shouldLoadIndustry, setShouldLoadIndustry] = useState(false);
   const [isFullscreenEnabled, setIsFullscreenEnabled] = useState(false);
   const [showWebGLWarning, setShowWebGLWarning] = useState(false);
 
@@ -570,10 +620,11 @@ const Main = ({
       isCountryOpen && "country",
       isLedgerOpen && "ledger",
       isConstructionOpen && "construction",
+      isIndustryOpen && "industry",
       isForcesOpen && "forces",
     ].filter(Boolean);
     logDebugEvent("ui", `Open panels: ${open.length ? open.join(", ") : "(none)"}`, undefined, { verbose: true });
-  }, [activeBottomPanel, isSettingsOpen, isCheatsOpen, isAdvisorOpen, isCountryOpen, isLedgerOpen, isConstructionOpen, isForcesOpen]);
+  }, [activeBottomPanel, isSettingsOpen, isCheatsOpen, isAdvisorOpen, isCountryOpen, isLedgerOpen, isConstructionOpen, isIndustryOpen, isForcesOpen]);
 
   // Idle diplomacy drip: each real-world minute the game is open (and has a
   // running game), there is a small chance a polity messages the player's
@@ -651,6 +702,10 @@ const Main = ({
     if (isConstructionOpen) setShouldLoadConstruction(true);
   }, [isConstructionOpen]);
 
+  useEffect(() => {
+    if (isIndustryOpen) setShouldLoadIndustry(true);
+  }, [isIndustryOpen]);
+
   // The report header names the top of the Fallback list from the moment the
   // game loads; every later change to the list keeps it in step.
   useEffect(() => {
@@ -700,6 +755,7 @@ const Main = ({
     setIsCountryOpen(false);
     setIsLedgerOpen(false);
     setIsConstructionOpen(false);
+    setIsIndustryOpen(false);
     setIsAdvisorOpen(true);
     if (typeof seedPrompt === "string" && seedPrompt) setPendingAdvisorPrompt(seedPrompt);
   }, []);
@@ -757,7 +813,7 @@ const Main = ({
   const isMobile = useIsMobile();
   // (Either way it keeps clear of a notch or rounded corner on the right, like
   // the drawer; the inset is 0 on a desktop.)
-  const rightDrawerOpen = isAdvisorOpen || isCountryOpen || isLedgerOpen || isConstructionOpen || isWarRoomOpen;
+  const rightDrawerOpen = isAdvisorOpen || isCountryOpen || isLedgerOpen || isConstructionOpen || isIndustryOpen || isWarRoomOpen;
   // The diplomacy toasts (chat.jsx) sit left of the open drawer rather than
   // over the reply the player is reading in it; following the width variable
   // keeps them there through a drag. Not on a phone, where the drawer is the
@@ -781,6 +837,7 @@ const Main = ({
     setIsWarRoomOpen(false);
     setIsAdvisorOpen(false);
     setIsConstructionOpen(false);
+    setIsIndustryOpen(false);
     setIsCountryOpen((open) => !open);
     setIsLedgerOpen(false);
   };
@@ -832,6 +889,7 @@ const Main = ({
     setIsWarRoomOpen((open) => !open);
     setIsLedgerOpen(false);
     setIsConstructionOpen(false);
+    setIsIndustryOpen(false);
   };
   const advisorDockStyle = useMemo(() => (isMobile
     ? { right: `calc(0.5rem + ${SAFE_RIGHT})`, transform: "none", transition: `transform ${ADVISOR_SLIDE}` }
@@ -862,6 +920,7 @@ const Main = ({
   useBackToClose(isCountryOpen, () => setIsCountryOpen(false));
   useBackToClose(isLedgerOpen, () => setIsLedgerOpen(false));
   useBackToClose(isConstructionOpen, () => setIsConstructionOpen(false));
+  useBackToClose(isIndustryOpen, () => setIsIndustryOpen(false));
   useBackToClose(isWarRoomOpen, () => setIsWarRoomOpen(false));
   useBackToClose(isForcesOpen, () => setIsForcesOpen(false));
   useBackToClose(isCheatsOpen, () => setIsCheatsOpen(false));
@@ -889,6 +948,7 @@ const Main = ({
     setIsCountryOpen(false);
     setIsLedgerOpen(false);
     setIsConstructionOpen(false);
+    setIsIndustryOpen(false);
     const onCardOpened = () => setActiveBottomPanel(null);
     window.addEventListener(MAP_CARD_OPENED, onCardOpened);
     return () => window.removeEventListener(MAP_CARD_OPENED, onCardOpened);
@@ -901,6 +961,7 @@ const Main = ({
       setIsAdvisorOpen(false);
       setIsLedgerOpen(false);
       setIsConstructionOpen(false);
+      setIsIndustryOpen(false);
       setPendingCountryTarget(country);
       setIsCountryOpen(true);
     };
@@ -977,6 +1038,7 @@ const Main = ({
                 setIsWarRoomOpen(false);
                 setIsCountryOpen(false);
                 setIsConstructionOpen(false);
+                setIsIndustryOpen(false);
                 setIsAdvisorOpen((open) => !open);
                 setIsLedgerOpen(false);
               }}
@@ -990,6 +1052,7 @@ const Main = ({
                 setIsCountryOpen(false);
                 setIsAdvisorOpen(false);
                 setIsConstructionOpen(false);
+                setIsIndustryOpen(false);
                 setIsLedgerOpen((open) => !open);
               }}
             />
@@ -1002,7 +1065,21 @@ const Main = ({
                 setIsCountryOpen(false);
                 setIsAdvisorOpen(false);
                 setIsLedgerOpen(false);
+                setIsIndustryOpen(false);
                 setIsConstructionOpen((open) => !open);
+              }}
+            />
+            <IndustryButton
+              isIndustryOpen={isIndustryOpen}
+              isMobile={isMobile}
+              dockStyle={advisorDockStyle}
+              onToggle={() => {
+                setIsWarRoomOpen(false);
+                setIsCountryOpen(false);
+                setIsAdvisorOpen(false);
+                setIsLedgerOpen(false);
+                setIsConstructionOpen(false);
+                setIsIndustryOpen((open) => !open);
               }}
             />
           </>
@@ -1073,6 +1150,17 @@ const Main = ({
           <LazyConstructionPanel
             open={isConstructionOpen}
             onClose={() => setIsConstructionOpen(false)}
+            width={advisorCssWidth}
+            onResize={handleAdvisorResize}
+            onResizeEnd={handleAdvisorResizeEnd}
+          />
+        )}
+      </Suspense>
+      <Suspense fallback={null}>
+        {shouldLoadIndustry && (
+          <LazyIndustryPanel
+            open={isIndustryOpen}
+            onClose={() => setIsIndustryOpen(false)}
             width={advisorCssWidth}
             onResize={handleAdvisorResize}
             onResizeEnd={handleAdvisorResizeEnd}

@@ -19,8 +19,10 @@
 // Everything is data-driven: resources, equipment, token types, polities and
 // constants come from the scenario definition; no name is hard-coded here.
 import {
+  ID_PATTERN,
   LIMITS,
   cleanText,
+  isFiniteNumber,
   isRecord,
   profileSummary,
   resolveLedgerProfile,
@@ -53,6 +55,8 @@ const eventTitle = (code) => {
     case "payroll_shortage": return "Ledger payroll shortfall";
     case "equipment_shortage": return "Ledger equipment limit";
     case "construction_shortage": return "Ledger construction limit";
+    case "construction_complete": return "Construction complete";
+    case "construction_lost": return "Ledger construction lost";
     case "welfare_shortfall": return "Ledger welfare shortfall";
     default: return "Ledger notice";
   }
@@ -88,6 +92,34 @@ export const tickModernEconomy = ({
   const workersPerIC = modern.workersPerIC;
   const efficiencyStart = modern.efficiencyStart;
   const efficiencyGain = modern.efficiencyGainPerTick;
+  // Completion records collected in construction order for the end-of-tick
+  // native "Construction complete" events.
+  const completions = [];
+  // State normalization drops expand/retool projects whose target token no
+  // longer exists (the target is required to be in state.tokens). Detect those
+  // drops from the raw input so the tick can report them as lost jobs.
+  const lostConstructions = [];
+  if (isRecord(stateInput) && isRecord(stateInput.modern) && isRecord(stateInput.modern.constructions)) {
+    for (const [projectId, rawProject] of Object.entries(stateInput.modern.constructions)) {
+      if (!isRecord(rawProject)) continue;
+      const kind = cleanText(rawProject.kind) || "build";
+      if (kind !== "expand" && kind !== "retool") continue;
+      if (isRecord(state.modern.constructions) && isRecord(state.modern.constructions[projectId])) continue;
+      if (!ID_PATTERN.test(projectId)) continue;
+      const polityName = cleanText(rawProject.polity);
+      if (!definition.polities.some((entry) => entry.polity === polityName)) continue;
+      const targetType = tokenTypes.get(cleanText(rawProject.tokenType));
+      if (!targetType || !isRecord(targetType.construction)) continue;
+      const targetTokenId = cleanText(rawProject.tokenId);
+      if (!ID_PATTERN.test(targetTokenId)) continue;
+      if (isRecord(state.tokens) && isRecord(state.tokens[targetTokenId])) continue;
+      const region = cleanText(rawProject.region);
+      if (!region || region.length > LIMITS.regionIdChars) continue;
+      const rawCapacity = Number(rawProject.capacity);
+      if (typeof rawProject.capacity === "boolean" || !isFiniteNumber(rawCapacity) || !(rawCapacity > 0)) continue;
+      lostConstructions.push({ id: projectId, polity: polityName, tokenId: targetTokenId });
+    }
+  }
 
   // Reset per-tick outputs on the working copy.
   for (const name of polityNames) {
@@ -679,7 +711,15 @@ export const tickModernEconomy = ({
 
     // 4b. Construction projects: after production lines, in stable project-id
     // order, sharing the same factory actual capacity. Work is limited by the
-    // construction recipe's materials; completion creates the token.
+    // construction recipe's materials; completion creates or modifies the token.
+    for (const lost of lostConstructions) {
+      if (lost.polity !== name) continue;
+      addBottleneck(name, {
+        code: "construction_lost",
+        construction: lost.id,
+        message: `${name}: construction ${lost.id} lost its target site ${lost.tokenId}, which no longer exists.`,
+      });
+    }
     const constructions = modernState.constructions;
     for (const projectId of eligibleConstructionIds) {
       const project = isRecord(constructions) ? constructions[projectId] : null;
@@ -746,32 +786,82 @@ export const tickModernEconomy = ({
         project.progressICDays = clampQty(Math.min(targetICDays, project.progressICDays + workICDays));
       }
       if (project.progressICDays + EPSILON >= targetICDays) {
-        // Complete: the built site appears at tokenId and produces from the
-        // following tick. Sources follow the land they sit on; buildings stay
-        // with the polity that built them.
-        const owner = type.role === "source" ? "" : project.polity;
-        const derivedReserve = type.role === "source"
-          ? (recipe.reservePerCapacity !== undefined
-            ? roundQty(clampQty(project.capacity * recipe.reservePerCapacity))
-            : (project.reserve === undefined ? undefined : roundQty(project.reserve)))
-          : undefined;
-        const tokenState = {
-          owner,
-          explicitOwner: type.role !== "source",
-          type: type.id,
-          label: project.label || type.label,
-          region: project.region,
-          links: [],
-          capacity: roundQty(project.capacity),
-          ...(derivedReserve === undefined ? {} : { reserve: derivedReserve }),
-          construction: null,
-          variables: {},
-          flows: emptyTokenFlows(type),
-        };
-        seedTokenVariables(type, tokenState);
-        if (!isRecord(state.tokens)) state.tokens = {};
-        state.tokens[project.tokenId] = tokenState;
+        const projectKind = project.kind === "expand" || project.kind === "retool" ? project.kind : "build";
+        const completionLabel = project.label || type.label || type.id;
+        if (projectKind === "build") {
+          // Complete: the built site appears at tokenId and produces from the
+          // following tick. Sources follow the land they sit on; buildings stay
+          // with the polity that built them.
+          const owner = type.role === "source" ? "" : project.polity;
+          const derivedReserve = type.role === "source"
+            ? (recipe.reservePerCapacity !== undefined
+              ? roundQty(clampQty(project.capacity * recipe.reservePerCapacity))
+              : (project.reserve === undefined ? undefined : roundQty(project.reserve)))
+            : undefined;
+          const tokenState = {
+            owner,
+            explicitOwner: type.role !== "source",
+            type: type.id,
+            label: project.label || type.label,
+            region: project.region,
+            links: [],
+            capacity: roundQty(project.capacity),
+            ...(derivedReserve === undefined ? {} : { reserve: derivedReserve }),
+            construction: null,
+            variables: {},
+            flows: emptyTokenFlows(type),
+          };
+          seedTokenVariables(type, tokenState);
+          if (!isRecord(state.tokens)) state.tokens = {};
+          state.tokens[project.tokenId] = tokenState;
+          delete constructions[projectId];
+          completions.push({ polity: name, projectId, label: tokenState.label, region: project.region });
+          continue;
+        }
+        // Expand/retool: the target token must still exist and still belong to
+        // the ordering polity; otherwise the job is lost with no effect.
+        const targetToken = isRecord(state.tokens) ? state.tokens[project.tokenId] : null;
+        if (!isRecord(targetToken) || targetToken.owner !== project.polity) {
+          delete constructions[projectId];
+          addBottleneck(name, {
+            code: "construction_lost",
+            construction: projectId,
+            message: isRecord(targetToken)
+              ? `${name}: construction ${projectId} lost its target site ${project.tokenId}, which is no longer owned by ${name}.`
+              : `${name}: construction ${projectId} lost its target site ${project.tokenId}, which no longer exists.`,
+          });
+          continue;
+        }
+        if (projectKind === "expand") {
+          // Same target id, type, label, region, reserve and ownership; only
+          // capacity grows. The site keeps running at its old capacity until
+          // the following tick.
+          targetToken.capacity = clampQty((Number(targetToken.capacity) || 0) + project.capacity);
+        } else {
+          // Retool: switch type, capacity, label and reserve (derived for a
+          // source, removed otherwise) and reset variables/flows to the new
+          // type. Ownership, region and links are preserved.
+          targetToken.type = type.id;
+          targetToken.capacity = clampQty(project.capacity);
+          targetToken.label = project.label || type.label;
+          let nextReserve;
+          if (type.role === "source") {
+            const projectReserve = Number(project.reserve);
+            if (project.reserve !== undefined && project.reserve !== null && project.reserve !== "" && isFiniteNumber(projectReserve)) {
+              nextReserve = roundQty(clampQty(projectReserve));
+            } else if (recipe.reservePerCapacity !== undefined) {
+              nextReserve = roundQty(clampQty(project.capacity * recipe.reservePerCapacity));
+            }
+          }
+          if (nextReserve !== undefined) targetToken.reserve = nextReserve;
+          else delete targetToken.reserve;
+          targetToken.variables = {};
+          seedTokenVariables(type, targetToken);
+          targetToken.flows = emptyTokenFlows(type);
+          targetToken.construction = null;
+        }
         delete constructions[projectId];
+        completions.push({ polity: name, projectId, label: completionLabel, region: project.region });
         continue;
       }
       if (workICDays > 0) {
@@ -977,6 +1067,26 @@ export const tickModernEconomy = ({
           ...(entry.amount === undefined ? {} : { amount: entry.amount }),
         });
       }
+    }
+    // A completion is a success rather than a bottleneck, so its native events
+    // follow the bottleneck-derived ones, in completion order, under the same
+    // per-tick event cap. Advisory/shadow ticks emit neither.
+    for (const completion of completions) {
+      if (events.length >= LIMITS.eventsPerTick) break;
+      const index = events.length + 1;
+      events.push({
+        id: `engine-econ-${tickDate.replace(/-/g, "")}-${String(index).padStart(2, "0")}`,
+        date: tickDate,
+        round: round === null || round === undefined ? null : round,
+        source: "economy",
+        kind: "engine",
+        category: "economy",
+        title: "Construction complete",
+        description: `${completion.polity}: ${completion.label} complete${completion.region ? ` in ${completion.region}` : ""}.`,
+        polity: completion.polity,
+        code: "construction_complete",
+        construction: completion.projectId,
+      });
     }
   }
   const snapshot = {

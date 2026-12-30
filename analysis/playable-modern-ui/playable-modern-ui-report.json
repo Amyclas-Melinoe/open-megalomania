@@ -1,0 +1,1830 @@
+{
+  "ok": true,
+  "steps": [
+    {
+      "name": "emutopia-map.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\emutopia-map.png"
+    },
+    {
+      "name": "industry-top.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\industry-top.png"
+    },
+    {
+      "name": "industry-form-empty.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\industry-form-empty.png"
+    },
+    {
+      "name": "industry-form-filled.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\industry-form-filled.png"
+    },
+    {
+      "name": "industry-phone-form.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\industry-phone-form.png"
+    },
+    {
+      "name": "industry-tax-filled.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\industry-tax-filled.png"
+    },
+    {
+      "name": "industry-queued.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\industry-queued.png"
+    },
+    {
+      "name": "industry-phone-queued.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\industry-phone-queued.png"
+    },
+    {
+      "name": "construction-top.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\construction-top.png"
+    },
+    {
+      "name": "construction-change-empty.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\construction-change-empty.png"
+    },
+    {
+      "name": "construction-expand-filled.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\construction-expand-filled.png"
+    },
+    {
+      "name": "construction-phone-expand.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\construction-phone-expand.png"
+    },
+    {
+      "name": "construction-queued.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\construction-queued.png"
+    },
+    {
+      "name": "events-expansion-complete.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\events-expansion-complete.png"
+    },
+    {
+      "name": "ledger-production-lines-after-tick1.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\ledger-production-lines-after-tick1.png"
+    },
+    {
+      "name": "ledger-sites-after-tick1.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\ledger-sites-after-tick1.png"
+    },
+    {
+      "name": "industry-after-tick1-top.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\industry-after-tick1-top.png"
+    },
+    {
+      "name": "industry-lines-after-tick1.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\industry-lines-after-tick1.png"
+    },
+    {
+      "name": "industry-tax-after-tick1.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\industry-tax-after-tick1.png"
+    },
+    {
+      "name": "industry-phone-lines.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\industry-phone-lines.png"
+    },
+    {
+      "name": "construction-after-tick1-top.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\construction-after-tick1-top.png"
+    },
+    {
+      "name": "construction-site-picker-after-tick1.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\construction-site-picker-after-tick1.png"
+    },
+    {
+      "name": "construction-retool-filled.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\construction-retool-filled.png"
+    },
+    {
+      "name": "construction-phone-retool.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\construction-phone-retool.png"
+    },
+    {
+      "name": "construction-retool-queued.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\construction-retool-queued.png"
+    },
+    {
+      "name": "construction-picker-at-tick2.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\construction-picker-at-tick2.png"
+    },
+    {
+      "name": "construction-retool-active.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\construction-retool-active.png"
+    },
+    {
+      "name": "construction-retool-updated.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\construction-retool-updated.png"
+    },
+    {
+      "name": "events-retool-complete.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\events-retool-complete.png"
+    },
+    {
+      "name": "ledger-sites-after-retool.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\ledger-sites-after-retool.png"
+    },
+    {
+      "name": "construction-after-retool.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\construction-after-retool.png"
+    },
+    {
+      "name": "industry-final-top.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\industry-final-top.png"
+    },
+    {
+      "name": "industry-final-lines.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\industry-final-lines.png"
+    },
+    {
+      "name": "industry-phone-final-lines.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\industry-phone-final-lines.png"
+    },
+    {
+      "name": "emutopia-cassowary-map.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\emutopia-cassowary-map.png"
+    },
+    {
+      "name": "update-notice-industry-orders.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\update-notice-industry-orders.png"
+    },
+    {
+      "name": "update-notice-industry-orders-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\playable-modern-ui\\update-notice-industry-orders-phone.png"
+    }
+  ],
+  "consoleErrors": [],
+  "aiRequests": [],
+  "setup": {
+    "deletedPrevious": true,
+    "gameId": "emutopia-session",
+    "scenarioId": "emutopia-kiwiland",
+    "name": "Emutopia vs Kiwiland Session",
+    "active": true,
+    "startDate": "2016-01-01",
+    "gameDate": "2016-01-01",
+    "hasEconomyBeforeFirstTick": false,
+    "economySites": 52
+  },
+  "map": {
+    "hasMapHandle": true,
+    "hasEmutopia": true,
+    "hasIndustryButton": true,
+    "hasConstructionButton": true,
+    "hasLeaderboard": false,
+    "dateExcerpt": "2016-01-01",
+    "bodyExcerpt": "Open Historia\nEmutopia vs Kiwiland Session / Emutopia / 2016-01-01\n⌂ Exit Game\nTimeline\n1/1/2016\n1/1/2016\n6 hours\n1/2/2016\n1 day\n1/4/2016\n3 days\n1/8/2016\n1 week\n1/31/2016\n1 month\n3/31/2016\n3 months\n6/29/2016\n6 months\n12/31/2016\n1 year\nAuto-jump\nhours\ndays\nweek"
+  },
+  "industry": {
+    "beforeSkip": {
+      "view": "industry",
+      "lines": [],
+      "pending": [],
+      "pool": {
+        "capacity": "TOTAL IC/DAY 22 IC/day",
+        "production": "PRODUCTION LINES 0 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 22 IC/day",
+        "workers": "FACTORY WORKERS 0",
+        "used": "USED LAST TICK 0 IC/day"
+      },
+      "taxText": "YOUR COUNTRY'S BOOKS Current tax rate 28% GDP (monthly) 0 Dollars Tax revenue 0 Dollars This economy does not report monthly GDP yet, so projected revenue is shown as 0.",
+      "taxProjection": "PROJECTED REVENUE Projected monthly revenue 0 Dollars Projected revenue is monthly GDP multiplied by the rate you enter. The engine counts each tax once: higher rates bring in more to fund factory and public payroll, while households and private spending keep less.",
+      "feedback": "",
+      "hasEmptyLines": true,
+      "overflowX": false,
+      "excerpt": "Industry | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Not yet run | Country Emutopia | Unit Dollars | Ticks 0 | Last tick None yet | The ledger has not run yet — these are starting values | Orders you queue now will be applied when the engine runs its first ledger tick. | YOUR COUNTRY | Emutopia | FACTORY POOL | Shared with construction | TOTAL IC/DAY | 22 IC/day | PRODUCTION LINES | 0 IC/day | CONSTRUCTION | 0 IC/day | SPARE IC/DAY | 22 IC/day | FACTORY WORKERS | 0 | USED LAST TICK | 0 IC/day | Production lines and construction projects draw from the same factory pool. When together they ask for more than it can give,"
+    },
+    "lineOneForm": {
+      "text": "Search products Product Choose a product Heavy (tank) Brigade — 1 brigade (3 tank + 1 arty + logistics) Medium (IFV) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Light (motorized) Brigade — 1 brigade (3 inf + 1 arty + logistics) Marines (amphibious armour) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Airborne (parachute) Brigade — 1 brigade (3 inf + 1 arty + logistics) FPV/UAS Brigade — 1 brigade (2 FPV + 1 deep strike + 1 ISR) SHORAD / C-UAS Battalion — 1 battalion MLRS (Grad-like) Battalion — 1 battalion Towed Artillery Battalion — 1 battalion SPG Battalion — 1 battalion FPV/UAS Battalion — 1 battalion Logistics Battalion — 1 battalion MBT (Western) Battalion — 1 battalion IFV Battalion — 1 battalion Light Infantry Battalion (motorized) — 1 battalion Marines Battalion — 1 battalion Airborne Battalion — 1 battalion Special Forces Company — 1 company Irregular Infantry Battalion ",
+      "submitDisabled": false
+    },
+    "afterLineOne": {
+      "view": "industry",
+      "lines": [],
+      "pending": [
+        {
+          "index": "0",
+          "type": "setLine",
+          "text": "Start production line for Parts at 4 IC/day Withdraw"
+        }
+      ],
+      "pool": {
+        "capacity": "TOTAL IC/DAY 22 IC/day",
+        "production": "PRODUCTION LINES 0 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 22 IC/day",
+        "workers": "FACTORY WORKERS 0",
+        "used": "USED LAST TICK 0 IC/day"
+      },
+      "taxText": "YOUR COUNTRY'S BOOKS Current tax rate 28% GDP (monthly) 0 Dollars Tax revenue 0 Dollars This economy does not report monthly GDP yet, so projected revenue is shown as 0.",
+      "taxProjection": "PROJECTED REVENUE Projected monthly revenue 0 Dollars Projected revenue is monthly GDP multiplied by the rate you enter. The engine counts each tax once: higher rates bring in more to fund factory and public payroll, while households and private spending keep less.",
+      "feedback": "Order queued. It takes effect on the next tick. Start production line for Parts at 4 IC/day",
+      "hasEmptyLines": true,
+      "overflowX": false,
+      "excerpt": "Industry | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Emutopia | Unit Dollars | Ticks 0 | Last tick None yet | Order queued. It takes effect on the next tick. | Start production line for Parts at 4 IC/day | YOUR COUNTRY | Emutopia | FACTORY POOL | Shared with construction | TOTAL IC/DAY | 22 IC/day | PRODUCTION LINES | 0 IC/day | CONSTRUCTION | 0 IC/day | SPARE IC/DAY | 22 IC/day | FACTORY WORKERS | 0 | USED LAST TICK | 0 IC/day | Production lines and construction projects draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. | PRODUCTION LINES | 0 | "
+    },
+    "lineTwoForm": {
+      "text": "Search products Product Choose a product Heavy (tank) Brigade — 1 brigade (3 tank + 1 arty + logistics) Medium (IFV) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Light (motorized) Brigade — 1 brigade (3 inf + 1 arty + logistics) Marines (amphibious armour) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Airborne (parachute) Brigade — 1 brigade (3 inf + 1 arty + logistics) FPV/UAS Brigade — 1 brigade (2 FPV + 1 deep strike + 1 ISR) SHORAD / C-UAS Battalion — 1 battalion MLRS (Grad-like) Battalion — 1 battalion Towed Artillery Battalion — 1 battalion SPG Battalion — 1 battalion FPV/UAS Battalion — 1 battalion Logistics Battalion — 1 battalion MBT (Western) Battalion — 1 battalion IFV Battalion — 1 battalion Light Infantry Battalion (motorized) — 1 battalion Marines Battalion — 1 battalion Airborne Battalion — 1 battalion Special Forces Company — 1 company Irregular Infantry Battalion ",
+      "submitDisabled": false
+    },
+    "afterLineTwo": {
+      "view": "industry",
+      "lines": [],
+      "pending": [
+        {
+          "index": "0",
+          "type": "setLine",
+          "text": "Start production line for Parts at 4 IC/day Withdraw"
+        },
+        {
+          "index": "1",
+          "type": "setLine",
+          "text": "Start production line for SAM Interceptor at 8 IC/day Withdraw"
+        }
+      ],
+      "pool": {
+        "capacity": "TOTAL IC/DAY 22 IC/day",
+        "production": "PRODUCTION LINES 0 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 22 IC/day",
+        "workers": "FACTORY WORKERS 0",
+        "used": "USED LAST TICK 0 IC/day"
+      },
+      "taxText": "YOUR COUNTRY'S BOOKS Current tax rate 28% GDP (monthly) 0 Dollars Tax revenue 0 Dollars This economy does not report monthly GDP yet, so projected revenue is shown as 0.",
+      "taxProjection": "PROJECTED REVENUE Projected monthly revenue 0 Dollars Projected revenue is monthly GDP multiplied by the rate you enter. The engine counts each tax once: higher rates bring in more to fund factory and public payroll, while households and private spending keep less.",
+      "feedback": "Order queued. It takes effect on the next tick. Start production line for SAM Interceptor at 8 IC/day",
+      "hasEmptyLines": true,
+      "overflowX": false,
+      "excerpt": "Industry | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Emutopia | Unit Dollars | Ticks 0 | Last tick None yet | Order queued. It takes effect on the next tick. | Start production line for SAM Interceptor at 8 IC/day | YOUR COUNTRY | Emutopia | FACTORY POOL | Shared with construction | TOTAL IC/DAY | 22 IC/day | PRODUCTION LINES | 0 IC/day | CONSTRUCTION | 0 IC/day | SPARE IC/DAY | 22 IC/day | FACTORY WORKERS | 0 | USED LAST TICK | 0 IC/day | Production lines and construction projects draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. | PRODUCTIO"
+    },
+    "taxForm": {
+      "text": "YOUR COUNTRY'S BOOKS Current tax rate 28% GDP (monthly) 0 Dollars Tax revenue 0 Dollars This economy does not report monthly GDP yet, so projected revenue is shown as 0. Tax rate (%) Enter a rate from 0% to 100%. PROJECTED REVENUE Projected monthly revenue 0 Dollars Projected revenue is monthly GDP multiplied by the rate you enter. The engine counts each tax once: higher rates bring in more to fund factory and public payroll, while households and private spending keep less. Apply tax rate The new rate takes effect on the next tick. The order appears under Queued industry orders right away and can be withdrawn before time advances.",
+      "applyDisabled": false,
+      "inputValue": "32"
+    },
+    "queued": {
+      "view": "industry",
+      "lines": [],
+      "pending": [
+        {
+          "index": "0",
+          "type": "setLine",
+          "text": "Start production line for Parts at 4 IC/day Withdraw"
+        },
+        {
+          "index": "1",
+          "type": "setLine",
+          "text": "Start production line for SAM Interceptor at 8 IC/day Withdraw"
+        },
+        {
+          "index": "2",
+          "type": "setPolicy",
+          "text": "Set tax rate to 32% Withdraw"
+        }
+      ],
+      "pool": {
+        "capacity": "TOTAL IC/DAY 22 IC/day",
+        "production": "PRODUCTION LINES 0 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 22 IC/day",
+        "workers": "FACTORY WORKERS 0",
+        "used": "USED LAST TICK 0 IC/day"
+      },
+      "taxText": "YOUR COUNTRY'S BOOKS Current tax rate 28% GDP (monthly) 0 Dollars Tax revenue 0 Dollars This economy does not report monthly GDP yet, so projected revenue is shown as 0.",
+      "taxProjection": "PROJECTED REVENUE Projected monthly revenue 0 Dollars Projected revenue is monthly GDP multiplied by the rate you enter. The engine counts each tax once: higher rates bring in more to fund factory and public payroll, while households and private spending keep less.",
+      "feedback": "Order queued. It takes effect on the next tick. Set tax rate to 32%",
+      "hasEmptyLines": true,
+      "overflowX": false,
+      "excerpt": "Industry | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Emutopia | Unit Dollars | Ticks 0 | Last tick None yet | Order queued. It takes effect on the next tick. | Set tax rate to 32% | YOUR COUNTRY | Emutopia | FACTORY POOL | Shared with construction | TOTAL IC/DAY | 22 IC/day | PRODUCTION LINES | 0 IC/day | CONSTRUCTION | 0 IC/day | SPARE IC/DAY | 22 IC/day | FACTORY WORKERS | 0 | USED LAST TICK | 0 IC/day | Production lines and construction projects draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. | PRODUCTION LINES | 0 | No production lines are "
+    },
+    "afterTick1": {
+      "view": "industry",
+      "lines": [
+        {
+          "id": "line-parts-1",
+          "status": "active",
+          "text": "Parts 1 t Active Part Line line-parts-1 IC/day allocated 4 IC/day Progress 0 / 0.5 IC-days · 0% Efficiency 58% Queued units 0 Workers last tick 200 Payroll last tick 692,083.33 Dollars Output last tick 120 Parts Inputs last tick 240 t Metals, 24 t Rare materials IC/day for this line Update Change product Keep current product Heavy (tank) Brigade — 1 brigade (3 tank + 1 arty + logistics) Medium (IFV) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Light (motorized) Brigade — 1 brigade (3 inf + 1 arty + logistics) Marines (amphibious armour) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Airborne (parachute) Brigade — 1 brigade (3 inf + 1 arty + logistics) FPV/UAS Brigade — 1 brigade (2 FPV"
+        },
+        {
+          "id": "line-sam-interceptor-1",
+          "status": "active",
+          "text": "SAM Interceptor 1 missile Active Munitions Line line-sam-interceptor-1 IC/day allocated 8 IC/day Progress 0 / 4 IC-days · 0% Efficiency 58% Queued units 0 Workers last tick 400 Payroll last tick 1,384,166.67 Dollars Output last tick 30 SAM Interceptor Inputs last tick 210 t Metals, 12 t Rare materials, 24 t Parts IC/day for this line Update Change product Keep current product Heavy (tank) Brigade — 1 brigade (3 tank + 1 arty + logistics) Medium (IFV) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Light (motorized) Brigade — 1 brigade (3 inf + 1 arty + logistics) Marines (amphibious armour) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Airborne (parachute) Brigade — 1 brigade (3 inf + 1 "
+        }
+      ],
+      "pending": [],
+      "pool": {
+        "capacity": "TOTAL IC/DAY 23 IC/day",
+        "production": "PRODUCTION LINES 12 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 11 IC/day",
+        "workers": "FACTORY WORKERS 1,000",
+        "used": "USED LAST TICK 20 IC/day"
+      },
+      "taxText": "YOUR COUNTRY'S BOOKS Current tax rate 32% GDP (monthly) 174,535,382,208.33 Dollars Tax revenue 55,851,322,306.67 Dollars",
+      "taxProjection": "PROJECTED REVENUE Projected monthly revenue 55,851,322,306.67 Dollars Projected revenue is monthly GDP multiplied by the rate you enter. The engine counts each tax once: higher rates bring in more to fund factory and public payroll, while households and private spending keep less.",
+      "feedback": "",
+      "hasEmptyLines": false,
+      "overflowX": false,
+      "excerpt": "Industry | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Emutopia | Unit Dollars | Ticks 1 | Last tick 2016-01-31 | YOUR COUNTRY | Emutopia | FACTORY POOL | Shared with construction | TOTAL IC/DAY | 23 IC/day | PRODUCTION LINES | 12 IC/day | CONSTRUCTION | 0 IC/day | SPARE IC/DAY | 11 IC/day | FACTORY WORKERS | 1,000 | USED LAST TICK | 20 IC/day | Production lines and construction projects draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. | PRODUCTION LINES | 2 | Parts | 1 t | Active | Part | Line line-parts-1 | IC/day allocated | 4 IC/day | Progress | 0 / 0.5 I"
+    },
+    "taxAfterTick1": {
+      "current": "YOUR COUNTRY'S BOOKS Current tax rate 32% GDP (monthly) 174,535,382,208.33 Dollars Tax revenue 55,851,322,306.67 Dollars",
+      "projection": "PROJECTED REVENUE Projected monthly revenue 55,851,322,306.67 Dollars Projected revenue is monthly GDP multiplied by the rate you enter. The engine counts each tax once: higher rates bring in more to fund factory and public payroll, while households and private spending keep less.",
+      "inputValue": "32"
+    },
+    "pendingAfterTick1": {
+      "view": "industry",
+      "lines": [
+        {
+          "id": "line-parts-1",
+          "status": "active",
+          "text": "Parts 1 t Active Part Line line-parts-1 IC/day allocated 4 IC/day Progress 0 / 0.5 IC-days · 0% Efficiency 58% Queued units 0 Workers last tick 200 Payroll last tick 692,083.33 Dollars Output last tick 120 Parts Inputs last tick 240 t Metals, 24 t Rare materials IC/day for this line Update Change product Keep current product Heavy (tank) Brigade — 1 brigade (3 tank + 1 arty + logistics) Medium (IFV) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Light (motorized) Brigade — 1 brigade (3 inf + 1 arty + logistics) Marines (amphibious armour) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Airborne (parachute) Brigade — 1 brigade (3 inf + 1 arty + logistics) FPV/UAS Brigade — 1 brigade (2 FPV"
+        },
+        {
+          "id": "line-sam-interceptor-1",
+          "status": "active",
+          "text": "SAM Interceptor 1 missile Active Munitions Line line-sam-interceptor-1 IC/day allocated 8 IC/day Progress 0 / 4 IC-days · 0% Efficiency 58% Queued units 0 Workers last tick 400 Payroll last tick 1,384,166.67 Dollars Output last tick 30 SAM Interceptor Inputs last tick 210 t Metals, 12 t Rare materials, 24 t Parts IC/day for this line Update Change product Keep current product Heavy (tank) Brigade — 1 brigade (3 tank + 1 arty + logistics) Medium (IFV) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Light (motorized) Brigade — 1 brigade (3 inf + 1 arty + logistics) Marines (amphibious armour) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Airborne (parachute) Brigade — 1 brigade (3 inf + 1 "
+        }
+      ],
+      "pending": [],
+      "pool": {
+        "capacity": "TOTAL IC/DAY 23 IC/day",
+        "production": "PRODUCTION LINES 12 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 11 IC/day",
+        "workers": "FACTORY WORKERS 1,000",
+        "used": "USED LAST TICK 20 IC/day"
+      },
+      "taxText": "YOUR COUNTRY'S BOOKS Current tax rate 32% GDP (monthly) 174,535,382,208.33 Dollars Tax revenue 55,851,322,306.67 Dollars",
+      "taxProjection": "PROJECTED REVENUE Projected monthly revenue 55,851,322,306.67 Dollars Projected revenue is monthly GDP multiplied by the rate you enter. The engine counts each tax once: higher rates bring in more to fund factory and public payroll, while households and private spending keep less.",
+      "feedback": "",
+      "hasEmptyLines": false,
+      "overflowX": false,
+      "excerpt": "Industry | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Emutopia | Unit Dollars | Ticks 1 | Last tick 2016-01-31 | YOUR COUNTRY | Emutopia | FACTORY POOL | Shared with construction | TOTAL IC/DAY | 23 IC/day | PRODUCTION LINES | 12 IC/day | CONSTRUCTION | 0 IC/day | SPARE IC/DAY | 11 IC/day | FACTORY WORKERS | 1,000 | USED LAST TICK | 20 IC/day | Production lines and construction projects draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. | PRODUCTION LINES | 2 | Parts | 1 t | Active | Part | Line line-parts-1 | IC/day allocated | 4 IC/day | Progress | 0 / 0.5 I"
+    },
+    "finalWorld": {
+      "gameDate": "2016-05-30",
+      "round": 6,
+      "ticks": 5,
+      "lastTickDate": "2016-05-30",
+      "pendingOrders": 0,
+      "lines": [
+        {
+          "id": "line-parts-1",
+          "product": "parts",
+          "ic": 4,
+          "progress": 0,
+          "efficiency": 0.9,
+          "status": "active",
+          "last": {
+            "workICDays": 98.4,
+            "inputs": {
+              "metals": 393.6,
+              "rare_materials": 39.36
+            },
+            "outputUnits": 197,
+            "outputResource": "parts",
+            "workers": 200,
+            "payroll": 692083.33
+          }
+        },
+        {
+          "id": "line-sam-interceptor-1",
+          "product": "sam-interceptor",
+          "ic": 8,
+          "progress": 0,
+          "efficiency": 0.9,
+          "status": "active",
+          "last": {
+            "workICDays": 196.8,
+            "inputs": {
+              "metals": 344.4,
+              "rare_materials": 19.68,
+              "parts": 39.36
+            },
+            "outputUnits": 50,
+            "outputResource": "sam-interceptor",
+            "workers": 400,
+            "payroll": 1384166.67
+          }
+        }
+      ],
+      "constructions": [],
+      "factoryToken": {
+        "type": "factory",
+        "capacity": 11,
+        "label": "Cassowary Shipyard & Works",
+        "region": "EMU-01",
+        "owner": "Emutopia"
+      },
+      "oilToken": {
+        "type": "metal_mine",
+        "capacity": 1,
+        "label": "Cassowary Shelf Gas",
+        "region": "EMU-01",
+        "owner": "Emutopia",
+        "reserve": 300000
+      },
+      "emutopia": {
+        "population": 28010157.134506,
+        "stocks": {
+          "metals": 510830,
+          "rare_materials": 42022.4,
+          "parts": 59033.6,
+          "fuel": 173900,
+          "electricity": 0
+        },
+        "treasury": 339054147134.09,
+        "taxRate": 0.32,
+        "flows": {
+          "output": {
+            "metals": 25000,
+            "rare_materials": 500,
+            "parts": 197,
+            "fuel": 15000,
+            "electricity": 11000
+          },
+          "consumed": {
+            "metals": 4038,
+            "rare_materials": 125.04,
+            "parts": 534.36,
+            "fuel": 220,
+            "electricity": 10010
+          },
+          "fiscal": {
+            "taxBase": 175586605371.54,
+            "taxRate": 0.32,
+            "revenue": 56187713718.89,
+            "interestRate": 0.004,
+            "interestDue": 0,
+            "interestPaid": 0,
+            "plannedSpending": 209009166.67,
+            "actualSpending": 209009166.67,
+            "borrowing": 0,
+            "financingGap": 0,
+            "sandboxSubsidy": 0,
+            "debtBefore": 0,
+            "debtAfter": 0,
+            "treasuryBefore": 283075442581.87,
+            "treasuryAfter": 339054147134.09
+          },
+          "labor": {
+            "available": 27968204.827265,
+            "used": 60400
+          }
+        }
+      },
+      "bottlenecks": []
+    },
+    "final": {
+      "view": "industry",
+      "lines": [
+        {
+          "id": "line-parts-1",
+          "status": "active",
+          "text": "Parts 1 t Active Part Line line-parts-1 IC/day allocated 4 IC/day Progress 0 / 0.5 IC-days · 0% Efficiency 90% Queued units 0 Workers last tick 200 Payroll last tick 692,083.33 Dollars Output last tick 197 Parts Inputs last tick 393.6 t Metals, 39.36 t Rare materials IC/day for this line Update Change product Keep current product Heavy (tank) Brigade — 1 brigade (3 tank + 1 arty + logistics) Medium (IFV) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Light (motorized) Brigade — 1 brigade (3 inf + 1 arty + logistics) Marines (amphibious armour) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Airborne (parachute) Brigade — 1 brigade (3 inf + 1 arty + logistics) FPV/UAS Brigade — 1 brigade ("
+        },
+        {
+          "id": "line-sam-interceptor-1",
+          "status": "active",
+          "text": "SAM Interceptor 1 missile Active Munitions Line line-sam-interceptor-1 IC/day allocated 8 IC/day Progress 0 / 4 IC-days · 0% Efficiency 90% Queued units 0 Workers last tick 400 Payroll last tick 1,384,166.67 Dollars Output last tick 50 SAM Interceptor Inputs last tick 344.4 t Metals, 19.68 t Rare materials, 39.36 t Parts IC/day for this line Update Change product Keep current product Heavy (tank) Brigade — 1 brigade (3 tank + 1 arty + logistics) Medium (IFV) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Light (motorized) Brigade — 1 brigade (3 inf + 1 arty + logistics) Marines (amphibious armour) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Airborne (parachute) Brigade — 1 brigade (3 "
+        }
+      ],
+      "pending": [],
+      "pool": {
+        "capacity": "TOTAL IC/DAY 23 IC/day",
+        "production": "PRODUCTION LINES 12 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 11 IC/day",
+        "workers": "FACTORY WORKERS 1,100",
+        "used": "USED LAST TICK 22 IC/day"
+      },
+      "taxText": "YOUR COUNTRY'S BOOKS Current tax rate 32% GDP (monthly) 175,586,605,371.54 Dollars Tax revenue 56,187,713,718.89 Dollars",
+      "taxProjection": "PROJECTED REVENUE Projected monthly revenue 56,187,713,718.89 Dollars Projected revenue is monthly GDP multiplied by the rate you enter. The engine counts each tax once: higher rates bring in more to fund factory and public payroll, while households and private spending keep less.",
+      "feedback": "",
+      "hasEmptyLines": false,
+      "overflowX": false,
+      "excerpt": "Industry | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Emutopia | Unit Dollars | Ticks 5 | Last tick 2016-05-30 | YOUR COUNTRY | Emutopia | FACTORY POOL | Shared with construction | TOTAL IC/DAY | 23 IC/day | PRODUCTION LINES | 12 IC/day | CONSTRUCTION | 0 IC/day | SPARE IC/DAY | 11 IC/day | FACTORY WORKERS | 1,100 | USED LAST TICK | 22 IC/day | Production lines and construction projects draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. | PRODUCTION LINES | 2 | Parts | 1 t | Active | Part | Line line-parts-1 | IC/day allocated | 4 IC/day | Progress | 0 / 0.5 I"
+    }
+  },
+  "construction": {
+    "beforeSkip": {
+      "view": "construction",
+      "projects": [],
+      "pending": [],
+      "pool": {
+        "capacity": "TOTAL IC/DAY 22 IC/day",
+        "production": "PRODUCTION LINES 0 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 22 IC/day",
+        "workers": "FACTORY WORKERS 0",
+        "used": "USED LAST TICK 0 IC/day"
+      },
+      "feedback": "",
+      "overflowX": false,
+      "excerpt": "Construction | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Emutopia | Unit Dollars | Ticks 0 | Last tick None yet | YOUR COUNTRY | Emutopia | FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 22 IC/day | PRODUCTION LINES | 0 IC/day | CONSTRUCTION | 0 IC/day | SPARE IC/DAY | 22 IC/day | FACTORY WORKERS | 0 | USED LAST TICK | 0 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. | ACTIVE CONSTRUCTION PROJECTS | 0 | No construction projec"
+    },
+    "changeEmpty": {
+      "text": "Existing site Cassowary Capital District — Office / City · capacity 170 · Cassowary Coast Cassowary Coast Welfare — Welfare / Services · capacity 34 · Cassowary Coast Cassowary Shipyard & Works — Factory · capacity 10 · Cassowary Coast Cassowary Sound Power — Power Plant · capacity 4 · Cassowary Coast Coral Vale Office District — Office / City · capacity 110 · Coral Vale Coral Vale Power — Power Plant · capacity 2 · Coral Vale Coral Vale Welfare — Welfare / Services · capacity 22 · Coral Vale Coral Vale Works — Factory · capacity 6 · Coral Vale Ember Highlands Office District — Office / City · capacity 80 · Ember Highlands Ember Highlands Power — Power Plant · capacity 2 · Ember Highlands Em",
+      "sites": [
+        {
+          "value": "emu-office-cassowary",
+          "label": "Cassowary Capital District — Office / City · capacity 170 · Cassowary Coast"
+        },
+        {
+          "value": "emu-welfare-cassowary",
+          "label": "Cassowary Coast Welfare — Welfare / Services · capacity 34 · Cassowary Coast"
+        },
+        {
+          "value": "emu-factory-cassowary",
+          "label": "Cassowary Shipyard & Works — Factory · capacity 10 · Cassowary Coast"
+        },
+        {
+          "value": "emu-power-cassowary",
+          "label": "Cassowary Sound Power — Power Plant · capacity 4 · Cassowary Coast"
+        },
+        {
+          "value": "emu-office-coral",
+          "label": "Coral Vale Office District — Office / City · capacity 110 · Coral Vale"
+        },
+        {
+          "value": "emu-power-coral",
+          "label": "Coral Vale Power — Power Plant · capacity 2 · Coral Vale"
+        },
+        {
+          "value": "emu-welfare-coral",
+          "label": "Coral Vale Welfare — Welfare / Services · capacity 22 · Coral Vale"
+        },
+        {
+          "value": "emu-factory-coral",
+          "label": "Coral Vale Works — Factory · capacity 6 · Coral Vale"
+        },
+        {
+          "value": "emu-office-ember",
+          "label": "Ember Highlands Office District — Office / City · capacity 80 · Ember Highlands"
+        },
+        {
+          "value": "emu-power-ember",
+          "label": "Ember Highlands Power — Power Plant · capacity 2 · Ember Highlands"
+        },
+        {
+          "value": "emu-welfare-ember",
+          "label": "Ember Highlands Welfare — Welfare / Services · capacity 16 · Ember Highlands"
+        },
+        {
+          "value": "emu-office-sunward",
+          "label": "Sunward Plains Office District — Office / City · capacity 70 · Sunward Plains"
+        },
+        {
+          "value": "emu-power-sunward",
+          "label": "Sunward Plains Peaker — Power Plant · capacity 1 · Sunward Plains"
+        },
+        {
+          "value": "emu-welfare-sunward",
+          "label": "Sunward Plains Welfare — Welfare / Services · capacity 12 · Sunward Plains"
+        },
+        {
+          "value": "emu-office-tidewater",
+          "label": "Tidewater Office District — Office / City · capacity 50 · Tidewater Reach"
+        },
+        {
+          "value": "emu-welfare-tidewater",
+          "label": "Tidewater Welfare — Welfare / Services · capacity 10 · Tidewater Reach"
+        },
+        {
+          "value": "emu-factory-verdant",
+          "label": "Verdant Bay Munitions — Factory · capacity 6 · Verdant Bay"
+        },
+        {
+          "value": "emu-office-verdant",
+          "label": "Verdant Bay Office District — Office / City · capacity 90 · Verdant Bay"
+        },
+        {
+          "value": "emu-power-verdant",
+          "label": "Verdant Bay Power — Power Plant · capacity 2 · Verdant Bay"
+        },
+        {
+          "value": "emu-welfare-verdant",
+          "label": "Verdant Bay Welfare — Welfare / Services · capacity 18 · Verdant Bay"
+        }
+      ]
+    },
+    "expandForm": {
+      "site": "emu-factory-cassowary",
+      "action": "expand",
+      "text": "Existing site Cassowary Capital District — Office / City · capacity 170 · Cassowary Coast Cassowary Coast Welfare — Welfare / Services · capacity 34 · Cassowary Coast Cassowary Shipyard & Works — Factory · capacity 10 · Cassowary Coast Cassowary Sound Power — Power Plant · capacity 4 · Cassowary Coast Coral Vale Office District — Office / City · capacity 110 · Coral Vale Coral Vale Power — Power Plant · capacity 2 · Coral Vale Coral Vale Welfare — Welfare / Services · capacity 22 · Coral Vale Coral Vale Works — Factory · capacity 6 · Coral Vale Ember Highlands Office District — Office / City · capacity 80 · Ember Highlands Ember Highlands Power — Power Plant · capacity 2 · Ember Highlands Ember Highlands Welfare — Welfare / Services · capacity 16 · Ember Highlands Sunward Plains Office District — Office / City · capacity 70 · Sunward Plains Sunward Plains Peaker — Power Plant · capacity 1 · Sunward Plains Sunward Plains Welfare — Welfare / Services · capacity 12 · Sunward Plains Tidewater Office District — Office / City · capacity 50 · Tidewater Reach Tidewater Welfare — Welfare / Se",
+      "submitDisabled": false
+    },
+    "queued": {
+      "view": "construction",
+      "projects": [],
+      "pending": [
+        {
+          "index": "3",
+          "type": "orderExpansion",
+          "text": "Expand Cassowary Shipyard & Works by 1 capacity (8 IC/day) Withdraw"
+        }
+      ],
+      "pool": {
+        "capacity": "TOTAL IC/DAY 22 IC/day",
+        "production": "PRODUCTION LINES 0 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 22 IC/day",
+        "workers": "FACTORY WORKERS 0",
+        "used": "USED LAST TICK 0 IC/day"
+      },
+      "feedback": "Order queued. It takes effect on the next tick. Expand Cassowary Shipyard & Works by 1 capacity (8 IC/day)",
+      "overflowX": false,
+      "excerpt": "Construction | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Emutopia | Unit Dollars | Ticks 0 | Last tick None yet | Order queued. It takes effect on the next tick. | Expand Cassowary Shipyard & Works by 1 capacity (8 IC/day) | YOUR COUNTRY | Emutopia | FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 22 IC/day | PRODUCTION LINES | 0 IC/day | CONSTRUCTION | 0 IC/day | SPARE IC/DAY | 22 IC/day | FACTORY WORKERS | 0 | USED LAST TICK | 0 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more th"
+    },
+    "expandSiteSelect": "emu-factory-cassowary",
+    "afterTick1": {
+      "view": "construction",
+      "projects": [],
+      "pending": [],
+      "pool": {
+        "capacity": "TOTAL IC/DAY 23 IC/day",
+        "production": "PRODUCTION LINES 12 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 11 IC/day",
+        "workers": "FACTORY WORKERS 1,000",
+        "used": "USED LAST TICK 20 IC/day"
+      },
+      "feedback": "",
+      "overflowX": false,
+      "excerpt": "Construction | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Emutopia | Unit Dollars | Ticks 1 | Last tick 2016-01-31 | YOUR COUNTRY | Emutopia | FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 23 IC/day | PRODUCTION LINES | 12 IC/day | CONSTRUCTION | 0 IC/day | SPARE IC/DAY | 11 IC/day | FACTORY WORKERS | 1,000 | USED LAST TICK | 20 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. | ACTIVE CONSTRUCTION PROJECTS | 0 | No constructio"
+    },
+    "changeAfterTick1": {
+      "text": "Existing site Cassowary Capital District — Office / City · capacity 170 · Cassowary Coast Cassowary Coast Welfare — Welfare / Services · capacity 34 · Cassowary Coast Cassowary Shelf Gas — Oil / Gas Field · capacity 1 · Cassowary Coast Cassowary Shipyard & Works — Factory · capacity 11 · Cassowary Coast Cassowary Sound Power — Power Plant · capacity 4 · Cassowary Coast Coral Vale Iron Mine — Metal Mine · capacity 2 · Coral Vale Coral Vale Office District — Office / City · capacity 110 · Coral Vale Coral Vale Power — Power Plant · capacity 2 · Coral Vale Coral Vale Welfare — Welfare / Services · capacity 22 · Coral Vale Coral Vale Works — Factory · capacity 6 · Coral Vale Ember Highlands Mine",
+      "sites": [
+        {
+          "value": "emu-office-cassowary",
+          "label": "Cassowary Capital District — Office / City · capacity 170 · Cassowary Coast"
+        },
+        {
+          "value": "emu-welfare-cassowary",
+          "label": "Cassowary Coast Welfare — Welfare / Services · capacity 34 · Cassowary Coast"
+        },
+        {
+          "value": "emu-oil-cassowary",
+          "label": "Cassowary Shelf Gas — Oil / Gas Field · capacity 1 · Cassowary Coast"
+        },
+        {
+          "value": "emu-factory-cassowary",
+          "label": "Cassowary Shipyard & Works — Factory · capacity 11 · Cassowary Coast"
+        },
+        {
+          "value": "emu-power-cassowary",
+          "label": "Cassowary Sound Power — Power Plant · capacity 4 · Cassowary Coast"
+        },
+        {
+          "value": "emu-metal-coral",
+          "label": "Coral Vale Iron Mine — Metal Mine · capacity 2 · Coral Vale"
+        },
+        {
+          "value": "emu-office-coral",
+          "label": "Coral Vale Office District — Office / City · capacity 110 · Coral Vale"
+        },
+        {
+          "value": "emu-power-coral",
+          "label": "Coral Vale Power — Power Plant · capacity 2 · Coral Vale"
+        },
+        {
+          "value": "emu-welfare-coral",
+          "label": "Coral Vale Welfare — Welfare / Services · capacity 22 · Coral Vale"
+        },
+        {
+          "value": "emu-factory-coral",
+          "label": "Coral Vale Works — Factory · capacity 6 · Coral Vale"
+        },
+        {
+          "value": "emu-metal-ember",
+          "label": "Ember Highlands Mine — Metal Mine · capacity 2 · Ember Highlands"
+        },
+        {
+          "value": "emu-office-ember",
+          "label": "Ember Highlands Office District — Office / City · capacity 80 · Ember Highlands"
+        },
+        {
+          "value": "emu-power-ember",
+          "label": "Ember Highlands Power — Power Plant · capacity 2 · Ember Highlands"
+        },
+        {
+          "value": "emu-welfare-ember",
+          "label": "Ember Highlands Welfare — Welfare / Services · capacity 16 · Ember Highlands"
+        },
+        {
+          "value": "emu-rare-ember",
+          "label": "Ember Rare-earth Mine — Rare-materials Mine · capacity 1 · Ember Highlands"
+        },
+        {
+          "value": "emu-metal-sunward",
+          "label": "Sunward Plains Mine — Metal Mine · capacity 1 · Sunward Plains"
+        },
+        {
+          "value": "emu-office-sunward",
+          "label": "Sunward Plains Office District — Office / City · capacity 70 · Sunward Plains"
+        },
+        {
+          "value": "emu-oil-sunward",
+          "label": "Sunward Plains Oil — Oil / Gas Field · capacity 1 · Sunward Plains"
+        },
+        {
+          "value": "emu-power-sunward",
+          "label": "Sunward Plains Peaker — Power Plant · capacity 1 · Sunward Plains"
+        },
+        {
+          "value": "emu-welfare-sunward",
+          "label": "Sunward Plains Welfare — Welfare / Services · capacity 12 · Sunward Plains"
+        },
+        {
+          "value": "emu-office-tidewater",
+          "label": "Tidewater Office District — Office / City · capacity 50 · Tidewater Reach"
+        },
+        {
+          "value": "emu-welfare-tidewater",
+          "label": "Tidewater Welfare — Welfare / Services · capacity 10 · Tidewater Reach"
+        },
+        {
+          "value": "emu-oil-verdant",
+          "label": "Verdant Bay Gas — Oil / Gas Field · capacity 1 · Verdant Bay"
+        },
+        {
+          "value": "emu-factory-verdant",
+          "label": "Verdant Bay Munitions — Factory · capacity 6 · Verdant Bay"
+        },
+        {
+          "value": "emu-office-verdant",
+          "label": "Verdant Bay Office District — Office / City · capacity 90 · Verdant Bay"
+        },
+        {
+          "value": "emu-power-verdant",
+          "label": "Verdant Bay Power — Power Plant · capacity 2 · Verdant Bay"
+        },
+        {
+          "value": "emu-welfare-verdant",
+          "label": "Verdant Bay Welfare — Welfare / Services · capacity 18 · Verdant Bay"
+        }
+      ]
+    },
+    "retoolSiteSelect": "emu-oil-cassowary",
+    "retoolActionSelect": "retool",
+    "retoolType": {
+      "ok": true,
+      "value": "metal_mine",
+      "options": [
+        {
+          "value": "office",
+          "disabled": false
+        },
+        {
+          "value": "welfare",
+          "disabled": false
+        },
+        {
+          "value": "factory",
+          "disabled": false
+        },
+        {
+          "value": "power",
+          "disabled": false
+        },
+        {
+          "value": "metal_mine",
+          "disabled": false
+        },
+        {
+          "value": "rare_mine",
+          "disabled": false
+        }
+      ]
+    },
+    "retoolForm": {
+      "site": "emu-oil-cassowary",
+      "action": "retool",
+      "type": "metal_mine",
+      "text": "Existing site Cassowary Capital District — Office / City · capacity 170 · Cassowary Coast Cassowary Coast Welfare — Welfare / Services · capacity 34 · Cassowary Coast Cassowary Shelf Gas — Oil / Gas Field · capacity 1 · Cassowary Coast Cassowary Shipyard & Works — Factory · capacity 11 · Cassowary Coast Cassowary Sound Power — Power Plant · capacity 4 · Cassowary Coast Coral Vale Iron Mine — Metal Mine · capacity 2 · Coral Vale Coral Vale Office District — Office / City · capacity 110 · Coral Vale Coral Vale Power — Power Plant · capacity 2 · Coral Vale Coral Vale Welfare — Welfare / Services · capacity 22 · Coral Vale Coral Vale Works — Factory · capacity 6 · Coral Vale Ember Highlands Mine — Metal Mine · capacity 2 · Ember Highlands Ember Highlands Office District — Office / City · capacity 80 · Ember Highlands Ember Highlands Power — Power Plant · capacity 2 · Ember Highlands Ember Highlands Welfare — Welfare / Services · capacity 16 · Ember Highlands Ember Rare-earth Mine — Rare-materials Mine · capacity 1 · Ember Highlands Sunward Plains Mine — Metal Mine · capacity 1 · Sunward Plains Sunward Plains Office District — Office / City · capacity 70 · Sunward Plains Sunward Plains ",
+      "submitDisabled": false,
+      "submitLabel": "Queue retool"
+    },
+    "retoolQueued": {
+      "view": "construction",
+      "projects": [],
+      "pending": [
+        {
+          "index": "0",
+          "type": "orderRetool",
+          "text": "Retool Cassowary Shelf Gas to Metal Mine (capacity 1, 2 IC/day) Withdraw"
+        }
+      ],
+      "pool": {
+        "capacity": "TOTAL IC/DAY 23 IC/day",
+        "production": "PRODUCTION LINES 12 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 11 IC/day",
+        "workers": "FACTORY WORKERS 1,000",
+        "used": "USED LAST TICK 20 IC/day"
+      },
+      "feedback": "Order queued. It takes effect on the next tick. Retool Cassowary Shelf Gas to Metal Mine (capacity 1, 2 IC/day)",
+      "overflowX": false,
+      "excerpt": "Construction | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Emutopia | Unit Dollars | Ticks 1 | Last tick 2016-01-31 | Order queued. It takes effect on the next tick. | Retool Cassowary Shelf Gas to Metal Mine (capacity 1, 2 IC/day) | YOUR COUNTRY | Emutopia | FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 23 IC/day | PRODUCTION LINES | 12 IC/day | CONSTRUCTION | 0 IC/day | SPARE IC/DAY | 11 IC/day | FACTORY WORKERS | 1,000 | USED LAST TICK | 20 IC/day | Construction projects and production lines draw from the same factory pool. When together they as"
+    },
+    "pickerAtTick2": {
+      "selected": "emu-office-cassowary",
+      "options": [
+        "emu-office-cassowary",
+        "emu-welfare-cassowary",
+        "emu-factory-cassowary",
+        "emu-power-cassowary",
+        "emu-metal-coral",
+        "emu-office-coral",
+        "emu-power-coral",
+        "emu-welfare-coral",
+        "emu-factory-coral",
+        "emu-metal-ember",
+        "emu-office-ember",
+        "emu-power-ember",
+        "emu-welfare-ember",
+        "emu-rare-ember",
+        "emu-metal-sunward",
+        "emu-office-sunward",
+        "emu-oil-sunward",
+        "emu-power-sunward",
+        "emu-welfare-sunward",
+        "emu-office-tidewater",
+        "emu-welfare-tidewater",
+        "emu-oil-verdant",
+        "emu-factory-verdant",
+        "emu-office-verdant",
+        "emu-power-verdant",
+        "emu-welfare-verdant"
+      ],
+      "hasTargetedOilfield": false,
+      "infoText": "Site Cassowary Capital District Site type Office / City Capacity 170 Region Cassowary Coast",
+      "activeProjectIds": [
+        "retool-emu-oil-cassowary-1"
+      ]
+    },
+    "afterTick2": {
+      "view": "construction",
+      "projects": [
+        {
+          "id": "retool-emu-oil-cassowary-1",
+          "status": "active",
+          "kindText": "Retool Cassowary Shelf Gas to Metal Mine",
+          "text": "Cassowary Shelf Gas Metal Mine Retool Active Retool Cassowary Shelf Gas to Metal Mine Resource role Region Cassowary Coast Capacity 1 Reserve 300,000 IC/day allocated 2 IC/day Progress 30 / 600 IC-days · 5% Efficiency 58% Work last tick 30 IC-days Workers last tick 100 Payroll last tick 346,041.67 Dollars Materials last tick 500 t Metals, 10 t Rare materials, 75 t Parts Estimated time left: about 11 ticks (11 months). IC/day for this project Update Pause Cancel"
+        }
+      ],
+      "pending": [],
+      "pool": {
+        "capacity": "TOTAL IC/DAY 23 IC/day",
+        "production": "PRODUCTION LINES 12 IC/day",
+        "construction": "CONSTRUCTION 2 IC/day",
+        "spare": "SPARE IC/DAY 9 IC/day",
+        "workers": "FACTORY WORKERS 700",
+        "used": "USED LAST TICK 14 IC/day"
+      },
+      "feedback": "",
+      "overflowX": false,
+      "excerpt": "Construction | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Emutopia | Unit Dollars | Ticks 2 | Last tick 2016-03-01 | YOUR COUNTRY | Emutopia | FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 23 IC/day | PRODUCTION LINES | 12 IC/day | CONSTRUCTION | 2 IC/day | SPARE IC/DAY | 9 IC/day | FACTORY WORKERS | 700 | USED LAST TICK | 14 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. | ACTIVE CONSTRUCTION PROJECTS | 1 | Cassowary Shelf G"
+    },
+    "retoolProjectId": "retool-emu-oil-cassowary-1",
+    "retoolUpdateClicked": true,
+    "afterRetoolUpdate": {
+      "view": "construction",
+      "projects": [
+        {
+          "id": "retool-emu-oil-cassowary-1",
+          "status": "active",
+          "kindText": "Retool Cassowary Shelf Gas to Metal Mine",
+          "text": "Cassowary Shelf Gas Metal Mine Retool Active Retool Cassowary Shelf Gas to Metal Mine Resource role Region Cassowary Coast Capacity 1 Reserve 300,000 IC/day allocated 2 IC/day Progress 30 / 600 IC-days · 5% Efficiency 58% Work last tick 30 IC-days Workers last tick 100 Payroll last tick 346,041.67 Dollars Materials last tick 500 t Metals, 10 t Rare materials, 75 t Parts Estimated time left: about 11 ticks (11 months). IC/day for this project Update Pause Cancel Queued Change IC/day on Cassowary Shelf Gas to 10 IC/day Withdraw"
+        }
+      ],
+      "pending": [
+        {
+          "index": "0",
+          "type": "setConstructionAllocation",
+          "text": "Change IC/day on Cassowary Shelf Gas to 10 IC/day Withdraw"
+        }
+      ],
+      "pool": {
+        "capacity": "TOTAL IC/DAY 23 IC/day",
+        "production": "PRODUCTION LINES 12 IC/day",
+        "construction": "CONSTRUCTION 2 IC/day",
+        "spare": "SPARE IC/DAY 9 IC/day",
+        "workers": "FACTORY WORKERS 700",
+        "used": "USED LAST TICK 14 IC/day"
+      },
+      "feedback": "Order queued. It takes effect on the next tick. Change IC/day on Cassowary Shelf Gas to 10 IC/day",
+      "overflowX": false,
+      "excerpt": "Construction | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Emutopia | Unit Dollars | Ticks 2 | Last tick 2016-03-01 | Order queued. It takes effect on the next tick. | Change IC/day on Cassowary Shelf Gas to 10 IC/day | YOUR COUNTRY | Emutopia | FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 23 IC/day | PRODUCTION LINES | 12 IC/day | CONSTRUCTION | 2 IC/day | SPARE IC/DAY | 9 IC/day | FACTORY WORKERS | 700 | USED LAST TICK | 14 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more than i"
+    },
+    "final": {
+      "view": "construction",
+      "projects": [],
+      "pending": [],
+      "pool": {
+        "capacity": "TOTAL IC/DAY 23 IC/day",
+        "production": "PRODUCTION LINES 12 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 11 IC/day",
+        "workers": "FACTORY WORKERS 1,100",
+        "used": "USED LAST TICK 22 IC/day"
+      },
+      "feedback": "",
+      "overflowX": false,
+      "excerpt": "Construction | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Emutopia | Unit Dollars | Ticks 5 | Last tick 2016-05-30 | YOUR COUNTRY | Emutopia | FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 23 IC/day | PRODUCTION LINES | 12 IC/day | CONSTRUCTION | 0 IC/day | SPARE IC/DAY | 11 IC/day | FACTORY WORKERS | 1,100 | USED LAST TICK | 22 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. | ACTIVE CONSTRUCTION PROJECTS | 0 | No constructio"
+    }
+  },
+  "skips": [
+    {
+      "targetTick": 1,
+      "monthClicked": true,
+      "dateBefore": "2016-01-01",
+      "landed": {
+        "gameDate": "2016-01-31",
+        "ticks": 1
+      },
+      "world": {
+        "gameDate": "2016-01-31",
+        "round": 2,
+        "ticks": 1,
+        "lastTickDate": "2016-01-31",
+        "pendingOrders": 0,
+        "lines": [
+          {
+            "id": "line-parts-1",
+            "product": "parts",
+            "ic": 4,
+            "progress": 0,
+            "efficiency": 0.58,
+            "status": "active",
+            "last": {
+              "workICDays": 60,
+              "inputs": {
+                "metals": 240,
+                "rare_materials": 24
+              },
+              "outputUnits": 120,
+              "outputResource": "parts",
+              "workers": 200,
+              "payroll": 692083.33
+            }
+          },
+          {
+            "id": "line-sam-interceptor-1",
+            "product": "sam-interceptor",
+            "ic": 8,
+            "progress": 0,
+            "efficiency": 0.58,
+            "status": "active",
+            "last": {
+              "workICDays": 120,
+              "inputs": {
+                "metals": 210,
+                "rare_materials": 12,
+                "parts": 24
+              },
+              "outputUnits": 30,
+              "outputResource": "sam-interceptor",
+              "workers": 400,
+              "payroll": 1384166.67
+            }
+          }
+        ],
+        "constructions": [],
+        "factoryToken": {
+          "type": "factory",
+          "capacity": 11,
+          "label": "Cassowary Shipyard & Works",
+          "region": "EMU-01",
+          "owner": "Emutopia"
+        },
+        "oilToken": {
+          "type": "oilfield",
+          "capacity": 1,
+          "label": "Cassowary Shelf Gas",
+          "region": "EMU-01",
+          "owner": "Emutopia",
+          "reserve": 295000
+        },
+        "emutopia": {
+          "population": 27842724.5345,
+          "stocks": {
+            "metals": 423350,
+            "rare_materials": 40424,
+            "parts": 59996,
+            "fuel": 114780,
+            "electricity": 0
+          },
+          "treasury": 115642659181.67,
+          "taxRate": 0.32,
+          "flows": {
+            "output": {
+              "metals": 25000,
+              "rare_materials": 500,
+              "parts": 120,
+              "fuel": 15000,
+              "electricity": 11000
+            },
+            "consumed": {
+              "metals": 1650,
+              "rare_materials": 76,
+              "parts": 124,
+              "fuel": 220,
+              "electricity": 9960
+            },
+            "fiscal": {
+              "taxBase": 174535382208.33,
+              "taxRate": 0.32,
+              "revenue": 55851322306.67,
+              "interestRate": 0.004,
+              "interestDue": 0,
+              "interestPaid": 0,
+              "plannedSpending": 208663125,
+              "actualSpending": 208663125,
+              "borrowing": 0,
+              "financingGap": 0,
+              "sandboxSubsidy": 0,
+              "debtBefore": 0,
+              "debtAfter": 0,
+              "treasuryBefore": 60000000000,
+              "treasuryAfter": 115642659181.67
+            },
+            "labor": {
+              "available": 27801023,
+              "used": 60300
+            }
+          }
+        },
+        "bottlenecks": []
+      },
+      "events": [
+        {
+          "id": "engine-econ-20160131-01",
+          "date": "2016-01-31",
+          "title": "Construction complete",
+          "description": "Emutopia: Cassowary Shipyard & Works complete in EMU-01.",
+          "code": "construction_complete",
+          "polity": "Emutopia",
+          "source": "economy",
+          "tags": [
+            "Economy"
+          ]
+        }
+      ]
+    },
+    {
+      "targetTick": 2,
+      "monthClicked": true,
+      "landed": {
+        "gameDate": "2016-03-01",
+        "ticks": 2
+      },
+      "world": {
+        "gameDate": "2016-03-01",
+        "round": 3,
+        "ticks": 2,
+        "lastTickDate": "2016-03-01",
+        "pendingOrders": 0,
+        "lines": [
+          {
+            "id": "line-parts-1",
+            "product": "parts",
+            "ic": 4,
+            "progress": 0.1,
+            "efficiency": 0.66,
+            "status": "active",
+            "last": {
+              "workICDays": 69.6,
+              "inputs": {
+                "metals": 278.4,
+                "rare_materials": 27.84
+              },
+              "outputUnits": 139,
+              "outputResource": "parts",
+              "workers": 200,
+              "payroll": 692083.33
+            }
+          },
+          {
+            "id": "line-sam-interceptor-1",
+            "product": "sam-interceptor",
+            "ic": 8,
+            "progress": 3.2,
+            "efficiency": 0.66,
+            "status": "active",
+            "last": {
+              "workICDays": 139.2,
+              "inputs": {
+                "metals": 243.6,
+                "rare_materials": 13.92,
+                "parts": 27.84
+              },
+              "outputUnits": 34,
+              "outputResource": "sam-interceptor",
+              "workers": 400,
+              "payroll": 1384166.67
+            }
+          }
+        ],
+        "constructions": [
+          {
+            "id": "retool-emu-oil-cassowary-1",
+            "kind": "retool",
+            "tokenId": "emu-oil-cassowary",
+            "tokenType": "metal_mine",
+            "capacity": 1,
+            "ic": 2,
+            "progress": 30,
+            "efficiency": 0.58,
+            "status": "active",
+            "label": "Cassowary Shelf Gas",
+            "last": {
+              "workICDays": 30,
+              "inputs": {
+                "metals": 500,
+                "rare_materials": 10,
+                "parts": 75
+              },
+              "workers": 100,
+              "payroll": 346041.67
+            }
+          }
+        ],
+        "factoryToken": {
+          "type": "factory",
+          "capacity": 11,
+          "label": "Cassowary Shipyard & Works",
+          "region": "EMU-01",
+          "owner": "Emutopia"
+        },
+        "oilToken": {
+          "type": "oilfield",
+          "capacity": 1,
+          "label": "Cassowary Shelf Gas",
+          "region": "EMU-01",
+          "owner": "Emutopia",
+          "reserve": 290000
+        },
+        "emutopia": {
+          "population": 27884488.621302,
+          "stocks": {
+            "metals": 447328,
+            "rare_materials": 40872.24,
+            "parts": 60032.16,
+            "fuel": 129560,
+            "electricity": 0
+          },
+          "treasury": 171370919577.8,
+          "taxRate": 0.32,
+          "flows": {
+            "output": {
+              "metals": 25000,
+              "rare_materials": 500,
+              "parts": 139,
+              "fuel": 15000,
+              "electricity": 11000
+            },
+            "consumed": {
+              "metals": 1022,
+              "rare_materials": 51.76,
+              "parts": 102.84,
+              "fuel": 220,
+              "electricity": 9810
+            },
+            "fiscal": {
+              "taxBase": 174799641862.9,
+              "taxRate": 0.32,
+              "revenue": 55935885396.13,
+              "interestRate": 0.004,
+              "interestDue": 0,
+              "interestPaid": 0,
+              "plannedSpending": 207625000,
+              "actualSpending": 207625000,
+              "borrowing": 0,
+              "financingGap": 0,
+              "sandboxSubsidy": 0,
+              "debtBefore": 0,
+              "debtAfter": 0,
+              "treasuryBefore": 115642659181.67,
+              "treasuryAfter": 171370919577.8
+            },
+            "labor": {
+              "available": 27842724.5345,
+              "used": 60000
+            }
+          }
+        },
+        "bottlenecks": []
+      },
+      "events": [
+        {
+          "id": "engine-econ-20160131-01",
+          "date": "2016-01-31",
+          "title": "Construction complete",
+          "description": "Emutopia: Cassowary Shipyard & Works complete in EMU-01.",
+          "code": "construction_complete",
+          "polity": "Emutopia",
+          "source": "economy",
+          "tags": [
+            "Economy"
+          ]
+        }
+      ]
+    },
+    {
+      "targetTick": 3,
+      "monthClicked": true,
+      "landed": {
+        "gameDate": "2016-03-31",
+        "ticks": 3
+      },
+      "world": {
+        "gameDate": "2016-03-31",
+        "round": 4,
+        "ticks": 3,
+        "lastTickDate": "2016-03-31",
+        "pendingOrders": 0,
+        "lines": [
+          {
+            "id": "line-parts-1",
+            "product": "parts",
+            "ic": 4,
+            "progress": 0.3,
+            "efficiency": 0.74,
+            "status": "active",
+            "last": {
+              "workICDays": 79.2,
+              "inputs": {
+                "metals": 316.8,
+                "rare_materials": 31.68
+              },
+              "outputUnits": 158,
+              "outputResource": "parts",
+              "workers": 200,
+              "payroll": 692083.33
+            }
+          },
+          {
+            "id": "line-sam-interceptor-1",
+            "product": "sam-interceptor",
+            "ic": 8,
+            "progress": 1.6,
+            "efficiency": 0.74,
+            "status": "active",
+            "last": {
+              "workICDays": 158.4,
+              "inputs": {
+                "metals": 277.2,
+                "rare_materials": 15.84,
+                "parts": 31.68
+              },
+              "outputUnits": 40,
+              "outputResource": "sam-interceptor",
+              "workers": 400,
+              "payroll": 1384166.67
+            }
+          }
+        ],
+        "constructions": [
+          {
+            "id": "retool-emu-oil-cassowary-1",
+            "kind": "retool",
+            "tokenId": "emu-oil-cassowary",
+            "tokenType": "metal_mine",
+            "capacity": 1,
+            "ic": 10,
+            "progress": 204,
+            "efficiency": 0.66,
+            "status": "active",
+            "label": "Cassowary Shelf Gas",
+            "last": {
+              "workICDays": 174,
+              "inputs": {
+                "metals": 2900,
+                "rare_materials": 58,
+                "parts": 435
+              },
+              "workers": 500,
+              "payroll": 1730208.33
+            }
+          }
+        ],
+        "factoryToken": {
+          "type": "factory",
+          "capacity": 11,
+          "label": "Cassowary Shipyard & Works",
+          "region": "EMU-01",
+          "owner": "Emutopia"
+        },
+        "oilToken": {
+          "type": "oilfield",
+          "capacity": 1,
+          "label": "Cassowary Shelf Gas",
+          "region": "EMU-01",
+          "owner": "Emutopia",
+          "reserve": 285000
+        },
+        "emutopia": {
+          "population": 27926315.354234,
+          "stocks": {
+            "metals": 468834,
+            "rare_materials": 41266.72,
+            "parts": 59723.48,
+            "fuel": 144340,
+            "electricity": 0
+          },
+          "treasury": 227181075502.02,
+          "taxRate": 0.32,
+          "flows": {
+            "output": {
+              "metals": 25000,
+              "rare_materials": 500,
+              "parts": 158,
+              "fuel": 15000,
+              "electricity": 11000
+            },
+            "consumed": {
+              "metals": 3494,
+              "rare_materials": 105.52,
+              "parts": 466.68,
+              "fuel": 220,
+              "electricity": 10010
+            },
+            "fiscal": {
+              "taxBase": 175059890909.03,
+              "taxRate": 0.32,
+              "revenue": 56019165090.89,
+              "interestRate": 0.004,
+              "interestDue": 0,
+              "interestPaid": 0,
+              "plannedSpending": 209009166.67,
+              "actualSpending": 209009166.67,
+              "borrowing": 0,
+              "financingGap": 0,
+              "sandboxSubsidy": 0,
+              "debtBefore": 0,
+              "debtAfter": 0,
+              "treasuryBefore": 171370919577.8,
+              "treasuryAfter": 227181075502.02
+            },
+            "labor": {
+              "available": 27884488.621302,
+              "used": 60400
+            }
+          }
+        },
+        "bottlenecks": []
+      },
+      "events": [
+        {
+          "id": "engine-econ-20160131-01",
+          "date": "2016-01-31",
+          "title": "Construction complete",
+          "description": "Emutopia: Cassowary Shipyard & Works complete in EMU-01.",
+          "code": "construction_complete",
+          "polity": "Emutopia",
+          "source": "economy",
+          "tags": [
+            "Economy"
+          ]
+        }
+      ]
+    },
+    {
+      "targetTick": 4,
+      "monthClicked": true,
+      "landed": {
+        "gameDate": "2016-04-30",
+        "ticks": 4
+      },
+      "world": {
+        "gameDate": "2016-04-30",
+        "round": 5,
+        "ticks": 4,
+        "lastTickDate": "2016-04-30",
+        "pendingOrders": 0,
+        "lines": [
+          {
+            "id": "line-parts-1",
+            "product": "parts",
+            "ic": 4,
+            "progress": 0.1,
+            "efficiency": 0.82,
+            "status": "active",
+            "last": {
+              "workICDays": 88.8,
+              "inputs": {
+                "metals": 355.2,
+                "rare_materials": 35.52
+              },
+              "outputUnits": 178,
+              "outputResource": "parts",
+              "workers": 200,
+              "payroll": 692083.33
+            }
+          },
+          {
+            "id": "line-sam-interceptor-1",
+            "product": "sam-interceptor",
+            "ic": 8,
+            "progress": 3.2,
+            "efficiency": 0.82,
+            "status": "active",
+            "last": {
+              "workICDays": 177.6,
+              "inputs": {
+                "metals": 310.8,
+                "rare_materials": 17.76,
+                "parts": 35.52
+              },
+              "outputUnits": 44,
+              "outputResource": "sam-interceptor",
+              "workers": 400,
+              "payroll": 1384166.67
+            }
+          }
+        ],
+        "constructions": [
+          {
+            "id": "retool-emu-oil-cassowary-1",
+            "kind": "retool",
+            "tokenId": "emu-oil-cassowary",
+            "tokenType": "metal_mine",
+            "capacity": 1,
+            "ic": 10,
+            "progress": 402,
+            "efficiency": 0.74,
+            "status": "active",
+            "label": "Cassowary Shelf Gas",
+            "last": {
+              "workICDays": 198,
+              "inputs": {
+                "metals": 3300,
+                "rare_materials": 66,
+                "parts": 495
+              },
+              "workers": 500,
+              "payroll": 1730208.33
+            }
+          }
+        ],
+        "factoryToken": {
+          "type": "factory",
+          "capacity": 11,
+          "label": "Cassowary Shipyard & Works",
+          "region": "EMU-01",
+          "owner": "Emutopia"
+        },
+        "oilToken": {
+          "type": "oilfield",
+          "capacity": 1,
+          "label": "Cassowary Shelf Gas",
+          "region": "EMU-01",
+          "owner": "Emutopia",
+          "reserve": 280000
+        },
+        "emutopia": {
+          "population": 27968204.827265,
+          "stocks": {
+            "metals": 489868,
+            "rare_materials": 41647.44,
+            "parts": 59370.96,
+            "fuel": 159120,
+            "electricity": 0
+          },
+          "treasury": 283075442581.87,
+          "taxRate": 0.32,
+          "flows": {
+            "output": {
+              "metals": 25000,
+              "rare_materials": 500,
+              "parts": 178,
+              "fuel": 15000,
+              "electricity": 11000
+            },
+            "consumed": {
+              "metals": 3966,
+              "rare_materials": 119.28,
+              "parts": 530.52,
+              "fuel": 220,
+              "electricity": 10010
+            },
+            "fiscal": {
+              "taxBase": 175323050770.39,
+              "taxRate": 0.32,
+              "revenue": 56103376246.52,
+              "interestRate": 0.004,
+              "interestDue": 0,
+              "interestPaid": 0,
+              "plannedSpending": 209009166.67,
+              "actualSpending": 209009166.67,
+              "borrowing": 0,
+              "financingGap": 0,
+              "sandboxSubsidy": 0,
+              "debtBefore": 0,
+              "debtAfter": 0,
+              "treasuryBefore": 227181075502.02,
+              "treasuryAfter": 283075442581.87
+            },
+            "labor": {
+              "available": 27926315.354234,
+              "used": 60400
+            }
+          }
+        },
+        "bottlenecks": []
+      },
+      "events": [
+        {
+          "id": "engine-econ-20160131-01",
+          "date": "2016-01-31",
+          "title": "Construction complete",
+          "description": "Emutopia: Cassowary Shipyard & Works complete in EMU-01.",
+          "code": "construction_complete",
+          "polity": "Emutopia",
+          "source": "economy",
+          "tags": [
+            "Economy"
+          ]
+        }
+      ]
+    },
+    {
+      "targetTick": 5,
+      "monthClicked": true,
+      "landed": {
+        "gameDate": "2016-05-30",
+        "ticks": 5
+      },
+      "world": {
+        "gameDate": "2016-05-30",
+        "round": 6,
+        "ticks": 5,
+        "lastTickDate": "2016-05-30",
+        "pendingOrders": 0,
+        "lines": [
+          {
+            "id": "line-parts-1",
+            "product": "parts",
+            "ic": 4,
+            "progress": 0,
+            "efficiency": 0.9,
+            "status": "active",
+            "last": {
+              "workICDays": 98.4,
+              "inputs": {
+                "metals": 393.6,
+                "rare_materials": 39.36
+              },
+              "outputUnits": 197,
+              "outputResource": "parts",
+              "workers": 200,
+              "payroll": 692083.33
+            }
+          },
+          {
+            "id": "line-sam-interceptor-1",
+            "product": "sam-interceptor",
+            "ic": 8,
+            "progress": 0,
+            "efficiency": 0.9,
+            "status": "active",
+            "last": {
+              "workICDays": 196.8,
+              "inputs": {
+                "metals": 344.4,
+                "rare_materials": 19.68,
+                "parts": 39.36
+              },
+              "outputUnits": 50,
+              "outputResource": "sam-interceptor",
+              "workers": 400,
+              "payroll": 1384166.67
+            }
+          }
+        ],
+        "constructions": [],
+        "factoryToken": {
+          "type": "factory",
+          "capacity": 11,
+          "label": "Cassowary Shipyard & Works",
+          "region": "EMU-01",
+          "owner": "Emutopia"
+        },
+        "oilToken": {
+          "type": "metal_mine",
+          "capacity": 1,
+          "label": "Cassowary Shelf Gas",
+          "region": "EMU-01",
+          "owner": "Emutopia",
+          "reserve": 300000
+        },
+        "emutopia": {
+          "population": 28010157.134506,
+          "stocks": {
+            "metals": 510830,
+            "rare_materials": 42022.4,
+            "parts": 59033.6,
+            "fuel": 173900,
+            "electricity": 0
+          },
+          "treasury": 339054147134.09,
+          "taxRate": 0.32,
+          "flows": {
+            "output": {
+              "metals": 25000,
+              "rare_materials": 500,
+              "parts": 197,
+              "fuel": 15000,
+              "electricity": 11000
+            },
+            "consumed": {
+              "metals": 4038,
+              "rare_materials": 125.04,
+              "parts": 534.36,
+              "fuel": 220,
+              "electricity": 10010
+            },
+            "fiscal": {
+              "taxBase": 175586605371.54,
+              "taxRate": 0.32,
+              "revenue": 56187713718.89,
+              "interestRate": 0.004,
+              "interestDue": 0,
+              "interestPaid": 0,
+              "plannedSpending": 209009166.67,
+              "actualSpending": 209009166.67,
+              "borrowing": 0,
+              "financingGap": 0,
+              "sandboxSubsidy": 0,
+              "debtBefore": 0,
+              "debtAfter": 0,
+              "treasuryBefore": 283075442581.87,
+              "treasuryAfter": 339054147134.09
+            },
+            "labor": {
+              "available": 27968204.827265,
+              "used": 60400
+            }
+          }
+        },
+        "bottlenecks": []
+      },
+      "events": [
+        {
+          "id": "engine-econ-20160131-01",
+          "date": "2016-01-31",
+          "title": "Construction complete",
+          "description": "Emutopia: Cassowary Shipyard & Works complete in EMU-01.",
+          "code": "construction_complete",
+          "polity": "Emutopia",
+          "source": "economy",
+          "tags": [
+            "Economy"
+          ]
+        },
+        {
+          "id": "engine-econ-20160530-01",
+          "date": "2016-05-30",
+          "title": "Construction complete",
+          "description": "Emutopia: Cassowary Shelf Gas complete in EMU-01.",
+          "code": "construction_complete",
+          "polity": "Emutopia",
+          "source": "economy",
+          "tags": [
+            "Economy"
+          ]
+        }
+      ]
+    }
+  ],
+  "events": {
+    "afterTick1": {
+      "panel": {
+        "count": 1,
+        "cards": [
+          {
+            "id": "engine-econ-20160131-01",
+            "text": "Jan 31, 2016 Economy CONSTRUCTION COMPLETE Emutopia: Cassowary Shipyard & Works complete in EMU-01."
+          }
+        ],
+        "skipToEnd": false
+      },
+      "asset": [
+        {
+          "id": "engine-econ-20160131-01",
+          "date": "2016-01-31",
+          "title": "Construction complete",
+          "description": "Emutopia: Cassowary Shipyard & Works complete in EMU-01.",
+          "code": "construction_complete",
+          "polity": "Emutopia",
+          "source": "economy",
+          "tags": [
+            "Economy"
+          ]
+        }
+      ]
+    },
+    "final": [
+      {
+        "id": "engine-econ-20160131-01",
+        "date": "2016-01-31",
+        "title": "Construction complete",
+        "description": "Emutopia: Cassowary Shipyard & Works complete in EMU-01.",
+        "code": "construction_complete",
+        "polity": "Emutopia",
+        "source": "economy",
+        "tags": [
+          "Economy"
+        ]
+      },
+      {
+        "id": "engine-econ-20160530-01",
+        "date": "2016-05-30",
+        "title": "Construction complete",
+        "description": "Emutopia: Cassowary Shelf Gas complete in EMU-01.",
+        "code": "construction_complete",
+        "polity": "Emutopia",
+        "source": "economy",
+        "tags": [
+          "Economy"
+        ]
+      }
+    ],
+    "finalPanel": {
+      "count": 1,
+      "cards": [
+        {
+          "id": "engine-econ-20160530-01",
+          "text": "May 30, 2016 Economy CONSTRUCTION COMPLETE Emutopia: Cassowary Shelf Gas complete in EMU-01."
+        }
+      ],
+      "skipToEnd": false
+    }
+  },
+  "ledger": {
+    "productionLinesText": "Ledger ✕ Engine-computed · read only Constrained ledger Unit Dollars Ticks 1 Last tick 2016-01-31 Carry (days) 0 YOUR COUNTRY Emutopia TREASURY 115,642,659,181.67 Dollars Revenue 55,851,322,306.67 Dollars Spending 208,663,125 Dollars of 208,663,125 Dollars planned TOP BOTTLENECKS 0 No bottlenecks are recorded. WORKFORCE & PAYROLL GDP (monthly) 174,535,382,208.33 Dollars Tax revenue 55,851,322,306.67 Dollars Payroll 208,663,125 Dollars Interest 0 Dollars Office workers 27,740,723 Cost-centre workers 60,300 Unemployed 0 Factory capacity 23 IC/day Factory allocated 20 IC/day Factory used 20 IC/day Factory workers 1,000 WELFARE Coverage 100% Covered people 28,000,000 / 27,842,724.53 Housing capacity 28,500,000 Growth rate 0.15% Population 27,801,023 → 27,842,724.53 PRODUCTION LINES 2 Parts 1 t Active Allocated capacity 4 IC/day Progress 0 / 0.5 IC-days · 0% Efficiency 58% Workers last tick 200 Payroll last tick 692,083.33 Dollars Output last tick 120 Parts Inputs used last tick 240 t Metals, 24 t Rare materials SAM Interceptor 1 missile Active Allocated capacity 8 IC/day Progress 0 / 4 IC-days · 0% Efficiency 58% Workers last tick 400 Payroll last tick 1,384,166.67 Dollars Output last tick 30 SAM Interceptor Inputs used last tick 210 t Metals, 12 t Rare materials, 24 t Parts EQUIPMENT STOCK 5 MBT (Western) Battalion 2 1 battalion Light Infantry Battalion (motorized) 3 1 battalion Cruise Missile Gen 2 18 1 missile SAM Interceptor 30 1 missile 155 mm Artillery Shell 12,000 1 round STOCKS & DEMAND Metals t Stock 423,350 t Demand 0 Supplied 0 Rare materials t Stock 40,424 t Demand ",
+    "sitesAfterTick1": {
+      "emu-factory-cassowary": "Cassowary Shipyard & Works Factory Active EMU-01 Capacity used 9.09 / 11 Output 0 units Inputs used 227.27 MWh Electricity",
+      "emu-oil-cassowary": "Cassowary Shelf Gas Oil / Gas Field Active EMU-01 Capacity used 1 / 1 Reserve 295,000 Output 5,000 t Fuel Inputs used 30 MWh Electricity",
+      "emu-factory-coral": "Coral Vale Works Factory Active EMU-02 Capacity used 5.45 / 6 Output 0 units Inputs used 136.36 MWh Electricity"
+    },
+    "sitesFinal": {
+      "emu-factory-cassowary": "Cassowary Shipyard & Works Factory Active EMU-01 Capacity used 10.52 / 11 Output 0 units Inputs used 263.04 MWh Electricity",
+      "emu-oil-cassowary": "Cassowary Shelf Gas Metal Mine Active EMU-01 Capacity used 0 / 1 Reserve 300,000 Output 0 t Metals Inputs used 0 MWh Electricity",
+      "emu-factory-coral": "Coral Vale Works Factory Active EMU-02 Capacity used 5.74 / 6 Output 0 units Inputs used 143.48 MWh Electricity"
+    }
+  },
+  "phone": {
+    "industryForm": {
+      "innerWidth": 390,
+      "x": 0,
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "horizontalOverflow": false,
+      "bodyOverflow": false
+    },
+    "constructionExpand": {
+      "innerWidth": 390,
+      "x": 0,
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "horizontalOverflow": false,
+      "bodyOverflow": false
+    },
+    "industryLines": {
+      "innerWidth": 390,
+      "x": 0,
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "horizontalOverflow": false,
+      "bodyOverflow": false
+    },
+    "constructionRetool": {
+      "innerWidth": 390,
+      "x": 0,
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "horizontalOverflow": false,
+      "bodyOverflow": false
+    }
+  },
+  "notice": {
+    "titleSeen": true,
+    "excerpt": "Open Historia Games Scenarios Community Settings Games Refresh Import Game ▶ Continue Playing Pick up exactly where you left off. CURRENT GAME Emutopia vs Kiwiland Emutopia vs Kiwiland Session COUNTRY Emutopia DATE May 30, 2016 ROUND 6 Five years. Two rivals. One contested archipelago. Emutopia fields a $2,099B economy and a $167B military against Kiwiland's $312B economy and $31B military, while a Cassowary insurgency simmers at home. Run your factories, set your tax rate, build and expand sites, and see who can out-produce the other over Kaguland. Actions 0 Events 2 Current All Games One library for every campaign. Search, sort or show archived saves without duplicating them into another shelf. Active All Archived Recently played Most turns Most played Name CURRENT GAME Emutopia vs Kiwiland Emutopia vs Kiwiland Session COUNTRY Emutopia DATE May 30, 2016 ROUND 6 Five years. Two rivals. "
+  },
+  "aiPromptDismissals": 1,
+  "aiPromptDismissalsAfterTick1": 0,
+  "aiPromptDismissalsAfterTick2": 0,
+  "retoolCompleted": true,
+  "totalSkips": 5,
+  "aiRequestsSeen": 0
+}

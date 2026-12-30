@@ -29,21 +29,38 @@ import { tickEconomy } from "../../engine/economy/tick.js";
 import { projectLedger } from "../../engine/economy/summary.js";
 import {
   CONSTRUCTION_MESSAGES,
+  CONSTRUCTION_ORDER_TYPES,
   MAX_PENDING_ORDERS,
   buildAllocationOrder,
   buildCancelOrder,
   buildConstructionOrder,
+  buildExpansionOrder,
   buildRegionOptions,
+  buildRetoolOrder,
   constructionCost,
   describePendingOrder,
+  describeProjectKind,
   effectiveConstructionIC,
+  eligibleExpansionSites,
+  estimateSiteChange,
   estimateConstructionTicks,
+  expansionCost,
+  filterConstructionOrders,
   finiteNumber,
   formatConstructionNumber,
+  isConstructionOrderType,
+  ownerRuleForExpansion,
+  ownerRuleForRetool,
   ownerRuleOf,
   parseConstructionForm,
+  parseSiteChangeForm,
   preparePendingOrderWrite,
+  projectKindOf,
+  projectTargetICDays,
   regionOwnerOf,
+  retoolCost,
+  retoolTypeOptions,
+  siteChangeUnavailableReason,
   withdrawPendingOrderFromWorld,
 } from "./constructionModel.js";
 import { NOTICE_UPDATES } from "./updates/notes.js";
@@ -351,6 +368,308 @@ test("parseConstructionForm validates capacity, region and IC/day with text erro
 });
 
 // ---------------------------------------------------------------------------
+// Pure helpers: expand/retool existing sites (project kinds, eligible sites,
+// cost/reserve/owner rules, ETA, form validation and order shapes).
+
+test("projectKindOf and describeProjectKind label build, expand and retool rows clearly", () => {
+  assert.equal(projectKindOf({}), "build", "old saves without kind read as build");
+  assert.equal(projectKindOf({ kind: "build" }), "build");
+  assert.equal(projectKindOf({ kind: "expand" }), "expand");
+  assert.equal(projectKindOf({ kind: "retool" }), "retool");
+  assert.equal(projectKindOf({ kind: "mystery" }), "build", "unknown kinds fall back to build");
+  assert.equal(projectKindOf(null), "build");
+  assert.equal(
+    describeProjectKind({ kind: "build", tokenType: "factory", tokenTypeLabel: "Factory", label: "Harbour Works" }),
+    "Build Factory",
+  );
+  assert.equal(
+    describeProjectKind({ kind: "expand", tokenType: "office", tokenTypeLabel: "Office / City", capacity: 1, label: "Darwin Office District" }),
+    "Expand Darwin Office District by 1 capacity",
+  );
+  assert.equal(
+    describeProjectKind({ kind: "expand", capacity: 0.5, tokenTypeLabel: "Office / City" }),
+    "Expand Office / City by 0.5 capacity",
+    "a missing label falls back to the type label",
+  );
+  assert.equal(
+    describeProjectKind({ kind: "retool", tokenType: "factory", tokenTypeLabel: "Factory", label: "Darwin Office District" }),
+    "Retool Darwin Office District to Factory",
+  );
+  assert.equal(describeProjectKind({ kind: "retool", tokenType: "factory" }), "Retool factory to factory", "missing labels fall back to raw ids");
+  assert.equal(describeProjectKind(null), "");
+  // targetICDays: the projection's value wins; a missing/legacy value falls
+  // back to recipe × capacity so old rows still show a progress target.
+  assert.equal(projectTargetICDays({ tokenType: "factory", capacity: 2 }, [FACTORY]), 200);
+  assert.equal(projectTargetICDays({ tokenType: "factory", capacity: 2, targetICDays: 250 }, [FACTORY]), 250);
+  assert.equal(projectTargetICDays({ tokenType: "factory", capacity: "0.5" }, [FACTORY]), 50);
+  assert.equal(projectTargetICDays({ tokenType: "unknown", capacity: 2 }, [FACTORY]), 0);
+  assert.equal(projectTargetICDays({ tokenType: "factory", capacity: 2, targetICDays: 0 }, [FACTORY]), 200, "zero from an old projection uses the fallback");
+  assert.equal(projectTargetICDays(null, [FACTORY]), 0);
+});
+
+const SITE_TOKENS = [
+  { id: "tok-office-1", label: "Darwin Office District", typeId: "office", typeLabel: "Office / City", role: "office", region: "reg-ali-1", owner: "Aland", capacity: 4, reserve: null, status: "active" },
+  { id: "tok-mine-1", label: "Pilbara Mine", typeId: "metal_mine", typeLabel: "Metal Mine", role: "source", region: "reg-ali-2", owner: "Aland", capacity: 2, reserve: 600000, status: "active" },
+  { id: "tok-busy", label: "Busy Office", typeId: "office", typeLabel: "Office / City", role: "office", region: "reg-ali-1", owner: "Aland", capacity: 2, reserve: null, status: "expanding" },
+  { id: "tok-other", label: "Foreign Office", typeId: "office", typeLabel: "Office / City", role: "office", region: "reg-ali-3", owner: "Kiwiland", capacity: 1, reserve: null, status: "active" },
+  { id: "tok-unbuildable", label: "Odd Site", typeId: "wonder", typeLabel: "Wonder", role: "transform", region: "reg-ali-1", owner: "Aland", capacity: 1, reserve: null, status: "active" },
+  { id: "tok-targeted", label: "Targeted Office", typeId: "office", typeLabel: "Office / City", role: "office", region: "reg-ali-1", owner: "Aland", capacity: 1, reserve: null, status: "active" },
+];
+const EXPAND_BUILDABLE = [OFFICE, FACTORY, METAL_MINE];
+
+test("eligibleExpansionSites keeps active owned buildable sites and skips busy, foreign, unbuildable and targeted ones", () => {
+  const sites = eligibleExpansionSites({ tokens: SITE_TOKENS, buildable: EXPAND_BUILDABLE, owner: "Aland", targetedTokenIds: ["tok-targeted"] });
+  assert.deepEqual(sites.map((site) => site.id), ["tok-office-1", "tok-mine-1"], "sorted by label; only active owned buildable untargeted sites");
+  assert.deepEqual(sites.find((site) => site.id === "tok-mine-1"), {
+    id: "tok-mine-1",
+    label: "Pilbara Mine",
+    typeId: "metal_mine",
+    typeLabel: "Metal Mine",
+    role: "source",
+    region: "reg-ali-2",
+    capacity: 2,
+    reserve: 600000,
+    status: "active",
+  });
+  // A projection already scoped to the player needs no owner field, and a
+  // token without status counts as active.
+  const bare = eligibleExpansionSites({ tokens: [{ id: "t1", label: "Site", typeId: "factory", capacity: 1 }], buildable: EXPAND_BUILDABLE });
+  assert.equal(bare.length, 1);
+  assert.equal(bare[0].reserve, null);
+  // Tokens under legacy construction or any non-active status are skipped.
+  for (const status of ["under_construction", "expanding", "retooling", "paused", "closed"]) {
+    assert.equal(
+      eligibleExpansionSites({ tokens: [{ ...SITE_TOKENS[0], status }], buildable: EXPAND_BUILDABLE, owner: "Aland" }).length,
+      0,
+      `status ${status} is not offered`,
+    );
+  }
+  // Owner filter is case-insensitive and excludes foreign tokens.
+  assert.deepEqual(
+    eligibleExpansionSites({ tokens: SITE_TOKENS, buildable: EXPAND_BUILDABLE, owner: "aland" }).map((site) => site.id),
+    ["tok-office-1", "tok-mine-1", "tok-targeted"],
+    "foreign tokens are excluded; an untargeted office is still offered",
+  );
+  // Why the picker is empty.
+  assert.equal(siteChangeUnavailableReason({ tokens: [], buildable: EXPAND_BUILDABLE, owner: "Aland" }), "no-sites");
+  assert.equal(siteChangeUnavailableReason({ tokens: [{ ...SITE_TOKENS[0], typeId: "wonder" }], buildable: EXPAND_BUILDABLE, owner: "Aland" }), "no-buildable-sites");
+  assert.equal(siteChangeUnavailableReason({ tokens: [SITE_TOKENS[0]], buildable: EXPAND_BUILDABLE, owner: "Aland", targetedTokenIds: ["tok-office-1"] }), "sites-busy");
+  assert.equal(siteChangeUnavailableReason({ tokens: [{ ...SITE_TOKENS[0], status: "expanding" }], buildable: EXPAND_BUILDABLE, owner: "Aland" }), "sites-busy");
+  assert.equal(siteChangeUnavailableReason({ tokens: SITE_TOKENS, buildable: EXPAND_BUILDABLE, owner: "Aland" }), "");
+  // Retool options: every buildable type except the site's current one, in definition order.
+  assert.deepEqual(retoolTypeOptions(SITE_TOKENS[0], EXPAND_BUILDABLE).map((type) => type.id), ["factory", "metal_mine"]);
+  assert.deepEqual(retoolTypeOptions(SITE_TOKENS[1], EXPAND_BUILDABLE).map((type) => type.id), ["office", "factory"]);
+  assert.deepEqual(retoolTypeOptions(SITE_TOKENS[4], EXPAND_BUILDABLE).map((type) => type.id), ["office", "factory", "metal_mine"]);
+  assert.deepEqual(retoolTypeOptions(null, EXPAND_BUILDABLE).map((type) => type.id), ["office", "factory", "metal_mine"]);
+});
+
+test("eligibleExpansionSites and siteChangeUnavailableReason accept the drawer's targeted-site Set", () => {
+  // The drawer keeps targeted ids in a Set. An array-only check silently
+  // ignored it and offered a site that already had an expansion or retool
+  // under way, so the engine then rejected the order.
+  const targeted = new Set(["tok-targeted"]);
+  assert.deepEqual(
+    eligibleExpansionSites({ tokens: SITE_TOKENS, buildable: EXPAND_BUILDABLE, owner: "Aland", targetedTokenIds: targeted }).map((site) => site.id),
+    ["tok-office-1", "tok-mine-1"],
+  );
+  assert.equal(
+    eligibleExpansionSites({ tokens: SITE_TOKENS, buildable: EXPAND_BUILDABLE, owner: "Aland", targetedTokenIds: new Set(["tok-targeted"]) }).some((site) => site.id === "tok-targeted"),
+    false,
+  );
+  assert.equal(
+    siteChangeUnavailableReason({ tokens: [SITE_TOKENS[0]], buildable: EXPAND_BUILDABLE, owner: "Aland", targetedTokenIds: new Set(["tok-office-1"]) }),
+    "sites-busy",
+  );
+});
+
+test("expansionCost and retoolCost scale IC-days and materials; only a retool to a source derives a reserve", () => {
+  const expand = expansionCost(OFFICE, 2);
+  assert.equal(expand.targetICDays, 2000);
+  assert.deepEqual(expand.materials.map((material) => [material.resourceId, material.amount]), [
+    ["metals", 60000],
+    ["rare_materials", 800],
+    ["parts", 5000],
+  ]);
+  assert.equal(expand.reserve, null, "expanding keeps the site's own reserve, never derives one");
+  assert.equal(expand.reservePerCapacity, null);
+  // Even for a source recipe, expansion derives no new reserve.
+  const expandMine = expansionCost(METAL_MINE, 1);
+  assert.equal(expandMine.targetICDays, 600);
+  assert.equal(expandMine.reserve, null);
+  assert.equal(expandMine.reservePerCapacity, null);
+  // Retool to a source derives capacity × reservePerCapacity.
+  const retoolMine = retoolCost(METAL_MINE, 3);
+  assert.equal(retoolMine.targetICDays, 1800);
+  assert.equal(retoolMine.reserve, 900000);
+  assert.equal(retoolMine.reservePerCapacity, 300000);
+  // Retool to a non-source derives none.
+  const retoolFactory = retoolCost(FACTORY, 4);
+  assert.equal(retoolFactory.targetICDays, 400);
+  assert.equal(retoolFactory.reserve, null);
+  assert.equal(retoolFactory.reservePerCapacity, null);
+  // Invalid capacity costs nothing.
+  assert.equal(expansionCost(FACTORY, "").targetICDays, 0);
+  assert.equal(retoolCost(FACTORY, "abc").targetICDays, 0);
+  assert.equal(retoolCost(FACTORY, -2).targetICDays, 0);
+  // Owner rules: expansion keeps the site's existing ownership; retool follows
+  // the new type (resource sites follow the land, buildings stay).
+  assert.equal(ownerRuleForExpansion(), "keep");
+  assert.equal(ownerRuleForRetool(METAL_MINE), "land");
+  assert.equal(ownerRuleForRetool(FACTORY), "country");
+  assert.equal(ownerRuleForRetool(OFFICE), "country");
+});
+
+test("estimateSiteChange shares the spare-aware effective IC and the efficiency-ramp ETA", () => {
+  // Expand office by 2: 2000 IC-days, 10 IC/day × 50% × 30 days = 150 per tick → 14 ticks.
+  const expand = estimateSiteChange({
+    action: "expand", recipe: OFFICE, capacity: 2, requestedIC: 10,
+    existingAllocatedIC: 0, capacityIC: 10, efficiency: 0.5, efficiencyGainPerTick: 0, workDaysPerTick: 30,
+  });
+  assert.equal(expand.cost.targetICDays, 2000);
+  assert.equal(expand.effectiveIC, 10);
+  assert.deepEqual(expand.eta, { ticks: 14, days: 420, months: 14 });
+  // Over-asked pool scales the request: 10 requested with 10 already asked of a 10 pool → 5 effective.
+  const scaled = estimateSiteChange({
+    action: "expand", recipe: OFFICE, capacity: 2, requestedIC: 10,
+    existingAllocatedIC: 10, capacityIC: 10, efficiency: 0.5, efficiencyGainPerTick: 0, workDaysPerTick: 30,
+  });
+  assert.equal(scaled.effectiveIC, 5);
+  assert.equal(scaled.eta.ticks, 27, "2000 / (5 × 0.5 × 30 = 75) = 26.67 → 27 ticks");
+  // Retool to a source carries the new type's recipe and derived reserve.
+  const retool = estimateSiteChange({
+    action: "retool", recipe: METAL_MINE, capacity: 2, requestedIC: 4,
+    existingAllocatedIC: 2, capacityIC: 10, efficiency: 1, efficiencyGainPerTick: 0.1, workDaysPerTick: 30,
+  });
+  assert.equal(retool.cost.targetICDays, 1200);
+  assert.equal(retool.cost.reserve, 600000);
+  assert.equal(retool.effectiveIC, 4);
+  assert.deepEqual(retool.eta, { ticks: 10, days: 300, months: 10 });
+  // Blank or zero IC/day: no ETA to show.
+  assert.equal(estimateSiteChange({ action: "expand", recipe: OFFICE, capacity: 1, requestedIC: "", capacityIC: 10, efficiency: 0.5 }).eta, null);
+  assert.equal(estimateSiteChange({ action: "expand", recipe: OFFICE, capacity: 1, requestedIC: 0, capacityIC: 10, efficiency: 0.5 }).eta, null);
+  // No factories: effective IC is 0 and no work can start.
+  const noPool = estimateSiteChange({ action: "expand", recipe: OFFICE, capacity: 1, requestedIC: 5, existingAllocatedIC: 0, capacityIC: 0, efficiency: 0.5 });
+  assert.equal(noPool.effectiveIC, 0);
+  assert.equal(noPool.eta, null);
+});
+
+test("parseSiteChangeForm and the expand/retool order shapes match the engine contract", () => {
+  const site = { id: "tok-office-1", typeId: "office", typeLabel: "Office / City", label: "Darwin Office District", capacity: 4 };
+  const expand = parseSiteChangeForm({ action: "expand", siteId: "tok-office-1", capacity: "1", ic: "2", label: "ignored", site });
+  assert.equal(expand.ok, true);
+  assert.deepEqual(expand.errors, {});
+  assert.deepEqual(expand.values, { action: "expand", siteId: "tok-office-1", tokenType: "office", capacity: 1, ic: 2, label: "" }, "expand ignores a label and keeps the current type");
+  assert.deepEqual(buildExpansionOrder({ polity: " Aland ", tokenId: " tok-office-1 ", capacity: "1", ic: "2" }), {
+    type: "orderExpansion",
+    polity: "Aland",
+    tokenId: "tok-office-1",
+    capacity: 1,
+    ic: 2,
+  });
+  const retool = parseSiteChangeForm({ action: "retool", siteId: "tok-office-1", tokenType: "factory", capacity: "4", ic: "3", label: "  Darwin Works  ", site });
+  assert.equal(retool.ok, true);
+  assert.deepEqual(retool.values, { action: "retool", siteId: "tok-office-1", tokenType: "factory", capacity: 4, ic: 3, label: "Darwin Works" });
+  assert.deepEqual(buildRetoolOrder({ polity: "Aland", tokenId: "tok-office-1", tokenType: "factory", capacity: "4", ic: "3", label: "  Darwin Works  " }), {
+    type: "orderRetool",
+    polity: "Aland",
+    tokenId: "tok-office-1",
+    tokenType: "factory",
+    capacity: 4,
+    ic: 3,
+    label: "Darwin Works",
+  });
+  const bareRetool = buildRetoolOrder({ polity: "Aland", tokenId: "tok-office-1", tokenType: "factory", capacity: 4, ic: 0 });
+  assert.equal(Object.hasOwn(bareRetool, "label"), false, "a blank label is omitted so the engine keeps the site's label");
+  assert.equal(bareRetool.ic, 0, "0 IC/day is a valid (paused) retool order");
+  // Validation: capacity, IC, same/missing retool type, missing site/action.
+  const bad = parseSiteChangeForm({ action: "retool", siteId: "tok-office-1", tokenType: "office", capacity: "0.05", ic: "-1", site });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.errors.tokenType, CONSTRUCTION_MESSAGES.sameType);
+  assert.equal(bad.errors.capacity, CONSTRUCTION_MESSAGES.badCapacity);
+  assert.equal(bad.errors.ic, CONSTRUCTION_MESSAGES.badIc);
+  const empty = parseSiteChangeForm({ action: "warp", siteId: "", capacity: "", ic: "", tokenType: "", site: null });
+  assert.equal(empty.ok, false);
+  assert.deepEqual(Object.keys(empty.errors).sort(), ["action", "capacity", "ic", "site"]);
+  assert.equal(empty.errors.action, CONSTRUCTION_MESSAGES.actionRequired);
+  assert.equal(empty.errors.site, CONSTRUCTION_MESSAGES.siteRequired);
+  const unknownSite = parseSiteChangeForm({ action: "expand", siteId: "tok-gone", capacity: "1", ic: "1", site: null });
+  assert.equal(unknownSite.errors.site, CONSTRUCTION_MESSAGES.siteUnavailable);
+  const noType = parseSiteChangeForm({ action: "retool", siteId: "tok-office-1", tokenType: "", capacity: "1", ic: "1", site });
+  assert.equal(noType.errors.tokenType, CONSTRUCTION_MESSAGES.retoolTypeRequired);
+});
+
+test("filterConstructionOrders keeps only construction-domain orders and their original indices", () => {
+  assert.deepEqual([...CONSTRUCTION_ORDER_TYPES], ["orderConstruction", "setConstructionAllocation", "cancelConstruction", "orderExpansion", "orderRetool"]);
+  const orders = [
+    { index: 0, type: "setLine", polity: "Aland", product: "light_infantry", ic: 3 },
+    { index: 1, type: "orderExpansion", polity: "Aland", tokenId: "tok-office-1", capacity: 1, ic: 2 },
+    { index: 2, type: "setPolicy", polity: "Aland", taxRate: 0.3 },
+    { index: 3, type: "cancelLine", polity: "Aland", id: "line-1" },
+    { index: 4, type: "orderRetool", polity: "Aland", tokenId: "tok-mine-1", tokenType: "factory", capacity: 2, ic: 3 },
+    { index: 5, type: "orderConstruction", polity: "Aland", tokenType: "factory", region: "reg-ali-1", capacity: 1, ic: 2 },
+    { index: 6, type: "setConstructionAllocation", polity: "Aland", id: "build-factory-1", ic: 1 },
+    { index: 7, type: "cancelConstruction", polity: "Aland", id: "build-factory-1" },
+  ];
+  const kept = filterConstructionOrders(orders);
+  assert.deepEqual(kept.map((order) => order.index), [1, 4, 5, 6, 7], "original pending indices are preserved");
+  assert.deepEqual(kept.map((order) => order.type), ["orderExpansion", "orderRetool", "orderConstruction", "setConstructionAllocation", "cancelConstruction"]);
+  assert.equal(kept[0], orders[1], "order objects are neither copied nor renumbered");
+  assert.equal(isConstructionOrderType("orderExpansion"), true);
+  assert.equal(isConstructionOrderType("orderRetool"), true);
+  assert.equal(isConstructionOrderType("setLine"), false);
+  assert.equal(isConstructionOrderType("cancelLine"), false);
+  assert.equal(isConstructionOrderType("setPolicy"), false);
+  assert.deepEqual(filterConstructionOrders(null), []);
+  assert.deepEqual(filterConstructionOrders([null, "x", { type: "mystery" }]), []);
+});
+
+test("describePendingOrder describes expansion and retool orders in plain words", () => {
+  const context = {
+    regionNames: {},
+    typeLabels: { factory: "Factory" },
+    projectNames: {},
+    tokenNames: { "tok-office-1": "Darwin Office District", "tok-mine-1": "Pilbara Mine" },
+  };
+  assert.equal(
+    describePendingOrder({ type: "orderExpansion", tokenId: "tok-office-1", capacity: 1, ic: 2 }, context),
+    "Expand Darwin Office District by 1 capacity (2 IC/day)",
+  );
+  assert.equal(
+    describePendingOrder({ type: "orderExpansion", tokenId: "tok-office-1", capacity: 0.5, ic: 1.5 }, context),
+    "Expand Darwin Office District by 0.5 capacity (1.5 IC/day)",
+  );
+  assert.equal(
+    describePendingOrder({ type: "orderRetool", tokenId: "tok-mine-1", tokenType: "factory", capacity: 2, ic: 3 }, context),
+    "Retool Pilbara Mine to Factory (capacity 2, 3 IC/day)",
+  );
+  assert.equal(
+    describePendingOrder({ type: "orderRetool", tokenId: "tok-mine-1", tokenType: "factory", capacity: 2, ic: 3, label: "Southern Works" }, context),
+    "Retool Pilbara Mine to Factory as “Southern Works” (capacity 2, 3 IC/day)",
+  );
+  assert.equal(
+    describePendingOrder({ type: "orderRetool", tokenId: "tok-mine-1", tokenType: "factory", capacity: 2, ic: 3, label: "Pilbara Mine" }, context),
+    "Retool Pilbara Mine to Factory (capacity 2, 3 IC/day)",
+    "a label equal to the site's current name is not repeated",
+  );
+  // Unknown names fall back to raw ids.
+  assert.equal(
+    describePendingOrder({ type: "orderExpansion", tokenId: "tok-unknown", capacity: 1, ic: 2 }, context),
+    "Expand tok-unknown by 1 capacity (2 IC/day)",
+  );
+  assert.equal(
+    describePendingOrder({ type: "orderRetool", tokenId: "tok-unknown", tokenType: "metal_mine", capacity: 1, ic: 1 }, context),
+    "Retool tok-unknown to metal_mine (capacity 1, 1 IC/day)",
+  );
+  // Existing descriptions are unchanged.
+  assert.equal(
+    describePendingOrder({ type: "setConstructionAllocation", id: "build-factory-1", ic: 2 }, { projectNames: { "build-factory-1": "Harbour Works" } }),
+    "Change IC/day on Harbour Works to 2 IC/day",
+  );
+  assert.equal(describePendingOrder({ type: "cancelConstruction", id: "build-factory-1" }, { projectNames: { "build-factory-1": "Harbour Works" } }), "Cancel Harbour Works");
+  assert.equal(describePendingOrder({ type: "setLine", id: "line-1" }, context), "Queued order: setLine");
+});
+
+// ---------------------------------------------------------------------------
 // Pure helpers: pending-order world transforms (no mutation, capped at 32).
 
 const modernDefinition = () => {
@@ -494,6 +813,42 @@ test("withdrawPendingOrderFromWorld removes the order at its original index with
   assert.equal(withdrawPendingOrderFromWorld({ economy: { modern: { pendingOrders: [] } } }, 0), null);
 });
 
+test("expand/retool orders queue beside other drawers' orders and withdraw by their original index", () => {
+  const definition = modernDefinition();
+  const state = createEconomyState(definition, { startDate: "2030-01-01" });
+  const industryOrder = { type: "setLine", polity: "Aland", product: "light_infantry", ic: 2 };
+  const withIndustry = { ...state, modern: { ...state.modern, pendingOrders: [industryOrder] } };
+  const expansion = buildExpansionOrder({ polity: "Aland", tokenId: "tok-office-1", capacity: 1, ic: 2 });
+  const prepared = preparePendingOrderWrite({ economyDefinition: definition, economy: withIndustry }, expansion, { startDate: "2030-01-01" });
+  assert.equal(prepared.ok, true);
+  const retool = buildRetoolOrder({ polity: "Aland", tokenId: "tok-mine-1", tokenType: "factory", capacity: 2, ic: 3, label: "Southern Works" });
+  const prepared2 = preparePendingOrderWrite(prepared.world, retool, { startDate: "2030-01-01" });
+  assert.equal(prepared2.ok, true);
+  const orders = prepared2.world.economy.modern.pendingOrders;
+  assert.deepEqual(orders, [industryOrder, expansion, retool], "new orders are appended without touching the industry order");
+  assert.notEqual(orders, prepared.world.economy.modern.pendingOrders, "a new orders array is written");
+  assert.equal(withIndustry.modern.pendingOrders.length, 1, "the old orders array is not mutated");
+  // The projection exposes every pending order with its original index; the
+  // Construction panel filters to the two construction-domain orders.
+  const projection = projectLedger({ definition, state: prepared2.world.economy, mode: "constrained", player: "Aland", focusPolity: "Aland" });
+  const rowOrders = projection.polities[0].modern.pendingOrders;
+  assert.deepEqual(rowOrders.map((order) => [order.index, order.type]), [[0, "setLine"], [1, "orderExpansion"], [2, "orderRetool"]]);
+  const constructionOrders = filterConstructionOrders(rowOrders);
+  assert.deepEqual(constructionOrders.map((order) => order.index), [1, 2]);
+  assert.equal(constructionOrders[0].type, "orderExpansion");
+  assert.equal(constructionOrders[1].type, "orderRetool");
+  // Withdrawing the expansion uses its original index 1 and leaves the industry
+  // order (index 0) and the retool order (now index 1) in place.
+  const withdrawn = withdrawPendingOrderFromWorld(prepared2.world, 1);
+  assert.deepEqual(withdrawn.economy.modern.pendingOrders, [industryOrder, retool]);
+  const remaining = filterConstructionOrders(withdrawn.economy.modern.pendingOrders.map((order, index) => ({ index, ...order })));
+  assert.deepEqual(remaining.map((order) => [order.index, order.type]), [[1, "orderRetool"]], "the retool keeps its new original index; the industry order is never shown");
+  // Withdrawing the retool by its original index 2 (from the unwithdrawn queue)
+  // leaves the industry order and expansion.
+  const withdrawnRetool = withdrawPendingOrderFromWorld(prepared2.world, 2);
+  assert.deepEqual(withdrawnRetool.economy.modern.pendingOrders, [industryOrder, expansion]);
+});
+
 // ---------------------------------------------------------------------------
 // Integration with the engine's projection and tick: the shapes the panel
 // reads survive projectLedger, and a queued order built by the panel's helpers
@@ -612,6 +967,10 @@ test("the Construction panel reads the projection and writes only through mutate
   // The callback hands the pure transform in constructionModel.js the freshly read world.
   assert.match(construction, /preparePendingOrderWrite\(currentWorld, order, \{ startDate: gameDate \}\)/);
   assert.match(construction, /withdrawPendingOrderFromWorld\(currentWorld, index\)/);
+  // Expansion and retool orders take the same append/withdraw seam: the form
+  // builds a raw command and hands it to appendOrder, never writing the world.
+  assert.match(construction, /const order = changeIsRetool\s+\? buildRetoolOrder\(\{[\s\S]{0,380}?\}\)\s+: buildExpansionOrder\(\{/);
+  assert.match(construction, /const ok = await appendOrder\(order, detail\);/);
   // The pure helper never touches the runtime store; it builds new world objects.
   assert.doesNotMatch(model, /gameState\.js|mutateWorldState|writeWorldState|writeJson|readWorldState\(/);
   assert.match(model, /import \{ createEconomyState \} from "\.\.\/\.\.\/engine\/economy\/state\.js";/);
@@ -640,7 +999,8 @@ test("the panel reads world, game identity and active features and projects the 
   // The projection fields the sections read.
   assert.match(construction, /const buildable = useMemo\(\s*\(\) => \(Array\.isArray\(projection\.definition\?\.modern\?\.buildable\) \? projection\.definition\.modern\.buildable : \[\]\),\s*\[projection\.definition\],?\s*\);/);
   assert.match(construction, /const constructions = useMemo\(\s*\(\) => \(Array\.isArray\(modern\?\.constructions\) \? modern\.constructions : \[\]\),\s*\[modern\],?\s*\);/);
-  assert.match(construction, /const pendingOrders = Array\.isArray\(modern\?\.pendingOrders\) \? modern\.pendingOrders : \[\];/);
+  assert.match(construction, /const rawPendingOrders = useMemo\(\s*\(\) => \(Array\.isArray\(modern\?\.pendingOrders\) \? modern\.pendingOrders : \[\]\),\s*\[modern\],?\s*\);/);
+  assert.match(construction, /const pendingOrders = useMemo\(\(\) => filterConstructionOrders\(rawPendingOrders\), \[rawPendingOrders\]\);/);
   assert.match(construction, /const factory = modern\?\.factory \?\? \{\};/);
   assert.match(construction, /const focusedRow = projection\.polities\.find\(\(row\) => row\.isPlayer\)/);
   // The region catalog is loaded asynchronously and never blocks the rest of the form.
@@ -649,6 +1009,10 @@ test("the panel reads world, game identity and active features and projects the 
   assert.match(construction, /\.catch\(\(\) => \{/);
   assert.match(construction, /const regionOptions = useMemo\(/);
   assert.match(construction, /buildRegionOptions\(\{ catalog: regionCatalog, ownership: world\?\.regionOwnershipOverrides \?\? \{\}, player: country \}\)/);
+  // Token labels feed the expand/retool picker and the queued-order descriptions.
+  assert.match(construction, /const tokens = useMemo\(\s*\(\) => \(Array\.isArray\(focusedRow\?\.tokens\)\s+\? focusedRow\.tokens\s+: \(Array\.isArray\(modern\?\.tokens\) \? modern\.tokens : \[\]\)\),\s*\[focusedRow, modern\],?\s*\);/);
+  assert.match(construction, /const tokenNames = useMemo\(\s*\(\) => Object\.fromEntries\(tokens\.filter\(\(token\) => token && token\.id\)\.map\(\(token\) => \[token\.id, token\.label \|\| token\.typeLabel \|\| token\.id\]\)\),\s*\[tokens\],?\s*\);/);
+  assert.match(construction, /const orderContext = useMemo\(\(\) => \(\{ regionNames, typeLabels, projectNames, tokenNames \}\), \[regionNames, typeLabels, projectNames, tokenNames\]\);/);
 });
 
 test("the panel surfaces all its states, errors and bottlenecks from the focused row", () => {
@@ -688,7 +1052,7 @@ test("the panel surfaces all its states, errors and bottlenecks from the focused
 });
 
 test("the sections cover pool, projects, start form and queued orders with their controls", () => {
-  for (const heading of ["Factory pool", "Active construction projects", "Start a construction project", "Queued orders", "Order notices"]) {
+  for (const heading of ["Factory pool", "Active construction projects", "Expand or retool an existing site", "Start a construction project", "Queued orders", "Order notices"]) {
     assert.ok(construction.includes(`title="${heading}"`), `missing section: ${heading}`);
   }
   // Factory pool: capacity, production split, construction split, spare, workers, used.
@@ -747,6 +1111,54 @@ test("the sections cover pool, projects, start form and queued orders with their
   assert.match(construction, /data-construction-pending-type=\{order\.type\}/);
   assert.match(construction, /describePendingOrder\(order, orderContext\)/);
   assert.match(construction, /data-construction-withdraw=\{order\.index\}/);
+  // Project rows read `kind` and show a clear label line; the progress target
+  // comes from the projection with a recipe × capacity fallback.
+  assert.match(construction, /const kind = projectKindOf\(project\);/);
+  assert.match(construction, /const kindLabel = describeProjectKind\(project\);/);
+  assert.match(construction, /const kindPill = kind === "expand" \? "Expand" : kind === "retool" \? "Retool" : "Build";/);
+  assert.match(construction, /data-construction-project-kind=\{kind\}[\s\S]{0,220}<span data-no-translate>\{kindLabel\}<\/span>/);
+  assert.match(construction, /const targetICDays = Math\.max\(0, Number\(projectedTargetICDays \?\? project\.targetICDays\) \|\| 0\);/);
+  assert.match(construction, /const projectTargetDays = projectTargetICDays\(project, buildable\);/);
+  assert.match(construction, /projectedTargetICDays=\{projectTargetDays\}/);
+  // Expand/retool section: owned-site picker, action, expand capacity, retool
+  // type/target capacity/optional label, IC/day, live cost/reserve/owner/ETA,
+  // empty-site explanation and submit.
+  assert.match(construction, /data-construction-change-form=""/);
+  assert.match(construction, /data-construction-change-empty=""/);
+  assert.match(construction, /data-construction-change-site=""/);
+  assert.match(construction, /data-construction-change-site-info=""/);
+  assert.match(construction, /<label htmlFor="construction-change-site" style=\{fieldLabelStyle\}>Existing site<\/label>/);
+  assert.match(construction, /<label htmlFor="construction-change-action" style=\{fieldLabelStyle\}>What to do<\/label>/);
+  assert.match(construction, /<label htmlFor="construction-change-capacity" style=\{fieldLabelStyle\}>Capacity to add<\/label>/);
+  assert.match(construction, /data-construction-change-capacity=""/);
+  assert.match(construction, /<label htmlFor="construction-change-type" style=\{fieldLabelStyle\}>New site type<\/label>/);
+  assert.match(construction, /data-construction-change-type=""/);
+  assert.match(construction, /<label htmlFor="construction-change-target-capacity" style=\{fieldLabelStyle\}>Target capacity<\/label>/);
+  assert.match(construction, /data-construction-change-target-capacity=""/);
+  assert.match(construction, /<label htmlFor="construction-change-label" style=\{fieldLabelStyle\}>Label \(optional\)<\/label>/);
+  assert.match(construction, /data-construction-change-label=""/);
+  assert.match(construction, /<label htmlFor="construction-change-ic" style=\{fieldLabelStyle\}>IC\/day to allocate<\/label>/);
+  assert.match(construction, /data-construction-change-ic=""/);
+  assert.match(construction, /data-construction-change-costs=""/);
+  assert.match(construction, /data-construction-change-materials=""/);
+  assert.match(construction, /data-construction-change-reserve=""/);
+  assert.match(construction, /data-construction-change-owner-rule=\{changeOwnerRule\}/);
+  assert.match(construction, /data-construction-change-eta=""/);
+  assert.match(construction, /data-construction-change-submit=""/);
+  assert.match(construction, /onSubmit=\{handleSiteChangeSubmit\}/);
+  assert.match(construction, /const changeSubmitDisabled = busy \|\| !worldReady \|\| !country \|\| !modern \|\| !changeSite \|\| !changeParsed\.ok;/);
+  assert.match(construction, /const changeControlsDisabled = busy \|\| eligibleSites\.length === 0;/);
+  assert.match(construction, /const changeActionValue = changeAction === "retool" && retoolTypes\.length === 0 \? "expand" : changeAction;/);
+  assert.match(construction, /const retoolTypes = retoolTypeOptions\(changeSite, buildable\);/);
+  assert.match(construction, /const changeEstimate = changeSite && changeRecipe && changeValidCapacity\s+\? estimateSiteChange\(\{/);
+  assert.match(construction, /const changeCost = changeEstimate\?\.cost \?\? \{ capacity: 0, targetICDays: 0, materials: \[\], reserve: null, reservePerCapacity: null \};/);
+  assert.match(construction, /const changeOwnerRule = changeIsRetool \? ownerRuleForRetool\(changeRecipe\) : ownerRuleForExpansion\(\);/);
+  assert.match(construction, /const siteChangeReason = useMemo\(\s*\(\) => siteChangeUnavailableReason\(\{ tokens, buildable, owner: ownerPolity, targetedTokenIds \}\),\s*\[tokens, buildable, ownerPolity, targetedTokenIds\],?\s*\);/);
+  assert.match(construction, /const eligibleSites = useMemo\(\s*\(\) => eligibleExpansionSites\(\{ tokens, buildable, owner: ownerPolity, targetedTokenIds \}\),\s*\[tokens, buildable, ownerPolity, targetedTokenIds\],?\s*\);/);
+  // Queued list count and rows use the construction-domain filtered list.
+  assert.match(construction, /<Section title="Queued orders" meta=\{<span style=\{sectionMetaStyle\}>\{num\(pendingOrders\.length\)\}<\/span>\}>/);
+  assert.match(construction, /This list shows construction orders only\. Production line and tax policy orders are in the Industry drawer\./);
+  assert.match(construction, /const queuedOrders = pendingOrders\.filter\(\(order\) =>/);
 });
 
 test("engine data is data-no-translate while fixed prose stays translatable; inputs are labelled", () => {
@@ -772,12 +1184,27 @@ test("engine data is data-no-translate while fixed prose stays translatable; inp
   // Metrics and pool figures are wrapped by their own components.
   assert.match(construction, /data-no-translate\s+style=\{\{[\s\S]*?\}\}\s*>\{value\}<\/span>/);
   assert.match(construction, /data-no-translate style=\{\{ marginTop: "\.14rem"[\s\S]*?\}\}>\{value\}<\/div>/);
+  // Expand/retool dynamic text: the kind line, the selected-site details, the
+  // site/type option labels and the materials line.
+  assert.match(construction, /<span data-no-translate>\{kindLabel\}<\/span>/);
+  assert.match(construction, /Site <strong data-no-translate style=\{inlineValueStyle\}>\{changeSite\.label\}<\/strong>/);
+  assert.match(construction, /Site type <strong data-no-translate style=\{inlineValueStyle\}>\{changeSite\.typeLabel\}<\/strong>/);
+  assert.match(construction, /<option key=\{site\.id\} value=\{site\.id\} data-no-translate>/);
+  assert.match(construction, /<option key=\{type\.id\} value=\{type\.id\} data-no-translate>/);
+  assert.match(construction, /data-construction-change-materials=""[\s\S]{0,320}<span data-no-translate style=\{inlineValueStyle\}>\{changeCost\.materials\.map/);
   // Inputs have labels tied to their ids (form + per-project IC box).
   assert.match(construction, /<label htmlFor="construction-site-type" style=\{fieldLabelStyle\}>Site type<\/label>/);
   assert.match(construction, /<label htmlFor="construction-capacity" style=\{fieldLabelStyle\}>Capacity<\/label>/);
   assert.match(construction, /<label htmlFor="construction-label" style=\{fieldLabelStyle\}>Label \(optional\)<\/label>/);
   assert.match(construction, /<label htmlFor="construction-ic" style=\{fieldLabelStyle\}>IC\/day to allocate<\/label>/);
   assert.match(construction, /<label htmlFor=\{`construction-ic-\$\{project\.id\}`\} style=\{fieldLabelStyle\}>IC\/day for this project<\/label>/);
+  assert.match(construction, /<label htmlFor="construction-change-site" style=\{fieldLabelStyle\}>Existing site<\/label>/);
+  assert.match(construction, /<label htmlFor="construction-change-action" style=\{fieldLabelStyle\}>What to do<\/label>/);
+  assert.match(construction, /<label htmlFor="construction-change-capacity" style=\{fieldLabelStyle\}>Capacity to add<\/label>/);
+  assert.match(construction, /<label htmlFor="construction-change-type" style=\{fieldLabelStyle\}>New site type<\/label>/);
+  assert.match(construction, /<label htmlFor="construction-change-target-capacity" style=\{fieldLabelStyle\}>Target capacity<\/label>/);
+  assert.match(construction, /<label htmlFor="construction-change-label" style=\{fieldLabelStyle\}>Label \(optional\)<\/label>/);
+  assert.match(construction, /<label htmlFor="construction-change-ic" style=\{fieldLabelStyle\}>IC\/day to allocate<\/label>/);
   // Buttons are real buttons; tap rows carry the shared touch-target class and
   // the base buttons are at least 40px tall.
   assert.match(construction, /className="oh-tap-row"/);
@@ -858,13 +1285,18 @@ test("main.jsx wires the Construction button above the Ledger, lazily and exclus
   assert.match(hud, /<ConstructionButton\s+isConstructionOpen=\{isConstructionOpen\}\s+isMobile=\{isMobile\}\s+dockStyle=\{advisorDockStyle\}/);
 
   // Opening Construction closes the other right-hand drawers, and they close it.
-  assert.match(main, /<ConstructionButton\s+isConstructionOpen=\{isConstructionOpen\}\s+isMobile=\{isMobile\}\s+dockStyle=\{advisorDockStyle\}\s+onToggle=\{\(\) => \{\s+setIsWarRoomOpen\(false\);\s+setIsCountryOpen\(false\);\s+setIsAdvisorOpen\(false\);\s+setIsLedgerOpen\(false\);\s+setIsConstructionOpen\(\(open\) => !open\);\s+\}\}\s*\/>/);
-  assert.match(main, /<LedgerButton[\s\S]*?setIsConstructionOpen\(false\);\s+setIsLedgerOpen\(\(open\) => !open\);/);
-  assert.match(main, /<AdvisorButton[\s\S]*?setIsConstructionOpen\(false\);\s+setIsAdvisorOpen\(\(open\) => !open\);/);
-  assert.match(main, /const openAdvisor = useCallback\(\(seedPrompt\) => \{[\s\S]*?setIsConstructionOpen\(false\);\s+setIsAdvisorOpen\(true\);/);
-  assert.match(main, /const toggleCountry = \(\) => \{[\s\S]*?setIsConstructionOpen\(false\);[\s\S]*?setIsCountryOpen\(\(open\) => !open\);/);
-  assert.match(main, /const toggleWarRoom = \(\) => \{[\s\S]*?setIsWarRoomOpen\(\(open\) => !open\);\s+setIsLedgerOpen\(false\);\s+setIsConstructionOpen\(false\);/);
-  assert.match(main, /const rightDrawerOpen = isAdvisorOpen \|\| isCountryOpen \|\| isLedgerOpen \|\| isConstructionOpen \|\| isWarRoomOpen;/);
+  // (The Industry drawer joined the exclusive set; its own setIsIndustryOpen
+  // calls may sit between the Construction ones without changing this contract.)
+  assert.match(main, /<ConstructionButton\s+isConstructionOpen=\{isConstructionOpen\}\s+isMobile=\{isMobile\}\s+dockStyle=\{advisorDockStyle\}\s+onToggle=\{\(\) => \{[\s\S]{0,700}?setIsWarRoomOpen\(false\);[\s\S]{0,200}?setIsCountryOpen\(false\);[\s\S]{0,200}?setIsAdvisorOpen\(false\);[\s\S]{0,200}?setIsLedgerOpen\(false\);[\s\S]{0,200}?setIsConstructionOpen\(\(open\) => !open\);\s*\}\}\s*\/>/);
+  assert.match(main, /<LedgerButton[\s\S]{0,900}?setIsConstructionOpen\(false\);[\s\S]{0,160}?setIsLedgerOpen\(\(open\) => !open\);/);
+  assert.match(main, /<AdvisorButton[\s\S]{0,900}?setIsConstructionOpen\(false\);[\s\S]{0,160}?setIsAdvisorOpen\(\(open\) => !open\);/);
+  assert.match(main, /const openAdvisor = useCallback\(\(seedPrompt\) => \{[\s\S]{0,700}?setIsConstructionOpen\(false\);[\s\S]{0,160}?setIsAdvisorOpen\(true\);/);
+  assert.match(main, /const toggleCountry = \(\) => \{[\s\S]{0,700}?setIsConstructionOpen\(false\);[\s\S]{0,240}?setIsCountryOpen\(\(open\) => !open\);/);
+  assert.match(main, /const toggleWarRoom = \(\) => \{[\s\S]{0,700}?setIsWarRoomOpen\(\(open\) => !open\);[\s\S]{0,180}?setIsLedgerOpen\(false\);[\s\S]{0,180}?setIsConstructionOpen\(false\);/);
+  const rightDrawerLine = main.match(/const rightDrawerOpen = [^;]+;/)?.[0] || "";
+  for (const flag of ["isAdvisorOpen", "isCountryOpen", "isLedgerOpen", "isConstructionOpen", "isWarRoomOpen"]) {
+    assert.ok(rightDrawerLine.includes(flag), `rightDrawerOpen includes ${flag}`);
+  }
   assert.match(main, /useBackToClose\(isConstructionOpen, \(\) => setIsConstructionOpen\(false\)\);/);
   // The phone's bottom-panel effect and a map card's Stats button put it away too.
   const phone = main.slice(main.indexOf("if (!isMobile || !activeBottomPanel) return undefined;"), main.indexOf("const onCardOpened"));
@@ -873,7 +1305,7 @@ test("main.jsx wires the Construction button above the Ledger, lazily and exclus
   assert.ok(stats.includes("setIsConstructionOpen(false);"), "opening a country's Stats closes Construction");
   // The open-panel debug log knows about it.
   assert.match(main, /isConstructionOpen && "construction",/);
-  assert.match(main, /\[activeBottomPanel, isSettingsOpen, isCheatsOpen, isAdvisorOpen, isCountryOpen, isLedgerOpen, isConstructionOpen, isForcesOpen\]/);
+  assert.match(main, /\[activeBottomPanel,[^\]]*isConstructionOpen[^\]]*\]/);
 });
 
 // ---------------------------------------------------------------------------
@@ -888,10 +1320,14 @@ test("the Ledger knows the construction shortage code without changing its layou
   assert.match(construction, /construction_shortage: "Construction material limit",/);
 });
 
-test("the Construction notice is the newest minor entry and tells players what changed", () => {
+test("the Construction notice sits near the top and tells players what changed", () => {
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-construction-orders");
   assert.ok(notice, "the notice entry exists");
-  assert.equal(NOTICE_UPDATES[0].id, "2026-12-construction-orders", "it sits at the top of the notice list");
+  const noticeIndex = NOTICE_UPDATES.findIndex((update) => update.id === "2026-12-construction-orders");
+  assert.ok(noticeIndex >= 0 && noticeIndex <= 1, "it sits at or near the top of the notice list");
+  for (const aboveId of NOTICE_UPDATES.slice(0, noticeIndex).map((update) => update.id)) {
+    assert.equal(aboveId, "2026-12-industry-orders", "only the Industry update notice may sit above the Construction one");
+  }
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");
   assert.equal(notice.channel, "beta");

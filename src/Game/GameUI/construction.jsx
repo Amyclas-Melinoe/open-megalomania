@@ -19,37 +19,67 @@ import {
   buildAllocationOrder,
   buildCancelOrder,
   buildConstructionOrder,
+  buildExpansionOrder,
   buildRegionOptions,
+  buildRetoolOrder,
   constructionCost,
   describePendingOrder,
+  describeProjectKind,
   effectiveConstructionIC,
+  eligibleExpansionSites,
+  estimateSiteChange,
   estimateConstructionTicks,
+  filterConstructionOrders,
   finiteNumber,
   formatConstructionNumber,
+  ownerRuleForExpansion,
+  ownerRuleForRetool,
   ownerRuleOf,
   parseConstructionForm,
+  parseSiteChangeForm,
   preparePendingOrderWrite,
+  projectKindOf,
+  projectTargetICDays,
+  retoolTypeOptions,
+  siteChangeUnavailableReason,
   withdrawPendingOrderFromWorld,
 } from "./constructionModel.js";
 
 // Pure helpers, re-exported for tests and callers that import the panel module.
 export {
   CONSTRUCTION_MESSAGES,
+  CONSTRUCTION_ORDER_TYPES,
   MAX_PENDING_ORDERS,
   buildAllocationOrder,
   buildCancelOrder,
   buildConstructionOrder,
+  buildExpansionOrder,
   buildRegionOptions,
+  buildRetoolOrder,
   constructionCost,
   describePendingOrder,
+  describeProjectKind,
   effectiveConstructionIC,
+  eligibleExpansionSites,
+  estimateSiteChange,
   estimateConstructionTicks,
+  expansionCost,
+  filterConstructionOrders,
   finiteNumber,
   formatConstructionNumber,
+  isConstructionOrderType,
+  ownerRuleForExpansion,
+  ownerRuleForRetool,
   ownerRuleOf,
   parseConstructionForm,
+  parseSiteChangeForm,
   preparePendingOrderWrite,
+  projectKindOf,
+  projectTargetICDays,
   regionOwnerOf,
+  retoolCost,
+  retoolTypeOptions,
+  siteChangeUnavailableReason,
   withdrawPendingOrderFromWorld,
 } from "./constructionModel.js";
 
@@ -90,6 +120,7 @@ const roleLabel = (role) => ROLE_LABELS[role] || "";
 const num = (value) => formatLedgerNumber(value);
 const ratioPercent = (value, decimals = 0) => `${formatLedgerNumber((Number(value) || 0) * 100, decimals)}%`;
 const clampRatio = (value) => Math.max(0, Math.min(1, Number(value) || 0));
+const amountTicksMonths = (ticks, months) => `${num(ticks)} ${Number(ticks) === 1 ? "tick" : "ticks"} (${num(months)} ${Number(months) === 1 ? "month" : "months"})`;
 
 // Flat neutral surfaces and text, like the Ledger drawer: shared grey tokens
 // first, the UI theme's overlay cards where one is set. No gradients.
@@ -294,6 +325,7 @@ const ConstructionMark = () => (
 // an inline confirmation, any bottleneck scoped to it, and its queued change.
 const ProjectCard = ({
   project,
+  projectedTargetICDays,
   unitLabel,
   regionName,
   roleText,
@@ -314,9 +346,14 @@ const ProjectCard = ({
   disabled,
 }) => {
   const status = project.status === "active" ? "active" : "paused";
+  const kind = projectKindOf(project);
+  const kindLabel = describeProjectKind(project);
+  const kindPill = kind === "expand" ? "Expand" : kind === "retool" ? "Retool" : "Build";
   const name = project.label || project.tokenTypeLabel || project.tokenType || project.id;
   const progressICDays = Number(project.progressICDays) || 0;
-  const targetICDays = Number(project.targetICDays) || 0;
+  // Expand/retool targets come from the projection (`targetICDays` for the
+  // added/new capacity); fall back to the recipe × capacity only if missing.
+  const targetICDays = Math.max(0, Number(projectedTargetICDays ?? project.targetICDays) || 0);
   const progressRatio = targetICDays > 0 ? clampRatio(progressICDays / targetICDays) : clampRatio(project.progressRatio);
   const efficiency = clampRatio(project.efficiency);
   const allocated = Number(project.icAllocated) || 0;
@@ -336,7 +373,13 @@ const ProjectCard = ({
           <span data-no-translate style={{ fontSize: ".8rem", fontWeight: 760, color: "var(--oh-grey-text, #e7e7ea)", overflowWrap: "anywhere" }}>{name}</span>
           <span data-no-translate style={{ fontSize: ".6rem", color: "var(--oh-grey-faint, rgba(231,231,234,.38))" }}>{project.tokenTypeLabel}</span>
         </span>
-        <Pill tone={status === "active" ? "good" : "neutral"}>{status === "active" ? "Active" : "Paused"}</Pill>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: ".28rem", flexWrap: "wrap" }}>
+          <Pill tone={kind === "build" ? "neutral" : "info"}>{kindPill}</Pill>
+          <Pill tone={status === "active" ? "good" : "neutral"}>{status === "active" ? "Active" : "Paused"}</Pill>
+        </span>
+      </div>
+      <div data-construction-project-kind={kind} style={{ marginTop: ".24rem", fontSize: ".68rem", fontWeight: 760, lineHeight: 1.4, color: "var(--oh-grey-text, #e7e7ea)", overflowWrap: "anywhere" }}>
+        <span data-no-translate>{kindLabel}</span>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: ".15rem .6rem", marginTop: ".26rem", fontSize: ".64rem", color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>
         {roleText && <span>{roleText}</span>}
@@ -358,7 +401,7 @@ const ProjectCard = ({
         </div>
         {eta && (
           <div data-construction-project-eta="" style={sublineStyle}>
-            {`Estimated time left: about ${num(eta.ticks)} ticks (${num(eta.months)} months).`}
+            {`Estimated time left: about ${amountTicksMonths(eta.ticks, eta.months)}.`}
           </div>
         )}
       </div>
@@ -523,6 +566,17 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
   const [icDraft, setIcDraft] = useState("");
   const icTouchedRef = useRef(false);
 
+  // Expand/retool form. Blank capacity/type/label drafts mean "use the
+  // sensible default" for the selected site and action (1 for expansion, the
+  // site's current capacity for retooling, the first other buildable type).
+  const [changeSiteId, setChangeSiteId] = useState("");
+  const [changeAction, setChangeAction] = useState("expand");
+  const [changeCapacityDraft, setChangeCapacityDraft] = useState("");
+  const [changeTypeDraft, setChangeTypeDraft] = useState("");
+  const [changeLabelDraft, setChangeLabelDraft] = useState("");
+  const [changeIcDraft, setChangeIcDraft] = useState("");
+  const changeIcTouchedRef = useRef(false);
+
   const [feedback, setFeedback] = useState(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -566,7 +620,21 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
     () => (Array.isArray(modern?.constructions) ? modern.constructions : []),
     [modern],
   );
-  const pendingOrders = Array.isArray(modern?.pendingOrders) ? modern.pendingOrders : [];
+  const rawPendingOrders = useMemo(
+    () => (Array.isArray(modern?.pendingOrders) ? modern.pendingOrders : []),
+    [modern],
+  );
+  // Construction lists only construction-domain orders; production-line and
+  // tax orders belong to the Industry drawer. Withdraw keeps each order's
+  // original `index` in the full pending list.
+  const pendingOrders = useMemo(() => filterConstructionOrders(rawPendingOrders), [rawPendingOrders]);
+  // When a skip applies every queued order, the old "Order queued" banner is
+  // no longer true; clear it as the queue drains.
+  const pendingCountRef = useRef(0);
+  useEffect(() => {
+    if (pendingCountRef.current > 0 && pendingOrders.length === 0) setFeedback(null);
+    pendingCountRef.current = pendingOrders.length;
+  }, [pendingOrders.length]);
   const factory = modern?.factory ?? {};
   const capacityIC = Number(factory.capacityIC) || 0;
   const allocatedIC = Number(factory.allocatedIC) || 0;
@@ -579,6 +647,41 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
   const spareIC = Number.isFinite(Number(factory.spareIC))
     ? Number(factory.spareIC)
     : Math.max(0, capacityIC - allocatedIC);
+
+  // Existing sites for the expand/retool picker. The projection's tokens are
+  // already scoped to the focused polity; `owner` keeps the filter defensive.
+  const tokens = useMemo(
+    () => (Array.isArray(focusedRow?.tokens)
+      ? focusedRow.tokens
+      : (Array.isArray(modern?.tokens) ? modern.tokens : [])),
+    [focusedRow, modern],
+  );
+  const ownerPolity = focusedRow?.polity || country;
+  // Sites already being changed: an existing expand/retool project targets a
+  // token (`targetTokenId`/`tokenId`) and a queued expansion/retool order
+  // names `tokenId`; both are skipped so a duplicate target cannot be queued.
+  const targetedTokenIds = useMemo(() => {
+    const set = new Set();
+    for (const project of constructions) {
+      const id = projectKindOf(project) === "build" ? "" : String(project.targetTokenId || project.tokenId || "").trim();
+      if (id) set.add(id);
+    }
+    for (const order of rawPendingOrders) {
+      if (order?.type === "orderExpansion" || order?.type === "orderRetool") {
+        const id = String(order.tokenId || "").trim();
+        if (id) set.add(id);
+      }
+    }
+    return set;
+  }, [constructions, rawPendingOrders]);
+  const eligibleSites = useMemo(
+    () => eligibleExpansionSites({ tokens, buildable, owner: ownerPolity, targetedTokenIds }),
+    [tokens, buildable, ownerPolity, targetedTokenIds],
+  );
+  const siteChangeReason = useMemo(
+    () => siteChangeUnavailableReason({ tokens, buildable, owner: ownerPolity, targetedTokenIds }),
+    [tokens, buildable, ownerPolity, targetedTokenIds],
+  );
 
   const view = !worldReady
     ? "loading"
@@ -619,7 +722,11 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
 
   const typeLabels = useMemo(() => Object.fromEntries(buildable.map((type) => [type.id, type.label])), [buildable]);
   const projectNames = useMemo(() => Object.fromEntries(constructions.map((project) => [project.id, project.label || project.tokenTypeLabel || project.id])), [constructions]);
-  const orderContext = useMemo(() => ({ regionNames, typeLabels, projectNames }), [regionNames, typeLabels, projectNames]);
+  const tokenNames = useMemo(
+    () => Object.fromEntries(tokens.filter((token) => token && token.id).map((token) => [token.id, token.label || token.typeLabel || token.id])),
+    [tokens],
+  );
+  const orderContext = useMemo(() => ({ regionNames, typeLabels, projectNames, tokenNames }), [regionNames, typeLabels, projectNames, tokenNames]);
 
   // The Start form's live figures.
   const selectedType = buildable.find((type) => type.id === siteType) || buildable[0] || null;
@@ -652,6 +759,63 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
     : null;
   const estimatedWorkers = effectiveIC * workersPerIC;
   const submitDisabled = busy || !worldReady || !country || !selectedType || !parsed.ok || !modern;
+
+  // The Expand/Retool form's live figures. The selected site defaults to the
+  // first eligible one; retooling hides itself (falls back to Expand) when the
+  // site's current type is the only buildable type.
+  const changeSite = eligibleSites.find((site) => site.id === changeSiteId) || eligibleSites[0] || null;
+  const retoolTypes = retoolTypeOptions(changeSite, buildable);
+  const changeActionValue = changeAction === "retool" && retoolTypes.length === 0 ? "expand" : changeAction;
+  const changeIsRetool = changeActionValue === "retool";
+  const changeType = changeIsRetool
+    ? (retoolTypes.find((type) => type.id === changeTypeDraft) || retoolTypes[0] || null)
+    : null;
+  const changeRecipe = changeIsRetool
+    ? changeType
+    : (changeSite ? (buildable.find((type) => type.id === changeSite.typeId) || null) : null);
+  const changeCapacityDefault = changeIsRetool ? (changeSite ? changeSite.capacity : 0) : 1;
+  const changeCapacityText = changeCapacityDraft === "" ? formatConstructionNumber(changeCapacityDefault) : changeCapacityDraft;
+  const changeIcText = changeIcDraft === "" && !changeIcTouchedRef.current ? formatConstructionNumber(defaultIc) : changeIcDraft;
+  const changeParsed = parseSiteChangeForm({
+    action: changeActionValue,
+    siteId: changeSite?.id || "",
+    capacity: changeCapacityText,
+    ic: changeIcText,
+    tokenType: changeType?.id || "",
+    label: changeLabelDraft,
+    site: changeSite,
+  });
+  const changeCapacityValue = changeParsed.values.capacity;
+  const changeValidCapacity = changeCapacityValue !== null && changeCapacityValue >= 0.1;
+  const changeRequestedIC = changeParsed.values.ic;
+  const changeEstimate = changeSite && changeRecipe && changeValidCapacity
+    ? estimateSiteChange({
+      action: changeActionValue,
+      recipe: changeRecipe,
+      capacity: changeCapacityValue,
+      requestedIC: changeRequestedIC,
+      existingAllocatedIC: allocatedIC,
+      capacityIC,
+      efficiency: clampRatio(efficiencyStart),
+      efficiencyGainPerTick,
+      workDaysPerTick,
+    })
+    : null;
+  const changeCost = changeEstimate?.cost ?? { capacity: 0, targetICDays: 0, materials: [], reserve: null, reservePerCapacity: null };
+  const changeEffectiveIC = changeEstimate?.effectiveIC ?? 0;
+  const changeEta = changeEstimate?.eta ?? null;
+  const changeOverSpare = changeRequestedIC !== null && changeRequestedIC > spareIC + 1e-9;
+  const changeEstimatedWorkers = changeEffectiveIC * workersPerIC;
+  const changeOwnerRule = changeIsRetool ? ownerRuleForRetool(changeRecipe) : ownerRuleForExpansion();
+  const changeControlsDisabled = busy || eligibleSites.length === 0;
+  const changeSubmitDisabled = busy || !worldReady || !country || !modern || !changeSite || !changeParsed.ok;
+  const siteChangeEmptyText = siteChangeReason === "no-sites"
+    ? "You do not own any sites yet. Start a new site below."
+    : siteChangeReason === "no-buildable-sites"
+      ? "None of your existing sites is a buildable site type, so none can be expanded or retooled."
+      : siteChangeReason === "sites-busy"
+        ? "Every expandable site already has construction under way."
+        : "";
 
   const runWrite = useCallback(async (mutator, okFeedback, failText) => {
     if (busyRef.current) return false;
@@ -723,6 +887,35 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
     if (ok) {
       setLabelDraft("");
       setCapacityDraft("1");
+    }
+  };
+
+  const handleSiteChangeSubmit = async (event) => {
+    if (event && typeof event.preventDefault === "function") event.preventDefault();
+    if (busy || !country || !changeSite || !changeParsed.ok || !worldReady || !modern) return;
+    const order = changeIsRetool
+      ? buildRetoolOrder({
+        polity: country,
+        tokenId: changeSite.id,
+        tokenType: changeParsed.values.tokenType,
+        capacity: changeParsed.values.capacity,
+        ic: changeParsed.values.ic,
+        label: changeParsed.values.label,
+      })
+      : buildExpansionOrder({
+        polity: country,
+        tokenId: changeSite.id,
+        capacity: changeParsed.values.capacity,
+        ic: changeParsed.values.ic,
+      });
+    const detail = describePendingOrder(order, orderContext);
+    const ok = await appendOrder(order, detail);
+    if (ok) {
+      // Keep the site, action and IC/day; reset capacity/label/type to their
+      // defaults for the next order.
+      setChangeCapacityDraft("");
+      setChangeTypeDraft("");
+      setChangeLabelDraft("");
     }
   };
 
@@ -996,7 +1189,8 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
               ) : constructions.map((project) => {
                 const queuedOrders = pendingOrders.filter((order) => (order.type === "setConstructionAllocation" || order.type === "cancelConstruction") && String(order.id) === String(project.id));
                 const notes = rowBottlenecks.filter((entry) => entry.construction === project.id);
-                const remaining = Math.max(0, (Number(project.targetICDays) || 0) - (Number(project.progressICDays) || 0));
+                const projectTargetDays = projectTargetICDays(project, buildable);
+                const remaining = Math.max(0, projectTargetDays - (Number(project.progressICDays) || 0));
                 const projectIC = Number(project.icAllocated) || 0;
                 const projectEffectiveIC = effectiveConstructionIC({
                   requestedIC: projectIC,
@@ -1016,6 +1210,7 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                   <ProjectCard
                     key={project.id}
                     project={project}
+                    projectedTargetICDays={projectTargetDays}
                     unitLabel={unitLabel}
                     regionName={regionNameOf(project.region)}
                     roleText={roleLabel(project.role)}
@@ -1037,6 +1232,262 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                   />
                 );
               })}
+            </Section>
+
+            <Section title="Expand or retool an existing site" meta={<span style={sectionMetaStyle}>For sites you already own</span>}>
+              <form onSubmit={handleSiteChangeSubmit} style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: ".52rem" }} data-construction-change-form="" noValidate>
+                {eligibleSites.length === 0 && (
+                  <div role="status" data-construction-change-empty="" style={{ border: "1px solid var(--oh-grey-border, rgba(255,255,255,.1))", borderRadius: "8px", background: "rgba(255,255,255,.03)", padding: ".52rem .58rem" }}>
+                    <div style={{ fontSize: ".74rem", fontWeight: 800, lineHeight: 1.4 }}>No existing site can be expanded or retooled right now</div>
+                    <p style={{ margin: ".24rem 0 0", fontSize: ".68rem", lineHeight: 1.5, color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>{siteChangeEmptyText}</p>
+                  </div>
+                )}
+
+                <div style={fieldStyle}>
+                  <label htmlFor="construction-change-site" style={fieldLabelStyle}>Existing site</label>
+                  <select
+                    id="construction-change-site"
+                    value={changeSite?.id || ""}
+                    onChange={(event) => {
+                      setChangeSiteId(event.target.value);
+                      setChangeCapacityDraft("");
+                      setChangeTypeDraft("");
+                      setChangeLabelDraft("");
+                    }}
+                    disabled={changeControlsDisabled}
+                    style={inputStyle}
+                    data-construction-change-site=""
+                  >
+                    {eligibleSites.length === 0 ? (
+                      <option value="">No expandable sites</option>
+                    ) : eligibleSites.map((site) => (
+                      <option key={site.id} value={site.id} data-no-translate>
+                        {`${site.label} — ${site.typeLabel} · capacity ${num(site.capacity)} · ${regionNameOf(site.region)}`}
+                      </option>
+                    ))}
+                  </select>
+                  {eligibleSites.length > 0 && changeParsed.errors.site && (
+                    <div role="alert" style={errorNoteStyle}>{changeParsed.errors.site}</div>
+                  )}
+                </div>
+
+                {changeSite && (
+                  <div data-construction-change-site-info="" style={{ ...cardStyle, display: "flex", flexWrap: "wrap", gap: ".15rem .7rem", fontSize: ".64rem", lineHeight: 1.5, color: "var(--oh-grey-muted, rgba(231,231,234,.6))", background: "rgba(255,255,255,.02)" }}>
+                    <span>Site <strong data-no-translate style={inlineValueStyle}>{changeSite.label}</strong></span>
+                    <span>Site type <strong data-no-translate style={inlineValueStyle}>{changeSite.typeLabel}</strong></span>
+                    <span>Capacity <strong data-no-translate style={inlineValueStyle}>{num(changeSite.capacity)}</strong></span>
+                    <span>Region <strong data-no-translate style={inlineValueStyle}>{regionNameOf(changeSite.region)}</strong></span>
+                    {changeSite.reserve !== null && <span>Reserve <strong data-no-translate style={inlineValueStyle}>{num(changeSite.reserve)}</strong></span>}
+                  </div>
+                )}
+
+                <div style={fieldStyle}>
+                  <label htmlFor="construction-change-action" style={fieldLabelStyle}>What to do</label>
+                  <select
+                    id="construction-change-action"
+                    value={changeActionValue}
+                    onChange={(event) => {
+                      setChangeAction(event.target.value);
+                      setChangeCapacityDraft("");
+                      setChangeTypeDraft("");
+                      setChangeLabelDraft("");
+                    }}
+                    disabled={changeControlsDisabled}
+                    style={inputStyle}
+                    data-construction-change-action=""
+                  >
+                    <option value="expand">Expand</option>
+                    <option value="retool" disabled={retoolTypes.length === 0}>Retool</option>
+                  </select>
+                  {changeSite && retoolTypes.length === 0 && (
+                    <div style={sublineStyle} data-construction-change-retool-unavailable="">No other buildable site type is available for this site.</div>
+                  )}
+                </div>
+
+                {changeIsRetool ? (
+                  <>
+                    <div style={fieldStyle}>
+                      <label htmlFor="construction-change-type" style={fieldLabelStyle}>New site type</label>
+                      <select
+                        id="construction-change-type"
+                        value={changeType?.id || ""}
+                        onChange={(event) => setChangeTypeDraft(event.target.value)}
+                        disabled={changeControlsDisabled}
+                        style={inputStyle}
+                        data-construction-change-type=""
+                      >
+                        {retoolTypes.map((type) => (
+                          <option key={type.id} value={type.id} data-no-translate>
+                            {roleLabel(type.role) ? `${type.label} — ${roleLabel(type.role)}` : type.label}
+                          </option>
+                        ))}
+                      </select>
+                      <div style={sublineStyle}>Retooling resets the site&apos;s stock and flows when the work completes.</div>
+                      {changeParsed.errors.tokenType && (
+                        <div role="alert" style={errorNoteStyle}>{changeParsed.errors.tokenType}</div>
+                      )}
+                    </div>
+                    <div style={fieldStyle}>
+                      <label htmlFor="construction-change-target-capacity" style={fieldLabelStyle}>Target capacity</label>
+                      <input
+                        id="construction-change-target-capacity"
+                        type="number"
+                        min="0.1"
+                        step="1"
+                        inputMode="decimal"
+                        value={changeCapacityText}
+                        onChange={(event) => setChangeCapacityDraft(event.target.value)}
+                        disabled={changeControlsDisabled}
+                        data-construction-change-target-capacity=""
+                        style={inputStyle}
+                      />
+                      {changeCapacityValue === null || changeCapacityValue < 0.1 ? (
+                        <div role="alert" style={errorNoteStyle}>{CONSTRUCTION_MESSAGES.badCapacity}</div>
+                      ) : (
+                        <div style={sublineStyle}>
+                          {changeSite
+                            ? `The site will have ${num(changeCapacityValue)} capacity after retooling; it has ${num(changeSite.capacity)} now.`
+                            : "Capacity of the site after retooling."}
+                        </div>
+                      )}
+                    </div>
+                    <div style={fieldStyle}>
+                      <label htmlFor="construction-change-label" style={fieldLabelStyle}>Label (optional)</label>
+                      <input
+                        id="construction-change-label"
+                        type="text"
+                        value={changeLabelDraft}
+                        onChange={(event) => setChangeLabelDraft(event.target.value)}
+                        disabled={changeControlsDisabled}
+                        placeholder={changeSite ? changeSite.label : "Defaults to the site's current name"}
+                        autoComplete="off"
+                        data-construction-change-label=""
+                        style={inputStyle}
+                      />
+                      <div style={sublineStyle}>Leave blank to keep the site&apos;s current name.</div>
+                    </div>
+                  </>
+                ) : (
+                  <div style={fieldStyle}>
+                    <label htmlFor="construction-change-capacity" style={fieldLabelStyle}>Capacity to add</label>
+                    <input
+                      id="construction-change-capacity"
+                      type="number"
+                      min="0.1"
+                      step="1"
+                      inputMode="decimal"
+                      value={changeCapacityText}
+                      onChange={(event) => setChangeCapacityDraft(event.target.value)}
+                      disabled={changeControlsDisabled}
+                      data-construction-change-capacity=""
+                      style={inputStyle}
+                    />
+                    {changeCapacityValue === null || changeCapacityValue < 0.1 ? (
+                      <div role="alert" style={errorNoteStyle}>{CONSTRUCTION_MESSAGES.badCapacity}</div>
+                    ) : (
+                      <div style={sublineStyle}>{`Each unit of added capacity costs ${num(changeRecipe?.icDaysPerCapacity)} IC-days.`}</div>
+                    )}
+                  </div>
+                )}
+
+                <div style={fieldStyle}>
+                  <label htmlFor="construction-change-ic" style={fieldLabelStyle}>IC/day to allocate</label>
+                  <input
+                    id="construction-change-ic"
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    inputMode="decimal"
+                    value={changeIcText}
+                    onChange={(event) => {
+                      changeIcTouchedRef.current = true;
+                      setChangeIcDraft(event.target.value);
+                    }}
+                    disabled={changeControlsDisabled}
+                    data-construction-change-ic=""
+                    style={inputStyle}
+                  />
+                  {changeRequestedIC === null || changeRequestedIC < 0
+                    ? <div role="alert" style={errorNoteStyle}>{CONSTRUCTION_MESSAGES.badIc}</div>
+                    : changeOverSpare
+                      ? <div style={warnNoteStyle}>This is more than the spare factory IC/day. Production lines and other projects share the pool, so everything will be scaled proportionally until capacity is freed or more factories are built.</div>
+                      : <div style={sublineStyle}>Fits within the spare factory IC/day.</div>}
+                </div>
+
+                <div style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: ".08rem", background: "rgba(255,255,255,.02)" }} data-construction-change-costs="">
+                  <div style={cardLabelStyle}>What this work costs</div>
+                  {!changeSite ? (
+                    <div style={sublineStyle}>Choose an existing site to see the work&apos;s cost.</div>
+                  ) : !changeValidCapacity ? (
+                    <div style={sublineStyle}>Enter a capacity of at least 0.1 to see its cost.</div>
+                  ) : (
+                    <>
+                      <MetricLine label="IC-days to spend" value={`${num(changeCost.targetICDays)} IC-days`} metric="change-target-ic-days" />
+                      {changeCost.materials.length === 0 ? (
+                        <div style={sublineStyle}>No materials are needed for this work.</div>
+                      ) : (
+                        <div data-construction-change-materials="" style={sublineStyle}>
+                          Materials needed:{" "}
+                          <span data-no-translate style={inlineValueStyle}>{changeCost.materials.map((material) => `${num(material.amount)}${material.unit ? ` ${material.unit}` : ""} ${material.label}`).join(", ")}</span>
+                        </div>
+                      )}
+                      {changeIsRetool && changeCost.reserve !== null && (
+                        <div style={sublineStyle} data-construction-change-reserve="">
+                          {`Reserve after retooling: ${num(changeCost.reserve)} (${num(changeCost.reservePerCapacity)} per unit of capacity).`}
+                        </div>
+                      )}
+                      {!changeIsRetool && changeSite.reserve !== null && (
+                        <div style={sublineStyle} data-construction-change-reserve="">
+                          {`Reserve stays at ${num(changeSite.reserve)}: expansion adds capacity without changing the site's reserve.`}
+                        </div>
+                      )}
+                      <div style={sublineStyle} data-construction-change-owner-rule={changeOwnerRule}>
+                        {changeIsRetool
+                          ? (changeOwnerRule === "land"
+                            ? <>A resource site follows the land it sits on; buildings stay with the country that owns them.</>
+                            : <>This building stays with the country that owns it even if the land changes hands.</>)
+                          : <>Expanding keeps this site&apos;s existing ownership: a resource site follows the land, a building stays with its owner.</>}
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <div data-construction-change-eta="" style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: ".08rem", background: "rgba(255,255,255,.02)" }}>
+                  <div style={cardLabelStyle}>Estimated time</div>
+                  {!changeSite ? (
+                    <div style={sublineStyle}>Choose an existing site to see how long the work may take.</div>
+                  ) : changeRequestedIC === null || changeRequestedIC < 0 ? (
+                    <div style={sublineStyle}>Enter an IC/day amount to see how long the work may take.</div>
+                  ) : changeRequestedIC === 0 ? (
+                    <div style={sublineStyle}>No work happens while IC/day is 0. Raise it before or after ordering to begin.</div>
+                  ) : changeEffectiveIC <= 0 ? (
+                    <div style={warnNoteStyle}>There is no factory capacity to build with yet. Build a factory or free some IC/day first.</div>
+                  ) : changeEta ? (
+                    <div style={{ fontSize: ".68rem", lineHeight: 1.5, color: "var(--oh-grey-text, #e7e7ea)" }}>
+                      {changeEstimatedWorkers > 0
+                        ? `About ${amountTicksMonths(changeEta.ticks, changeEta.months)} at ${num(changeEffectiveIC)} effective IC/day and about ${num(changeEstimatedWorkers)} workers.`
+                        : `About ${amountTicksMonths(changeEta.ticks, changeEta.months)} at ${num(changeEffectiveIC)} effective IC/day.`}
+                    </div>
+                  ) : (
+                    <div style={sublineStyle}>The work would not start at this allocation.</div>
+                  )}
+                  {changeValidCapacity && changeRequestedIC !== null && changeRequestedIC > 0 && (
+                    <div style={sublineStyle}>Materials needed are shown above. A rough estimate only: materials, power or factory capacity can pause or slow the work.</div>
+                  )}
+                </div>
+
+                {!country && (
+                  <div role="alert" style={warnNoteStyle}>{CONSTRUCTION_MESSAGES.playerRequired}</div>
+                )}
+                <button
+                  type="submit"
+                  className="oh-tap-row"
+                  data-construction-change-submit=""
+                  disabled={changeSubmitDisabled}
+                  style={{ ...primaryButtonStyle, width: "100%", ...buttonDisabledStyle(changeSubmitDisabled) }}
+                >{changeIsRetool ? "Queue retool" : "Queue expansion"}</button>
+                <div style={sublineStyle}>Nothing is spent or started until the next tick. The order appears under Queued orders right away and can be withdrawn before time advances.</div>
+              </form>
             </Section>
 
             <Section title="Start a construction project" meta={<span style={sectionMetaStyle}>Costs and time shown before you order</span>}>
@@ -1234,8 +1685,8 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                   ) : eta ? (
                     <div style={{ fontSize: ".68rem", lineHeight: 1.5, color: "var(--oh-grey-text, #e7e7ea)" }}>
                       {estimatedWorkers > 0
-                        ? `About ${num(eta.ticks)} ticks (${num(eta.months)} months) at ${num(effectiveIC)} effective IC/day and about ${num(estimatedWorkers)} workers.`
-                        : `About ${num(eta.ticks)} ticks (${num(eta.months)} months) at ${num(effectiveIC)} effective IC/day.`}
+                        ? `About ${amountTicksMonths(eta.ticks, eta.months)} at ${num(effectiveIC)} effective IC/day and about ${num(estimatedWorkers)} workers.`
+                        : `About ${amountTicksMonths(eta.ticks, eta.months)} at ${num(effectiveIC)} effective IC/day.`}
                     </div>
                   ) : (
                     <div style={sublineStyle}>The work would not start at this allocation.</div>
@@ -1262,6 +1713,7 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
             <Section title="Queued orders" meta={<span style={sectionMetaStyle}>{num(pendingOrders.length)}</span>}>
               <div style={cardStyle} data-construction-pending-list="">
                 <p style={{ margin: "0 0 .34rem", fontSize: ".66rem", lineHeight: 1.5, color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>Orders take effect on the next tick. Withdraw before time advances.</p>
+                <p style={{ margin: "0 0 .34rem", fontSize: ".66rem", lineHeight: 1.5, color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>This list shows construction orders only. Production line and tax policy orders are in the Industry drawer.</p>
                 {pendingOrders.length === 0 ? (
                   <div style={{ fontSize: ".68rem", color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }} data-construction-pending-empty="">No orders are waiting.</div>
                 ) : (
