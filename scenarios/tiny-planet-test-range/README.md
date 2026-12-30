@@ -97,7 +97,7 @@ Class ratings (air defence, missile defence, anti-ship, anti-submarine; None 0, 
 - **Deploy form:** open **Game menu → Cheats → Force Manager** (the Forces panel). With type Infantry/Artillery/Garrison/Armor you can pick **Battalion / Brigade / Division**; infantry can be **Infantry / Irregular / Mechanized**, armour **Armour / Mechanized**. With type **Naval** you can pick any of the twelve ship classes (or leave it unclassified), and the form shows that class's HP, ratings and default loadout before you place it. Deployed ships start at full HP with their class default loadout (air squadrons 0 — aircraft are bought separately; interceptors at capacity; cruise where the class carries it, otherwise ballistic).
 - **Movement:** all land, air and sea formations remain movable under the normal Move/Hold orders; the map and card are the test bed for the operational rules to come.
 
-> **Not in this build:** the operational combat engine itself — zone of control, contact interception, Attack/Capture/Withdraw orders, multi-unit battles, push-back/rotation, capture timers, key-settlement region control and class-based naval combat — is **specified in revision 4 of the spec, not implemented**. Ship stats and payloads are tracked and displayed; they are not yet consumed by combat. With fronts off and no replacement engine yet, no land battle resolves automatically. See [`../../analysis/contact-and-site-capture-spec.md`](../../analysis/contact-and-site-capture-spec.md) §2 and §16 for the status and slices.
+> **Not in this build:** the operational combat engine itself — zone of control, contact interception, Attack/Capture/Withdraw orders, multi-unit battles, push-back/rotation, capture timers, key-settlement region control and class-based naval combat — is **specified in revision 5 of the spec, not implemented**. Ship stats and payloads are tracked and displayed; they are not yet consumed by combat. With fronts off and no replacement engine yet, no land battle resolves automatically. See [`../../analysis/contact-and-site-capture-spec.md`](../../analysis/contact-and-site-capture-spec.md) §2 and §16 for the status and slices.
 
 ---
 
@@ -137,7 +137,7 @@ await fetch("http://127.0.0.1:3022/api/games", {
 | [`verification.json`](verification.json) | Full verification report: map geometry/areas/adjacency, region/city/marker/unit tables, payload and echelon expectations, isolated import/game results and all 29 checks. |
 | [`../../analysis/test-range-scenario-build.mjs`](../../analysis/test-range-scenario-build.mjs) | The build + isolated verification script. |
 | [`../../analysis/naval-echelon-ui/`](../../analysis/naval-echelon-ui/) | Real-browser evidence: default map view, carrier/arsenal/frigate/division cards, the deploy form's echelon/role/ship-class controls, the update notice and the report. |
-| [`../../analysis/contact-and-site-capture-spec.md`](../../analysis/contact-and-site-capture-spec.md) | Revision 4 design (control rights, supply/upkeep, operational command, shared fog of war and naval formations) for the operational layer this range is built to tune. |
+| [`../../analysis/contact-and-site-capture-spec.md`](../../analysis/contact-and-site-capture-spec.md) | Revision 5 design (control rights, supply/upkeep with the concrete test-range yields, unified theater command without individual commanders, shared fog of war with small radars, allied logistics access and naval formations) for the operational layer this range is built to tune. |
 
 ## Rebuild and verify
 
