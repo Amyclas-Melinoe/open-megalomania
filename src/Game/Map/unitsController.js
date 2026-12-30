@@ -17,6 +17,7 @@ import {
   readWorldState,
   readWorldStateView,
   writeWorldState,
+  mutateWorldState,
   readGameData,
   readActionsState,
   writeActionsState,
@@ -624,19 +625,25 @@ export const disbandUnit = async (unitId) => {
 
 // A player Move / Hold from the map (Selection/Units.jsx → runtime/
 // unitMapOrders.js). The pure helper validates ownership and the destination
-// and returns the next world; this seam reads the canonical world, writes it
-// once through writeWorldState and refreshes the controller's units/orders so
-// the map heading, the unit card and the next time skip all see the order at
-// once. Resolves to { ok: true, unit, order, distanceKm } or
-// { ok: false, error } in words a person can read.
+// and returns the next world; this seam runs that transform inside the
+// canonical write queue (mutateWorldState), so a model call or another write
+// that lands between the read and the write is never erased by a stale copy.
+// It then refreshes the controller's units/orders so the map heading, the unit
+// card and the next time skip all see the order at once. Resolves to
+// { ok: true, unit, order, distanceKm } or { ok: false, error } in words a
+// person can read.
 const commitUnitOrder = async (transform) => {
   if (busy) return { ok: false, error: ORDER_NOT_SAVED };
   busy = true;
   try {
-    const world = await readWorldState({ force: true });
-    const result = transform(world);
+    let result = null;
+    const saved = await mutateWorldState((world) => {
+      result = transform(world);
+      if (!result?.ok) return null;
+      return result.world;
+    });
     if (!result?.ok) return { ok: false, error: result?.error || ORDER_NOT_SAVED };
-    const saved = await writeWorldState(result.world);
+    if (!saved) return { ok: false, error: ORDER_NOT_SAVED };
     units = saved.units ?? result.world.units ?? units;
     pendingOrders = saved.pendingUnitOrders ?? result.world.pendingUnitOrders ?? pendingOrders;
     emit();

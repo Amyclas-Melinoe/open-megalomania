@@ -171,7 +171,12 @@ test("an own movable formation's card offers Move and Hold position; enemy and g
 
 test("unitsController persists Move and Hold through one world write and refuses while a turn runs", () => {
   assert.match(controller, /import \{ applyUnitHoldOrder, applyUnitMoveOrder \} from "\.\.\/\.\.\/runtime\/unitMapOrders\.js";/);
-  assert.match(controller, /const commitUnitOrder = async \(transform\) => \{\s*if \(busy\) return \{ ok: false, error: ORDER_NOT_SAVED \};\s*busy = true;\s*try \{\s*const world = await readWorldState\(\{ force: true \}\);\s*const result = transform\(world\);\s*if \(!result\?\.ok\) return \{ ok: false, error: result\?\.error \|\| ORDER_NOT_SAVED \};\s*const saved = await writeWorldState\(result\.world\);/);
+  assert.match(controller, /import \{[\s\S]{0,200}?mutateWorldState,[\s\S]{0,300}?\} from "\.\.\/\.\.\/runtime\/gameState\.js";/);
+  // The Move / Hold write goes through the canonical queue, never a direct
+  // whole-document write (directWriteRatchet.test.js enforces the ceiling).
+  assert.match(controller, /const commitUnitOrder = async \(transform\) => \{\s*if \(busy\) return \{ ok: false, error: ORDER_NOT_SAVED \};\s*busy = true;\s*try \{\s*let result = null;\s*const saved = await mutateWorldState\(\(world\) => \{\s*result = transform\(world\);\s*if \(!result\?\.ok\) return null;\s*return result\.world;\s*\}\);\s*if \(!result\?\.ok\) return \{ ok: false, error: result\?\.error \|\| ORDER_NOT_SAVED \};\s*if \(!saved\) return \{ ok: false, error: ORDER_NOT_SAVED \};/);
+  const commitBlock = controller.slice(controller.indexOf("const commitUnitOrder ="), controller.indexOf("// Give one of the player's own formations"));
+  assert.doesNotMatch(commitBlock, /writeWorldState\(/, "commitUnitOrder must write only inside mutateWorldState");
   assert.match(controller, /units = saved\.units \?\? result\.world\.units \?\? units;\s*pendingOrders = saved\.pendingUnitOrders \?\? result\.world\.pendingUnitOrders \?\? pendingOrders;\s*emit\(\);/);
   assert.match(controller, /export const moveUnit = async \(unitId, \{ lng, lat, targetLabel = "" \} = \{\}\) => \{\s*if \(unitsLocked\(\)\) return \{ ok: false, error: TURN_RUNNING_NOTE \};\s*return commitUnitOrder\(\(world\) => applyUnitMoveOrder\(world, \{\s*unitId,\s*toLng: lng,\s*toLat: lat,\s*targetLabel,\s*player: playerCode,\s*gameDate,\s*round,\s*\}\)\);/);
   assert.match(controller, /export const holdUnit = async \(unitId\) => \{\s*if \(unitsLocked\(\)\) return \{ ok: false, error: TURN_RUNNING_NOTE \};\s*return commitUnitOrder\(\(world\) => applyUnitHoldOrder\(world, \{ unitId, player: playerCode \}\)\);/);

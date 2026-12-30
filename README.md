@@ -6,16 +6,29 @@
 
 ## Fork build
 
-**Current build:** [`v2.5.6-open-megalomania.1`](https://github.com/Amyclas-Melinoe/open-megalomania/releases/tag/v2.5.6-open-megalomania.1) — the first beta build of the fork, based on Open Historia **2.5.6**.
+**Current build:** [`v2.5.6-open-megalomania.12`](https://github.com/Amyclas-Melinoe/open-megalomania/releases/tag/v2.5.6-open-megalomania.12) — the public beta build of the fork, based on Open Historia **2.5.6** (30 December 2026).
 
-- AI provider keys go to the local server's encrypted vault (Windows DPAPI) and never into browser storage. Settings has write-only Save / Replace / Remove and a **Test connection** button.
-- OpenAI-compatible and Anthropic-compatible connections accept a base URL or a full endpoint, with a choice of auth style and room for non-secret custom headers and parameters. OpenAI Compatible leads the provider catalog.
-- Diplomatic chats open only with other countries; old self-addressed chats close when the game loads.
+Open Megalomania is a modern-economy grand-campaign fork: a real-geography **Emutopia vs Kiwiland** scenario on Australia, New Zealand, New Caledonia and the breakaway **North-East Australia**, an engine-run industrial ledger that skips time without an AI provider, and direct map control of your forces. Bring your own AI provider for narrative events and diplomacy, or run the economy engine-only.
 
-Run the fork locally (Node 22 LTS or newer):
+![Emutopia vs Kiwiland — North-East Australia and the Cassowary Rebels](scenarios/emutopia-kiwiland/ui/map-australia.png)
+
+### What's in this build
+
+- **Emutopia vs Kiwiland scenario** — real Australia / New Zealand / New Caledonia geometry plus the yellow **Cassowary Rebels** in North-East Australia (Cape York, Cairns and Townsville): 16 regions, 67 economy sites, 19 cities, 83 markers and 11 starting formations. Emutopia, Kiwiland, Kaguland and the Cassowary Rebels are playable; every Australian city starts with buildings, and each capital musters an infantry battalion ([scenario guide](scenarios/emutopia-kiwiland/README.md)).
+- **Engine-run modern economy** — constrained ledger: offices → GDP, welfare → population growth, power plants, factories, metal/rare mines, onshore/offshore oil & gas rigs feeding an **Oil / Gas** stockpile, 90 equipment items, tax rate, payroll and treasury. Time skips run the ledger natively; no AI key is required.
+- **Ledger, Industry and Construction** — read the monthly ledger; start and retool production lines; build, expand, retool and demolish sites from the drawers or straight from a site's map card; queue orders and withdraw them before the tick.
+- **Map play** — select your own military tokens by counter, flag or name label, order **Move** to a clicked destination and **Hold position**; the engine marches formations at era pace on every time skip, including 6-hour sub-day skips. Battlefields apply the chosen difficulty's handicap to enemies fighting you; difficulty also guides AI behaviour when a model answers.
+- **War economy** — construction and combat can capture or destroy sites; occupation idles them, and ownership follows the land.
+- **Modern AI connections** — keys stay in the local server's encrypted vault (Windows DPAPI), never browser storage; OpenAI/Anthropic-compatible endpoints accept base URLs or full endpoints and have a **Test connection** button; OpenAI Compatible leads the provider catalog; diplomatic chats open only with other countries.
+- **Country panel** — in ledger-mode games the legacy AI-assessed Economy tab is replaced by a Ledger shortcut; narrative games keep the old tab.
+- **In-game update notices** — each player-facing change ships with its notice behind the vault door, with the full history on the main menu.
+
+### Run it
+
+Node 22 LTS or newer.
 
 ```bash
-git clone --branch v2.5.6-open-megalomania.1 https://github.com/Amyclas-Melinoe/open-megalomania.git
+git clone --branch v2.5.6-open-megalomania.12 https://github.com/Amyclas-Melinoe/open-megalomania.git
 cd open-megalomania
 npm ci --no-audit --no-fund
 node scripts/fetch-map-assets.mjs
@@ -23,7 +36,16 @@ npm run build
 node server/server.js
 ```
 
-Then open <http://localhost:3000>. No fork desktop installer or hosted website is published yet; the upstream Play links below install upstream Open Historia and do not include these fork changes. Verification notes and screenshots: [`analysis/secure-connections-check.md`](analysis/secure-connections-check.md).
+Open <http://localhost:3000>, go to **Scenarios → Emutopia vs Kiwiland → New Game**, pick one of the four nations and a difficulty. The engine-only economy works without an AI provider; configure one in Settings for AI-written events, leaders and diplomacy.
+
+No fork desktop installer or hosted website is published yet; the upstream Play links below install upstream Open Historia and do not include these fork changes.
+
+### Verification and docs
+
+- Scenario verification: **45 checks (42 offline + 3 headless UI)** in [`scenarios/emutopia-kiwiland/verification.json`](scenarios/emutopia-kiwiland/verification.json), with screenshots in [`scenarios/emutopia-kiwiland/ui/`](scenarios/emutopia-kiwiland/ui/).
+- Fork planning and evidence: [`analysis/README.md`](analysis/README.md) — map-bound tokens, modern economy, construction lines, war economy, site actions, ledger country panel, map picker / unit orders, and North-East Australia and the Cassowary Rebels.
+- Release notes for this build: [`analysis/release-v2.5.6-open-megalomania.12.md`](analysis/release-v2.5.6-open-megalomania.12.md).
+- Licence: AGPL-3.0-or-later for the code; scenarios CC BY 4.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 <!-- Fork modification notice added 2026-12-29. Everything below is the upstream Open Historia README, retained with its original copyright and licence notices. -->
 
