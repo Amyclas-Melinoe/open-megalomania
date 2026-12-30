@@ -52,12 +52,13 @@ const buildFixture = ({ mutate, overrides = {}, startDate = "2016-01-01" } = {})
   return { facts, definition, state };
 };
 
-const tick = (fixture, date = "2016-01-31", mode = "constrained") => tickEconomy({
+const tick = (fixture, date = "2016-01-31", mode = "constrained", commands = []) => tickEconomy({
   definition: fixture.definition,
   state: fixture.state,
   mapFacts: fixture.facts,
   mode,
   date,
+  commands,
 });
 
 test("resource nodes extract, buildings process inputs into outputs, and all draw on the same labour pool", () => {
@@ -330,4 +331,126 @@ test("a non-source token can have no reserve but can use tracked variables; toke
   const second = tick({ ...fixture, state: first.state }, "2016-03-01");
   assert.equal(second.state.tokens["ali-works"].variables.runs, 2);
   assert.equal(second.state.tokens["ali-works"].variables.alive, 2);
+});
+
+test("buildToken pays up front and completes after its build ticks; zero ticks builds at once", () => {
+  const costed = tokenTypes().map((type) => (type.id === "grainland" ? { ...type, buildCost: 100, buildTicks: 2 } : type));
+  const fixture = buildFixture({ overrides: { tokens: { types: costed, instances: tokenInstances() } } });
+  // Tick 1: build order accepted; cost paid from treasury (1000 - 100), no output yet.
+  const first = tick(fixture, "2016-01-31", "constrained", [{ type: "buildToken", polity: "Aland", tokenType: "grainland", region: "reg-ali-1", capacity: 2, id: "ali-built" }]);
+  const built = first.state.tokens["ali-built"];
+  assert.equal(built.construction.kind, "build");
+  assert.equal(built.construction.targetCapacity, 2);
+  assert.equal(built.construction.ticksRemaining, 1, "two-tick build: one tick has passed");
+  assert.equal(built.capacity, 0, "no capacity while under construction");
+  assert.equal(built.flows.output, 0);
+  assert.equal(first.state.polities.Aland.treasury, 2700, "1000 - 100 build cost + 2400 tax - 600 spending");
+  assert.equal(first.events.some((event) => event.code === "command_rejected"), false);
+  const projection = projectLedger({ definition: fixture.definition, state: first.state, mode: "constrained", player: "Aland" });
+  const site = projection.polities[0].tokens.find((entry) => entry.id === "ali-built");
+  assert.equal(site.status, "under_construction");
+  assert.equal(site.construction.targetCapacity, 2);
+  assert.equal(site.construction.ticksRemaining, 1);
+
+  // Tick 2: still no output; construction finishes at the end of the tick.
+  const second = tick({ ...fixture, state: first.state }, "2016-03-01");
+  assert.equal(second.state.tokens["ali-built"].flows.output, 0);
+  assert.equal(second.state.tokens["ali-built"].construction, null);
+  assert.equal(second.state.tokens["ali-built"].capacity, 2);
+  // Tick 3: the new node runs.
+  const third = tick({ ...fixture, state: second.state }, "2016-03-31");
+  assert.equal(third.state.tokens["ali-built"].flows.output, 24);
+  assert.equal(third.state.tokens["ali-built"].flows.capacityUsed, 2);
+
+  // Zero build ticks: active in the same tick, and a generated id when omitted.
+  const instantTypes = tokenTypes().map((type) => (type.id === "fuelland" ? { ...type, buildCost: 0, buildTicks: 0 } : type));
+  const instant = buildFixture({ overrides: { tokens: { types: instantTypes, instances: [] } } });
+  const out = tick(instant, "2016-01-31", "constrained", [{ type: "buildToken", polity: "Aland", tokenType: "fuelland", region: "reg-ali-2", capacity: 1 }]);
+  const generated = Object.keys(out.state.tokens).find((id) => id.startsWith("site-fuelland-"));
+  assert.ok(generated, "a deterministic id was generated");
+  assert.equal(out.state.tokens[generated].flows.output, 8);
+  assert.equal(out.state.tokens[generated].construction, null);
+});
+
+test("expandToken keeps current capacity producing while the new capacity is built", () => {
+  const costed = tokenTypes().map((type) => (type.id === "grainland" ? { ...type, expandCostPerCapacity: 25, expandTicks: 2 } : type));
+  const fixture = buildFixture({ overrides: { tokens: { types: costed, instances: tokenInstances() } } });
+  const first = tick(fixture, "2016-01-31", "constrained", [{ type: "expandToken", polity: "Aland", tokenId: "ali-grain-2", amount: 2 }]);
+  assert.equal(first.state.tokens["ali-grain-2"].capacity, 2, "old capacity still active");
+  assert.equal(first.state.tokens["ali-grain-2"].flows.output, 24);
+  assert.equal(first.state.tokens["ali-grain-2"].construction.kind, "expand");
+  assert.equal(first.state.tokens["ali-grain-2"].construction.amount, 2);
+  assert.equal(first.state.tokens["ali-grain-2"].construction.ticksRemaining, 1);
+  assert.equal(first.state.polities.Aland.treasury, 2750, "50 credits for two capacity");
+  const second = tick({ ...fixture, state: first.state }, "2016-03-01");
+  assert.equal(second.state.tokens["ali-grain-2"].flows.output, 24, "last tick at the old capacity");
+  assert.equal(second.state.tokens["ali-grain-2"].construction, null);
+  assert.equal(second.state.tokens["ali-grain-2"].capacity, 4);
+  const third = tick({ ...fixture, state: second.state }, "2016-03-31");
+  assert.equal(third.state.tokens["ali-grain-2"].flows.output, 48);
+});
+
+test("retoolToken changes the recipe and pays the target type's retool cost and time", () => {
+  const costed = tokenTypes().map((type) => (type.id === "mill" ? { ...type, retoolCost: 40, retoolTicks: 2 } : type));
+  const polities = buildSyntheticEconomyDefinition(makeFacts()).polities.map((polity) => (
+    polity.polity === "Aland" ? { ...polity, stocks: { grain: 40, fuel: 100 } } : polity
+  ));
+  const fixture = buildFixture({ overrides: { polities, tokens: { types: costed, instances: tokenInstances() } } });
+  const first = tick(fixture, "2016-01-31", "constrained", [{ type: "retoolToken", polity: "Aland", tokenId: "ali-grain-1", tokenType: "mill" }]);
+  const retooling = first.state.tokens["ali-grain-1"];
+  assert.equal(retooling.type, "mill");
+  assert.equal(retooling.construction.kind, "retool");
+  assert.equal(retooling.flows.capacityUsed, 0, "a site being retooled produces nothing");
+  assert.equal(retooling.flows.output, 0);
+  assert.equal(first.state.polities.Aland.treasury, 2760, "1000 - 40 retool + 1800 net fiscal");
+  const second = tick({ ...fixture, state: first.state }, "2016-03-01");
+  assert.equal(second.state.tokens["ali-grain-1"].construction, null, "the second tick finishes the retool");
+  assert.equal(second.state.tokens["ali-grain-1"].flows.output, 0, "still retooling during the second tick");
+  const third = tick({ ...fixture, state: second.state }, "2016-03-31");
+  const mill = third.state.tokens["ali-grain-1"];
+  assert.equal(mill.construction, null);
+  assert.equal(mill.flows.output, 12);
+  assert.equal(mill.flows.inputs.fuel, 2);
+  assert.equal(mill.variables.processed, 12, "target type's tracked variables start fresh and update");
+  assert.equal(third.state.tokens["ali-grain-1"].reserve, undefined, "a transform token has no reserve");
+});
+
+test("site commands are rejected with receipts for bad placement, ownership, treasury and active construction", () => {
+  const costed = tokenTypes().map((type) => (
+    type.id === "mill" ? { ...type, buildCost: 5000, buildTicks: 2 }
+      : type.id === "grainland" ? { ...type, expandCostPerCapacity: 25, expandTicks: 2 } : type
+  ));
+  const fixture = buildFixture({ overrides: { tokens: { types: costed, instances: tokenInstances() } } });
+  const commands = [
+    { type: "buildToken", polity: "Aland", tokenType: "nope", region: "reg-ali-1", capacity: 1 },
+    { type: "buildToken", polity: "Aland", tokenType: "grainland", region: "not-a-region", capacity: 1 },
+    { type: "buildToken", polity: "Aland", tokenType: "mill", region: "reg-ali-1", capacity: 1, reserve: 5 },
+    { type: "buildToken", polity: "Aland", tokenType: "mill", region: "reg-ali-1", capacity: 1 },
+    { type: "expandToken", polity: "Aland", tokenId: "missing", amount: 1 },
+    { type: "expandToken", polity: "Aland", tokenId: "bor-fuel-1", amount: 1 },
+    { type: "expandToken", polity: "Aland", tokenId: "ali-grain-2", amount: 0 },
+    { type: "retoolToken", polity: "Aland", tokenId: "ali-grain-2", tokenType: "grainland" },
+    { type: "expandToken", polity: "Aland", tokenId: "ali-grain-2", amount: 1 },
+    { type: "expandToken", polity: "Aland", tokenId: "ali-grain-2", amount: 1 },
+    { type: "buildToken", polity: "Aland", tokenType: "grainland", region: "reg-ali-2", capacity: 1, id: "ali-grain-1" },
+  ];
+  const out = tick(fixture, "2016-01-31", "constrained", commands);
+  const rejections = out.report.rejectedCommands.map((entry) => entry.reason);
+  assert.equal(out.state.polities.Aland.treasury, 2775, "only the one accepted expansion (25 for one capacity) was charged");
+  assert.ok(rejections.some((reason) => /unknown token type/.test(reason)));
+  assert.ok(rejections.some((reason) => /unknown region/.test(reason)));
+  assert.ok(rejections.some((reason) => /reserve is only allowed on source/.test(reason)));
+  assert.ok(rejections.some((reason) => /not enough treasury/.test(reason)));
+  assert.ok(rejections.some((reason) => /unknown token "missing"/.test(reason)));
+  assert.ok(rejections.some((reason) => /not owned by "Aland"/.test(reason)));
+  assert.ok(rejections.some((reason) => /amount must be a positive/.test(reason)));
+  assert.ok(rejections.some((reason) => /already of type "grainland"/.test(reason)));
+  assert.equal(rejections.filter((reason) => /already has construction in progress/.test(reason)).length, 1, "a second order on the same token in the same batch is refused");
+  assert.ok(rejections.some((reason) => /already exists/.test(reason)));
+  const receipt = out.state.polities.Aland.bottlenecks.filter((entry) => entry.code === "command_rejected");
+  assert.ok(receipt.length > 0);
+  assert.match(receipt[0].message, /^Order rejected: /);
+  // Expand queued once is accepted and running.
+  assert.equal(out.state.tokens["ali-grain-2"].construction.kind, "expand");
+  assert.equal(out.state.tokens["ali-grain-2"].construction.amount, 1);
 });

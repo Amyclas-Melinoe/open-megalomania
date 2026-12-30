@@ -179,26 +179,32 @@ export const projectLedger = ({ definition: definitionInput = null, state = null
         })).filter((entry) => entry.amount > 0),
       };
     });
-    const tokens = (definition.tokens?.instances ?? []).filter((instance) => {
-      const owner = ledger?.tokens?.[instance.id]?.owner || instance.owner;
-      return owner === name;
-    }).map((instance) => {
-      const type = tokenTypes.get(instance.type);
-      const tokenState = ledger?.tokens?.[instance.id];
-      const row = tokenState?.flows ?? {};
-      const capacity = tokenState?.capacity ?? instance.capacity ?? 0;
+    const tokens = Object.entries(ledger?.tokens ?? {}).filter(([, tokenState]) => tokenState.owner === name).map(([tokenId, tokenState]) => {
+      const type = tokenTypes.get(tokenState.type);
+      const row = tokenState.flows ?? {};
+      const capacity = tokenState.capacity ?? 0;
       const capacityUsed = row.capacityUsed ?? 0;
       const outputResource = type?.output ?? "";
       const outputMeta = definition.resources.find((resource) => resource.id === outputResource);
+      const building = tokenState.construction ?? null;
+      const construction = building ? {
+        kind: building.kind,
+        ticksRemaining: building.ticksRemaining ?? 0,
+        totalTicks: building.totalTicks ?? 0,
+        ...(building.amount === undefined ? {} : { amount: building.amount }),
+        ...(building.targetType === undefined ? {} : { targetType: building.targetType }),
+        ...(building.targetCapacity === undefined ? {} : { targetCapacity: building.targetCapacity }),
+        cost: building.cost ?? 0,
+      } : null;
       return {
-        id: instance.id,
-        label: instance.label,
-        typeId: instance.type,
-        typeLabel: type?.label ?? instance.type,
+        id: tokenId,
+        label: tokenState.label || type?.label || tokenId,
+        typeId: tokenState.type,
+        typeLabel: type?.label ?? tokenState.type,
         role: type?.role ?? "transform",
-        region: instance.region,
-        owner: tokenState?.owner || instance.owner || "",
-        links: [...(instance.links ?? [])],
+        region: tokenState.region,
+        owner: tokenState.owner,
+        links: [...(tokenState.links ?? [])],
         capacity,
         capacityUsed,
         utilisation: capacity > 0 ? capacityUsed / capacity : 0,
@@ -223,13 +229,15 @@ export const projectLedger = ({ definition: definitionInput = null, state = null
           amount: row.lostToInputs?.[input.resource] ?? 0,
         })).filter((entry) => entry.amount > 0),
         lostToReserve: row.lostToReserve ?? 0,
-        reserve: tokenState?.reserve ?? null,
+        reserve: tokenState.reserve ?? null,
+        status: construction ? (construction.kind === "build" ? "under_construction" : construction.kind === "retool" ? "retooling" : "expanding") : "active",
+        construction,
         variablesList: (type?.variables ?? []).map((variable) => ({
           id: variable.id,
           label: variable.label,
           kind: variable.kind,
           unit: variable.unit,
-          value: tokenState?.variables?.[variable.id] ?? (variable.kind === "stock" ? variable.initial : 0),
+          value: tokenState.variables?.[variable.id] ?? (variable.kind === "stock" ? variable.initial : 0),
         })),
       };
     });

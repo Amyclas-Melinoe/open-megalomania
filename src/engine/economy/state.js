@@ -6,6 +6,7 @@
 import {
   ECONOMY_STATE_VERSION,
   EconomyDefinitionError,
+  ID_PATTERN,
   LIMITS,
   MONEY_DECIMALS,
   QUANTITY_DECIMALS,
@@ -81,8 +82,14 @@ const emptyTokenState = (definition, instance) => {
   const type = types.get(instance.type);
   const tokenState = {
     owner: instance.owner || "",
+    explicitOwner: Boolean(instance.owner),
+    type: instance.type,
+    label: instance.label || type?.label || instance.type,
+    region: instance.region,
+    links: [...(instance.links ?? [])],
     capacity: roundQty(instance.capacity ?? 0),
     ...(instance.reserve === undefined ? {} : { reserve: roundQty(instance.reserve) }),
+    construction: null,
     variables: {},
     flows: emptyTokenFlows(type),
   };
@@ -96,6 +103,29 @@ const emptyTokenState = (definition, instance) => {
     if (tokenState.variables[variable.id] === undefined) tokenState.variables[variable.id] = computed.values[variable.id] ?? variable.initial ?? 0;
   }
   return tokenState;
+};
+
+const normalizeConstruction = (raw, types, currentTypeId) => {
+  if (!isRecord(raw)) return null;
+  const kind = cleanText(raw.kind);
+  if (kind !== "build" && kind !== "expand" && kind !== "retool") return null;
+  const totalTicks = Math.trunc(numberIn(raw.totalTicks, 0, 120));
+  const ticksRemaining = Math.trunc(numberIn(raw.ticksRemaining, 0, 120, totalTicks));
+  const construction = {
+    kind,
+    totalTicks,
+    ticksRemaining,
+    cost: roundMoney(numberIn(raw.cost, 0, LIMITS.maxMoney)),
+  };
+  if (kind === "expand") {
+    construction.amount = roundQty(numberIn(raw.amount, 0, LIMITS.maxAmount));
+  } else {
+    const targetType = cleanText(raw.targetType) || currentTypeId;
+    if (!types.has(targetType)) return null;
+    construction.targetType = targetType;
+    construction.targetCapacity = roundQty(numberIn(raw.targetCapacity, 0, LIMITS.maxAmount));
+  }
+  return construction;
 };
 
 const initialPolityState = (definition, polity) => {
@@ -305,19 +335,63 @@ export const normalizeEconomyState = (raw, definitionInput, { startDate = "" } =
     state.polities[polity.polity] = merged;
   }
   const types = tokenTypeById(definition);
-  for (const instance of definition.tokens?.instances ?? []) {
-    const type = types.get(instance.type);
-    const rawToken = isRecord(raw.tokens?.[instance.id]) ? raw.tokens[instance.id] : {};
-    const initial = emptyTokenState(definition, instance);
+  const definitionInstances = new Map((definition.tokens?.instances ?? []).map((instance) => [instance.id, instance]));
+  const rawTokens = isRecord(raw.tokens) ? raw.tokens : {};
+  const tokenIds = [...new Set([...definitionInstances.keys(), ...Object.keys(rawTokens)])].slice(0, LIMITS.tokens);
+  for (const tokenId of tokenIds) {
+    const instance = definitionInstances.get(tokenId) || null;
+    if (!instance && !ID_PATTERN.test(tokenId)) continue;
+    const rawToken = isRecord(rawTokens[tokenId]) ? rawTokens[tokenId] : {};
+    const hasRaw = isRecord(rawTokens[tokenId]);
+    const typeId = cleanText(rawToken.type) || instance?.type || "";
+    const type = types.get(typeId);
+    if (!type) continue;
+    let region;
+    let label;
+    let explicitOwner;
+    let seedOwner;
+    let initialCapacity;
+    let initialReserve;
+    let links;
+    if (instance) {
+      region = instance.region;
+      label = instance.label || type.label;
+      explicitOwner = Boolean(instance.owner);
+      seedOwner = instance.owner || "";
+      initialCapacity = instance.capacity ?? 0;
+      initialReserve = instance.reserve;
+      links = instance.links ?? [];
+    } else {
+      region = cleanText(rawToken.region);
+      if (!region || region.length > LIMITS.regionIdChars) continue;
+      label = cleanText(rawToken.label).slice(0, LIMITS.labelChars) || type.label;
+      explicitOwner = rawToken.explicitOwner === true;
+      seedOwner = explicitOwner ? cleanText(rawToken.owner).slice(0, LIMITS.polityChars) : "";
+      if (seedOwner && !definition.polities.some((polity) => polity.polity === seedOwner)) continue;
+      initialCapacity = 0;
+      initialReserve = undefined;
+      links = Array.isArray(rawToken.links) ? rawToken.links.filter((link) => typeof link === "string" && ID_PATTERN.test(link)).slice(0, LIMITS.tokenLinks) : [];
+    }
+    const initial = emptyTokenState(definition, {
+      type: type.id, label, region, owner: seedOwner, capacity: initialCapacity,
+      ...(initialReserve === undefined ? {} : { reserve: initialReserve }), links,
+    });
+    const hasReserve = type.role === "source" && (hasRaw ? rawToken.reserve !== undefined : instance?.reserve !== undefined);
     const merged = {
       owner: cleanText(rawToken.owner).slice(0, LIMITS.polityChars) || initial.owner,
+      explicitOwner,
+      type: type.id,
+      label,
+      region,
+      links: [...links],
       capacity: roundQty(numberIn(rawToken.capacity, 0, LIMITS.maxAmount, initial.capacity)),
-      ...(instance.reserve === undefined ? {} : { reserve: roundQty(numberIn(rawToken.reserve, 0, LIMITS.maxAmount, initial.reserve ?? 0)) }),
+      ...(hasReserve ? { reserve: roundQty(numberIn(rawToken.reserve, 0, LIMITS.maxAmount, initial.reserve ?? 0)) } : {}),
+      construction: normalizeConstruction(rawToken.construction, types, type.id),
       variables: {},
       flows: normalizeTokenFlows(rawToken.flows, type),
     };
     const savedVariables = isRecord(rawToken.variables) ? rawToken.variables : {};
-    for (const variable of type?.variables ?? []) {
+    for (const variable of type.variables ?? []) {
       const min = Number.isFinite(variable.min) ? variable.min : -LIMITS.maxAmount;
       const max = Number.isFinite(variable.max) ? variable.max : LIMITS.maxAmount;
       if (isFiniteNumber(Number(savedVariables[variable.id]))) {
@@ -325,10 +399,10 @@ export const normalizeEconomyState = (raw, definitionInput, { startDate = "" } =
       }
     }
     const computed = computeTokenVariables({ type, tokenState: merged, tick: state.ticks, applyStockUpdates: false, strict: false });
-    for (const variable of type?.variables ?? []) {
+    for (const variable of type.variables ?? []) {
       if (merged.variables[variable.id] === undefined) merged.variables[variable.id] = computed.values[variable.id] ?? variable.initial ?? 0;
     }
-    state.tokens[instance.id] = merged;
+    state.tokens[tokenId] = merged;
   }
   return state;
 };

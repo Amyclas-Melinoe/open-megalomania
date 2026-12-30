@@ -96,8 +96,8 @@ export const tickEconomy = ({
   };
 
   // 1. Commands -----------------------------------------------------------
-  const { commands: acceptedCommands, rejected: rejectedCommands } = validateLedgerCommands(commands, definition);
-  applyLedgerCommands(state, acceptedCommands);
+  const { commands: acceptedCommands, rejected: rejectedCommands } = validateLedgerCommands(commands, definition, { state, mapFacts });
+  applyLedgerCommands(state, acceptedCommands, { definition });
   for (const rejection of rejectedCommands) {
     const raw = Array.isArray(commands) ? commands[rejection.index] : null;
     const polityName = isRecord(raw) ? cleanText(raw.polity) : "";
@@ -129,13 +129,11 @@ export const tickEconomy = ({
   const resourceById = new Map(definition.resources.map((resource) => [resource.id, resource]));
   const unitSymbol = definition.unit.symbol || definition.unit.label;
   const tokenTypes = new Map((definition.tokens?.types ?? []).map((type) => [type.id, type]));
-  const tokenInstances = definition.tokens?.instances ?? [];
-  for (const instance of tokenInstances) {
-    const type = tokenTypes.get(instance.type);
-    const tokenState = state.tokens?.[instance.id];
+  for (const tokenState of Object.values(state.tokens ?? {})) {
+    const type = tokenTypes.get(tokenState.type);
     if (!type || !tokenState) continue;
     tokenState.flows = emptyTokenFlows(type);
-    tokenState.owner = instance.owner || mapFacts.regions?.[instance.region]?.owner || "";
+    tokenState.owner = tokenState.explicitOwner === true ? tokenState.owner : (mapFacts.regions?.[tokenState.region]?.owner || "");
   }
   const unitsByPolity = Object.fromEntries(polityNames.map((name) => [name, []]));
   for (const polity of definition.polities) {
@@ -153,17 +151,22 @@ export const tickEconomy = ({
         tokenState: null,
       });
     }
-    for (const [index, instance] of tokenInstances.entries()) {
-      const type = tokenTypes.get(instance.type);
-      const tokenState = state.tokens?.[instance.id];
-      if (!type || !tokenState || tokenState.owner !== name) continue;
+    let tokenIndex = 0;
+    for (const [tokenId, tokenState] of Object.entries(state.tokens ?? {})) {
+      const type = tokenTypes.get(tokenState.type);
+      const currentIndex = tokenIndex;
+      tokenIndex += 1;
+      if (!type || tokenState.owner !== name) continue;
+      // A site being built or retooled produces nothing; an expanding site
+      // keeps its current capacity running while the new capacity is built.
+      if (tokenState.construction && tokenState.construction.kind !== "expand") continue;
       unitsByPolity[name].push({
         kind: "token",
-        order: definition.sectors.length + index,
+        order: definition.sectors.length + currentIndex,
         priority: type.priority,
         recipe: type,
-        label: instance.label || type.label,
-        tokenId: instance.id,
+        label: tokenState.label || type.label,
+        tokenId,
         capacity: tokenState.capacity,
         row: tokenState.flows,
         tokenState,
@@ -438,9 +441,20 @@ export const tickEconomy = ({
       });
     }
   }
-  for (const instance of definition.tokens?.instances ?? []) {
-    const type = tokenTypes.get(instance.type);
-    const tokenState = state.tokens?.[instance.id];
+  // Construction advances after this tick's production (a site being built
+  // first produces on the following tick; an expansion keeps its old capacity
+  // running until it completes).
+  for (const tokenState of Object.values(state.tokens ?? {})) {
+    const construction = tokenState.construction;
+    if (!construction) continue;
+    construction.ticksRemaining = Math.max(0, Math.trunc(construction.ticksRemaining) - 1);
+    if (construction.ticksRemaining > 0) continue;
+    if (construction.kind === "expand") tokenState.capacity = clampQty(tokenState.capacity + (construction.amount ?? 0));
+    else tokenState.capacity = clampQty(construction.targetCapacity ?? tokenState.capacity);
+    tokenState.construction = null;
+  }
+  for (const [tokenId, tokenState] of Object.entries(state.tokens ?? {})) {
+    const type = tokenTypes.get(tokenState.type);
     if (!type || !tokenState) continue;
     const computed = computeTokenVariables({ type, tokenState, tick: tickNumber, applyStockUpdates: true, strict: false });
     tokenState.variables = computed.values;
@@ -448,8 +462,8 @@ export const tickEconomy = ({
       for (const error of computed.errors) {
         addBottleneck(tokenState.owner, {
           code: "variable_error",
-          token: instance.id,
-          message: `Tracked value "${error.variableId}" on ${instance.label || type.label} could not be computed: ${error.message}`,
+          token: tokenId,
+          message: `Tracked value "${error.variableId}" on ${tokenState.label || type.label} could not be computed: ${error.message}`,
         });
       }
     }

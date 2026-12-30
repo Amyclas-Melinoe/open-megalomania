@@ -527,6 +527,14 @@ const normalizeTokens = (value, { resources, polities, mapFacts }) => {
       inputs,
       laborPerCapacity: requireFinite(item.laborPerCapacity, `tokens.types[${index}].laborPerCapacity`, { min: 0, max: LIMITS.maxAmount, fallback: 0 }),
       priority: requireFinite(item.priority, `tokens.types[${index}].priority`, { min: -1e6, max: 1e6, fallback: (index + 1) * 10 }),
+      // Construction economics: costs in the ledger's money unit, durations in
+      // whole monthly ticks. Zero ticks completes at command time.
+      buildCost: requireFinite(item.buildCost, `tokens.types[${index}].buildCost`, { min: 0, max: LIMITS.maxMoney, fallback: 0 }),
+      buildTicks: Math.trunc(requireFinite(item.buildTicks, `tokens.types[${index}].buildTicks`, { min: 0, max: 120, fallback: 1 })),
+      expandCostPerCapacity: requireFinite(item.expandCostPerCapacity, `tokens.types[${index}].expandCostPerCapacity`, { min: 0, max: LIMITS.maxMoney, fallback: 0 }),
+      expandTicks: Math.trunc(requireFinite(item.expandTicks, `tokens.types[${index}].expandTicks`, { min: 0, max: 120, fallback: 1 })),
+      retoolCost: requireFinite(item.retoolCost, `tokens.types[${index}].retoolCost`, { min: 0, max: LIMITS.maxMoney, fallback: 0 }),
+      retoolTicks: Math.trunc(requireFinite(item.retoolTicks, `tokens.types[${index}].retoolTicks`, { min: 0, max: 120, fallback: 1 })),
       variables: normalizeTokenVariables(item.variables, `tokens.types[${index}] (${id})`),
     };
   });

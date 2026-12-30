@@ -57,7 +57,23 @@ Constants: `LIMITS.tokenTypes = 32`, `LIMITS.tokens = 512`, `LIMITS.tokenVariabl
 
 `projectLedger` now exposes per-polity `tokens` (map sites): `id`, `label`, `typeId`, `typeLabel`, `role`, `region`, `owner`, `links`, `capacity`, `capacityUsed`, `utilisation`, `output`, `outputResource`, `outputLabel/Unit`, `inputs`, `laborUsed`, `lostToLabor`, `lostToInputs`, `lostToReserve`, `reserve`, and `variablesList` (with values). `definition.tokens` lists the types and `instanceCount`. A token with no explicit owner has no polity until the first tick resolves its region's owner, so the pending projection shows the count but not yet a per-polity placement.
 
-The Ledger UI is not changed in this slice; sites are ready for the UI and for indices to consume.
+Sites are ready for the UI and for indices to consume; the Ledger **Sites** section and construction commands are described below.
+
+## Construction commands (added 2026-12-30)
+
+Token types also carry construction economics: `buildCost` / `buildTicks`, `expandCostPerCapacity` / `expandTicks`, and `retoolCost` / `retoolTicks` (costs in the ledger money unit; ticks are whole monthly ticks, 0 means immediate). The pure command layer (`commands.js`, called by every tick/forecast/commit) validates and applies:
+
+- **`buildToken`** `{ polity, tokenType, region, capacity, reserve?, label?, id? }` — pays `buildCost` from treasury immediately, creates a runtime token under construction (capacity 0, status `under_construction`) if `buildTicks > 0`; otherwise it is active in the same tick. An `id` is generated deterministically (`site-<type>-<n>`) if omitted.
+- **`expandToken`** `{ polity, tokenId, amount }` — pays `expandCostPerCapacity * amount`; the site keeps producing at its old capacity while expanding, then gains `amount` capacity when the expansion finishes.
+- **`retoolToken`** `{ polity, tokenId, tokenType, capacity?, reserve? }` — pays the target type's `retoolCost`; production stops while retooling and the site switches to the new recipe, capacity and tracked variables when complete. Switching to a source keeps an existing reserve unless a new one is given; switching to a transform removes any reserve.
+- Commands are refused with a reason (receipt and `Order rejected` bottleneck) for unknown types/regions/tokens, wrong ownership, active construction (including a second order in the same batch), insufficient treasury (including spend already committed earlier in the batch), bad capacity/amount/reserve, duplicate ids, retooling to the current type, or a reserve on a non-source.
+- Construction state lives on the token (`state.tokens[id].construction = { kind, totalTicks, ticksRemaining, targetType?, targetCapacity?, amount?, cost }`), survives save/load, and advances at the end of each tick after production. `projectLedger` exposes `status` (`active`, `under_construction`, `retooling`, `expanding`), `construction` and the target so the UI can show progress.
+
+Runtime-built tokens now live in `state.tokens` alongside definition instances; normalization preserves them (validating their type and owner) and ticks use each token's state metadata, so commands, forecast/commit and replay all see the same sites.
+
+## Ledger sites section
+
+`ledger.jsx` now shows a **Sites** section for the focused polity: each resource node or building appears with its type, region, active/under-construction/retooling/expanding status, capacity used, reserve, output and inputs, tracked values, and loss notes; sites under construction or retooling show target capacity/type and ticks left. A new minor notice `2026-12-map-sites` ("Your works on the map") covers it. Catalog +17 strings.
 
 ## Real-map demo
 
@@ -81,19 +97,19 @@ After tick 2 (2016-03-01): Singapore's reserve-bound Farmland could make only 6 
 
 | Check | Result |
 |---|---|
-| Token tests (`src/engine/economy/tokens.test.js`, 9 tests) | Pass: extraction + processing + shared labour, finite reserve, ownership transfer/explicit owner/unowned, input and labour bottlenecks with token receipts, shadow/abundant modifiers, state round-trip + forecast/commit/replay, projection, strict validation, token formula variables. |
+| Token tests (`src/engine/economy/tokens.test.js`, 13 tests) | Pass: extraction + processing + shared labour, finite reserve, ownership transfer/explicit owner/unowned, input and labour bottlenecks with token receipts, shadow/abundant modifiers, state round-trip + forecast/commit/replay, projection, strict validation, token formula variables, build/expand/retool commands with cost/time, command rejections. |
 | Existing engine + MapFacts tests | Pass unchanged (48 tests across the engine and map suites, including the 9 token tests). |
-| Full suite (`npm test`) | **8,963 tests, 8,959 pass, 0 fail, 2 skipped, 2 todo** (log in workspace `analysis/map-tokens-tests.log`). |
+| Full suite (`npm test`) | **8,967 tests, 8,963 pass, 0 fail, 2 skipped, 2 todo** (log in workspace `analysis/map-tokens-sites-tests.log`). |
 | ESLint on changed files | 0 errors. |
 | Real-map demo | Ran two constrained ticks over six tokens on six Modern Day regions: see above and [map-tokens-demo.json](map-tokens-demo.json). |
 
-No player-facing UI changed, so no update notice or screenshots are added for this slice.
+The first token slice had no visual change; this follow-up adds the Sites section and notice `2026-12-map-sites`.
 
 ## Deliberately not in v0 / next
 
-- **No construction, demolition, retooling or capacity commands yet.** Tokens are placed in the definition and capacity is a starting stock; build queues, costs, time and command validation are the next layer. The command pipeline already has a validated seam (`commands.js`).
+- **No demolition command yet**; build/expand/retool are in. There is no player-facing command UI (the engine/API accepts commands; the Ledger shows their results). Construction is limited to one project per site at a time.
 - **Links are stored and validated but not simulated.** Routes, logistics flows, sea lanes and node-to-node dependencies come with the network/logistics pass.
 - **Token variables are tracked, not yet recipe inputs.** Capacity, reserve and recipe rates drive production; custom formulas are observability/derived state for now. Letting formula-driven capacity or condition scale output is a small next extension.
-- **Map editor/UI placement and markers:** no authoring UI or map icons yet; tokens are definition data bound to region ids. This is the next visible step once the engine shape is agreed (scenario editor + map marker layer + Ledger sites section).
+- **Map editor placement and map icons are still open.** Tokens are definition/command data bound to region ids; the editor has no economy-site authoring flow yet and the game map has no economy-site marker layer. Existing Map features (`mine`, `oil field`, `industrial plant`, `power plant`, …) already place point markers with icons, so the next step is to link editor-placed feature sites to token types/instances (and/or generate markers from token regions) rather than invent a parallel map stack.
 - **Indices:** food/energy autonomy and other material readings can now be derived from tokens/stocks; the blank-slate index review continues after the placement/UI and construction mechanics are agreed.
 - One output resource per token type; multiple outputs/co-products are a later recipe extension.

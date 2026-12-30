@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-map-sites",
+    kind: "minor",
+    date: "2026-12-30",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your works on the map",
+        items: [
+          "The Ledger now has a Sites section: the resource nodes and production buildings your country owns, where they sit, and what they make.",
+          "Each site shows capacity used, output, inputs, any reserve left, and the values it tracks.",
+          "Sites under construction, expansion or retooling show what is being done and how many ticks remain.",
+          "Sites are placed on regions; resource nodes move with the land they sit on, while buildings built by a country stay with it.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-openai-compatible-default",
     kind: "minor",
     date: "2026-12-29",

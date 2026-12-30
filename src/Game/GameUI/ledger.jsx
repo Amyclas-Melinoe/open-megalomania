@@ -239,6 +239,79 @@ const BottleneckRow = ({ entry }) => (
   </div>
 );
 
+const SITE_STATUS_LABELS = {
+  active: "Active",
+  under_construction: "Under construction",
+  retooling: "Retooling",
+  expanding: "Expanding",
+};
+
+const SiteRow = ({ site }) => {
+  const construction = site.construction;
+  const statusLabel = SITE_STATUS_LABELS[site.status] || SITE_STATUS_LABELS.active;
+  const active = site.status === "active";
+  const ticksLabel = construction && construction.ticksRemaining === 1 ? "tick left" : "ticks left";
+  return (
+    <div style={cardStyle} data-ledger-site={site.id}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: ".35rem .5rem", flexWrap: "wrap" }}>
+        <span style={{ display: "inline-flex", alignItems: "baseline", gap: ".35rem", minWidth: 0, flexWrap: "wrap" }}>
+          <span data-no-translate style={{ fontSize: ".8rem", fontWeight: 760, color: "var(--oh-grey-text, #e7e7ea)", overflowWrap: "anywhere" }}>{site.label}</span>
+          <span data-no-translate style={{ fontSize: ".6rem", color: "var(--oh-grey-faint, rgba(231,231,234,.38))" }}>{site.typeLabel}</span>
+        </span>
+        <Pill tone={active ? "good" : "warn"}><span>{statusLabel}</span></Pill>
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: ".15rem .6rem", marginTop: ".28rem", fontSize: ".64rem", color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>
+        <span data-no-translate>{site.region}</span>
+        <span>Capacity used <strong data-no-translate style={inlineValueStyle}>{`${num(site.capacityUsed)} / ${num(site.capacity)}`}</strong></span>
+        {site.reserve !== null && (
+          <span>Reserve <strong data-no-translate style={inlineValueStyle}>{num(site.reserve)}</strong></span>
+        )}
+      </div>
+      {construction ? (
+        <div style={{ ...sublineStyle, color: "#fde68a" }}>
+          {construction.kind === "build" && (
+            <>Building to capacity <strong data-no-translate style={inlineValueStyle}>{num(construction.targetCapacity)}</strong> · </>
+          )}
+          {construction.kind === "expand" && (
+            <>Adding <strong data-no-translate style={inlineValueStyle}>{num(construction.amount)}</strong> capacity · </>
+          )}
+          {construction.kind === "retool" && (
+            <>Retooling to <strong data-no-translate style={inlineValueStyle}>{construction.targetType}</strong> · </>
+          )}
+          <strong data-no-translate style={inlineValueStyle}>{num(construction.ticksRemaining)}</strong> {ticksLabel}
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: ".15rem .65rem", marginTop: ".3rem", fontSize: ".64rem", color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>
+          <span>Output <strong data-no-translate style={inlineValueStyle}>{num(site.output)}</strong> <span data-no-translate>{`${site.outputUnit} ${site.outputLabel}`}</span></span>
+          {site.inputs.length > 0 && (
+            <span>Inputs used <strong data-no-translate style={inlineValueStyle}>{site.inputs.map((input) => `${num(input.amount)} ${input.unit} ${input.label}`).join(", ")}</strong></span>
+          )}
+        </div>
+      )}
+      {site.capacity > 0 && (
+        <div style={{ marginTop: ".32rem" }}>
+          <Bar value={site.utilisation} tone={site.lostToLabor > 0 || site.lostToInputs.length > 0 ? "warn" : "good"} />
+        </div>
+      )}
+      {site.lostToLabor > 0 && (
+        <div style={warnNoteStyle}>Lost <strong data-no-translate style={inlineValueStyle}>{num(site.lostToLabor)}</strong> capacity for want of labour.</div>
+      )}
+      {site.lostToInputs.map((lost) => (
+        <div key={lost.resourceId} style={warnNoteStyle}>
+          Lost <strong data-no-translate style={inlineValueStyle}>{num(lost.amount)}</strong> capacity for want of <span data-no-translate>{lost.label}</span>.
+        </div>
+      ))}
+      {site.variablesList.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: ".15rem .65rem", marginTop: ".28rem", fontSize: ".62rem", color: "var(--oh-grey-faint, rgba(231,231,234,.38))" }}>
+          {site.variablesList.map((variable) => (
+            <span key={variable.id}><span data-no-translate>{variable.label}</span> <strong data-no-translate style={inlineValueStyle}>{num(variable.value)}</strong> <span data-no-translate>{variable.unit}</span></span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const VariableRow = ({ variable }) => {
   const runtime = Boolean(variable.provenance && variable.provenance !== "scenario");
   return (
@@ -589,6 +662,12 @@ const LedgerPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                 <div style={{ ...cardStyle, fontSize: ".68rem", color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>No production sectors are defined for this economy.</div>
               ) : focusedRow.sectors.map((sector) => <SectorRow key={sector.id} sector={sector} />)}
             </Section>
+
+            {(focusedRow.tokens ?? []).length > 0 && (
+              <Section title="Sites" meta={<span style={sectionMetaStyle}>{num(focusedRow.tokens.length)}</span>}>
+                {focusedRow.tokens.map((site) => <SiteRow key={site.id} site={site} />)}
+              </Section>
+            )}
 
             <Section title="Bottlenecks" meta={<span style={sectionMetaStyle}>{num(projection.topBottlenecks.length)}</span>}>
               {projection.topBottlenecks.length === 0 ? (
