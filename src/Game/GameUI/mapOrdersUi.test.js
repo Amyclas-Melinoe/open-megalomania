@@ -27,6 +27,7 @@ const forces = read("./forces.jsx");
 const controller = read("../Map/unitsController.js");
 const orders = read("../../runtime/unitMapOrders.js");
 const notes = read("./updates/notes.js");
+const gameplay = read("../AI/gameplay.js");
 const catalog = JSON.parse(read("../../../public/lang/catalog-en.json"));
 const catalogSet = new Set(catalog);
 
@@ -152,6 +153,18 @@ test("unitsController persists Move and Hold through one world write and refuses
   assert.match(controller, /units = saved\.units \?\? result\.world\.units \?\? units;\s*pendingOrders = saved\.pendingUnitOrders \?\? result\.world\.pendingUnitOrders \?\? pendingOrders;\s*emit\(\);/);
   assert.match(controller, /export const moveUnit = async \(unitId, \{ lng, lat, targetLabel = "" \} = \{\}\) => \{\s*if \(unitsLocked\(\)\) return \{ ok: false, error: TURN_RUNNING_NOTE \};\s*return commitUnitOrder\(\(world\) => applyUnitMoveOrder\(world, \{\s*unitId,\s*toLng: lng,\s*toLat: lat,\s*targetLabel,\s*player: playerCode,\s*gameDate,\s*round,\s*\}\)\);/);
   assert.match(controller, /export const holdUnit = async \(unitId\) => \{\s*if \(unitsLocked\(\)\) return \{ ok: false, error: TURN_RUNNING_NOTE \};\s*return commitUnitOrder\(\(world\) => applyUnitHoldOrder\(world, \{ unitId, player: playerCode \}\)\);/);
+});
+
+test("the apply step hands the requested skip length to the engine's standing-order advance, so sub-day skips march", () => {
+  // Both AI-driven and engine-only skips pass through applySimulationResult,
+  // which calls advanceStandingOrders. It must receive the skip's requested
+  // length (0.25 for 6 hours), not only the rounded whole-day date difference.
+  assert.match(gameplay, /confirmResolvedDeployments\(advanceStandingOrders\([\s\S]{0,800}?fromDate: baseGame\.gameDate,\s*toDate: nextGame\.gameDate,[\s\S]{0,400}?elapsedDays: result\.requestedDays,/);
+  assert.match(gameplay, /elapsedDays: result\.requestedDays,/);
+  // Engine-only and AI skip builders both put the fractional requested length on
+  // the result (safeDays = 0.25 for the Timeline's 6-hour preset).
+  assert.match(gameplay, /requestedDays: context\.safeDays,/);
+  assert.match(gameplay, /requestedDays: safeDays,/);
 });
 
 test("the map-orders-and-countries notice is the newest minor notice and tells players what changed", () => {

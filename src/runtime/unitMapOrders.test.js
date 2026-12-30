@@ -189,3 +189,34 @@ test("the engine advances a player Move order across a skip and clears it on arr
   assert.equal(stayed.status, "idle");
   assert.equal(stayed.posture, "holding");
 });
+
+test("a sub-day skip marches a standing order by the elapsed fraction of a day, not zero", () => {
+  const ordered = move(snapshot()).world;
+  const start = ordered.units.find((entry) => entry.id === "emu-inf");
+  const fullDay = advanceStandingOrders(ordered, { fromDate: "2016-01-01", toDate: "2016-01-02", round: 2 });
+  const dayMoved = kmOnMap(start.lat, start.lng, fullDay.units.find((entry) => entry.id === "emu-inf").lat, fullDay.units.find((entry) => entry.id === "emu-inf").lng);
+  assert.ok(dayMoved > 500, `a full day is a real march, got ${dayMoved.toFixed(1)} km`);
+
+  // Six hours stays on 2016-01-01 (the clock has no time of day), yet a quarter
+  // of a day of marching must happen. This is the bug the owner hit: the Guards
+  // sat still after a 6-hour skip with their order reading "En route".
+  const sixHours = advanceStandingOrders(ordered, {
+    fromDate: "2016-01-01", toDate: "2016-01-01", elapsedDays: 0.25, round: 2,
+  });
+  const afterSix = sixHours.units.find((entry) => entry.id === "emu-inf");
+  const movedSix = kmOnMap(start.lat, start.lng, afterSix.lat, afterSix.lng);
+  assert.ok(Math.abs(movedSix - dayMoved / 4) < 1, `six hours moves one quarter of a day's march (${dayMoved / 4}), got ${movedSix}`);
+  assert.ok(movedSix > 100, "the formation visibly moved on the map");
+  assert.equal(afterSix.status, "moving");
+  assert.equal(sixHours.pendingUnitOrders.some((order) => order.unitId === "emu-inf"), true, "order still standing mid-march");
+  assert.ok(kmOnMap(afterSix.lat, afterSix.lng, DEST.lat, DEST.lng) < kmOnMap(start.lat, start.lng, DEST.lat, DEST.lng) - 100);
+
+  // Twelve hours lands on the next date but is still half a day of marching
+  // (the requested length wins over the whole-day calendar difference).
+  const twelveHours = advanceStandingOrders(ordered, {
+    fromDate: "2016-01-01", toDate: "2016-01-02", elapsedDays: 0.5, round: 2,
+  });
+  const afterTwelve = twelveHours.units.find((entry) => entry.id === "emu-inf");
+  const movedTwelve = kmOnMap(start.lat, start.lng, afterTwelve.lat, afterTwelve.lng);
+  assert.ok(Math.abs(movedTwelve - dayMoved / 2) < 1, `twelve hours moves half a day's march (${dayMoved / 2}), got ${movedTwelve}`);
+});

@@ -3353,15 +3353,27 @@ export const standingOrdersAskWater = (world) =>
 // order repositions deterministically around its station.
 //   onWater(lng, lat)  whether a point is at sea (gameplay.js waterTestFor), so a
 //                      patrol keeps to its own ground; without it, as drawn
+//   elapsedDays        the period the skip really covers, in days, when the
+//                      whole-day calendar cannot say it: a 6-hour skip keeps
+//                      the same date (0.25 day of marching) and a 12-hour skip
+//                      lands tomorrow but is still half a day (0.5). Without
+//                      it the date difference is used, as before.
 export const advanceStandingOrders = (
   world,
-  { fromDate, toDate, round = 0, tick = 0, skipUnitIds = [], movedAt = null, onWater = null } = {},
+  { fromDate, toDate, round = 0, tick = 0, skipUnitIds = [], movedAt = null, onWater = null, elapsedDays = null } = {},
 ) => {
   const units = normalizeUnits(world?.units);
   const orders = normalizePendingUnitOrders(world?.pendingUnitOrders);
   if (orders.length === 0) return world;
 
-  const elapsed = daysBetweenDates(fromDate, toDate) ?? 0;
+  // The time that really passed: the skip's requested length when the apply
+  // step knows it (a 6-hour skip has fromDate === toDate yet is a quarter day
+  // of marching; 12 hours lands tomorrow but is half a day), otherwise the
+  // calendar distance between the two dates.
+  const requestedElapsed = elapsedDays === null || elapsedDays === undefined ? null : Number(elapsedDays);
+  const elapsed = requestedElapsed !== null && Number.isFinite(requestedElapsed)
+    ? Math.max(0, requestedElapsed)
+    : (daysBetweenDates(fromDate, toDate) ?? 0);
   const ordersByUnit = new Map(orders.map((order) => [order.unitId, order]));
   // Units the caller wants left alone entirely.
   const skip = new Set(normalizeArray(skipUnitIds));
@@ -3391,7 +3403,13 @@ export const advanceStandingOrders = (
 
     // The days left after this unit's last move, or the whole period. Moved on
     // its last day (or on a date that does not parse): nothing left to credit.
-    const unitElapsed = lastMoved.has(unit.id) ? (daysBetweenDates(lastMoved.get(unit.id), toDate) ?? 0) : elapsed;
+    // With a known requested length, count from the origin date so a sub-day
+    // skip does not credit a moved unit a whole calendar day it never had.
+    const unitElapsed = lastMoved.has(unit.id)
+      ? (requestedElapsed !== null && Number.isFinite(requestedElapsed)
+          ? Math.max(0, elapsed - (daysBetweenDates(fromDate, lastMoved.get(unit.id)) ?? 0))
+          : (daysBetweenDates(lastMoved.get(unit.id), toDate) ?? 0))
+      : elapsed;
     if (lastMoved.has(unit.id) && unitElapsed <= 0) return unit;
 
     if (order.kind === "patrol") {

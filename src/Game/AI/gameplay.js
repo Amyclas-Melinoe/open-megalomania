@@ -9951,6 +9951,10 @@ const applySimulationResult = async ({
       {
         fromDate: baseGame.gameDate,
         toDate: nextGame.gameDate,
+        // The skip's requested length, so sub-day skips march too: a 6-hour
+        // skip keeps the game date (2016-01-01 -> 2016-01-01) but is a quarter
+        // day on the road, and 12 hours is half a day on a date that moved one.
+        elapsedDays: result.requestedDays,
         round: nextGame.round,
         movedAt: movedThisTurn,
         // (Reading the map for it took about a second of every turn, most of them with no patrol to ask it.)

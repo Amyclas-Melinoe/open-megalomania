@@ -103,6 +103,21 @@ Screenshots in [`analysis/map-picker-units-ui/`](map-picker-units-ui/): `scenari
 - Targeted run on the affected set: **35/35** (mapOrdersUi, unitMapOrders, newGameWorld, updateNotices, i18nCatalog, noGradients) and earlier **124/124** on the wider affected set (adds constructionUi, industryUi, siteActions, countryEconomyLedger). `npm run build` succeeds; dist entry `assets/index-BZm45FiH.js` served by 3022.
 - **Full `npm test` was not run on this slice** — left to the user's own playtest/testing pass as requested.
 
+### Follow-up after the first playtest: sub-day skips (6 hours)
+
+The owner set a Move order on the Canberra Capital Guards (about 233 km to New South Wales), advanced **6 hours**, and the formation stayed at Canberra with its card still reading "En route".
+
+**Cause.** Movement itself is already engine-side: `applySimulationResult` calls `advanceStandingOrders` on every skip, AI-driven or engine-only, without asking the model to move anything (the model only writes events; `requestedDays` is 0.25 for a 6-hour skip). But `advanceStandingOrders` worked out elapsed time from `daysBetweenDates(fromDate, toDate)`, and the game clock has no time of day — `jumpTargetDate` keeps 1 January for a 6-hour skip, so the date difference was **0 days** and the march budget was zero. A 12-hour skip had the opposite skew: the date moves to tomorrow, so it had been marching a full day instead of half a day.
+
+**Fix.**
+
+- `src/runtime/gameState.js` — `advanceStandingOrders` accepts an optional `elapsedDays`. When the caller knows the requested skip length, that fractional length is the elapsed time (`6 hours = 0.25`, `12 hours = 0.5`, `1 week = 7`, `1 month = 30`); otherwise the old date difference is used. For a formation already moved by an event, its remaining share is counted from the origin date with the same requested length, so sub-day skips cannot credit a moved unit a whole calendar day. The idle-pulse call (`fromDate === toDate`, no `elapsedDays`) still advances no distance.
+- `src/Game/AI/gameplay.js` — the `advanceStandingOrders` call inside `applySimulationResult` now passes `elapsedDays: result.requestedDays`. Both AI skips and `simulateEngineOnlyJump` already set `requestedDays` to the fractional `safeDays` (0.25 for the Timeline's 6-hour preset), so both paths move the formation by a quarter day with **zero movement simulation from the model**.
+- Tests: `unitMapOrders.test.js` adds "a sub-day skip marches a standing order by the elapsed fraction of a day, not zero" (6 h = ¼ of a full day's march and visibly moved, order still standing; 12 h = ½ day even though the date moved to tomorrow). `mapOrdersUi.test.js` adds a wiring check that `applySimulationResult` passes `elapsedDays: result.requestedDays` and that both skip builders carry the fractional `safeDays`.
+- Focused movement suites after the fix: **98/98** (`unitMapOrders`, `mapOrdersUi`, `gameState.unitMotion`, `fleetOps`, `patrolStation`). Build entry is now `assets/index-DLAL7BQc.js`, served by 3022. No notice change: the existing `2026-12-map-orders-and-countries` notice already promises that a formation "marches there over the following time skips".
+
+**What the owner should see next:** reload the playtest page (to pick up the new build), then skip 6 hours. The Guards' 233 km order is a short overland hop, so the 2016 infantry pace is 500 km/day: a quarter day moves them about **125 km**, leaving about **108 km** and still "En route"; the next 6 hours (another 125 km, within the 60 km arrival radius) finishes the march. The order on the live game remains pending and untouched by the fix.
+
 ---
 
 ## Playtest server state
