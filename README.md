@@ -6,18 +6,20 @@
 
 ## Fork build
 
-**Current build:** [`v2.5.6-open-megalomania.12`](https://github.com/Amyclas-Melinoe/open-megalomania/releases/tag/v2.5.6-open-megalomania.12) — the public beta build of the fork, based on Open Historia **2.5.6** (30 December 2026).
+**Current build:** [`v2.5.6-open-megalomania.13`](https://github.com/Amyclas-Melinoe/open-megalomania/releases/tag/v2.5.6-open-megalomania.13) — the public beta build of the fork, based on Open Historia **2.5.6** (30 December 2026).
 
-Open Megalomania is a modern-economy grand-campaign fork: a real-geography **Emutopia vs Kiwiland** scenario on Australia, New Zealand, New Caledonia and the breakaway **North-East Australia**, an engine-run industrial ledger that skips time without an AI provider, and direct map control of your forces. Bring your own AI provider for narrative events and diplomacy, or run the economy engine-only.
+Open Megalomania is a modern-economy grand-campaign fork: a real-geography **Emutopia vs Kiwiland** scenario on Australia, New Zealand, New Caledonia and the breakaway **North-East Australia**, an engine-run industrial ledger that skips time without an AI provider, and direct map control of your forces. This build turns the old **fronts** system off in Emutopia vs Kiwiland, adds **twelve rated warship classes** with hit points and tracked payloads, adds **battalion / brigade / division echelons**, and adds **Tiny Planet Test Range** — a pure test bed for the map-combat system now being built. Bring your own AI provider for narrative events and diplomacy, or run the economy engine-only.
 
 ![Emutopia vs Kiwiland — North-East Australia and the Cassowary Rebels](scenarios/emutopia-kiwiland/ui/map-australia.png)
 
 ### What's in this build
 
-- **Emutopia vs Kiwiland scenario** — real Australia / New Zealand / New Caledonia geometry plus the yellow **Cassowary Rebels** in North-East Australia (Cape York, Cairns and Townsville): 16 regions, 67 economy sites, 19 cities, 83 markers and 11 starting formations. Emutopia, Kiwiland, Kaguland and the Cassowary Rebels are playable; every Australian city starts with buildings, and each capital musters an infantry battalion ([scenario guide](scenarios/emutopia-kiwiland/README.md)).
+- **Emutopia vs Kiwiland scenario** — real Australia / New Zealand / New Caledonia geometry plus the yellow **Cassowary Rebels** in North-East Australia (Cape York, Cairns and Townsville): 16 regions, 67 economy sites, 19 cities, 83 markers and 11 starting formations. Emutopia, Kiwiland, Kaguland and the Cassowary Rebels are playable; every Australian city starts with buildings, and each capital musters an infantry battalion ([scenario guide](scenarios/emutopia-kiwiland/README.md)). **Land fronts are off** (`fronts.battlefields = false`; air/navies stay on): no battlefield opens, no front call-ups, no War Room fronts, no automatic region flips, and no narrative replacement. The scenario starts at peace; the map-based combat that replaces fronts is specified (revision 3) and not built yet. Automatic air/naval strikes, fleet battles/blockades and War Room aircraft/fleet tools are paused with the front turn; air and naval formations can still be deployed and moved. Existing active saves inherit the switch; reload open tabs.
 - **Engine-run modern economy** — constrained ledger: offices → GDP, welfare → population growth, power plants, factories, metal/rare mines, onshore/offshore oil & gas rigs feeding an **Oil / Gas** stockpile, 90 equipment items, tax rate, payroll and treasury. Time skips run the ledger natively; no AI key is required.
 - **Ledger, Industry and Construction** — read the monthly ledger; start and retool production lines; build, expand, retool and demolish sites from the drawers or straight from a site's map card; queue orders and withdraw them before the tick.
-- **Map play** — select your own military tokens by counter, flag or name label, order **Move** to a clicked destination and **Hold position**; the engine marches formations at era pace on every time skip, including 6-hour sub-day skips. Battlefields apply the chosen difficulty's handicap to enemies fighting you; difficulty also guides AI behaviour when a model answers.
+- **Map play** — select your own military tokens by counter, flag or name label, order **Move** to a clicked destination and **Hold position**; the engine marches formations at era pace on every time skip, including 6-hour sub-day skips. In fronts-on games (such as Modern Day), battlefields apply the chosen difficulty's handicap to enemies fighting you; difficulty also guides AI behaviour when a model answers.
+- **Naval classes and echelons** — deploy any of **twelve ship classes** (aircraft carrier, arsenal cruiser, Ticonderoga-style cruiser, air-defence/ASW destroyer, ASW frigate, attack/cruise-missile/ballistic-missile submarines, fleet replenishment ship, UAV carrier, helicopter carrier, LST) with air-defence, missile-defence, anti-ship and anti-submarine ratings, hit points, and tracked air squadrons, ballistic missiles, cruise missiles and interceptor payloads. Land formations deploy as **battalions, brigades or divisions**, with infantry/irregular/mechanized/armour roles shown on the unit card. Class stats and payloads are data and tracking in this build; class-based sea combat is specified in revision 3, not yet implemented.
+- **Tiny Planet Test Range** — a pure 600 × 300 km freeform test/tuning scenario: one elongated island split into four land regions, Redland vs Blueland, four key settlements, 16 land formations covering every echelon/role and all twelve ship classes per side (24 ships) in open water. No starting war, fronts off, economy off ([range guide](scenarios/tiny-planet-test-range/README.md)).
 - **War economy** — construction and combat can capture or destroy sites; occupation idles them, and ownership follows the land.
 - **Modern AI connections** — keys stay in the local server's encrypted vault (Windows DPAPI), never browser storage; OpenAI/Anthropic-compatible endpoints accept base URLs or full endpoints and have a **Test connection** button; OpenAI Compatible leads the provider catalog; diplomatic chats open only with other countries.
 - **Country panel** — in ledger-mode games the legacy AI-assessed Economy tab is replaced by a Ledger shortcut; narrative games keep the old tab.
@@ -28,7 +30,7 @@ Open Megalomania is a modern-economy grand-campaign fork: a real-geography **Emu
 Node 22 LTS or newer.
 
 ```bash
-git clone --branch v2.5.6-open-megalomania.12 https://github.com/Amyclas-Melinoe/open-megalomania.git
+git clone --branch v2.5.6-open-megalomania.13 https://github.com/Amyclas-Melinoe/open-megalomania.git
 cd open-megalomania
 npm ci --no-audit --no-fund
 node scripts/fetch-map-assets.mjs
@@ -36,15 +38,16 @@ npm run build
 node server/server.js
 ```
 
-Open <http://localhost:3000>, go to **Scenarios → Emutopia vs Kiwiland → New Game**, pick one of the four nations and a difficulty. The engine-only economy works without an AI provider; configure one in Settings for AI-written events, leaders and diplomacy.
+Open <http://localhost:3000>, go to **Scenarios**. **Emutopia vs Kiwiland → New Game** runs with fronts off; **Tiny Planet Test Range** is the pure tuning bed. The engine-only economy works without an AI provider; configure one in Settings for AI-written events, leaders and diplomacy.
 
 No fork desktop installer or hosted website is published yet; the upstream Play links below install upstream Open Historia and do not include these fork changes.
 
 ### Verification and docs
 
-- Scenario verification: **45 checks (42 offline + 3 headless UI)** in [`scenarios/emutopia-kiwiland/verification.json`](scenarios/emutopia-kiwiland/verification.json), with screenshots in [`scenarios/emutopia-kiwiland/ui/`](scenarios/emutopia-kiwiland/ui/).
-- Fork planning and evidence: [`analysis/README.md`](analysis/README.md) — map-bound tokens, modern economy, construction lines, war economy, site actions, ledger country panel, map picker / unit orders, and North-East Australia and the Cassowary Rebels.
-- Release notes for this build: [`analysis/release-v2.5.6-open-megalomania.12.md`](analysis/release-v2.5.6-open-megalomania.12.md).
+- Emutopia scenario verification: **47 checks (44 offline + 3 headless UI)** in [`scenarios/emutopia-kiwiland/verification.json`](scenarios/emutopia-kiwiland/verification.json), with screenshots in [`scenarios/emutopia-kiwiland/ui/`](scenarios/emutopia-kiwiland/ui/).
+- Tiny Planet verification: **29 checks** in [`scenarios/tiny-planet-test-range/verification.json`](scenarios/tiny-planet-test-range/verification.json), with real-browser evidence (27/27 assertions, 14 screenshots) in [`analysis/naval-echelon-ui/`](analysis/naval-echelon-ui/).
+- Fork planning and evidence: [`analysis/README.md`](analysis/README.md) — map-bound tokens, modern economy, construction lines, war economy, site actions, ledger country panel, map picker / unit orders, North-East Australia and the Cassowary Rebels, fronts off / fleet classes / echelons / Tiny Planet, and specification revision 3. The operational combat design is [`analysis/contact-and-site-capture-spec.md`](analysis/contact-and-site-capture-spec.md).
+- Release notes for this build: [`analysis/release-v2.5.6-open-megalomania.13.md`](analysis/release-v2.5.6-open-megalomania.13.md).
 - Licence: AGPL-3.0-or-later for the code; scenarios CC BY 4.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 <!-- Fork modification notice added 2026-12-29. Everything below is the upstream Open Historia README, retained with its original copyright and licence notices. -->
