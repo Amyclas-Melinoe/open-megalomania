@@ -26,8 +26,10 @@ import { useEventsById } from "./eventLookup.js";
 // One posture vocabulary and one set of strength bands for the popup and the
 // Forces panel — duplicates of either would drift and describe the same formation
 // two different ways on two screens.
-import { POSTURE_LABEL, strengthColor } from "../GameUI/forces.jsx";
+import { POSTURE_LABEL, SHIP_RATING_ROWS, ratingColor, strengthColor } from "../GameUI/forces.jsx";
 import { kmOnMap } from "../../runtime/unitMotion.js";
+import { ECHELONS, MANEUVER_CLASSES, echelonOf, maneuverClassOf } from "../../runtime/unitEchelons.js";
+import { navalClassOf, normalizePayload, ratingLabel } from "../../runtime/navalVessels.js";
 import { useCountryDisplayName } from "../../runtime/polityNames.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { APP_HEIGHT, MAP_CARD_OPENED, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, useCanHover, useShortTouchScreen, useTouchPrimary } from "../../runtime/mobileUi.js";
@@ -322,6 +324,42 @@ const UnitPopup = () => {
   const orderText = describeOrder(unit, order);
   const postureText = POSTURE_LABEL[unit.posture] || "";
 
+  // Formation role (runtime/unitEchelons.js): shown only when the record names
+  // an echelon or a non-default role (irregular/mechanized) — older units without
+  // them show nothing new. Air and naval formations are not land echelons.
+  const echelon = echelonOf(unit);
+  const maneuver = maneuverClassOf(unit);
+  const showRole = Boolean(echelon || unit.maneuverClass || unit.irregular === true || unit.mechanized === true)
+    && unit.type !== "naval" && unit.type !== "air";
+
+  // Naval vessel state (runtime/navalVessels.js): the class table supplies the
+  // label, ratings, capacities and note; the unit supplies current hit points
+  // and payload. A record with no valid ship class shows no ship block.
+  const shipClass = unit.type === "naval" ? navalClassOf(unit.shipClass) : null;
+  const shipPayload = shipClass ? normalizePayload(unit.payload, shipClass) : null;
+  const shipMaxHp = shipClass
+    ? (Number.isFinite(unit.maxHitPoints) && unit.maxHitPoints > 0 ? Math.min(unit.maxHitPoints, shipClass.hitPoints) : shipClass.hitPoints)
+    : 0;
+  const shipHp = shipClass
+    ? (Number.isFinite(unit.hitPoints) ? Math.max(0, Math.min(shipMaxHp, unit.hitPoints)) : shipMaxHp)
+    : 0;
+  const shipHpPct = shipMaxHp > 0 ? Math.max(2, Math.min(100, (shipHp / shipMaxHp) * 100)) : 0;
+  const shipHpColor = strengthColor(shipMaxHp > 0 ? (shipHp / shipMaxHp) * 100 : 0);
+  // One row per payload slot the class can carry, showing what this hull holds
+  // now out of the class capacity. Aircraft are bought separately, so a fresh
+  // carrier's air row reads 0/6 until squadrons are embarked.
+  const shipPayloadRows = [];
+  if (shipClass) {
+    const cap = shipClass.capacity;
+    if (cap.airSquadrons > 0) shipPayloadRows.push({ key: "air", label: "Air squadrons", value: `${shipPayload.airSquadrons}/${cap.airSquadrons}` });
+    if (cap.ballisticMissiles > 0) shipPayloadRows.push({ key: "ballistic", label: "Ballistic missiles", value: `${shipPayload.ballisticMissiles}/${cap.ballisticMissiles}` });
+    if (cap.cruiseMissiles > 0) {
+      const drones = shipClass.id === "carrier" || shipClass.id === "uav-carrier";
+      shipPayloadRows.push({ key: "cruise", label: drones ? "Shahed drones" : "Cruise missiles", value: `${shipPayload.cruiseMissiles}/${cap.cruiseMissiles}` });
+    }
+    if (cap.interceptors > 0) shipPayloadRows.push({ key: "interceptors", label: "Interceptors", value: `${shipPayload.interceptors}/${cap.interceptors}`, hint: shipClass.interceptorLabel });
+  }
+
   // The unit leaves the map and a Disband order rides with the next jump, so
   // the AI narrates the stand-down (unitsController.js disbandUnit). The card
   // closes once both are saved; if they could not be, it stays and says so.
@@ -474,6 +512,32 @@ const UnitPopup = () => {
               Unconfirmed contact
             </div>
           )}
+          {/* Formation echelon and role, e.g. "Battalion · Infantry" or
+              "Brigade · Irregular". Each word is its own span so it translates
+              as the echelon/class name it is, not as an English phrase. */}
+          {showRole && (
+            <div
+              data-unit-role=""
+              title="Formation echelon and role"
+              style={{
+                display: "block",
+                width: "fit-content",
+                background: "rgba(255,255,255,0.08)",
+                border: "1px solid rgba(255,255,255,0.2)",
+                borderRadius: "5px",
+                color: "#f4f4f5",
+                fontSize: "9.5px",
+                fontWeight: 700,
+                letterSpacing: "0.02em",
+                padding: "2px 6px",
+                marginBottom: "7px",
+              }}
+            >
+              {echelon && <span>{ECHELONS[echelon].label}</span>}
+              {echelon && maneuver && <span> · </span>}
+              {maneuver && <span>{MANEUVER_CLASSES[maneuver].label}</span>}
+            </div>
+          )}
           {/* What it is doing, then what it is made of. A counter that says only
               "Naval · 78%" tells the player nothing they can act on. */}
           {unit.note && (
@@ -484,6 +548,53 @@ const UnitPopup = () => {
           {unit.composition && (
             <div style={{ fontSize: "11px", color: "rgba(255,255,255,0.55)", marginBottom: "7px" }}>
               {unit.composition}
+            </div>
+          )}
+
+          {/* A naval vessel's class, hit points, four ratings and loadout. Same
+              class table and labels as the deploy form (forces.jsx); the bar is
+              current hit points out of the class maximum. */}
+          {shipClass && (
+            <div
+              data-unit-ship={shipClass.id}
+              style={{
+                background: "rgba(255,255,255,0.04)",
+                border: "1px solid rgba(255,255,255,0.1)",
+                borderRadius: "8px",
+                padding: "7px 8px",
+                marginBottom: "8px",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "8px", marginBottom: "4px" }}>
+                <span style={{ fontSize: "11px", fontWeight: 600, color: "rgba(255,255,255,0.9)", wordBreak: "break-word" }}>{shipClass.label}</span>
+                <span style={{ fontSize: "10.5px", fontWeight: 700, color: shipHpColor, whiteSpace: "nowrap" }}>HP {shipHp}/{shipMaxHp}</span>
+              </div>
+              <div style={{ height: "5px", borderRadius: "3px", background: "rgba(255,255,255,0.12)", overflow: "hidden", marginBottom: "6px" }}>
+                <div style={{ width: `${shipHpPct}%`, height: "100%", background: shipHpColor }} />
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 8px", fontSize: "10px", lineHeight: 1.5 }}>
+                {SHIP_RATING_ROWS.map(([key, label]) => (
+                  <span key={key} style={{ color: "rgba(255,255,255,0.55)" }}>
+                    {label} <strong style={{ color: ratingColor(shipClass.ratings[key]), fontWeight: 600 }}>{ratingLabel(shipClass.ratings[key])}</strong>
+                  </span>
+                ))}
+              </div>
+              {shipPayloadRows.length > 0 && (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "2px 8px", fontSize: "10.5px", marginTop: "6px", paddingTop: "6px", borderTop: "1px solid rgba(255,255,255,0.08)" }}>
+                  {shipPayloadRows.map((row) => (
+                    <React.Fragment key={row.key}>
+                      <span style={{ color: "rgba(255,255,255,0.55)" }}>{row.label}</span>
+                      <span style={{ color: "rgba(255,255,255,0.9)", textAlign: "right", fontWeight: 600 }}>{row.value}</span>
+                      {row.hint && (
+                        <span style={{ gridColumn: "1 / -1", fontSize: "9.5px", color: "rgba(255,255,255,0.45)" }}>{row.hint}</span>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </div>
+              )}
+              <div style={{ fontSize: "10px", lineHeight: 1.45, color: "rgba(255,255,255,0.5)", marginTop: "6px" }}>
+                {shipClass.note}
+              </div>
             </div>
           )}
 

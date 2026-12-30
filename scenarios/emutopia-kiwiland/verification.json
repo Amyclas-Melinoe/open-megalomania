@@ -1,6 +1,6 @@
 {
   "schema": "open-megalomania-emutopia-kiwiland-verification/2",
-  "generatedAt": "2026-12-30T12:56:24.889Z",
+  "generatedAt": "2026-12-30T14:31:35.879Z",
   "scenario": {
     "id": "emutopia-kiwiland",
     "name": "Emutopia vs Kiwiland",
@@ -11,6 +11,9 @@
       "economy": {
         "mode": "constrained",
         "plan": "engine-only"
+      },
+      "fronts": {
+        "battlefields": false
       }
     },
     "worldRules": {
@@ -34,7 +37,7 @@
   },
   "bundle": {
     "path": "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\emutopia-kiwiland.bundle.json",
-    "bytes": 511544,
+    "bytes": 512288,
     "schema": "open-historia-scenario-bundle/2",
     "version": 2,
     "mode": "full",
@@ -2835,7 +2838,9 @@
         "type": "infantry",
         "ownerCode": "Emutopia",
         "lng": 131.12,
-        "lat": -12.36
+        "lat": -12.36,
+        "echelon": "brigade",
+        "maneuverClass": "infantry"
       },
       {
         "id": "emu-canberra-capital-guards",
@@ -2843,7 +2848,9 @@
         "type": "infantry",
         "ownerCode": "Emutopia",
         "lng": 149.21,
-        "lat": -35.16
+        "lat": -35.16,
+        "echelon": "battalion",
+        "maneuverClass": "infantry"
       },
       {
         "id": "emu-sunward-armoured",
@@ -2851,7 +2858,9 @@
         "type": "armor",
         "ownerCode": "Emutopia",
         "lng": 139,
-        "lat": -34.83
+        "lat": -34.83,
+        "echelon": "brigade",
+        "maneuverClass": "armour"
       },
       {
         "id": "emu-coral-sea-fleet",
@@ -2859,7 +2868,9 @@
         "type": "naval",
         "ownerCode": "Emutopia",
         "lng": 150.66,
-        "lat": -33.62
+        "lat": -33.62,
+        "echelon": null,
+        "maneuverClass": null
       },
       {
         "id": "kiw-auckland-rifles",
@@ -2867,7 +2878,9 @@
         "type": "infantry",
         "ownerCode": "Kiwiland",
         "lng": 174.88,
-        "lat": -36.86
+        "lat": -36.86,
+        "echelon": "brigade",
+        "maneuverClass": "infantry"
       },
       {
         "id": "kiw-wellington-city-rifles",
@@ -2875,7 +2888,9 @@
         "type": "infantry",
         "ownerCode": "Kiwiland",
         "lng": 174.7,
-        "lat": -41.21
+        "lat": -41.21,
+        "echelon": "battalion",
+        "maneuverClass": "infantry"
       },
       {
         "id": "kiw-wellington-guards",
@@ -2883,7 +2898,9 @@
         "type": "garrison",
         "ownerCode": "Kiwiland",
         "lng": 175.03,
-        "lat": -41.19
+        "lat": -41.19,
+        "echelon": "battalion",
+        "maneuverClass": "garrison"
       },
       {
         "id": "kiw-southern-air-wing",
@@ -2891,7 +2908,9 @@
         "type": "air",
         "ownerCode": "Kiwiland",
         "lng": 172.34,
-        "lat": -43.33
+        "lat": -43.33,
+        "echelon": null,
+        "maneuverClass": "air"
       },
       {
         "id": "csw-cairns-guards",
@@ -2899,7 +2918,9 @@
         "type": "infantry",
         "ownerCode": "Cassowary Rebels",
         "lng": 145.847,
-        "lat": -16.883
+        "lat": -16.883,
+        "echelon": "battalion",
+        "maneuverClass": "irregular"
       },
       {
         "id": "kag-driftwood-volunteers",
@@ -2907,7 +2928,9 @@
         "type": "infantry",
         "ownerCode": "Kaguland",
         "lng": 164.65,
-        "lat": -20.82
+        "lat": -20.82,
+        "echelon": "battalion",
+        "maneuverClass": "infantry"
       },
       {
         "id": "kag-kagu-home-guard",
@@ -2915,7 +2938,9 @@
         "type": "garrison",
         "ownerCode": "Kaguland",
         "lng": 167.11,
-        "lat": -20.765
+        "lat": -20.765,
+        "echelon": "battalion",
+        "maneuverClass": "garrison"
       }
     ],
     "placedFeatures": 113,
@@ -2979,7 +3004,7 @@
         },
         "fronts": {
           "enabled": true,
-          "battlefields": true,
+          "battlefields": false,
           "air": true,
           "navies": true,
           "railTransport": true,
@@ -3040,7 +3065,16 @@
         "mode": "constrained",
         "plan": "engine-only"
       },
-      "listedEconomyEnabled": true
+      "listedEconomyEnabled": true,
+      "listedFrontsFeature": {
+        "enabled": true,
+        "battlefields": false,
+        "air": true,
+        "navies": true,
+        "railTransport": true,
+        "seaTransport": true,
+        "airTransport": true
+      }
     },
     "game": {
       "httpStatus": 201,
@@ -3102,6 +3136,74 @@
       },
       "markers": 83,
       "units": 11,
+      "formationDetails": [
+        {
+          "id": "emu-1st-cassowary-guards",
+          "echelon": "brigade",
+          "maneuverClass": "infantry",
+          "shipClass": null
+        },
+        {
+          "id": "emu-canberra-capital-guards",
+          "echelon": "battalion",
+          "maneuverClass": "infantry",
+          "shipClass": null
+        },
+        {
+          "id": "emu-sunward-armoured",
+          "echelon": "brigade",
+          "maneuverClass": "armour",
+          "shipClass": null
+        },
+        {
+          "id": "emu-coral-sea-fleet",
+          "echelon": null,
+          "maneuverClass": null,
+          "shipClass": null
+        },
+        {
+          "id": "kiw-auckland-rifles",
+          "echelon": "brigade",
+          "maneuverClass": "infantry",
+          "shipClass": null
+        },
+        {
+          "id": "kiw-wellington-city-rifles",
+          "echelon": "battalion",
+          "maneuverClass": "infantry",
+          "shipClass": null
+        },
+        {
+          "id": "kiw-wellington-guards",
+          "echelon": "battalion",
+          "maneuverClass": "garrison",
+          "shipClass": null
+        },
+        {
+          "id": "kiw-southern-air-wing",
+          "echelon": null,
+          "maneuverClass": "air",
+          "shipClass": null
+        },
+        {
+          "id": "csw-cairns-guards",
+          "echelon": "battalion",
+          "maneuverClass": "irregular",
+          "shipClass": null
+        },
+        {
+          "id": "kag-driftwood-volunteers",
+          "echelon": "battalion",
+          "maneuverClass": "infantry",
+          "shipClass": null
+        },
+        {
+          "id": "kag-kagu-home-guard",
+          "echelon": "battalion",
+          "maneuverClass": "garrison",
+          "shipClass": null
+        }
+      ],
       "recomputedFingerprint": "mf1-1x1kghu1p8jiqa",
       "fingerprintMatches": true,
       "servedTokenInstances": 67,
@@ -3616,7 +3718,7 @@
     "engineOnlySkip": {
       "attempted": true,
       "completed": true,
-      "elapsedMs": 1110,
+      "elapsedMs": 1095,
       "gameDate": "2016-01-31",
       "startDate": "2016-01-01",
       "round": 2,
@@ -3762,6 +3864,11 @@
       "detail": "{\"emutopia\":{\"name\":\"Canberra Capital Guards\",\"type\":\"infantry\",\"kmFromCanberra\":15.2},\"kiwiland\":{\"name\":\"Wellington City Rifles\",\"type\":\"infantry\",\"kmFromWellington\":11.1},\"cassowaryRebels\":{\"name\":\"Cairns People's Guards\",\"type\":\"infantry\",\"kmFromCairns\":9.2}}"
     },
     {
+      "name": "starting formations carry echelons and roles through the server (brigades 3 battalions, Cassowary guards irregular, garrisons and air wing marked)",
+      "pass": true,
+      "detail": "[{\"id\":\"emu-1st-cassowary-guards\",\"echelon\":\"brigade\",\"maneuverClass\":\"infantry\",\"shipClass\":null},{\"id\":\"emu-canberra-capital-guards\",\"echelon\":\"battalion\",\"maneuverClass\":\"infantry\",\"shipClass\":null},{\"id\":\"emu-sunward-armoured\",\"echelon\":\"brigade\",\"maneuverClass\":\"armour\",\"shipClass\":null},{\"id\":\"kiw-auckland-rifles\",\"echelon\":\"brigade\",\"maneuverClass\":\"infantry\",\"shipClass\":null},{\"id\":\"kiw-wellington-city-rifles\",\"echelon\":\"battalion\",\"maneuverClass\":\"infantry\",\"shipClass\":null},{\"id\":\"kiw-wellington-guards\",\"echelon\":\"battalion\",\"maneuverClass\":\"garrison\",\"shipClass\":null},{\"id\":\"kiw-southern-air-wing\",\"echelon\":null,\"maneuverClass\":\"air\",\"shipClass\":null},{\"id\":\"csw-cairns-guards\",\"echelon\":\"battalion\",\"maneuverClass\":\"irregular\",\"shipClass\":null},{\"id\":\"kag-driftwood-volunteers\",\"echelon\":\"battalion\",\"maneuverClass\":\"infantry\",\"shipClass\":null},{\"id\":\"kag-kagu-home-guard\",\"echelon\":\"battalion\",\"maneuverClass\":\"garrison\",\"shipClass\":null}]"
+    },
+    {
       "name": "every Australian city starts with at least one building nearby (within 150 km): Perth, Darwin, Adelaide, Brisbane, Cairns, Townsville, Sydney, Canberra, Melbourne, Hobart",
       "pass": true,
       "detail": "[{\"city\":\"Perth\",\"country\":\"Emutopia\",\"nearest\":\"Swan River Office District\",\"nearestType\":\"office\",\"km\":25},{\"city\":\"Darwin\",\"country\":\"Emutopia\",\"nearest\":\"Top End Office District\",\"nearestType\":\"office\",\"km\":13.3},{\"city\":\"Adelaide\",\"country\":\"Emutopia\",\"nearest\":\"Sunward Plains Office District\",\"nearestType\":\"office\",\"km\":19.9},{\"city\":\"Brisbane\",\"country\":\"Emutopia\",\"nearest\":\"Cassowary Office District\",\"nearestType\":\"office\",\"km\":16},{\"city\":\"Cairns\",\"country\":\"Cassowary Rebels\",\"nearest\":\"Cairns People's Offices\",\"nearestType\":\"office\",\"km\":8.7},{\"city\":\"Townsville\",\"country\":\"Cassowary Rebels\",\"nearest\":\"Townsville People's Offices\",\"nearestType\":\"office\",\"km\":10.7},{\"city\":\"Sydney\",\"country\":\"Emutopia\",\"nearest\":\"Coral Vale Office District\",\"nearestType\":\"office\",\"km\":20.7},{\"city\":\"Canberra\",\"country\":\"Emutopia\",\"nearest\":\"Canberra Federal Offices\",\"nearestType\":\"office\",\"km\":12},{\"city\":\"Melbourne\",\"country\":\"Emutopia\",\"nearest\":\"Verdant Bay Office District\",\"nearestType\":\"office\",\"km\":15.9},{\"city\":\"Hobart\",\"country\":\"Emutopia\",\"nearest\":\"Tasmanian Office District\",\"nearestType\":\"office\",\"km\":6.6}]"
@@ -3788,6 +3895,11 @@
     {
       "name": "scenario library lists the imported scenario with the economy feature on",
       "pass": true
+    },
+    {
+      "name": "scenario library serves fronts off (battlefields false) and keeps air/navies on",
+      "pass": true,
+      "detail": "{\"enabled\":true,\"battlefields\":false,\"air\":true,\"navies\":true,\"railTransport\":true,\"seaTransport\":true,\"airTransport\":true}"
     },
     {
       "name": "new game created from the scenario is active and loads",

@@ -1,0 +1,2327 @@
+{
+  "assets": {
+    "cover": {
+      "fileName": "cover-image.bin",
+      "mode": "default"
+    },
+    "colors": {
+      "data": {
+        "Redland": [
+          201,
+          79,
+          79
+        ],
+        "Blueland": [
+          79,
+          127,
+          201
+        ]
+      },
+      "fileName": "colors.json",
+      "mode": "embedded"
+    },
+    "flags": {
+      "fileName": "flags.json",
+      "mode": "default"
+    },
+    "institutionLogos": {
+      "fileName": "institution-logos.json",
+      "mode": "default"
+    },
+    "tags": {
+      "fileName": "tags.json",
+      "mode": "default"
+    },
+    "stats": {
+      "fileName": "stats.json",
+      "mode": "default"
+    },
+    "countries": {
+      "fileName": "countries.pmtiles",
+      "mode": "default"
+    },
+    "regions": {
+      "fileName": "regions.pmtiles",
+      "mode": "default"
+    },
+    "regionsGeojson": {
+      "contentType": "application/json",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -23,
+                    0
+                  ],
+                  [
+                    -22,
+                    -0.793639
+                  ],
+                  [
+                    -21.25,
+                    -1.042438
+                  ],
+                  [
+                    -20.5,
+                    -1.234445
+                  ],
+                  [
+                    -19.75,
+                    -1.305776
+                  ],
+                  [
+                    -19,
+                    -1.305325
+                  ],
+                  [
+                    -18.25,
+                    -1.393285
+                  ],
+                  [
+                    -17.5,
+                    -1.604118
+                  ],
+                  [
+                    -16.75,
+                    -1.794023
+                  ],
+                  [
+                    -16,
+                    -1.888138
+                  ],
+                  [
+                    -15.25,
+                    -1.999617
+                  ],
+                  [
+                    -14.5,
+                    -2.1983
+                  ],
+                  [
+                    -13.75,
+                    -2.336656
+                  ],
+                  [
+                    -13,
+                    -2.269675
+                  ],
+                  [
+                    -12.25,
+                    -2.113291
+                  ],
+                  [
+                    -11.5,
+                    -2.084352
+                  ],
+                  [
+                    -11.5,
+                    2.320077
+                  ],
+                  [
+                    -11.75,
+                    2.309669
+                  ],
+                  [
+                    -12.5,
+                    2.186928
+                  ],
+                  [
+                    -13.25,
+                    1.950468
+                  ],
+                  [
+                    -14,
+                    1.768276
+                  ],
+                  [
+                    -14.75,
+                    1.766344
+                  ],
+                  [
+                    -15.5,
+                    1.855261
+                  ],
+                  [
+                    -16.25,
+                    1.863761
+                  ],
+                  [
+                    -17,
+                    1.769456
+                  ],
+                  [
+                    -17.75,
+                    1.690582
+                  ],
+                  [
+                    -18.5,
+                    1.675562
+                  ],
+                  [
+                    -19.25,
+                    1.620053
+                  ],
+                  [
+                    -20,
+                    1.42523
+                  ],
+                  [
+                    -20.75,
+                    1.140911
+                  ],
+                  [
+                    -21.5,
+                    0.87698
+                  ],
+                  [
+                    -22.25,
+                    0.623789
+                  ],
+                  [
+                    -23,
+                    0
+                  ]
+                ]
+              ]
+            },
+            "properties": {
+              "id": "RED-W",
+              "owner": "Redland",
+              "gid0": "",
+              "name": "Redland West",
+              "typeId": "land"
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -11.5,
+                    -2.084352
+                  ],
+                  [
+                    -10.75,
+                    -2.174072
+                  ],
+                  [
+                    -10,
+                    -2.207381
+                  ],
+                  [
+                    -9.25,
+                    -2.181981
+                  ],
+                  [
+                    -8.5,
+                    -2.288445
+                  ],
+                  [
+                    -7.75,
+                    -2.560355
+                  ],
+                  [
+                    -7,
+                    -2.761443
+                  ],
+                  [
+                    -6.25,
+                    -2.730168
+                  ],
+                  [
+                    -5.5,
+                    -2.613951
+                  ],
+                  [
+                    -4.75,
+                    -2.600316
+                  ],
+                  [
+                    -4,
+                    -2.608638
+                  ],
+                  [
+                    -3.25,
+                    -2.4711
+                  ],
+                  [
+                    -2.5,
+                    -2.282042
+                  ],
+                  [
+                    -1.75,
+                    -2.293775
+                  ],
+                  [
+                    -1,
+                    -2.514911
+                  ],
+                  [
+                    -0.25,
+                    -2.690072
+                  ],
+                  [
+                    0,
+                    -2.693165
+                  ],
+                  [
+                    0,
+                    2.770607
+                  ],
+                  [
+                    -0.5,
+                    2.829191
+                  ],
+                  [
+                    -1.25,
+                    2.876515
+                  ],
+                  [
+                    -2,
+                    2.72027
+                  ],
+                  [
+                    -2.75,
+                    2.443508
+                  ],
+                  [
+                    -3.5,
+                    2.285583
+                  ],
+                  [
+                    -4.25,
+                    2.326013
+                  ],
+                  [
+                    -5,
+                    2.401054
+                  ],
+                  [
+                    -5.75,
+                    2.366143
+                  ],
+                  [
+                    -6.5,
+                    2.309049
+                  ],
+                  [
+                    -7.25,
+                    2.400408
+                  ],
+                  [
+                    -8,
+                    2.611577
+                  ],
+                  [
+                    -8.75,
+                    2.724617
+                  ],
+                  [
+                    -9.5,
+                    2.622748
+                  ],
+                  [
+                    -10.25,
+                    2.436644
+                  ],
+                  [
+                    -11,
+                    2.340892
+                  ],
+                  [
+                    -11.5,
+                    2.320077
+                  ],
+                  [
+                    -11.5,
+                    -2.084352
+                  ]
+                ]
+              ]
+            },
+            "properties": {
+              "id": "RED-E",
+              "owner": "Redland",
+              "gid0": "",
+              "name": "Redland East",
+              "typeId": "land"
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    0,
+                    -2.693165
+                  ],
+                  [
+                    0.5,
+                    -2.699352
+                  ],
+                  [
+                    1.25,
+                    -2.70521
+                  ],
+                  [
+                    2,
+                    -2.814096
+                  ],
+                  [
+                    2.75,
+                    -2.853734
+                  ],
+                  [
+                    3.5,
+                    -2.661169
+                  ],
+                  [
+                    4.25,
+                    -2.388617
+                  ],
+                  [
+                    5,
+                    -2.294352
+                  ],
+                  [
+                    5.75,
+                    -2.362152
+                  ],
+                  [
+                    6.5,
+                    -2.380082
+                  ],
+                  [
+                    7.25,
+                    -2.322301
+                  ],
+                  [
+                    8,
+                    -2.37299
+                  ],
+                  [
+                    8.75,
+                    -2.564287
+                  ],
+                  [
+                    9.5,
+                    -2.667435
+                  ],
+                  [
+                    10.25,
+                    -2.53588
+                  ],
+                  [
+                    11,
+                    -2.323468
+                  ],
+                  [
+                    11.5,
+                    -2.254535
+                  ],
+                  [
+                    11.5,
+                    2.230218
+                  ],
+                  [
+                    10.75,
+                    2.382477
+                  ],
+                  [
+                    10,
+                    2.611774
+                  ],
+                  [
+                    9.25,
+                    2.719011
+                  ],
+                  [
+                    8.5,
+                    2.609857
+                  ],
+                  [
+                    7.75,
+                    2.435441
+                  ],
+                  [
+                    7,
+                    2.385265
+                  ],
+                  [
+                    6.25,
+                    2.431691
+                  ],
+                  [
+                    5.5,
+                    2.402401
+                  ],
+                  [
+                    4.75,
+                    2.270634
+                  ],
+                  [
+                    4,
+                    2.223778
+                  ],
+                  [
+                    3.25,
+                    2.397217
+                  ],
+                  [
+                    2.5,
+                    2.663336
+                  ],
+                  [
+                    1.75,
+                    2.793099
+                  ],
+                  [
+                    1,
+                    2.759493
+                  ],
+                  [
+                    0.25,
+                    2.741315
+                  ],
+                  [
+                    0,
+                    2.770607
+                  ],
+                  [
+                    0,
+                    -2.693165
+                  ]
+                ]
+              ]
+            },
+            "properties": {
+              "id": "BLU-W",
+              "owner": "Blueland",
+              "gid0": "",
+              "name": "Blueland West",
+              "typeId": "land"
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    11.5,
+                    -2.254535
+                  ],
+                  [
+                    11.75,
+                    -2.220069
+                  ],
+                  [
+                    12.5,
+                    -2.164889
+                  ],
+                  [
+                    13.25,
+                    -2.010014
+                  ],
+                  [
+                    14,
+                    -1.821862
+                  ],
+                  [
+                    14.75,
+                    -1.789192
+                  ],
+                  [
+                    15.5,
+                    -1.902165
+                  ],
+                  [
+                    16.25,
+                    -1.95519
+                  ],
+                  [
+                    17,
+                    -1.859321
+                  ],
+                  [
+                    17.75,
+                    -1.734966
+                  ],
+                  [
+                    18.5,
+                    -1.661562
+                  ],
+                  [
+                    19.25,
+                    -1.541976
+                  ],
+                  [
+                    20,
+                    -1.297954
+                  ],
+                  [
+                    20.75,
+                    -1.023034
+                  ],
+                  [
+                    21.5,
+                    -0.821166
+                  ],
+                  [
+                    22.25,
+                    -0.618291
+                  ],
+                  [
+                    23,
+                    0
+                  ],
+                  [
+                    22,
+                    0.697305
+                  ],
+                  [
+                    21.25,
+                    0.996022
+                  ],
+                  [
+                    20.5,
+                    1.293716
+                  ],
+                  [
+                    19.75,
+                    1.495574
+                  ],
+                  [
+                    19,
+                    1.579696
+                  ],
+                  [
+                    18.25,
+                    1.648751
+                  ],
+                  [
+                    17.5,
+                    1.770987
+                  ],
+                  [
+                    16.75,
+                    1.865508
+                  ],
+                  [
+                    16,
+                    1.830093
+                  ],
+                  [
+                    15.25,
+                    1.728419
+                  ],
+                  [
+                    14.5,
+                    1.737447
+                  ],
+                  [
+                    13.75,
+                    1.909912
+                  ],
+                  [
+                    13,
+                    2.10214
+                  ],
+                  [
+                    12.25,
+                    2.185371
+                  ],
+                  [
+                    11.5,
+                    2.230218
+                  ],
+                  [
+                    11.5,
+                    -2.254535
+                  ]
+                ]
+              ]
+            },
+            "properties": {
+              "id": "BLU-E",
+              "owner": "Blueland",
+              "gid0": "",
+              "name": "Blueland East",
+              "typeId": "land"
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -30,
+                    -15
+                  ],
+                  [
+                    30,
+                    -15
+                  ],
+                  [
+                    30,
+                    15
+                  ],
+                  [
+                    -30,
+                    15
+                  ],
+                  [
+                    -30,
+                    -15
+                  ]
+                ],
+                [
+                  [
+                    -23,
+                    0
+                  ],
+                  [
+                    -22.25,
+                    0.623789
+                  ],
+                  [
+                    -21.5,
+                    0.87698
+                  ],
+                  [
+                    -20.75,
+                    1.140911
+                  ],
+                  [
+                    -20,
+                    1.42523
+                  ],
+                  [
+                    -19.25,
+                    1.620053
+                  ],
+                  [
+                    -18.5,
+                    1.675562
+                  ],
+                  [
+                    -17.75,
+                    1.690582
+                  ],
+                  [
+                    -17,
+                    1.769456
+                  ],
+                  [
+                    -16.25,
+                    1.863761
+                  ],
+                  [
+                    -15.5,
+                    1.855261
+                  ],
+                  [
+                    -14.75,
+                    1.766344
+                  ],
+                  [
+                    -14,
+                    1.768276
+                  ],
+                  [
+                    -13.25,
+                    1.950468
+                  ],
+                  [
+                    -12.5,
+                    2.186928
+                  ],
+                  [
+                    -11.75,
+                    2.309669
+                  ],
+                  [
+                    -11,
+                    2.340892
+                  ],
+                  [
+                    -10.25,
+                    2.436644
+                  ],
+                  [
+                    -9.5,
+                    2.622748
+                  ],
+                  [
+                    -8.75,
+                    2.724617
+                  ],
+                  [
+                    -8,
+                    2.611577
+                  ],
+                  [
+                    -7.25,
+                    2.400408
+                  ],
+                  [
+                    -6.5,
+                    2.309049
+                  ],
+                  [
+                    -5.75,
+                    2.366143
+                  ],
+                  [
+                    -5,
+                    2.401054
+                  ],
+                  [
+                    -4.25,
+                    2.326013
+                  ],
+                  [
+                    -3.5,
+                    2.285583
+                  ],
+                  [
+                    -2.75,
+                    2.443508
+                  ],
+                  [
+                    -2,
+                    2.72027
+                  ],
+                  [
+                    -1.25,
+                    2.876515
+                  ],
+                  [
+                    -0.5,
+                    2.829191
+                  ],
+                  [
+                    0.25,
+                    2.741315
+                  ],
+                  [
+                    1,
+                    2.759493
+                  ],
+                  [
+                    1.75,
+                    2.793099
+                  ],
+                  [
+                    2.5,
+                    2.663336
+                  ],
+                  [
+                    3.25,
+                    2.397217
+                  ],
+                  [
+                    4,
+                    2.223778
+                  ],
+                  [
+                    4.75,
+                    2.270634
+                  ],
+                  [
+                    5.5,
+                    2.402401
+                  ],
+                  [
+                    6.25,
+                    2.431691
+                  ],
+                  [
+                    7,
+                    2.385265
+                  ],
+                  [
+                    7.75,
+                    2.435441
+                  ],
+                  [
+                    8.5,
+                    2.609857
+                  ],
+                  [
+                    9.25,
+                    2.719011
+                  ],
+                  [
+                    10,
+                    2.611774
+                  ],
+                  [
+                    10.75,
+                    2.382477
+                  ],
+                  [
+                    11.5,
+                    2.230218
+                  ],
+                  [
+                    12.25,
+                    2.185371
+                  ],
+                  [
+                    13,
+                    2.10214
+                  ],
+                  [
+                    13.75,
+                    1.909912
+                  ],
+                  [
+                    14.5,
+                    1.737447
+                  ],
+                  [
+                    15.25,
+                    1.728419
+                  ],
+                  [
+                    16,
+                    1.830093
+                  ],
+                  [
+                    16.75,
+                    1.865508
+                  ],
+                  [
+                    17.5,
+                    1.770987
+                  ],
+                  [
+                    18.25,
+                    1.648751
+                  ],
+                  [
+                    19,
+                    1.579696
+                  ],
+                  [
+                    19.75,
+                    1.495574
+                  ],
+                  [
+                    20.5,
+                    1.293716
+                  ],
+                  [
+                    21.25,
+                    0.996022
+                  ],
+                  [
+                    22,
+                    0.697305
+                  ],
+                  [
+                    23,
+                    0
+                  ],
+                  [
+                    22.25,
+                    -0.618291
+                  ],
+                  [
+                    21.5,
+                    -0.821166
+                  ],
+                  [
+                    20.75,
+                    -1.023034
+                  ],
+                  [
+                    20,
+                    -1.297954
+                  ],
+                  [
+                    19.25,
+                    -1.541976
+                  ],
+                  [
+                    18.5,
+                    -1.661562
+                  ],
+                  [
+                    17.75,
+                    -1.734966
+                  ],
+                  [
+                    17,
+                    -1.859321
+                  ],
+                  [
+                    16.25,
+                    -1.95519
+                  ],
+                  [
+                    15.5,
+                    -1.902165
+                  ],
+                  [
+                    14.75,
+                    -1.789192
+                  ],
+                  [
+                    14,
+                    -1.821862
+                  ],
+                  [
+                    13.25,
+                    -2.010014
+                  ],
+                  [
+                    12.5,
+                    -2.164889
+                  ],
+                  [
+                    11.75,
+                    -2.220069
+                  ],
+                  [
+                    11,
+                    -2.323468
+                  ],
+                  [
+                    10.25,
+                    -2.53588
+                  ],
+                  [
+                    9.5,
+                    -2.667435
+                  ],
+                  [
+                    8.75,
+                    -2.564287
+                  ],
+                  [
+                    8,
+                    -2.37299
+                  ],
+                  [
+                    7.25,
+                    -2.322301
+                  ],
+                  [
+                    6.5,
+                    -2.380082
+                  ],
+                  [
+                    5.75,
+                    -2.362152
+                  ],
+                  [
+                    5,
+                    -2.294352
+                  ],
+                  [
+                    4.25,
+                    -2.388617
+                  ],
+                  [
+                    3.5,
+                    -2.661169
+                  ],
+                  [
+                    2.75,
+                    -2.853734
+                  ],
+                  [
+                    2,
+                    -2.814096
+                  ],
+                  [
+                    1.25,
+                    -2.70521
+                  ],
+                  [
+                    0.5,
+                    -2.699352
+                  ],
+                  [
+                    -0.25,
+                    -2.690072
+                  ],
+                  [
+                    -1,
+                    -2.514911
+                  ],
+                  [
+                    -1.75,
+                    -2.293775
+                  ],
+                  [
+                    -2.5,
+                    -2.282042
+                  ],
+                  [
+                    -3.25,
+                    -2.4711
+                  ],
+                  [
+                    -4,
+                    -2.608638
+                  ],
+                  [
+                    -4.75,
+                    -2.600316
+                  ],
+                  [
+                    -5.5,
+                    -2.613951
+                  ],
+                  [
+                    -6.25,
+                    -2.730168
+                  ],
+                  [
+                    -7,
+                    -2.761443
+                  ],
+                  [
+                    -7.75,
+                    -2.560355
+                  ],
+                  [
+                    -8.5,
+                    -2.288445
+                  ],
+                  [
+                    -9.25,
+                    -2.181981
+                  ],
+                  [
+                    -10,
+                    -2.207381
+                  ],
+                  [
+                    -10.75,
+                    -2.174072
+                  ],
+                  [
+                    -11.5,
+                    -2.084352
+                  ],
+                  [
+                    -12.25,
+                    -2.113291
+                  ],
+                  [
+                    -13,
+                    -2.269675
+                  ],
+                  [
+                    -13.75,
+                    -2.336656
+                  ],
+                  [
+                    -14.5,
+                    -2.1983
+                  ],
+                  [
+                    -15.25,
+                    -1.999617
+                  ],
+                  [
+                    -16,
+                    -1.888138
+                  ],
+                  [
+                    -16.75,
+                    -1.794023
+                  ],
+                  [
+                    -17.5,
+                    -1.604118
+                  ],
+                  [
+                    -18.25,
+                    -1.393285
+                  ],
+                  [
+                    -19,
+                    -1.305325
+                  ],
+                  [
+                    -19.75,
+                    -1.305776
+                  ],
+                  [
+                    -20.5,
+                    -1.234445
+                  ],
+                  [
+                    -21.25,
+                    -1.042438
+                  ],
+                  [
+                    -22,
+                    -0.793639
+                  ],
+                  [
+                    -23,
+                    0
+                  ]
+                ]
+              ]
+            },
+            "properties": {
+              "id": "OCEAN",
+              "owner": "",
+              "gid0": "",
+              "name": "Open Ocean",
+              "typeId": "sea"
+            }
+          }
+        ]
+      },
+      "fileName": "regions.geojson",
+      "mode": "embedded"
+    },
+    "citiesGeojson": {
+      "contentType": "application/json",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                -17.5,
+                0
+              ]
+            },
+            "properties": {
+              "city": "Redport",
+              "population": 540000,
+              "capital": "primary",
+              "tier": 2,
+              "symbol": "star",
+              "country": "Redland"
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                -5,
+                -0.25
+              ]
+            },
+            "properties": {
+              "city": "Redford",
+              "population": 310000,
+              "capital": "",
+              "tier": 2,
+              "country": "Redland"
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                5,
+                0.25
+              ]
+            },
+            "properties": {
+              "city": "Bluehaven",
+              "population": 470000,
+              "capital": "primary",
+              "tier": 2,
+              "symbol": "star",
+              "country": "Blueland"
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                17.5,
+                -0.25
+              ]
+            },
+            "properties": {
+              "city": "Bluestone",
+              "population": 280000,
+              "capital": "",
+              "tier": 2,
+              "country": "Blueland"
+            }
+          }
+        ]
+      },
+      "fileName": "cities.geojson",
+      "mode": "embedded"
+    },
+    "backgroundData": {
+      "fileName": "background.json",
+      "mode": "default"
+    },
+    "ownBasemapsData": {
+      "fileName": "own-basemaps.json",
+      "mode": "default"
+    }
+  },
+  "data": {
+    "actions": [],
+    "advisor": [],
+    "chat": [],
+    "events": [],
+    "game": {
+      "country": "Redland",
+      "startDate": "2026-01-01",
+      "gameDate": "2026-01-01",
+      "difficulty": "standard",
+      "language": "English"
+    },
+    "prompts": {},
+    "world": {
+      "ownerSchema": 4,
+      "regionOwnershipOverrides": {
+        "RED-W": "Redland",
+        "RED-E": "Redland",
+        "BLU-W": "Blueland",
+        "BLU-E": "Blueland"
+      },
+      "polityOverrides": {
+        "Redland": {
+          "code": "RED",
+          "name": "Redland",
+          "aliases": [
+            "Redland",
+            "Redland Republic"
+          ],
+          "color": "#c94f4f",
+          "note": "The western half of the island: two regions, the capital Redport and the bulk of the land formations facing the border. Its fleet is based in the southern and western seas.",
+          "status": "active",
+          "verbatim": false
+        },
+        "Blueland": {
+          "code": "BLU",
+          "name": "Blueland",
+          "aliases": [
+            "Blueland",
+            "Blueland Federation"
+          ],
+          "color": "#4f7fc9",
+          "note": "The eastern half of the island: two regions, the capital Bluehaven and the bulk of the land formations facing the border. Its fleet is based in the northern and eastern seas.",
+          "status": "active",
+          "verbatim": false
+        }
+      },
+      "regionClaimants": {},
+      "settledRegionClaims": [],
+      "groups": {},
+      "groupAreas": {},
+      "units": [
+        {
+          "id": "red-1st-rifles",
+          "name": "1st Redland Rifles",
+          "type": "infantry",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -3.75,
+          "lat": -0.5,
+          "composition": "1 infantry battalion",
+          "note": "Holds the Redland side of the border facing Blueland West.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "infantry",
+          "regionId": "RED-E"
+        },
+        {
+          "id": "red-border-irregulars",
+          "name": "Redland Frontier Irregulars",
+          "type": "infantry",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -2.5,
+          "lat": 0.3,
+          "composition": "1 irregular battalion",
+          "note": "Frontier scouts and volunteers screening the eastern border.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "irregular",
+          "regionId": "RED-E"
+        },
+        {
+          "id": "red-1st-armoured",
+          "name": "1st Redland Armoured",
+          "type": "armor",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -1.2,
+          "lat": -0.3,
+          "composition": "1 armoured battalion",
+          "note": "Redland's tank battalion, ready behind the eastern border.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "armour",
+          "regionId": "RED-E"
+        },
+        {
+          "id": "red-2nd-mechanised",
+          "name": "2nd Redland Mechanised",
+          "type": "armor",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -4.1,
+          "lat": 1.1,
+          "composition": "1 mechanised battalion",
+          "note": "Mounted infantry in armoured carriers, ready to follow the tanks.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "mechanized",
+          "regionId": "RED-E"
+        },
+        {
+          "id": "red-3rd-brigade",
+          "name": "3rd Redland Infantry Brigade",
+          "type": "infantry",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -1.2,
+          "lat": 1.7,
+          "composition": "3 infantry battalions",
+          "note": "Redland's infantry brigade, the main body on the eastern front.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "brigade",
+          "maneuverClass": "infantry",
+          "regionId": "RED-E"
+        },
+        {
+          "id": "red-1st-armoured-division",
+          "name": "1st Redland Armoured Division",
+          "type": "armor",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -2.85,
+          "lat": 1.5,
+          "composition": "3 armoured battalions",
+          "note": "Redland's heaviest formation, massed for a break-through.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "division",
+          "maneuverClass": "armour",
+          "regionId": "RED-E"
+        },
+        {
+          "id": "red-7th-artillery",
+          "name": "7th Redland Field Artillery",
+          "type": "artillery",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -4.85,
+          "lat": 0.8,
+          "composition": "1 artillery battalion",
+          "note": "Field guns covering the Redland approaches to the border.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "artillery",
+          "regionId": "RED-E"
+        },
+        {
+          "id": "red-capital-garrison",
+          "name": "Redport Capital Garrison",
+          "type": "garrison",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -18.75,
+          "lat": 0.6,
+          "composition": "1 garrison battalion",
+          "note": "Home guard on station at the capital, Redport.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "garrison",
+          "regionId": "RED-W"
+        },
+        {
+          "id": "blue-1st-infantry",
+          "name": "1st Blueland Infantry",
+          "type": "infantry",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 1.2,
+          "lat": -0.5,
+          "composition": "1 infantry battalion",
+          "note": "Holds the Blueland side of the border facing Redland East.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "infantry",
+          "regionId": "BLU-W"
+        },
+        {
+          "id": "blue-frontier-irregulars",
+          "name": "Blueland Frontier Irregulars",
+          "type": "infantry",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 2.5,
+          "lat": 0.3,
+          "composition": "1 irregular battalion",
+          "note": "Frontier irregulars screening the western border of Blueland.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "irregular",
+          "regionId": "BLU-W"
+        },
+        {
+          "id": "blue-1st-armoured",
+          "name": "1st Blueland Armoured",
+          "type": "armor",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 3.8,
+          "lat": -0.3,
+          "composition": "1 armoured battalion",
+          "note": "Blueland's tank battalion, positioned to counter a Redland push.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "armour",
+          "regionId": "BLU-W"
+        },
+        {
+          "id": "blue-2nd-mechanised",
+          "name": "2nd Blueland Mechanised",
+          "type": "armor",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 0.95,
+          "lat": 1.1,
+          "composition": "1 mechanised battalion",
+          "note": "Mounted infantry ready to move behind the border battalions.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "mechanized",
+          "regionId": "BLU-W"
+        },
+        {
+          "id": "blue-4th-brigade",
+          "name": "4th Blueland Infantry Brigade",
+          "type": "infantry",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 3.75,
+          "lat": 1.3,
+          "composition": "3 infantry battalions",
+          "note": "Blueland's infantry brigade, the core of the western line.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "brigade",
+          "maneuverClass": "infantry",
+          "regionId": "BLU-W"
+        },
+        {
+          "id": "blue-1st-armoured-division",
+          "name": "1st Blueland Armoured Division",
+          "type": "armor",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 2.2,
+          "lat": 1.5,
+          "composition": "3 armoured battalions",
+          "note": "Blueland's armoured division, concentrated near the border.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "division",
+          "maneuverClass": "armour",
+          "regionId": "BLU-W"
+        },
+        {
+          "id": "blue-8th-artillery",
+          "name": "8th Blueland Field Artillery",
+          "type": "artillery",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 4.8,
+          "lat": 0.8,
+          "composition": "1 artillery battalion",
+          "note": "Blueland's field artillery, covering the western approaches.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "artillery",
+          "regionId": "BLU-W"
+        },
+        {
+          "id": "blue-capital-garrison",
+          "name": "Bluestone Capital Garrison",
+          "type": "garrison",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 16.3,
+          "lat": 0.6,
+          "composition": "1 garrison battalion",
+          "note": "Home guard on station at Bluestone, watching the eastern coast.",
+          "status": "idle",
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "garrison",
+          "regionId": "BLU-E"
+        },
+        {
+          "id": "red-carrier",
+          "name": "RNS Redoubt",
+          "type": "naval",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -20,
+          "lat": -8,
+          "composition": "1 aircraft carrier, 4 air squadrons, 72 cruise missiles",
+          "note": "Redland's flagship, the centre of the southern fleet.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "carrier",
+          "hitPoints": 120,
+          "maxHitPoints": 120,
+          "payload": {
+            "airSquadrons": 4,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 72,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "blue-carrier",
+          "name": "BNS Blue Horizon",
+          "type": "naval",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 19,
+          "lat": 8,
+          "composition": "1 aircraft carrier, 6 air squadrons, 36 cruise missiles",
+          "note": "Blueland's flagship, the centre of the northern fleet.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "carrier",
+          "hitPoints": 120,
+          "maxHitPoints": 120,
+          "payload": {
+            "airSquadrons": 6,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 36,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "red-arsenal-cruiser",
+          "name": "RNS Anvil",
+          "type": "naval",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -13.5,
+          "lat": -9.5,
+          "composition": "1 arsenal cruiser, 36 ballistic missiles, 4 interceptors",
+          "note": "Redland's arsenal cruiser, carrying the fleet's ballistic missiles.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "arsenal-cruiser",
+          "hitPoints": 90,
+          "maxHitPoints": 90,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 36,
+            "cruiseMissiles": 0,
+            "interceptors": 4
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "blue-arsenal-cruiser",
+          "name": "BNS Hammer",
+          "type": "naval",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 13,
+          "lat": 6.5,
+          "composition": "1 arsenal cruiser, 72 cruise missiles, 4 interceptors",
+          "note": "Blueland's arsenal cruiser, carrying the fleet's cruise missiles.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "arsenal-cruiser",
+          "hitPoints": 90,
+          "maxHitPoints": 90,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 72,
+            "interceptors": 4
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "red-cruiser",
+          "name": "RNS Vigil",
+          "type": "naval",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -7.5,
+          "lat": -7,
+          "composition": "1 cruiser, 18 ballistic missiles, 3 interceptors",
+          "note": "Redland's cruiser, built around its ballistic missile battery.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "cruiser",
+          "hitPoints": 55,
+          "maxHitPoints": 55,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 18,
+            "cruiseMissiles": 0,
+            "interceptors": 3
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "blue-cruiser",
+          "name": "BNS Tempest",
+          "type": "naval",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 7,
+          "lat": 9,
+          "composition": "1 cruiser, 36 cruise missiles, 3 interceptors",
+          "note": "Blueland's cruiser, built around its cruise missile battery.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "cruiser",
+          "hitPoints": 55,
+          "maxHitPoints": 55,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 36,
+            "interceptors": 3
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "red-destroyer",
+          "name": "RNS Dart",
+          "type": "naval",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -1.5,
+          "lat": -9,
+          "composition": "1 destroyer, 2 interceptors",
+          "note": "Redland's destroyer, screening the southern squadron.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "destroyer",
+          "hitPoints": 45,
+          "maxHitPoints": 45,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 0,
+            "interceptors": 2
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "blue-destroyer",
+          "name": "BNS Sabre",
+          "type": "naval",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 1,
+          "lat": 7,
+          "composition": "1 destroyer, 2 interceptors",
+          "note": "Blueland's destroyer, screening the northern squadron.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "destroyer",
+          "hitPoints": 45,
+          "maxHitPoints": 45,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 0,
+            "interceptors": 2
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "red-frigate",
+          "name": "RNS Kestrel",
+          "type": "naval",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": 4.5,
+          "lat": -7,
+          "composition": "1 frigate, 0.5 interceptors",
+          "note": "Redland's frigate, the lightest escort in the southern sea.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "frigate",
+          "hitPoints": 32,
+          "maxHitPoints": 32,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 0,
+            "interceptors": 0.5
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "blue-frigate",
+          "name": "BNS Petrel",
+          "type": "naval",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": -5,
+          "lat": 9,
+          "composition": "1 frigate, 0.5 interceptors",
+          "note": "Blueland's frigate, the lightest escort in the northern sea.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "frigate",
+          "hitPoints": 32,
+          "maxHitPoints": 32,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 0,
+            "interceptors": 0.5
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "red-attack-submarine",
+          "name": "RNS Pike",
+          "type": "naval",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": 10.5,
+          "lat": -9,
+          "composition": "1 attack submarine",
+          "note": "Redland's attack submarine, hunting on the southern approach.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "attack-submarine",
+          "hitPoints": 24,
+          "maxHitPoints": 24,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 0,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "blue-attack-submarine",
+          "name": "BNS Barracuda",
+          "type": "naval",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": -11,
+          "lat": 6.5,
+          "composition": "1 attack submarine",
+          "note": "Blueland's attack submarine, hunting on the northern approach.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "attack-submarine",
+          "hitPoints": 24,
+          "maxHitPoints": 24,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 0,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "red-cruise-submarine",
+          "name": "RNS Harrier",
+          "type": "naval",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": 16.5,
+          "lat": -6,
+          "composition": "1 cruise-missile submarine, 18 cruise missiles",
+          "note": "Redland's cruise-missile submarine, on station south of the island.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "cruise-submarine",
+          "hitPoints": 28,
+          "maxHitPoints": 28,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 18,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "blue-cruise-submarine",
+          "name": "BNS Marlin",
+          "type": "naval",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 15,
+          "lat": 5.5,
+          "composition": "1 cruise-missile submarine, 18 cruise missiles",
+          "note": "Blueland's cruise-missile submarine, on station north-east of the island.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "cruise-submarine",
+          "hitPoints": 28,
+          "maxHitPoints": 28,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 18,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "red-ballistic-submarine",
+          "name": "RNS Sentinel",
+          "type": "naval",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -11.5,
+          "lat": -5,
+          "composition": "1 ballistic-missile submarine, 18 ballistic missiles",
+          "note": "Redland's ballistic-missile submarine, the fleet's deterrent.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "ballistic-submarine",
+          "hitPoints": 34,
+          "maxHitPoints": 34,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 18,
+            "cruiseMissiles": 0,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "blue-ballistic-submarine",
+          "name": "BNS Providence",
+          "type": "naval",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 22,
+          "lat": 9.5,
+          "composition": "1 ballistic-missile submarine, 18 ballistic missiles",
+          "note": "Blueland's ballistic-missile submarine, the fleet's deterrent.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "ballistic-submarine",
+          "hitPoints": 34,
+          "maxHitPoints": 34,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 18,
+            "cruiseMissiles": 0,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "red-replenishment-ship",
+          "name": "RNS Provision",
+          "type": "naval",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -26,
+          "lat": -1,
+          "composition": "1 replenishment ship",
+          "note": "Redland's replenishment ship, keeping the western approaches supplied.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "replenishment-ship",
+          "hitPoints": 55,
+          "maxHitPoints": 55,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 0,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "blue-replenishment-ship",
+          "name": "BNS Sustainer",
+          "type": "naval",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 25.5,
+          "lat": 4,
+          "composition": "1 replenishment ship",
+          "note": "Blueland's replenishment ship, keeping the eastern approaches supplied.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "replenishment-ship",
+          "hitPoints": 55,
+          "maxHitPoints": 55,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 0,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "red-uav-carrier",
+          "name": "RNS Dronecrest",
+          "type": "naval",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -25,
+          "lat": 6,
+          "composition": "1 UAV carrier, 2 air squadrons, 36 cruise missiles",
+          "note": "Redland's drone carrier, watching the north-west passage.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "uav-carrier",
+          "hitPoints": 65,
+          "maxHitPoints": 65,
+          "payload": {
+            "airSquadrons": 2,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 36,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "blue-uav-carrier",
+          "name": "BNS Skyward",
+          "type": "naval",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 26,
+          "lat": -1.5,
+          "composition": "1 UAV carrier, 2 air squadrons, 36 cruise missiles",
+          "note": "Blueland's drone carrier, watching the eastern passage.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "uav-carrier",
+          "hitPoints": 65,
+          "maxHitPoints": 65,
+          "payload": {
+            "airSquadrons": 2,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 36,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "red-helicopter-carrier",
+          "name": "RNS Osprey",
+          "type": "naval",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -16.5,
+          "lat": -4.5,
+          "composition": "1 helicopter carrier, 2 air squadrons",
+          "note": "Redland's helicopter carrier, covering the south-west coast.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "helicopter-carrier",
+          "hitPoints": 70,
+          "maxHitPoints": 70,
+          "payload": {
+            "airSquadrons": 2,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 0,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "blue-helicopter-carrier",
+          "name": "BNS Albatross",
+          "type": "naval",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": -17,
+          "lat": 7,
+          "composition": "1 helicopter carrier, 2 air squadrons",
+          "note": "Blueland's helicopter carrier, covering the north-west coast.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "helicopter-carrier",
+          "hitPoints": 70,
+          "maxHitPoints": 70,
+          "payload": {
+            "airSquadrons": 2,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 0,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "red-lst",
+          "name": "RNS Beachhead",
+          "type": "naval",
+          "ownerCode": "Redland",
+          "strength": 100,
+          "lng": -26.5,
+          "lat": -7.5,
+          "composition": "1 landing ship",
+          "note": "Redland's landing ship, waiting in the south-west.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "lst",
+          "hitPoints": 22,
+          "maxHitPoints": 22,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 0,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        },
+        {
+          "id": "blue-lst",
+          "name": "BNS Landing",
+          "type": "naval",
+          "ownerCode": "Blueland",
+          "strength": 100,
+          "lng": 26.5,
+          "lat": -7,
+          "composition": "1 landing ship",
+          "note": "Blueland's landing ship, waiting in the south-east.",
+          "status": "idle",
+          "source": "scenario",
+          "maneuverClass": "naval",
+          "shipClass": "lst",
+          "hitPoints": 22,
+          "maxHitPoints": 22,
+          "payload": {
+            "airSquadrons": 0,
+            "ballisticMissiles": 0,
+            "cruiseMissiles": 0,
+            "interceptors": 0
+          },
+          "regionId": "OCEAN"
+        }
+      ],
+      "markers": [
+        {
+          "id": "redport-harbour",
+          "name": "Redport Harbour",
+          "kind": "port",
+          "ownerCode": "Redland",
+          "lng": -16.75,
+          "lat": -1.475,
+          "note": "Redland's small southern anchorage below Redport.",
+          "status": "active",
+          "regionId": "RED-W",
+          "createdAt": "2026-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "bluehaven-harbour",
+          "name": "Bluehaven Harbour",
+          "kind": "port",
+          "ownerCode": "Blueland",
+          "lng": 6,
+          "lat": 2.125,
+          "note": "Blueland's northern anchorage above Bluehaven.",
+          "status": "active",
+          "regionId": "BLU-W",
+          "createdAt": "2026-01-01T00:00:00.000Z"
+        }
+      ],
+      "economyDefinition": null,
+      "puppets": [],
+      "regionTypes": [
+        {
+          "id": "land",
+          "name": "Land",
+          "water": false,
+          "opacity": 0.55,
+          "unownedOpacity": 0.25,
+          "zIndex": 1,
+          "strokeWidth": 1.5,
+          "strokeColor": [
+            0,
+            0,
+            0
+          ],
+          "strokeOpacity": 1,
+          "overrideColor": null,
+          "pathfindingSpeed": 1,
+          "interactable": true,
+          "showToDefaultPrompt": true,
+          "passable": true,
+          "includedInLabels": true,
+          "zoomSettings": [
+            {
+              "minZoom": 0,
+              "maxZoom": 24
+            }
+          ]
+        },
+        {
+          "id": "sea",
+          "name": "Sea",
+          "water": true,
+          "opacity": 0.55,
+          "unownedOpacity": 0.25,
+          "zIndex": 1,
+          "strokeWidth": 1.5,
+          "strokeColor": [
+            0,
+            0,
+            0
+          ],
+          "strokeOpacity": 1,
+          "overrideColor": null,
+          "pathfindingSpeed": 1,
+          "interactable": true,
+          "showToDefaultPrompt": true,
+          "passable": true,
+          "includedInLabels": true,
+          "zoomSettings": [
+            {
+              "minZoom": 0,
+              "maxZoom": 24
+            }
+          ]
+        }
+      ],
+      "terrainAreas": [],
+      "fortifications": [],
+      "climateZones": [],
+      "freezingRegions": [],
+      "customRegions": true,
+      "background": {
+        "kind": "plain"
+      },
+      "projection": {
+        "type": "freeform",
+        "aspect": 2,
+        "scale": {
+          "from": [
+            0,
+            0
+          ],
+          "to": [
+            1,
+            0
+          ],
+          "km": 10
+        },
+        "laidOut": true
+      },
+      "basemap": "ocean",
+      "allowedBasemaps": null,
+      "ownBasemaps": null,
+      "customCities": true,
+      "author": "Open Megalomania",
+      "mapCredit": "Made by Open Megalomania",
+      "simulationRules": "Pure test and tuning world on a 600 x 300 km freeform sheet: one island split into four land regions, one sea region, no economy, no starting war and fronts off. Land formations, echelons, manoeuvre classes, ship classes, hit points and payloads are the subject; nothing here is a campaign.",
+      "startingTimelineText": "January 2026. The Tiny Planet Test Range opens with one island, two coasts and two small powers. Redland holds the west, Blueland the east, and every ship class and land formation waits at idle for orders.",
+      "ownerCodes": [
+        "Blueland",
+        "Redland"
+      ],
+      "worldRules": {
+        "schemaVersion": 1,
+        "economy": {
+          "mode": "off",
+          "plan": "engine-only"
+        }
+      }
+    }
+  },
+  "exportedAt": "2026-12-30T14:29:38.963Z",
+  "mode": "full",
+  "scenario": {
+    "accentColor": "#c56a4a",
+    "countryNameOverrides": {},
+    "features": {
+      "economy": {
+        "mode": "off",
+        "plan": "engine-only"
+      },
+      "fronts": {
+        "battlefields": false
+      }
+    },
+    "description": "A pure test and tuning world, not a campaign: one island, two coasts and two small powers. No economy runs, no war starts and fronts are off, so land formations, echelons and all twelve ship classes can be exercised in isolation.",
+    "eyebrow": "Scenario",
+    "heroSubtitle": "An island, two coasts, twelve hulls apiece.",
+    "heroTitle": "Tiny Planet Test Range",
+    "id": "tiny-planet-test-range",
+    "name": "Tiny Planet Test Range",
+    "subtitle": "Operational warfare proving ground"
+  },
+  "schema": "open-historia-scenario-bundle/2",
+  "version": 2
+}

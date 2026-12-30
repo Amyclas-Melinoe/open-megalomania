@@ -1723,10 +1723,10 @@ test("the Construction notice sits near the top and tells players what changed",
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-construction-orders");
   assert.ok(notice, "the notice entry exists");
   const noticeIndex = NOTICE_UPDATES.findIndex((update) => update.id === "2026-12-construction-orders");
-  assert.ok(noticeIndex >= 0 && noticeIndex <= 6, "it sits at or near the top of the notice list");
+  assert.ok(noticeIndex >= 0 && noticeIndex <= 7, "it sits at or near the top of the notice list");
   for (const aboveId of NOTICE_UPDATES.slice(0, noticeIndex).map((update) => update.id)) {
     assert.ok(
-      ["2026-12-cassowary-rebels", "2026-12-map-orders-and-countries", "2026-12-country-economy-ledger", "2026-12-map-site-actions", "2026-12-war-economy", "2026-12-industry-orders"].includes(aboveId),
+      ["2026-12-fronts-off-and-fleets", "2026-12-cassowary-rebels", "2026-12-map-orders-and-countries", "2026-12-country-economy-ledger", "2026-12-map-site-actions", "2026-12-war-economy", "2026-12-industry-orders"].includes(aboveId),
       "only the newer Cassowary Rebels, map-orders-and-countries, country-economy-ledger, map-site-actions, war-economy and Industry update notices may sit above the Construction one",
     );
   }
@@ -1765,8 +1765,8 @@ test("the war economy notice sits at the top and tells players what changed", ()
   assert.ok(notice, "the notice entry exists");
   assert.deepEqual(
     NOTICE_UPDATES.slice(0, NOTICE_UPDATES.indexOf(notice)).map((update) => update.id),
-    ["2026-12-cassowary-rebels", "2026-12-map-orders-and-countries", "2026-12-country-economy-ledger", "2026-12-map-site-actions"],
-    "only the newer Cassowary Rebels, map-orders-and-countries, country-economy-ledger and map-site-actions notices sit above it",
+    ["2026-12-fronts-off-and-fleets", "2026-12-cassowary-rebels", "2026-12-map-orders-and-countries", "2026-12-country-economy-ledger", "2026-12-map-site-actions"],
+    "only the newer fronts-off-and-fleets, Cassowary Rebels, map-orders-and-countries, country-economy-ledger and map-site-actions notices sit above it",
   );
   assert.equal(notice.kind, "minor", "a minor update gets a plain card, not a major themed banner");
   assert.equal(notice.date, "2026-12-30");

@@ -71,6 +71,8 @@ import {
   wrapLng,
 } from "./unitMotion.js";
 import { noteMapMeasure } from "./mapMeasure.js";
+import { normalizeEchelon, normalizeManeuverClass } from "./unitEchelons.js";
+import { navalClassOf, normalizeHitPoints, normalizePayload } from "./navalVessels.js";
 import { compareGameDates, normalizeGameDate } from "./gameDates.js";
 import { normalizeBattlefields, withWarIdFrontsRenamed } from "./fronts/record.js";
 import { normalizeTransports } from "./fronts/transports.js";
@@ -1373,6 +1375,27 @@ export const normalizeUnitEntry = (entry, index = 0) => {
   const posture = normalizeOptionalString(entry.posture).toLowerCase();
   const timestamp = new Date().toISOString();
 
+  // Optional formation role (runtime/unitEchelons.js): only canonical values are
+  // kept, and only when the unit authored one — an older unit is written
+  // exactly as before. The legacy irregular/mechanized flags are kept when
+  // strictly true; maneuverClassOf reads either form.
+  const echelon = normalizeEchelon(entry.echelon);
+  const maneuverClass = normalizeManeuverClass(entry.maneuverClass);
+
+  // Optional naval vessel class (runtime/navalVessels.js): kept only when it is
+  // one of the twelve known ids. A valid class gives the unit its class's
+  // hit-point ceiling and a full, clamped loadout (a default loadout when none
+  // was authored); a unit without a valid class carries none of these fields.
+  const shipClass = navalClassOf(entry.shipClass);
+  const navalState = shipClass
+    ? {
+      shipClass: shipClass.id,
+      hitPoints: normalizeHitPoints(entry.hitPoints, shipClass),
+      maxHitPoints: shipClass.hitPoints,
+      payload: normalizePayload(entry.payload, shipClass),
+    }
+    : null;
+
   return {
     id: normalizeOptionalString(entry.id) || generateId(`unit-${index}`),
     name: normalizeOptionalString(entry.name) || "Unit",
@@ -1396,6 +1419,13 @@ export const normalizeUnitEntry = (entry, index = 0) => {
     // has only just detected. Engine-assigned (see applyUnitOpBatch); never taken
     // from the model, or it would claim covert whenever convenient.
     covert: entry.covert === true,
+    // Formation echelon, maneuver class and role flags, only when authored.
+    ...(echelon ? { echelon } : {}),
+    ...(maneuverClass ? { maneuverClass } : {}),
+    ...(entry.irregular === true ? { irregular: true } : {}),
+    ...(entry.mechanized === true ? { mechanized: true } : {}),
+    // A naval vessel's class, hit points and loadout, only for a valid class.
+    ...(navalState ?? {}),
     // The event that created or last moved this unit, so the popup can say what
     // put it there and click through to it.
     eventId: normalizeOptionalString(entry.eventId),

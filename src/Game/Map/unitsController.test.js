@@ -189,6 +189,94 @@ test("no list, or an empty one, allows every type", () => {
   assert.equal(isDeployableType("air", []), true);
 });
 
+// ---- deploy form fields: echelons, maneuver roles and ship classes -----------
+// The Forces panel arms a deploy with an echelon, a role or a ship class; the
+// controller validates them through normalizeUnitEntry, so a bad value is
+// dropped rather than stored, and a valid ship class carries its vessel state.
+
+test("a deploy carries a valid echelon and maneuver class onto the new unit", async () => {
+  await reset();
+  assert.deepEqual(await deployUnit({ ...deployment, type: "infantry", name: "2nd Brigade", echelon: "brigade", maneuverClass: "irregular" }), { ok: true });
+  const unit = savedUnits().find((entry) => entry.name === "2nd Brigade");
+  assert.equal(unit?.echelon, "brigade");
+  assert.equal(unit?.maneuverClass, "irregular");
+  assert.equal(unit?.status, "pending");
+  for (const key of ["shipClass", "hitPoints", "maxHitPoints", "payload"]) assert.equal(Object.hasOwn(unit, key), false);
+  const [request] = savedActions();
+  assert.match(request.text, /^Deploy request: 2nd Brigade \(infantry, strength 80% of establishment, brigade echelon, irregular/);
+
+  // The armour spelling is normalised; a mechanized armour formation keeps its role.
+  assert.deepEqual(await deployUnit({ ...deployment, type: "armor", name: "3rd Armoured", echelon: "division", maneuverClass: "armor" }), { ok: true });
+  const armour = savedUnits().find((entry) => entry.name === "3rd Armoured");
+  assert.equal(armour?.echelon, "division");
+  assert.equal(armour?.maneuverClass, "armour");
+
+  // A land deploy with no role fields is unchanged: no role keys at all.
+  assert.deepEqual(await deployUnit({ ...deployment, name: "Plain Infantry" }), { ok: true });
+  const plain = savedUnits().find((entry) => entry.name === "Plain Infantry");
+  for (const key of ["echelon", "maneuverClass", "irregular", "mechanized", "shipClass", "hitPoints", "maxHitPoints", "payload"]) {
+    assert.equal(Object.hasOwn(plain, key), false, `a plain deploy writes no ${key}`);
+  }
+  assert.doesNotMatch(savedActions()[2].text, /echelon|irregular|mechanized|ship|destroyer/i);
+});
+
+test("a naval deploy with a valid ship class gets its hit points and default loadout", async () => {
+  await reset();
+  assert.deepEqual(await deployUnit({ ...deployment, type: "naval", name: "HMS Test", shipClass: "destroyer" }), { ok: true });
+  const destroyer = savedUnits().find((entry) => entry.name === "HMS Test");
+  assert.equal(destroyer?.shipClass, "destroyer");
+  assert.equal(destroyer?.hitPoints, 45, "a fresh ship starts at the class maximum");
+  assert.equal(destroyer?.maxHitPoints, 45);
+  assert.deepEqual(destroyer?.payload, { airSquadrons: 0, ballisticMissiles: 0, cruiseMissiles: 0, interceptors: 2 });
+  const [request] = savedActions();
+  assert.match(request.text, /^Deploy request: HMS Test \(naval, strength 80% of establishment, Air-defense \/ ASW Destroyer \(destroyer\)/);
+
+  // An authored hit-point value and payload are kept within the class's limits:
+  // arsenal-cruiser is exclusive, so giving both missile types keeps cruise.
+  assert.deepEqual(await deployUnit({
+    ...deployment,
+    type: "naval",
+    name: "HMS Magazine",
+    shipClass: "arsenal-cruiser",
+    hitPoints: 30,
+    payload: { ballisticMissiles: 36, cruiseMissiles: 12, interceptors: 99 },
+  }), { ok: true });
+  const arsenal = savedUnits().find((entry) => entry.name === "HMS Magazine");
+  assert.equal(arsenal?.shipClass, "arsenal-cruiser");
+  assert.equal(arsenal?.hitPoints, 30);
+  assert.equal(arsenal?.maxHitPoints, 90);
+  assert.deepEqual(arsenal?.payload, { airSquadrons: 0, ballisticMissiles: 0, cruiseMissiles: 12, interceptors: 4 });
+
+  // A naval deploy with no ship class is an ordinary, unclassified vessel.
+  assert.deepEqual(await deployUnit({ ...deployment, type: "naval", name: "Unclassified Launch" }), { ok: true });
+  const unclassified = savedUnits().find((entry) => entry.name === "Unclassified Launch");
+  for (const key of ["shipClass", "hitPoints", "maxHitPoints", "payload"]) assert.equal(Object.hasOwn(unclassified, key), false);
+  assert.equal(unclassified?.type, "naval");
+});
+
+test("invalid or unknown role and ship-class values on a deploy are dropped, never stored or fatal", async () => {
+  await reset();
+  assert.deepEqual(await deployUnit({
+    ...deployment,
+    type: "naval",
+    name: "Mystery Ship",
+    shipClass: "battleship",
+    echelon: "corps",
+    maneuverClass: "tank",
+    hitPoints: 5,
+    payload: { cruiseMissiles: 10 },
+  }), { ok: true });
+  const unit = savedUnits().find((entry) => entry.name === "Mystery Ship");
+  assert.ok(unit, "the unit still deploys");
+  assert.equal(unit.type, "naval");
+  assert.equal(unit.status, "pending");
+  for (const key of ["echelon", "maneuverClass", "shipClass", "hitPoints", "maxHitPoints", "payload"]) {
+    assert.equal(Object.hasOwn(unit, key), false, `invalid ${key} is dropped, not stored`);
+  }
+  const [request] = savedActions();
+  assert.match(request.text, /^Deploy request: Mystery Ship \(naval, strength 80% of establishment, owner United Kingdom\)/);
+});
+
 // Last: it stops the controller's sync.
 test("a placement left armed ends with the map", () => {
   setInteractionMode({ kind: "deploy", params: deployment });

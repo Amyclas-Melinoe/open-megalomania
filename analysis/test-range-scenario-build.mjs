@@ -1,0 +1,1648 @@
+#!/usr/bin/env node
+// Tiny Planet Test Range — pure test/tuning scenario for operational warfare.
+//
+// Builds, from code, a self-contained Open Historia scenario bundle
+// (schema open-historia-scenario-bundle/2) and verifies it in an isolated data
+// directory (analysis/test-range-verify-data, own server on :3031). It never
+// touches the live save, port 3000, port 3021, port 3022 or analysis/emutopia-data.
+//
+// The world is a 600 x 300 km freeform sheet centred on the origin (x -30..30,
+// y -15..15 at 10 km per unit) with a plain sea background and no Earth
+// geometry: one elongated, irregular island (x ~-23..23, y ~-2.9..2.9, about
+// 460 x 57 km on the sheet) cut into four land regions by vertical lines at
+// x = -11.5, 0 and 11.5 (RED-W, RED-E, BLU-W, BLU-E), and one OCEAN region (the
+// world rectangle minus the island, as a hole). Redland owns the two western
+// regions, Blueland the two eastern ones. Centring everything on (0,0) puts the
+// island, the front and the fleets in the default camera's first view.
+//
+// No economy runs, no war starts and fronts are off. The range carries four
+// cities (two capitals), two port markers, 16 land formations (battalions,
+// a brigade, a division, irregular, armour, mechanised, artillery and garrison)
+// and 24 ships — all twelve naval classes per side — to exercise echelons,
+// manoeuvre classes, ship classes, hit points and payload tracking.
+//
+//   node analysis/test-range-scenario-build.mjs                build + verify
+//   node analysis/test-range-scenario-build.mjs --build-only   build files only
+//   node analysis/test-range-scenario-build.mjs --verify-only  verify existing bundle
+//   node analysis/test-range-scenario-build.mjs --no-verify    alias for --build-only
+//
+// The optional unit fields (echelon, maneuverClass, shipClass, hitPoints,
+// maxHitPoints, payload) are emitted by src/Editor/exportPreset.js and preserved
+// by src/runtime/gameState.js (naval-echelon, task-27). If they are not on disk
+// yet the build fails with an explicit message; re-run once they land.
+//
+// No live-save dependency: the isolated data dir is copied from
+// open-megalomania/server/data minus ai-secrets.json, logs, agent and games.
+// The isolated server and temp data dir are removed when verification ends.
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { spawn } from "node:child_process";
+
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const REPO = fs.existsSync(path.join(SCRIPT_DIR, "..", "src", "engine", "economy", "modernPreset.js"))
+  ? path.resolve(SCRIPT_DIR, "..")
+  : path.resolve(SCRIPT_DIR, "..", "open-megalomania");
+const WORKSPACE = path.dirname(REPO);
+const OUT_DIR = path.join(REPO, "scenarios", "tiny-planet-test-range");
+const BUNDLE_PATH = path.join(OUT_DIR, "tiny-planet-test-range.bundle.json");
+const VERIFICATION_PATH = path.join(OUT_DIR, "verification.json");
+const DATA_DIR = path.join(WORKSPACE, "analysis", "test-range-verify-data");
+const PORT = 3031;
+const BASE = `http://127.0.0.1:${PORT}`;
+const ARGS = new Set(process.argv.slice(2));
+const BUILD_ONLY = ARGS.has("--build-only") || ARGS.has("--no-verify");
+const VERIFY_ONLY = ARGS.has("--verify-only");
+
+const load = (rel) => import(pathToFileURL(path.join(REPO, rel)).href);
+const round6 = (value) => {
+  const n = Number(value);
+  return Math.round((n + Math.sign(n) * Number.EPSILON) * 1e6) / 1e6;
+};
+const round4 = (value) => Math.round(Number(value) * 1e4) / 1e4;
+const assert = (condition, message) => { if (!condition) throw new Error(message); };
+
+// Order-independent deep equality for JSON-shaped values.
+const canonical = (value) => {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+};
+const sameJson = (a, b) => canonical(a) === canonical(b);
+
+const START_DATE = "2026-01-01";
+const START_ISO = "2026-01-01T00:00:00.000Z";
+
+// ---------------------------------------------------------------------------
+// Scenario metadata, world projection and rules
+// ---------------------------------------------------------------------------
+const SCENARIO = Object.freeze({
+  id: "tiny-planet-test-range",
+  name: "Tiny Planet Test Range",
+  subtitle: "Operational warfare proving ground",
+  eyebrow: "Scenario",
+  heroTitle: "Tiny Planet Test Range",
+  heroSubtitle: "An island, two coasts, twelve hulls apiece.",
+  description:
+    "A pure test and tuning world, not a campaign: one island, two coasts and two small powers. No economy runs, no war starts and fronts are off, so land formations, echelons and all twelve ship classes can be exercised in isolation.",
+  accentColor: "#c56a4a",
+  countryNameOverrides: {},
+  playerCountry: "Redland",
+});
+const FEATURES = { economy: { mode: "off", plan: "engine-only" }, fronts: { battlefields: false } };
+const WORLD_RULES = { schemaVersion: 1, economy: { mode: "off", plan: "engine-only" } };
+
+const PROJECTION = { type: "freeform", aspect: 2, scale: { from: [0, 0], to: [1, 0], km: 10 } };
+const WORLD_PROJECTION = { type: "freeform", aspect: 2, laidOut: true, scale: { from: [0, 0], to: [1, 0], km: 10 } };
+const WORLD_BACKGROUND = { kind: "plain" };
+const WORLD_RECT = Object.freeze({ west: -30, south: -15, east: 30, north: 15 });
+
+// The freeform sheet's own measure (server/mapDistance.js): a flat sheet, with
+// distance = hypot(dx, latToY(y2) - latToY(y1)) * km-per-sheet-degree. The scale
+// line [0,0] -> [1,0] = 10 km makes one sheet degree 10 km (world 600 x 300 km
+// nominal). The flat measure stretches y by latToY, so the world rectangle
+// measures 600 x ~303.5 km and the island ~460 x ~57 km, and areas follow that
+// measure (the island is ~18,760 km², not the ~21,696 km² it measured when the
+// same shape sat at y ~30 where the Mercator stretch was ~1.15).
+const SHEET_KM_PER_DEGREE = 10;
+const latToY = (lat) => Math.log(Math.tan(Math.PI / 4 + ((Number(lat) || 0) * Math.PI) / 360)) / (Math.PI / 180);
+const kmBetween = (a, b) => Math.hypot(Number(b[0]) - Number(a[0]), latToY(b[1]) - latToY(a[1])) * SHEET_KM_PER_DEGREE;
+const WORLD_RECT_AREA_KM2 = (WORLD_RECT.east - WORLD_RECT.west) * (latToY(WORLD_RECT.north) - latToY(WORLD_RECT.south)) * SHEET_KM_PER_DEGREE ** 2;
+const MIN_SEPARATION_KM = 1.5;
+
+// ---------------------------------------------------------------------------
+// Polities
+// ---------------------------------------------------------------------------
+const POLITIES = Object.freeze({
+  Redland: {
+    code: "RED",
+    name: "Redland",
+    color: [201, 79, 79],
+    hex: "#c94f4f",
+    note: "The western half of the island: two regions, the capital Redport and the bulk of the land formations facing the border. Its fleet is based in the southern and western seas.",
+    aliases: ["Redland", "Redland Republic"],
+  },
+  Blueland: {
+    code: "BLU",
+    name: "Blueland",
+    color: [79, 127, 201],
+    hex: "#4f7fc9",
+    note: "The eastern half of the island: two regions, the capital Bluehaven and the bulk of the land formations facing the border. Its fleet is based in the northern and eastern seas.",
+    aliases: ["Blueland", "Blueland Federation"],
+  },
+});
+const POLITY_ORDER = ["Redland", "Blueland"];
+const COLORS = Object.fromEntries(POLITY_ORDER.map((name) => [name, [...POLITIES[name].color]]));
+const POLITY_DOCS = Object.fromEntries(POLITY_ORDER.map((name) => [name, {
+  code: POLITIES[name].code,
+  name: POLITIES[name].name,
+  aliases: [...POLITIES[name].aliases],
+  color: POLITIES[name].hex,
+  note: POLITIES[name].note,
+  status: "active",
+  verbatim: false,
+}]));
+
+// ---------------------------------------------------------------------------
+// Geometry: one lens-shaped island with an irregular coastline, split into
+// four land regions by vertical cuts at x = -11.5, 0 and 11.5; OCEAN is the
+// world rectangle (-30..30 x -15..15) minus the island (a hole).
+// ---------------------------------------------------------------------------
+const REGION_TYPES = [
+  { id: "land", name: "Land", water: false },
+  { id: "sea", name: "Sea", water: true },
+];
+const ISLAND = Object.freeze({ west: -23, east: 23, midX: 0, midY: 0, halfLength: 23, halfHeight: 2.6 });
+const REGION_CUTS = [-11.5, 0, 11.5];
+const REGION_DEFS = [
+  { id: "RED-W", name: "Redland West", owner: "Redland", typeId: "land", x0: -24, x1: -11.5 },
+  { id: "RED-E", name: "Redland East", owner: "Redland", typeId: "land", x0: -11.5, x1: 0 },
+  { id: "BLU-W", name: "Blueland West", owner: "Blueland", typeId: "land", x0: 0, x1: 11.5 },
+  { id: "BLU-E", name: "Blueland East", owner: "Blueland", typeId: "land", x0: 11.5, x1: 24 },
+];
+const OCEAN_DEF = { id: "OCEAN", name: "Open Ocean", owner: "", typeId: "sea" };
+const EXPECTED_REGION_IDS = [...REGION_DEFS.map((region) => region.id), OCEAN_DEF.id].sort();
+const EXPECTED_NEIGHBOURS = {
+  "RED-W": ["RED-E"],
+  "RED-E": ["BLU-W", "RED-W"],
+  "BLU-W": ["BLU-E", "RED-E"],
+  "BLU-E": ["BLU-W"],
+  OCEAN: [],
+};
+
+const polygonsOf = (geometry) => {
+  if (geometry?.type === "Polygon") return [geometry.coordinates];
+  if (geometry?.type === "MultiPolygon") return geometry.coordinates;
+  return [];
+};
+
+// Island top/bottom coast at x. A lens that tapers to zero at x = -23 and x = 23,
+// modulated by two slow waves so the coastline is irregular but never crosses
+// itself (top is always above y = 0, bottom always below it). The wave phases
+// are evaluated at the original x = 2x + 60, so the recentred island is exactly
+// the old shape transformed by (oldX, oldY) -> ((oldX - 60) / 2, (oldY - 30) / 2).
+const islandShape = (x) => {
+  const t = (x - ISLAND.midX) / ISLAND.halfLength;
+  if (Math.abs(t) >= 1) return { top: ISLAND.midY, bottom: ISLAND.midY };
+  const lens = Math.sqrt(1 - t * t);
+  const coastX = 2 * x + 60;
+  const top = ISLAND.midY + ISLAND.halfHeight * lens * (1 + 0.10 * Math.sin(0.33 * coastX + 0.6) + 0.045 * Math.sin(0.87 * coastX + 2.2));
+  const bottom = ISLAND.midY - ISLAND.halfHeight * lens * (1 + 0.09 * Math.sin(0.39 * coastX + 1.9) + 0.04 * Math.cos(0.95 * coastX + 0.4));
+  return { top, bottom };
+};
+const buildIslandRing = () => {
+  // 0.75 new units = 1.5 old units; 120 coast samples + three tips = a 123-point
+  // closed ring (the same sampled shape as the old 1.5-unit ring, halved).
+  const step = 0.75;
+  const ring = [[ISLAND.west, ISLAND.midY]];
+  for (let x = ISLAND.west + step; x <= ISLAND.east - step; x += step) ring.push([x, round6(islandShape(x).top)]);
+  ring.push([ISLAND.east, ISLAND.midY]);
+  for (let x = ISLAND.east - step; x >= ISLAND.west + step; x -= step) ring.push([x, round6(islandShape(x).bottom)]);
+  ring.push([ISLAND.west, ISLAND.midY]);
+  return ring;
+};
+
+const loadPolygonClipping = async () => {
+  const requireFromRepo = createRequire(path.join(REPO, "package.json"));
+  const module = await import(pathToFileURL(requireFromRepo.resolve("polygon-clipping")).href);
+  const clipping = module.default ?? module;
+  if (typeof clipping.intersection !== "function" || typeof clipping.difference !== "function") {
+    throw new Error("polygon-clipping did not expose intersection()/difference()");
+  }
+  return clipping;
+};
+
+const cleanRing = (ring) => {
+  const out = [];
+  for (const point of ring) {
+    const next = [round6(point[0]), round6(point[1])];
+    const last = out[out.length - 1];
+    if (!last || last[0] !== next[0] || last[1] !== next[1]) out.push(next);
+  }
+  if (out.length && (out[0][0] !== out[out.length - 1][0] || out[0][1] !== out[out.length - 1][1])) out.push([out[0][0], out[0][1]]);
+  return out;
+};
+const validateGeometry = (geometry, label) => {
+  const polygons = polygonsOf(geometry);
+  assert(polygons.length > 0, `${label}: geometry has no polygons`);
+  for (const polygon of polygons) {
+    assert(Array.isArray(polygon) && polygon.length > 0, `${label}: empty polygon`);
+    for (const ring of polygon) {
+      assert(Array.isArray(ring) && ring.length >= 4, `${label}: ring with fewer than 4 points`);
+      const first = ring[0];
+      const last = ring[ring.length - 1];
+      assert(first[0] === last[0] && first[1] === last[1], `${label}: unclosed ring`);
+      for (const point of ring) assert(Number.isFinite(point[0]) && Number.isFinite(point[1]), `${label}: non-finite coordinate`);
+    }
+  }
+};
+const geometryFromPolygons = (rawPolygons, label) => {
+  const polygons = rawPolygons.map((polygon) => polygon.map(cleanRing)).filter((polygon) => polygon.length && polygon[0].length >= 4);
+  assert(polygons.length > 0, `${label}: geometry produced no polygons`);
+  const geometry = polygons.length === 1 ? { type: "Polygon", coordinates: polygons[0] } : { type: "MultiPolygon", coordinates: polygons };
+  validateGeometry(geometry, label);
+  return geometry;
+};
+
+const buildRegionsFC = async () => {
+  const clipping = await loadPolygonClipping();
+  const islandRing = buildIslandRing();
+  const islandPolygon = [islandRing];
+  const features = REGION_DEFS.map((region) => {
+    const slab = [[[region.x0, -5], [region.x1, -5], [region.x1, 5], [region.x0, 5], [region.x0, -5]]];
+    const geometry = geometryFromPolygons(clipping.intersection(islandPolygon, slab), region.id);
+    assert(geometry.type === "Polygon", `region ${region.id}: intersect of island with one slab must stay one connected polygon`);
+    return {
+      type: "Feature",
+      geometry,
+      properties: { id: region.id, owner: region.owner, gid0: "", name: region.name, typeId: region.typeId },
+    };
+  });
+  const oceanGeometry = geometryFromPolygons(
+    clipping.difference([[[-30, -15], [30, -15], [30, 15], [-30, 15], [-30, -15]]], islandPolygon),
+    OCEAN_DEF.id,
+  );
+  assert(oceanGeometry.type === "Polygon", "OCEAN: expected a single polygon with the island as a hole");
+  assert(oceanGeometry.coordinates.length === 2, `OCEAN: expected one outer ring and one hole, got ${oceanGeometry.coordinates.length} rings`);
+  features.push({
+    type: "Feature",
+    geometry: oceanGeometry,
+    properties: { id: OCEAN_DEF.id, owner: OCEAN_DEF.owner, gid0: "", name: OCEAN_DEF.name, typeId: OCEAN_DEF.typeId },
+  });
+  return { type: "FeatureCollection", features };
+};
+
+// Point-in-polygon helpers (holes respected).
+const pointInRing = (lng, lat, ring) => {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const xi = Number(ring[i][0]);
+    const yi = Number(ring[i][1]);
+    const xj = Number(ring[j][0]);
+    const yj = Number(ring[j][1]);
+    if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+};
+const pointInGeometry = (lng, lat, geometry) => {
+  for (const polygon of polygonsOf(geometry)) {
+    if (!polygon.length || !pointInRing(lng, lat, polygon[0])) continue;
+    let inHole = false;
+    for (let index = 1; index < polygon.length; index += 1) {
+      if (pointInRing(lng, lat, polygon[index])) { inHole = true; break; }
+    }
+    if (!inHole) return true;
+  }
+  return false;
+};
+const regionFeature = (regionsFC, regionId) => regionsFC.features.find((entry) => entry.properties.id === regionId);
+const pointInRegion = (regionsFC, regionId, lng, lat) => {
+  const feature = regionFeature(regionsFC, regionId);
+  return feature ? pointInGeometry(lng, lat, feature.geometry) : false;
+};
+const regionOfPoint = (regionsFC, lng, lat) => regionsFC.features.find((feature) => pointInGeometry(lng, lat, feature.geometry))?.properties.id ?? "";
+const pointInAnyLand = (regionsFC, lng, lat) => regionsFC.features.some((feature) => feature.properties.typeId === "land" && pointInGeometry(lng, lat, feature.geometry));
+// Distance from a point to a region's outer ring, in the sheet's own km measure.
+const distanceToRegionKm = (regionsFC, regionId, lng, lat) => {
+  const feature = regionFeature(regionsFC, regionId);
+  if (!feature) return Infinity;
+  const px = lng;
+  const py = latToY(lat);
+  let best = Infinity;
+  for (const polygon of polygonsOf(feature.geometry)) {
+    const ring = polygon[0];
+    for (let index = 0; index < ring.length - 1; index += 1) {
+      const x1 = ring[index][0];
+      const y1 = latToY(ring[index][1]);
+      const x2 = ring[index + 1][0];
+      const y2 = latToY(ring[index + 1][1]);
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const length2 = dx * dx + dy * dy;
+      let t = length2 > 0 ? ((px - x1) * dx + (py - y1) * dy) / length2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      best = Math.min(best, Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t)) * SHEET_KM_PER_DEGREE);
+    }
+  }
+  return best;
+};
+
+// MapFacts contract this scenario is built to. Used for build-time assertions
+// and checked again on the served map during verification.
+const assertMapContract = (facts, label, { portRegions = [] } = {}) => {
+  const stats = facts.stats;
+  assert(stats.regionCount === 5 && stats.landCount === 4 && stats.waterCount === 1, `${label}: expected 5 regions (4 land, 1 sea), got ${JSON.stringify(stats)}`);
+  assert(stats.coastalLandCount === 4, `${label}: expected all 4 land regions coastal, got ${stats.coastalLandCount}`);
+  assert(stats.landAdjacencyPairs === 3, `${label}: expected 3 land adjacency pairs, got ${stats.landAdjacencyPairs}`);
+  assert(sameJson(facts.regionIds, EXPECTED_REGION_IDS), `${label}: region ids ${facts.regionIds.join(",")}`);
+  for (const region of REGION_DEFS) {
+    const row = facts.regions[region.id];
+    assert(row, `${label}: missing region ${region.id}`);
+    assert(row.name === region.name && row.owner === region.owner && row.typeId === "land" && !row.isWater && row.coastal, `${label}: ${region.id} metadata wrong: ${JSON.stringify({ name: row.name, owner: row.owner, typeId: row.typeId, isWater: row.isWater, coastal: row.coastal })}`);
+    assert(sameJson([...row.neighbours].sort(), EXPECTED_NEIGHBOURS[region.id]), `${label}: ${region.id} neighbours ${row.neighbours.join(",")} != ${EXPECTED_NEIGHBOURS[region.id].join(",")}`);
+    assert(sameJson(row.seaNeighbours, ["OCEAN"]), `${label}: ${region.id} should touch OCEAN only, got ${row.seaNeighbours.join(",")}`);
+    assert(row.areaKm2 > 2500 && row.areaKm2 < 9000, `${label}: ${region.id} area ${row.areaKm2} km2 outside sane 2500..9000 range`);
+    assert(row.bounds.west >= WORLD_RECT.west && row.bounds.east <= WORLD_RECT.east && row.bounds.south >= WORLD_RECT.south && row.bounds.north <= WORLD_RECT.north, `${label}: ${region.id} bounds outside world ${WORLD_RECT.west}..${WORLD_RECT.east} x ${WORLD_RECT.south}..${WORLD_RECT.north}`);
+  }
+  const ocean = facts.regions.OCEAN;
+  assert(ocean && ocean.name === OCEAN_DEF.name && ocean.owner === "" && ocean.typeId === "sea" && ocean.isWater && !ocean.coastal, `${label}: OCEAN metadata wrong`);
+  assert(ocean.neighbours.length === 0 && ocean.seaNeighbours.length === 0, `${label}: OCEAN must have no land or sea neighbours`);
+  assert(sameJson(ocean.bounds, WORLD_RECT), `${label}: OCEAN bounds ${JSON.stringify(ocean.bounds)} != world rectangle`);
+  const landArea = REGION_DEFS.reduce((sum, region) => sum + facts.regions[region.id].areaKm2, 0);
+  const totalArea = landArea + ocean.areaKm2;
+  assert(landArea > 16000 && landArea < 28000, `${label}: island area ${landArea.toFixed(1)} km2 outside sane range`);
+  assert(ocean.areaKm2 > 140000, `${label}: ocean area ${ocean.areaKm2} km2 unexpectedly small`);
+  assert(Math.abs(totalArea - WORLD_RECT_AREA_KM2) < 1, `${label}: regions do not tile the world rectangle: ${totalArea} vs ${WORLD_RECT_AREA_KM2}`);
+  assert(facts.measure.flat === true && facts.measure.scale === SHEET_KM_PER_DEGREE, `${label}: freeform measure wrong: ${JSON.stringify(facts.measure)}`);
+  const crossCountry = [...new Set(facts.regionIds.flatMap((id) => facts.regions[id].neighbours
+    .filter((other) => facts.regions[other].owner !== facts.regions[id].owner)
+    .map((other) => [id, other].sort().join("|"))))].sort();
+  assert(sameJson(crossCountry, ["BLU-W|RED-E"]), `${label}: cross-country land borders ${crossCountry.join(",")} != BLU-W|RED-E`);
+  const actualPortRegions = facts.regionIds.filter((id) => facts.regions[id].hasPort).sort();
+  assert(sameJson(actualPortRegions, [...portRegions].sort()), `${label}: hasPort regions ${actualPortRegions.join(",")} != ${portRegions.join(",")}`);
+};
+
+// ---------------------------------------------------------------------------
+// Authored content: cities, port markers, land formations, ships
+// ---------------------------------------------------------------------------
+const CITY_DEFS = [
+  { id: "redport", name: "Redport", regionId: "RED-W", owner: "Redland", population: 540000, tier: 2, capital: true, coord: [-17.5, 0] },
+  { id: "redford", name: "Redford", regionId: "RED-E", owner: "Redland", population: 310000, tier: 2, capital: false, coord: [-5, -0.25] },
+  { id: "bluehaven", name: "Bluehaven", regionId: "BLU-W", owner: "Blueland", population: 470000, tier: 2, capital: true, coord: [5, 0.25] },
+  { id: "bluestone", name: "Bluestone", regionId: "BLU-E", owner: "Blueland", population: 280000, tier: 2, capital: false, coord: [17.5, -0.25] },
+];
+
+const MARKER_DEFS = [
+  { id: "redport-harbour", name: "Redport Harbour", kind: "port", regionId: "RED-W", owner: "Redland", coord: [-16.75, -1.475], note: "Redland's small southern anchorage below Redport." },
+  { id: "bluehaven-harbour", name: "Bluehaven Harbour", kind: "port", regionId: "BLU-W", owner: "Blueland", coord: [6, 2.125], note: "Blueland's northern anchorage above Bluehaven." },
+];
+
+const LAND_DEFS = [
+  { id: "red-1st-rifles", name: "1st Redland Rifles", owner: "Redland", type: "infantry", regionId: "RED-E", echelon: "battalion", maneuverClass: "infantry", coord: [-3.75, -0.5], composition: "1 infantry battalion", note: "Holds the Redland side of the border facing Blueland West." },
+  { id: "red-border-irregulars", name: "Redland Frontier Irregulars", owner: "Redland", type: "infantry", regionId: "RED-E", echelon: "battalion", maneuverClass: "irregular", coord: [-2.5, 0.3], composition: "1 irregular battalion", note: "Frontier scouts and volunteers screening the eastern border." },
+  { id: "red-1st-armoured", name: "1st Redland Armoured", owner: "Redland", type: "armor", regionId: "RED-E", echelon: "battalion", maneuverClass: "armour", coord: [-1.2, -0.3], composition: "1 armoured battalion", note: "Redland's tank battalion, ready behind the eastern border." },
+  { id: "red-2nd-mechanised", name: "2nd Redland Mechanised", owner: "Redland", type: "armor", regionId: "RED-E", echelon: "battalion", maneuverClass: "mechanized", coord: [-4.1, 1.1], composition: "1 mechanised battalion", note: "Mounted infantry in armoured carriers, ready to follow the tanks." },
+  { id: "red-3rd-brigade", name: "3rd Redland Infantry Brigade", owner: "Redland", type: "infantry", regionId: "RED-E", echelon: "brigade", maneuverClass: "infantry", coord: [-1.2, 1.7], composition: "3 infantry battalions", note: "Redland's infantry brigade, the main body on the eastern front." },
+  { id: "red-1st-armoured-division", name: "1st Redland Armoured Division", owner: "Redland", type: "armor", regionId: "RED-E", echelon: "division", maneuverClass: "armour", coord: [-2.85, 1.5], composition: "3 armoured battalions", note: "Redland's heaviest formation, massed for a break-through." },
+  { id: "red-7th-artillery", name: "7th Redland Field Artillery", owner: "Redland", type: "artillery", regionId: "RED-E", echelon: "battalion", maneuverClass: "artillery", coord: [-4.85, 0.8], composition: "1 artillery battalion", note: "Field guns covering the Redland approaches to the border." },
+  { id: "red-capital-garrison", name: "Redport Capital Garrison", owner: "Redland", type: "garrison", regionId: "RED-W", echelon: "battalion", maneuverClass: "garrison", coord: [-18.75, 0.6], composition: "1 garrison battalion", note: "Home guard on station at the capital, Redport." },
+  { id: "blue-1st-infantry", name: "1st Blueland Infantry", owner: "Blueland", type: "infantry", regionId: "BLU-W", echelon: "battalion", maneuverClass: "infantry", coord: [1.2, -0.5], composition: "1 infantry battalion", note: "Holds the Blueland side of the border facing Redland East." },
+  { id: "blue-frontier-irregulars", name: "Blueland Frontier Irregulars", owner: "Blueland", type: "infantry", regionId: "BLU-W", echelon: "battalion", maneuverClass: "irregular", coord: [2.5, 0.3], composition: "1 irregular battalion", note: "Frontier irregulars screening the western border of Blueland." },
+  { id: "blue-1st-armoured", name: "1st Blueland Armoured", owner: "Blueland", type: "armor", regionId: "BLU-W", echelon: "battalion", maneuverClass: "armour", coord: [3.8, -0.3], composition: "1 armoured battalion", note: "Blueland's tank battalion, positioned to counter a Redland push." },
+  { id: "blue-2nd-mechanised", name: "2nd Blueland Mechanised", owner: "Blueland", type: "armor", regionId: "BLU-W", echelon: "battalion", maneuverClass: "mechanized", coord: [0.95, 1.1], composition: "1 mechanised battalion", note: "Mounted infantry ready to move behind the border battalions." },
+  { id: "blue-4th-brigade", name: "4th Blueland Infantry Brigade", owner: "Blueland", type: "infantry", regionId: "BLU-W", echelon: "brigade", maneuverClass: "infantry", coord: [3.75, 1.3], composition: "3 infantry battalions", note: "Blueland's infantry brigade, the core of the western line." },
+  { id: "blue-1st-armoured-division", name: "1st Blueland Armoured Division", owner: "Blueland", type: "armor", regionId: "BLU-W", echelon: "division", maneuverClass: "armour", coord: [2.2, 1.5], composition: "3 armoured battalions", note: "Blueland's armoured division, concentrated near the border." },
+  { id: "blue-8th-artillery", name: "8th Blueland Field Artillery", owner: "Blueland", type: "artillery", regionId: "BLU-W", echelon: "battalion", maneuverClass: "artillery", coord: [4.8, 0.8], composition: "1 artillery battalion", note: "Blueland's field artillery, covering the western approaches." },
+  { id: "blue-capital-garrison", name: "Bluestone Capital Garrison", owner: "Blueland", type: "garrison", regionId: "BLU-E", echelon: "battalion", maneuverClass: "garrison", coord: [16.3, 0.6], composition: "1 garrison battalion", note: "Home guard on station at Bluestone, watching the eastern coast." },
+];
+
+// Ship classes (naval-echelon contract): max hit points and payload capacity.
+// `exclusive` keys may not both be positive at once (ballistic OR cruise).
+const SHIP_CLASS_ORDER = ["carrier", "arsenal-cruiser", "cruiser", "destroyer", "frigate", "attack-submarine", "cruise-submarine", "ballistic-submarine", "replenishment-ship", "uav-carrier", "helicopter-carrier", "lst"];
+const CAPACITY_KEYS = ["airSquadrons", "ballisticMissiles", "cruiseMissiles", "interceptors"];
+const PAYLOAD_KEYS = ["airSquadrons", "ballisticMissiles", "cruiseMissiles", "interceptors"];
+const SHIP_CLASSES = {
+  carrier: { hp: 120, capacity: { airSquadrons: 6, ballisticMissiles: 0, cruiseMissiles: 72, interceptors: 0 } },
+  "arsenal-cruiser": { hp: 90, capacity: { airSquadrons: 0, ballisticMissiles: 36, cruiseMissiles: 72, interceptors: 4 }, exclusive: ["ballisticMissiles", "cruiseMissiles"] },
+  cruiser: { hp: 55, capacity: { airSquadrons: 0, ballisticMissiles: 18, cruiseMissiles: 36, interceptors: 3 }, exclusive: ["ballisticMissiles", "cruiseMissiles"] },
+  destroyer: { hp: 45, capacity: { airSquadrons: 0, ballisticMissiles: 0, cruiseMissiles: 0, interceptors: 2 } },
+  frigate: { hp: 32, capacity: { airSquadrons: 0, ballisticMissiles: 0, cruiseMissiles: 0, interceptors: 0.5 } },
+  "attack-submarine": { hp: 24, capacity: { airSquadrons: 0, ballisticMissiles: 0, cruiseMissiles: 0, interceptors: 0 } },
+  "cruise-submarine": { hp: 28, capacity: { airSquadrons: 0, ballisticMissiles: 0, cruiseMissiles: 18, interceptors: 0 } },
+  "ballistic-submarine": { hp: 34, capacity: { airSquadrons: 0, ballisticMissiles: 18, cruiseMissiles: 0, interceptors: 0 } },
+  "replenishment-ship": { hp: 55, capacity: { airSquadrons: 0, ballisticMissiles: 0, cruiseMissiles: 0, interceptors: 0 } },
+  "uav-carrier": { hp: 65, capacity: { airSquadrons: 4, ballisticMissiles: 0, cruiseMissiles: 72, interceptors: 0 } },
+  "helicopter-carrier": { hp: 70, capacity: { airSquadrons: 4, ballisticMissiles: 0, cruiseMissiles: 0, interceptors: 0 } },
+  lst: { hp: 22, capacity: { airSquadrons: 0, ballisticMissiles: 0, cruiseMissiles: 0, interceptors: 0 } },
+};
+const CLASS_LABELS = {
+  carrier: "aircraft carrier",
+  "arsenal-cruiser": "arsenal cruiser",
+  cruiser: "cruiser",
+  destroyer: "destroyer",
+  frigate: "frigate",
+  "attack-submarine": "attack submarine",
+  "cruise-submarine": "cruise-missile submarine",
+  "ballistic-submarine": "ballistic-missile submarine",
+  "replenishment-ship": "replenishment ship",
+  "uav-carrier": "UAV carrier",
+  "helicopter-carrier": "helicopter carrier",
+  lst: "landing ship",
+};
+const p = (airSquadrons = 0, ballisticMissiles = 0, cruiseMissiles = 0, interceptors = 0) => ({ airSquadrons, ballisticMissiles, cruiseMissiles, interceptors });
+
+// Expected order of battle, written out independently of the authoring tables
+// above so build-time assertions and verification compare two derivations.
+// Land tuple: [owner, type, echelon, maneuverClass, regionId].
+const EXPECTED_LAND = {
+  "red-1st-rifles": ["Redland", "infantry", "battalion", "infantry", "RED-E"],
+  "red-border-irregulars": ["Redland", "infantry", "battalion", "irregular", "RED-E"],
+  "red-1st-armoured": ["Redland", "armor", "battalion", "armour", "RED-E"],
+  "red-2nd-mechanised": ["Redland", "armor", "battalion", "mechanized", "RED-E"],
+  "red-3rd-brigade": ["Redland", "infantry", "brigade", "infantry", "RED-E"],
+  "red-1st-armoured-division": ["Redland", "armor", "division", "armour", "RED-E"],
+  "red-7th-artillery": ["Redland", "artillery", "battalion", "artillery", "RED-E"],
+  "red-capital-garrison": ["Redland", "garrison", "battalion", "garrison", "RED-W"],
+  "blue-1st-infantry": ["Blueland", "infantry", "battalion", "infantry", "BLU-W"],
+  "blue-frontier-irregulars": ["Blueland", "infantry", "battalion", "irregular", "BLU-W"],
+  "blue-1st-armoured": ["Blueland", "armor", "battalion", "armour", "BLU-W"],
+  "blue-2nd-mechanised": ["Blueland", "armor", "battalion", "mechanized", "BLU-W"],
+  "blue-4th-brigade": ["Blueland", "infantry", "brigade", "infantry", "BLU-W"],
+  "blue-1st-armoured-division": ["Blueland", "armor", "division", "armour", "BLU-W"],
+  "blue-8th-artillery": ["Blueland", "artillery", "battalion", "artillery", "BLU-W"],
+  "blue-capital-garrison": ["Blueland", "garrison", "battalion", "garrison", "BLU-E"],
+};
+// Ship tuple: [owner, shipClass, maxHitPoints, [airSquadrons, ballisticMissiles, cruiseMissiles, interceptors]].
+const EXPECTED_SHIPS = {
+  "red-carrier": ["Redland", "carrier", 120, [4, 0, 72, 0]],
+  "red-arsenal-cruiser": ["Redland", "arsenal-cruiser", 90, [0, 36, 0, 4]],
+  "red-cruiser": ["Redland", "cruiser", 55, [0, 18, 0, 3]],
+  "red-destroyer": ["Redland", "destroyer", 45, [0, 0, 0, 2]],
+  "red-frigate": ["Redland", "frigate", 32, [0, 0, 0, 0.5]],
+  "red-attack-submarine": ["Redland", "attack-submarine", 24, [0, 0, 0, 0]],
+  "red-cruise-submarine": ["Redland", "cruise-submarine", 28, [0, 0, 18, 0]],
+  "red-ballistic-submarine": ["Redland", "ballistic-submarine", 34, [0, 18, 0, 0]],
+  "red-replenishment-ship": ["Redland", "replenishment-ship", 55, [0, 0, 0, 0]],
+  "red-uav-carrier": ["Redland", "uav-carrier", 65, [2, 0, 36, 0]],
+  "red-helicopter-carrier": ["Redland", "helicopter-carrier", 70, [2, 0, 0, 0]],
+  "red-lst": ["Redland", "lst", 22, [0, 0, 0, 0]],
+  "blue-carrier": ["Blueland", "carrier", 120, [6, 0, 36, 0]],
+  "blue-arsenal-cruiser": ["Blueland", "arsenal-cruiser", 90, [0, 0, 72, 4]],
+  "blue-cruiser": ["Blueland", "cruiser", 55, [0, 0, 36, 3]],
+  "blue-destroyer": ["Blueland", "destroyer", 45, [0, 0, 0, 2]],
+  "blue-frigate": ["Blueland", "frigate", 32, [0, 0, 0, 0.5]],
+  "blue-attack-submarine": ["Blueland", "attack-submarine", 24, [0, 0, 0, 0]],
+  "blue-cruise-submarine": ["Blueland", "cruise-submarine", 28, [0, 0, 18, 0]],
+  "blue-ballistic-submarine": ["Blueland", "ballistic-submarine", 34, [0, 18, 0, 0]],
+  "blue-replenishment-ship": ["Blueland", "replenishment-ship", 55, [0, 0, 0, 0]],
+  "blue-uav-carrier": ["Blueland", "uav-carrier", 65, [2, 0, 36, 0]],
+  "blue-helicopter-carrier": ["Blueland", "helicopter-carrier", 70, [2, 0, 0, 0]],
+  "blue-lst": ["Blueland", "lst", 22, [0, 0, 0, 0]],
+};
+const payloadTuple = (payload) => PAYLOAD_KEYS.map((key) => Number(payload?.[key]));
+const payloadError = (shipClass, payload) => {
+  const spec = SHIP_CLASSES[shipClass];
+  if (!spec) return `unknown shipClass ${shipClass}`;
+  if (!payload || typeof payload !== "object") return "missing payload";
+  for (const key of CAPACITY_KEYS) {
+    const value = Number(payload[key]);
+    if (!Number.isFinite(value) || value < 0) return `${key} is not a non-negative number`;
+    if (value > spec.capacity[key]) return `${key} ${value} exceeds ${shipClass} capacity ${spec.capacity[key]}`;
+  }
+  if (spec.exclusive) {
+    const [a, b] = spec.exclusive;
+    if (Number(payload[a]) > 0 && Number(payload[b]) > 0) return `${a} and ${b} are mutually exclusive (${payload[a]} and ${payload[b]})`;
+  }
+  return null;
+};
+
+// Authored ship payloads come straight from EXPECTED_SHIPS, so the bundle and
+// the verification contract cannot drift apart.
+const SHIP_NAMES = {
+  "red-carrier": "RNS Redoubt",
+  "red-arsenal-cruiser": "RNS Anvil",
+  "red-cruiser": "RNS Vigil",
+  "red-destroyer": "RNS Dart",
+  "red-frigate": "RNS Kestrel",
+  "red-attack-submarine": "RNS Pike",
+  "red-cruise-submarine": "RNS Harrier",
+  "red-ballistic-submarine": "RNS Sentinel",
+  "red-replenishment-ship": "RNS Provision",
+  "red-uav-carrier": "RNS Dronecrest",
+  "red-helicopter-carrier": "RNS Osprey",
+  "red-lst": "RNS Beachhead",
+  "blue-carrier": "BNS Blue Horizon",
+  "blue-arsenal-cruiser": "BNS Hammer",
+  "blue-cruiser": "BNS Tempest",
+  "blue-destroyer": "BNS Sabre",
+  "blue-frigate": "BNS Petrel",
+  "blue-attack-submarine": "BNS Barracuda",
+  "blue-cruise-submarine": "BNS Marlin",
+  "blue-ballistic-submarine": "BNS Providence",
+  "blue-replenishment-ship": "BNS Sustainer",
+  "blue-uav-carrier": "BNS Skyward",
+  "blue-helicopter-carrier": "BNS Albatross",
+  "blue-lst": "BNS Landing",
+};
+// Redland's fleet is mostly in the south sea with a western approach group;
+// Blueland's is mostly in the north sea with an eastern approach group.
+// Every coordinate is open water: outside the island (x -23..23, y ~-2.9..2.9)
+// and inside the world rectangle (-30..30 x -15..15). All are on a 0.5 grid.
+const SHIP_COORDS = {
+  "red-carrier": [-20, -8],
+  "red-arsenal-cruiser": [-13.5, -9.5],
+  "red-cruiser": [-7.5, -7],
+  "red-destroyer": [-1.5, -9],
+  "red-frigate": [4.5, -7],
+  "red-attack-submarine": [10.5, -9],
+  "red-cruise-submarine": [16.5, -6],
+  "red-ballistic-submarine": [-11.5, -5],
+  "red-replenishment-ship": [-26, -1],
+  "red-uav-carrier": [-25, 6],
+  "red-helicopter-carrier": [-16.5, -4.5],
+  "red-lst": [-26.5, -7.5],
+  "blue-carrier": [19, 8],
+  "blue-arsenal-cruiser": [13, 6.5],
+  "blue-cruiser": [7, 9],
+  "blue-destroyer": [1, 7],
+  "blue-frigate": [-5, 9],
+  "blue-attack-submarine": [-11, 6.5],
+  "blue-cruise-submarine": [15, 5.5],
+  "blue-ballistic-submarine": [22, 9.5],
+  "blue-replenishment-ship": [25.5, 4],
+  "blue-uav-carrier": [26, -1.5],
+  "blue-helicopter-carrier": [-17, 7],
+  "blue-lst": [26.5, -7],
+};
+const SHIP_NOTES = {
+  "red-carrier": "Redland's flagship, the centre of the southern fleet.",
+  "red-arsenal-cruiser": "Redland's arsenal cruiser, carrying the fleet's ballistic missiles.",
+  "red-cruiser": "Redland's cruiser, built around its ballistic missile battery.",
+  "red-destroyer": "Redland's destroyer, screening the southern squadron.",
+  "red-frigate": "Redland's frigate, the lightest escort in the southern sea.",
+  "red-attack-submarine": "Redland's attack submarine, hunting on the southern approach.",
+  "red-cruise-submarine": "Redland's cruise-missile submarine, on station south of the island.",
+  "red-ballistic-submarine": "Redland's ballistic-missile submarine, the fleet's deterrent.",
+  "red-replenishment-ship": "Redland's replenishment ship, keeping the western approaches supplied.",
+  "red-uav-carrier": "Redland's drone carrier, watching the north-west passage.",
+  "red-helicopter-carrier": "Redland's helicopter carrier, covering the south-west coast.",
+  "red-lst": "Redland's landing ship, waiting in the south-west.",
+  "blue-carrier": "Blueland's flagship, the centre of the northern fleet.",
+  "blue-arsenal-cruiser": "Blueland's arsenal cruiser, carrying the fleet's cruise missiles.",
+  "blue-cruiser": "Blueland's cruiser, built around its cruise missile battery.",
+  "blue-destroyer": "Blueland's destroyer, screening the northern squadron.",
+  "blue-frigate": "Blueland's frigate, the lightest escort in the northern sea.",
+  "blue-attack-submarine": "Blueland's attack submarine, hunting on the northern approach.",
+  "blue-cruise-submarine": "Blueland's cruise-missile submarine, on station north-east of the island.",
+  "blue-ballistic-submarine": "Blueland's ballistic-missile submarine, the fleet's deterrent.",
+  "blue-replenishment-ship": "Blueland's replenishment ship, keeping the eastern approaches supplied.",
+  "blue-uav-carrier": "Blueland's drone carrier, watching the eastern passage.",
+  "blue-helicopter-carrier": "Blueland's helicopter carrier, covering the north-west coast.",
+  "blue-lst": "Blueland's landing ship, waiting in the south-east.",
+};
+
+const SHIP_DEFS = SHIP_CLASS_ORDER.flatMap((shipClass) => ["red", "blue"].map((side) => {
+  const id = `${side}-${shipClass}`;
+  const [owner, cls, , tuple] = EXPECTED_SHIPS[id];
+  return {
+    id, name: SHIP_NAMES[id], owner, type: "naval", regionId: "OCEAN", maneuverClass: "naval", shipClass: cls,
+    coord: SHIP_COORDS[id], payload: p(...tuple), note: SHIP_NOTES[id],
+  };
+}));
+const UNIT_DEFS = [...LAND_DEFS, ...SHIP_DEFS];
+const UNIT_BY_ID = Object.fromEntries(UNIT_DEFS.map((unit) => [unit.id, unit]));
+
+// Composition line for a ship, in words ("1 aircraft carrier, 4 air squadrons, 72 cruise missiles").
+const shipComposition = (ship) => {
+  const parts = [];
+  if (ship.payload.airSquadrons) parts.push(`${ship.payload.airSquadrons} air squadron${ship.payload.airSquadrons === 1 ? "" : "s"}`);
+  if (ship.payload.ballisticMissiles) parts.push(`${ship.payload.ballisticMissiles} ballistic missiles`);
+  if (ship.payload.cruiseMissiles) parts.push(`${ship.payload.cruiseMissiles} cruise missiles`);
+  if (ship.payload.interceptors) parts.push(`${ship.payload.interceptors} interceptor${ship.payload.interceptors === 1 ? "" : "s"}`);
+  const label = CLASS_LABELS[ship.shipClass];
+  return `1 ${label}${parts.length ? `, ${parts.join(", ")}` : ""}`;
+};
+
+// ---------------------------------------------------------------------------
+// Build
+// ---------------------------------------------------------------------------
+const buildScenario = async () => {
+  const { buildGameSeed } = await load("src/Editor/exportPreset.js");
+  const { buildMapFacts } = await load("src/engine/map/mapFacts.js");
+
+  const regionsFC = await buildRegionsFC();
+  const preFacts = buildMapFacts({ regions: regionsFC, world: { regionTypes: REGION_TYPES, projection: PROJECTION } });
+  assertMapContract(preFacts, "pre-build MapFacts");
+
+  // Every authored point (cities, port markers, land units, ships) must land
+  // inside its region and at least 1.5 km from every other point.
+  const usedCoords = [];
+  const placeOnMap = ({ regionId, preferred, label }) => {
+    const coord = [round4(preferred[0]), round4(preferred[1])];
+    assert(pointInRegion(regionsFC, regionId, coord[0], coord[1]), `${label}: [${coord.join(", ")}] is not inside region ${regionId}`);
+    const close = usedCoords.find((entry) => kmBetween([entry.lng, entry.lat], coord) < MIN_SEPARATION_KM);
+    assert(!close, `${label}: [${coord.join(", ")}] is only ${close ? kmBetween([close.lng, close.lat], coord).toFixed(2) : "?"} km from ${close?.label}`);
+    usedCoords.push({ label, lng: coord[0], lat: coord[1] });
+    return coord;
+  };
+
+  const features = [];
+  const cityCoords = {};
+  for (const city of CITY_DEFS) {
+    const coord = placeOnMap({ regionId: city.regionId, preferred: city.coord, label: `city ${city.name}` });
+    cityCoords[city.name] = coord;
+    features.push({
+      id: `feat_city_${city.id}`,
+      name: city.name,
+      type: "Coordinate",
+      symbol: city.capital ? "star" : "square",
+      coord,
+      country: city.owner,
+      owner: null,
+      regionId: null,
+      population: city.population,
+      tier: city.tier,
+      tags: city.capital ? ["city", "capital"] : ["city"],
+    });
+  }
+  const markerCoords = {};
+  for (const marker of MARKER_DEFS) {
+    const coord = placeOnMap({ regionId: marker.regionId, preferred: marker.coord, label: `port marker ${marker.id}` });
+    markerCoords[marker.id] = coord;
+    features.push({
+      id: `feat_lm_${marker.id}`,
+      name: marker.name,
+      type: "Coordinate",
+      symbol: "diamond",
+      coord,
+      country: marker.owner,
+      owner: marker.owner,
+      regionId: marker.regionId,
+      tags: ["feature"],
+      kind: marker.kind,
+      status: "active",
+      note: marker.note,
+      createdAt: START_ISO,
+      markerId: marker.id,
+    });
+  }
+
+  const landUnits = LAND_DEFS.map((unit) => {
+    const coord = placeOnMap({ regionId: unit.regionId, preferred: unit.coord, label: `land unit ${unit.id}` });
+    return { ...unit, coord };
+  });
+  const shipUnits = SHIP_DEFS.map((unit) => {
+    const coord = placeOnMap({ regionId: "OCEAN", preferred: unit.coord, label: `ship ${unit.id}` });
+    assert(!pointInAnyLand(regionsFC, coord[0], coord[1]), `ship ${unit.id}: [${coord.join(", ")}] must be open water, not land`);
+    assert(payloadError(unit.shipClass, unit.payload) === null, `ship ${unit.id}: ${payloadError(unit.shipClass, unit.payload)}`);
+    return { ...unit, coord };
+  });
+
+  const unitsDoc = [...landUnits, ...shipUnits].map((unit) => {
+    const base = {
+      id: unit.id,
+      name: unit.name,
+      type: unit.type,
+      ownerCode: unit.owner,
+      strength: 100,
+      lng: unit.coord[0],
+      lat: unit.coord[1],
+      regionId: unit.regionId,
+      composition: unit.type === "naval" ? shipComposition(unit) : unit.composition,
+      note: unit.note,
+      status: "idle",
+      ...(unit.echelon ? { echelon: unit.echelon } : {}),
+      maneuverClass: unit.maneuverClass,
+    };
+    if (unit.shipClass) {
+      const max = SHIP_CLASSES[unit.shipClass].hp;
+      return { ...base, shipClass: unit.shipClass, hitPoints: max, maxHitPoints: max, payload: { ...unit.payload } };
+    }
+    return base;
+  });
+
+  const doc = {
+    ownerSchema: 4,
+    name: SCENARIO.name,
+    metadata: {
+      name: SCENARIO.name,
+      kind: "blank",
+      author: "Open Megalomania",
+      basemap: "ocean",
+      startDate: START_DATE,
+      gameDate: START_DATE,
+      customBackground: { ...WORLD_BACKGROUND },
+      projection: JSON.parse(JSON.stringify(PROJECTION)),
+      customRegions: true,
+      customCities: true,
+      simulationRules:
+        "Pure test and tuning world on a 600 x 300 km freeform sheet: one island split into four land regions, one sea region, no economy, no starting war and fronts off. Land formations, echelons, manoeuvre classes, ship classes, hit points and payloads are the subject; nothing here is a campaign.",
+      startingTimelineText:
+        "January 2026. The Tiny Planet Test Range opens with one island, two coasts and two small powers. Redland holds the west, Blueland the east, and every ship class and land formation waits at idle for orders.",
+    },
+    types: JSON.parse(JSON.stringify(REGION_TYPES)),
+    features,
+    polities: POLITY_DOCS,
+    colorOverrides: COLORS,
+    groups: {},
+    puppets: {},
+    units: unitsDoc,
+    flags: {},
+    tags: {},
+  };
+
+  const seed = buildGameSeed(doc, regionsFC, COLORS, { playerCountry: SCENARIO.playerCountry });
+  // Playable nations for the new-game country picker: the scenario's owners.
+  // buildGameSeed does not emit ownerCodes itself, so a bundle built from code
+  // would otherwise fall back to every stock country in the picker.
+  seed.world.ownerCodes = [...new Set(Object.values(seed.world.regionOwnershipOverrides ?? {}))].sort();
+  // Exact rules object as specified (mode "off"). Note: the engine's
+  // normalizeWorldRules (src/engine/economy/schema.js) spells the inactive mode
+  // "narrative" and falls back to "constrained" for "off" on read; with the
+  // economy feature off and no economyDefinition the ledger never runs.
+  seed.world.worldRules = JSON.parse(JSON.stringify(WORLD_RULES));
+  // Every unit also records the region it stands on. normalizeUnitEntry already
+  // preserves regionId; buildUnitsForGame does not forward it, so fold it in here
+  // (idempotent if a later export starts emitting it).
+  seed.world.units = seed.world.units.map((unit) => ({ ...unit, regionId: UNIT_BY_ID[unit.id]?.regionId ?? unit.regionId }));
+
+  // ---- world contract assertions -------------------------------------------
+  assert(sameJson(seed.world.projection, WORLD_PROJECTION), `world.projection ${JSON.stringify(seed.world.projection)} != ${JSON.stringify(WORLD_PROJECTION)}`);
+  assert(sameJson(seed.world.background, WORLD_BACKGROUND), `world.background ${JSON.stringify(seed.world.background)} != plain`);
+  assert(seed.world.customRegions === true && seed.world.customCities === true, "world.customRegions and world.customCities must both be true");
+  assert(sameJson(seed.world.ownerCodes, ["Blueland", "Redland"]), `world.ownerCodes ${JSON.stringify(seed.world.ownerCodes)}`);
+  assert(sameJson(seed.world.regionOwnershipOverrides, { "RED-W": "Redland", "RED-E": "Redland", "BLU-W": "Blueland", "BLU-E": "Blueland" }), `regionOwnershipOverrides ${JSON.stringify(seed.world.regionOwnershipOverrides)}`);
+  assert(sameJson(seed.world.worldRules, { schemaVersion: 1, economy: { mode: "off", plan: "engine-only" } }), `world.worldRules ${JSON.stringify(seed.world.worldRules)}`);
+  assert(seed.world.economyDefinition === null && !Object.hasOwn(seed.world, "economy"), "test range world must carry no economy definition or runtime economy state");
+  assert(seed.world.markers.length === 2, `expected 2 port markers, got ${seed.world.markers.length}`);
+  assert(seed.cities.features.length === 4, `expected 4 cities, got ${seed.cities.features.length}`);
+  assert(seed.world.units.length === 40, `expected 40 units, got ${seed.world.units.length}`);
+  assert(sameJson(seed.colors, COLORS), `colors ${JSON.stringify(seed.colors)}`);
+
+  // ---- optional unit fields must survive buildUnitsForGame ------------------
+  const fieldErrors = [];
+  for (const def of UNIT_DEFS) {
+    const unit = seed.world.units.find((entry) => entry.id === def.id);
+    if (!unit) { fieldErrors.push(`${def.id}: missing from seed`); continue; }
+    if (def.type === "naval") {
+      const expected = EXPECTED_SHIPS[def.id];
+      if (unit.type !== "naval") fieldErrors.push(`${def.id}: type ${unit.type}`);
+      if (unit.maneuverClass !== "naval") fieldErrors.push(`${def.id}: maneuverClass ${unit.maneuverClass}`);
+      if (unit.echelon !== undefined) fieldErrors.push(`${def.id}: ship should not carry echelon (${unit.echelon})`);
+      if (unit.shipClass !== expected[1]) fieldErrors.push(`${def.id}: shipClass ${unit.shipClass}`);
+      if (unit.hitPoints !== expected[2] || unit.maxHitPoints !== expected[2]) fieldErrors.push(`${def.id}: hitPoints ${unit.hitPoints}/${unit.maxHitPoints} != ${expected[2]}`);
+      if (!sameJson(payloadTuple(unit.payload), expected[3])) fieldErrors.push(`${def.id}: payload ${JSON.stringify(unit.payload)}`);
+    } else {
+      const expected = EXPECTED_LAND[def.id];
+      if (unit.type !== expected[1]) fieldErrors.push(`${def.id}: type ${unit.type}`);
+      if (unit.echelon !== expected[2]) fieldErrors.push(`${def.id}: echelon ${unit.echelon}`);
+      if (unit.maneuverClass !== expected[3]) fieldErrors.push(`${def.id}: maneuverClass ${unit.maneuverClass}`);
+      if (Object.hasOwn(unit, "shipClass") || Object.hasOwn(unit, "hitPoints") || Object.hasOwn(unit, "payload")) fieldErrors.push(`${def.id}: land unit unexpectedly carries naval fields`);
+    }
+    if (unit.regionId !== (def.regionId ?? "OCEAN")) fieldErrors.push(`${def.id}: regionId ${unit.regionId}`);
+    if (unit.status !== "idle" || unit.strength !== 100) fieldErrors.push(`${def.id}: status/strength ${unit.status}/${unit.strength}`);
+  }
+  if (fieldErrors.length) {
+    throw new Error(
+      `optional unit fields did not survive buildGameSeed (src/Editor/exportPreset.js buildUnitsForGame):\n  - ${fieldErrors.join("\n  - ")}\n` +
+      "naval-echelon's unit schema/export work (task-27) has not landed in this working tree yet; wait for it and re-run this script.",
+    );
+  }
+
+  // ---- final map facts (regions + markers so ports are detected) -----------
+  const facts = buildMapFacts({ regions: seed.regions, world: seed.world });
+  assert(facts.fingerprint === preFacts.fingerprint, `map fingerprint changed between pre-build (${preFacts.fingerprint}) and seed (${facts.fingerprint})`);
+  assertMapContract(facts, "seed MapFacts", { portRegions: ["BLU-W", "RED-W"] });
+
+  // ---- cells and unit geometry ---------------------------------------------
+  for (const city of CITY_DEFS) {
+    const coord = cityCoords[city.name];
+    assert(pointInRegion(seed.regions, city.regionId, coord[0], coord[1]), `city ${city.name} must be inside ${city.regionId}`);
+  }
+  for (const marker of MARKER_DEFS) {
+    const coord = markerCoords[marker.id];
+    assert(pointInRegion(seed.regions, marker.regionId, coord[0], coord[1]), `port marker ${marker.id} must be inside ${marker.regionId}`);
+  }
+  for (const unit of seed.world.units) {
+    if (unit.type === "naval") {
+      assert(unit.regionId === "OCEAN" && pointInRegion(seed.regions, "OCEAN", unit.lng, unit.lat), `ship ${unit.id} must be in OCEAN`);
+      assert(!pointInAnyLand(seed.regions, unit.lng, unit.lat), `ship ${unit.id} must not be on land`);
+    } else {
+      assert(pointInRegion(seed.regions, unit.regionId, unit.lng, unit.lat), `land unit ${unit.id} must be inside ${unit.regionId}`);
+    }
+  }
+  // All 46 placed points (2 ports + 4 cities + 40 units) are distinct and >= 1.5 km apart.
+  const placedCoords = [
+    ...seed.world.markers.map((marker) => ({ label: `marker:${marker.id}`, lng: marker.lng, lat: marker.lat })),
+    ...seed.cities.features.map((feature) => ({ label: `city:${feature.properties.city}`, lng: Number(feature.geometry.coordinates[0]), lat: Number(feature.geometry.coordinates[1]) })),
+    ...seed.world.units.map((unit) => ({ label: `unit:${unit.id}`, lng: unit.lng, lat: unit.lat })),
+  ];
+  assert(placedCoords.length === 46, `expected 46 placed features, got ${placedCoords.length}`);
+  for (let i = 0; i < placedCoords.length; i += 1) {
+    for (let j = i + 1; j < placedCoords.length; j += 1) {
+      const km = kmBetween([placedCoords[i].lng, placedCoords[i].lat], [placedCoords[j].lng, placedCoords[j].lat]);
+      assert(km >= MIN_SEPARATION_KM, `${placedCoords[i].label} and ${placedCoords[j].label} are only ${km.toFixed(2)} km apart`);
+    }
+  }
+
+  // ---- scenario document pieces --------------------------------------------
+  const bundleScenario = {
+    accentColor: SCENARIO.accentColor,
+    countryNameOverrides: { ...SCENARIO.countryNameOverrides },
+    features: JSON.parse(JSON.stringify(FEATURES)),
+    description: SCENARIO.description,
+    eyebrow: SCENARIO.eyebrow,
+    heroSubtitle: SCENARIO.heroSubtitle,
+    heroTitle: SCENARIO.heroTitle,
+    id: SCENARIO.id,
+    name: SCENARIO.name,
+    subtitle: SCENARIO.subtitle,
+  };
+  const nowIso = new Date().toISOString();
+  const scenarioFile = { ...bundleScenario, createdAt: nowIso, updatedAt: nowIso };
+  const gameFile = {
+    country: SCENARIO.playerCountry,
+    startDate: START_DATE,
+    gameDate: START_DATE,
+    difficulty: "standard",
+    language: "English",
+  };
+  const data = {
+    actions: [],
+    advisor: [],
+    chat: [],
+    events: [],
+    game: gameFile,
+    prompts: {},
+    world: seed.world,
+  };
+  const assets = {
+    cover: { fileName: "cover-image.bin", mode: "default" },
+    colors: { data: seed.colors, fileName: "colors.json", mode: "embedded" },
+    flags: { fileName: "flags.json", mode: "default" },
+    institutionLogos: { fileName: "institution-logos.json", mode: "default" },
+    tags: { fileName: "tags.json", mode: "default" },
+    stats: { fileName: "stats.json", mode: "default" },
+    countries: { fileName: "countries.pmtiles", mode: "default" },
+    regions: { fileName: "regions.pmtiles", mode: "default" },
+    regionsGeojson: { contentType: "application/json", data: seed.regions, fileName: "regions.geojson", mode: "embedded" },
+    citiesGeojson: { contentType: "application/json", data: seed.cities, fileName: "cities.geojson", mode: "embedded" },
+    backgroundData: { fileName: "background.json", mode: "default" },
+    ownBasemapsData: { fileName: "own-basemaps.json", mode: "default" },
+  };
+  const bundle = {
+    assets,
+    data,
+    exportedAt: nowIso,
+    mode: "full",
+    scenario: bundleScenario,
+    schema: "open-historia-scenario-bundle/2",
+    version: 2,
+  };
+
+  return { bundle, seed, regionsFC, facts, preFacts, scenarioFile, gameFile, citiesFC: seed.cities, colors: seed.colors, doc };
+};
+
+const writeBuild = (built) => {
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  const sourceDir = path.join(OUT_DIR, "source");
+  fs.mkdirSync(sourceDir, { recursive: true });
+  fs.writeFileSync(BUNDLE_PATH, `${JSON.stringify(built.bundle, null, 2)}\n`, "utf8");
+  fs.writeFileSync(path.join(sourceDir, "scenario.json"), `${JSON.stringify(built.scenarioFile, null, 2)}\n`, "utf8");
+  fs.writeFileSync(path.join(sourceDir, "game.json"), `${JSON.stringify(built.gameFile, null, 2)}\n`, "utf8");
+  fs.writeFileSync(path.join(sourceDir, "colors.json"), `${JSON.stringify(built.colors, null, 2)}\n`, "utf8");
+  fs.writeFileSync(path.join(sourceDir, "regions.geojson"), `${JSON.stringify(built.seed.regions)}\n`, "utf8");
+  fs.writeFileSync(path.join(sourceDir, "cities.geojson"), `${JSON.stringify(built.citiesFC)}\n`, "utf8");
+  fs.writeFileSync(path.join(sourceDir, "world.json"), `${JSON.stringify(built.seed.world)}\n`, "utf8");
+  return { bundlePath: BUNDLE_PATH, bundleBytes: fs.statSync(BUNDLE_PATH).size, sourceDir };
+};
+
+// ---------------------------------------------------------------------------
+// Verification (isolated data dir + server :3031)
+// ---------------------------------------------------------------------------
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const prepareIsolatedDataDir = () => {
+  if (fs.existsSync(DATA_DIR)) fs.rmSync(DATA_DIR, { recursive: true, force: true });
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const baseData = path.join(REPO, "server", "data");
+  const skip = new Set(["ai-secrets.json", "logs", "agent", "games", "game-manifest.json"]);
+  for (const entry of fs.readdirSync(baseData)) {
+    if (skip.has(entry)) continue;
+    if (/^ai-secrets/i.test(entry)) continue;
+    fs.cpSync(path.join(baseData, entry), path.join(DATA_DIR, entry), { recursive: true });
+  }
+  return { dataDir: DATA_DIR, copiedFrom: baseData, skipped: [...skip] };
+};
+
+const startServer = async () => {
+  const log = [];
+  const child = spawn(process.execPath, ["server/server.js"], {
+    cwd: REPO,
+    env: { ...process.env, PORT: String(PORT), OH_DATA_DIR: DATA_DIR, OH_HOST: "127.0.0.1" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const push = (chunk) => {
+    const text = String(chunk);
+    log.push(text);
+    if (log.length > 200) log.splice(0, log.length - 200);
+  };
+  child.stdout.on("data", push);
+  child.stderr.on("data", push);
+  const deadline = Date.now() + 30000;
+  let ready = false;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) break;
+    try {
+      const response = await fetch(`${BASE}/api/scenarios`, { signal: AbortSignal.timeout(1500) });
+      if (response.ok) { ready = true; break; }
+    } catch { /* not listening yet */ }
+    await sleep(250);
+  }
+  if (!ready) {
+    try { child.kill(); } catch { /* ignore */ }
+    throw new Error(`isolated server did not start on :${PORT}\n${log.join("").slice(-2000)}`);
+  }
+  return { child, log };
+};
+
+const stopServer = async (server) => {
+  if (!server) return;
+  try { server.child.kill(); } catch { /* ignore */ }
+  await sleep(700);
+  if (server.child.exitCode === null) {
+    try { server.child.kill("SIGKILL"); } catch { /* ignore */ }
+    await sleep(400);
+  }
+};
+
+const removeIsolatedDataDir = async () => {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    try {
+      if (fs.existsSync(DATA_DIR)) fs.rmSync(DATA_DIR, { recursive: true, force: true, maxRetries: 3, retryDelay: 150 });
+    } catch { /* a handle may still be closing; retry */ }
+    if (!fs.existsSync(DATA_DIR)) return true;
+    await sleep(300);
+  }
+  return !fs.existsSync(DATA_DIR);
+};
+
+const api = async (method, route, body = undefined) => {
+  const response = await fetch(`${BASE}${route}`, {
+    method,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch { /* non-JSON */ }
+  return { status: response.status, ok: response.ok, json, text };
+};
+
+const trimUnit = (unit) => ({
+  id: unit.id,
+  name: unit.name,
+  type: unit.type,
+  ownerCode: unit.ownerCode,
+  regionId: unit.regionId ?? null,
+  lng: unit.lng,
+  lat: unit.lat,
+  strength: unit.strength,
+  status: unit.status,
+  source: unit.source ?? null,
+  composition: unit.composition ?? "",
+  note: unit.note ?? "",
+  hasCommittedTo: Boolean(unit.committedTo),
+  echelon: unit.echelon ?? null,
+  maneuverClass: unit.maneuverClass ?? null,
+  shipClass: unit.shipClass ?? null,
+  hitPoints: unit.hitPoints ?? null,
+  maxHitPoints: unit.maxHitPoints ?? null,
+  payload: unit.payload ?? null,
+  hasPayload: Object.hasOwn(unit, "payload"),
+});
+
+const verifyIsolated = async (built) => {
+  const { buildMapFacts } = await load("src/engine/map/mapFacts.js");
+  const { normalizeWorldState } = await load("src/runtime/gameState.js");
+  const { mapMeasureOf, mapKm } = await load("server/mapDistance.js");
+
+  const bundleBytes = fs.statSync(BUNDLE_PATH).size;
+  const bundle = VERIFY_ONLY ? JSON.parse(fs.readFileSync(BUNDLE_PATH, "utf8")) : built.bundle;
+  const regionsForVerify = bundle.assets.regionsGeojson.data;
+  const citiesForVerify = bundle.assets.citiesGeojson.data;
+  const worldForVerify = bundle.data.world;
+  const buildFacts = buildMapFacts({ regions: regionsForVerify, world: worldForVerify });
+  const measure = mapMeasureOf(bundle.data.world.projection);
+
+  // Recompute placement from the bundle (works for --verify-only too).
+  const placedCoords = [
+    ...(worldForVerify.markers ?? []).map((marker) => ({ label: `marker:${marker.id}`, lng: Number(marker.lng), lat: Number(marker.lat) })),
+    ...(citiesForVerify.features ?? []).map((feature) => ({ label: `city:${feature.properties.city}`, lng: Number(feature.geometry.coordinates[0]), lat: Number(feature.geometry.coordinates[1]) })),
+    ...(worldForVerify.units ?? []).map((unit) => ({ label: `unit:${unit.id}`, lng: Number(unit.lng), lat: Number(unit.lat) })),
+  ];
+  let minSeparationKm = Infinity;
+  let minPair = null;
+  let duplicateCoords = 0;
+  let maxGameMeasureDelta = 0;
+  for (let i = 0; i < placedCoords.length; i += 1) {
+    for (let j = i + 1; j < placedCoords.length; j += 1) {
+      const km = kmBetween([placedCoords[i].lng, placedCoords[i].lat], [placedCoords[j].lng, placedCoords[j].lat]);
+      const gameKm = mapKm(measure, placedCoords[i].lng, placedCoords[i].lat, placedCoords[j].lng, placedCoords[j].lat);
+      maxGameMeasureDelta = Math.max(maxGameMeasureDelta, Math.abs(km - gameKm));
+      if (km < minSeparationKm) { minSeparationKm = km; minPair = [placedCoords[i].label, placedCoords[j].label]; }
+      if (km === 0) duplicateCoords += 1;
+    }
+  }
+
+  const bundleUnits = (worldForVerify.units ?? []).map(trimUnit);
+  const verification = {
+    schema: "open-megalomania-tiny-planet-test-range-verification/1",
+    generatedAt: new Date().toISOString(),
+    scenario: {
+      id: SCENARIO.id,
+      name: bundle.scenario.name,
+      subtitle: bundle.scenario.subtitle,
+      eyebrow: bundle.scenario.eyebrow,
+      heroTitle: bundle.scenario.heroTitle,
+      heroSubtitle: bundle.scenario.heroSubtitle,
+      description: bundle.scenario.description,
+      accentColor: bundle.scenario.accentColor,
+      features: bundle.scenario.features,
+      worldRules: bundle.data.world.worldRules,
+      ownerCodes: bundle.data.world.ownerCodes ?? null,
+      playerCountry: bundle.data.game.country,
+      startDate: bundle.data.game.startDate,
+      gameDate: bundle.data.game.gameDate,
+      difficulty: bundle.data.game.difficulty,
+      language: bundle.data.game.language,
+    },
+    bundle: {
+      path: BUNDLE_PATH,
+      bytes: bundleBytes,
+      schema: bundle.schema,
+      version: bundle.version,
+      mode: bundle.mode,
+      sourceFiles: ["scenario.json", "game.json", "world.json", "regions.geojson", "cities.geojson", "colors.json"],
+      polityOverrides: bundle.data.world.polityOverrides ?? {},
+      regionOwnershipOverrides: bundle.data.world.regionOwnershipOverrides ?? {},
+      assets: Object.fromEntries(Object.entries(bundle.assets).map(([key, value]) => [key, {
+        mode: value.mode,
+        fileName: value.fileName,
+        ...(value.mode === "embedded" && key !== "cover" ? { dataKind: Array.isArray(value.data?.features) ? "FeatureCollection" : typeof value.data } : {}),
+      }])),
+    },
+    geography: {
+      method: "One irregular lens-shaped island (x -23..23, y ~-2.9..2.9, 123-point ring sampled from top/bottom coast functions and rounded to 6 decimals), centred on the origin. Land regions are polygon-clipping intersections of the island with vertical slabs at x = -11.5, 0 and 11.5; OCEAN is the world rectangle (-30,-15)-(30,15) minus the island (hole).",
+      worldRect: WORLD_RECT,
+      island: { west: ISLAND.west, east: ISLAND.east, midX: ISLAND.midX, midY: ISLAND.midY, halfLength: ISLAND.halfLength, halfHeight: ISLAND.halfHeight },
+      regionCuts: REGION_CUTS,
+      landRegions: REGION_DEFS.map((region) => ({ id: region.id, name: region.name, owner: region.owner, xRange: [region.id === "RED-W" ? ISLAND.west : region.x0, region.id === "BLU-E" ? ISLAND.east : region.x1] })),
+      oceanRegion: { id: OCEAN_DEF.id, name: OCEAN_DEF.name, owner: OCEAN_DEF.owner, kind: "world rectangle minus island (hole)" },
+    },
+    map: {
+      regions: buildFacts.stats.regionCount,
+      landRegions: buildFacts.stats.landCount,
+      seaRegions: buildFacts.stats.waterCount,
+      coastalLandRegions: buildFacts.stats.coastalLandCount,
+      landAdjacencyPairs: buildFacts.stats.landAdjacencyPairs,
+      fingerprint: buildFacts.fingerprint,
+      projection: buildFacts.projection,
+      measure: { type: buildFacts.measure.type, flat: buildFacts.measure.flat, scaleKmPerDegree: buildFacts.measure.scale, worldWidthKm: (WORLD_RECT.east - WORLD_RECT.west) * buildFacts.measure.scale, worldHeightKm: (WORLD_RECT.north - WORLD_RECT.south) * buildFacts.measure.scale },
+      regionIds: buildFacts.regionIds,
+      regionNames: Object.fromEntries(buildFacts.regionIds.map((id) => [id, buildFacts.regions[id].name])),
+      regionOwners: Object.fromEntries(buildFacts.regionIds.map((id) => [id, buildFacts.regions[id].owner])),
+      regionTypes: Object.fromEntries(buildFacts.regionIds.map((id) => [id, buildFacts.regions[id].typeId])),
+      areasKm2: Object.fromEntries(buildFacts.regionIds.map((id) => [id, buildFacts.regions[id].areaKm2])),
+      totalLandAreaKm2: Number(REGION_DEFS.reduce((sum, region) => sum + buildFacts.regions[region.id].areaKm2, 0).toFixed(3)),
+      oceanAreaKm2: buildFacts.regions.OCEAN.areaKm2,
+      worldRectAreaKm2: Number(WORLD_RECT_AREA_KM2.toFixed(3)),
+      areaSumKm2: Number(buildFacts.regionIds.reduce((sum, id) => sum + buildFacts.regions[id].areaKm2, 0).toFixed(3)),
+      adjacency: Object.fromEntries(buildFacts.regionIds.map((id) => [id, buildFacts.regions[id].neighbours])),
+      seaNeighbours: Object.fromEntries(buildFacts.regionIds.map((id) => [id, buildFacts.regions[id].seaNeighbours])),
+      coastalRegions: buildFacts.regionIds.filter((id) => buildFacts.regions[id].coastal),
+      portRegions: buildFacts.regionIds.filter((id) => buildFacts.regions[id].hasPort),
+      crossCountryLandBorders: [...new Set(buildFacts.regionIds.flatMap((id) => buildFacts.regions[id].neighbours
+        .filter((other) => buildFacts.regions[other].owner !== buildFacts.regions[id].owner)
+        .map((other) => [id, other].sort().join("|"))))].sort(),
+      gid0AllEmpty: regionsForVerify.features.every((feature) => (feature.properties.gid0 ?? "") === ""),
+      countries: Object.fromEntries(POLITY_ORDER.map((name) => [name, {
+        regions: buildFacts.regionIds.filter((id) => buildFacts.regions[id].owner === name),
+        areaKm2: Number(buildFacts.regionIds.filter((id) => buildFacts.regions[id].owner === name).reduce((sum, id) => sum + buildFacts.regions[id].areaKm2, 0).toFixed(3)),
+      }])),
+      polityColors: Object.fromEntries(POLITY_ORDER.map((name) => [name, bundle.assets.colors.data?.[name] ?? null])),
+      polityColorHex: Object.fromEntries(POLITY_ORDER.map((name) => [name, bundle.data.world.polityOverrides?.[name]?.color ?? ""])),
+      placement: {
+        placedFeatures: placedCoords.length,
+        markers: (worldForVerify.markers ?? []).length,
+        cities: (citiesForVerify.features ?? []).length,
+        units: (worldForVerify.units ?? []).length,
+        duplicateCoordinates: duplicateCoords,
+        minSeparationKm: Number(minSeparationKm.toFixed(3)),
+        minSeparationPair: minPair,
+        maxGameMeasureDeltaKm: Number(maxGameMeasureDelta.toFixed(6)),
+      },
+    },
+    markers: {
+      total: (worldForVerify.markers ?? []).length,
+      ports: (worldForVerify.markers ?? []).filter((marker) => marker.kind === "port").length,
+      details: (worldForVerify.markers ?? []).map((marker) => ({
+        id: marker.id, name: marker.name, kind: marker.kind, regionId: marker.regionId, ownerCode: marker.ownerCode, lng: marker.lng, lat: marker.lat, note: marker.note, status: marker.status,
+        inRegion: pointInRegion(regionsForVerify, marker.regionId, marker.lng, marker.lat),
+        distanceToRegionBoundaryKm: Number(distanceToRegionKm(regionsForVerify, marker.regionId, marker.lng, marker.lat).toFixed(2)),
+      })),
+    },
+    cities: {
+      total: (citiesForVerify.features ?? []).length,
+      names: (citiesForVerify.features ?? []).map((feature) => feature.properties.city),
+      capitals: (citiesForVerify.features ?? []).filter((feature) => feature.properties.capital === "primary").map((feature) => feature.properties.city),
+      details: (citiesForVerify.features ?? []).map((feature) => {
+        const lng = Number(feature.geometry.coordinates[0]);
+        const lat = Number(feature.geometry.coordinates[1]);
+        return {
+          city: feature.properties.city, country: feature.properties.country ?? "", capital: feature.properties.capital === "primary",
+          tier: feature.properties.tier, population: feature.properties.population, symbol: feature.properties.symbol ?? "",
+          lng, lat, regionId: regionOfPoint(regionsForVerify, lng, lat),
+        };
+      }),
+    },
+    units: {
+      total: bundleUnits.length,
+      land: bundleUnits.filter((unit) => unit.type !== "naval").length,
+      naval: bundleUnits.filter((unit) => unit.type === "naval").length,
+      byOwner: Object.fromEntries(POLITY_ORDER.map((name) => [name, {
+        land: bundleUnits.filter((unit) => unit.ownerCode === name && unit.type !== "naval").length,
+        naval: bundleUnits.filter((unit) => unit.ownerCode === name && unit.type === "naval").length,
+      }])),
+      ids: bundleUnits.map((unit) => unit.id),
+      names: bundleUnits.map((unit) => unit.name),
+      uniqueIds: new Set(bundleUnits.map((unit) => unit.id)).size === bundleUnits.length,
+      uniqueNames: new Set(bundleUnits.map((unit) => unit.name)).size === bundleUnits.length,
+      authored: bundleUnits,
+    },
+    isolated: {},
+    checks: [],
+    passed: false,
+    limitations: [
+      "Verification is API-level plus the client's own normalizeWorldState/MapFacts on the served data; no headless-browser/UI probe was run. The scenario is centred on (0,0) for the default camera (longitude 0, latitude 0, zoom 3.5): the 60 x 30 unit range (600 x 300 km nominal) spans x -30..30 and y -15..15, so the island (x -23..23, y ~-2.9..2.9), the border at x = 0 and the inshore ships sit in the opening view, and zooming out one step shows the whole range. The flat-sheet measure stretches y by latToY, so the measured world height is ~303.5 km, the island measures ~460 x 57 km and ~18,760 km², and the world rectangle ~182,092 km².",
+      "The build is done against src/Editor/exportPreset.js buildUnitsForGame and src/runtime/gameState.js normalizeUnitEntry as extended by naval-echelon (task-27). If those changes are reverted, the build fails explicitly and the bundle's optional unit fields would be dropped by the server read path.",
+      "The isolated server and its temp data dir (analysis/test-range-verify-data under the workspace root, port 3031) are stopped and removed by this script; port 3022 and analysis/emutopia-data are never touched.",
+      "No live server, live save or scenario outside scenarios/tiny-planet-test-range is modified. Importing into a live server is a separate manual step: POST the bundle JSON to /api/scenarios/import, or use the library's Import Scenario control.",
+      "world.worldRules carries economy mode 'off' exactly as specified. The engine's normalizeWorldRules (src/engine/economy/schema.js) knows the inactive mode as 'narrative' and coerces an unknown 'off' to its default 'constrained' on read; because the scenario also ships no economyDefinition and no runtime economy state, the ledger still never runs. The raw served world keeps mode 'off'.",
+    ],
+  };
+
+  // ---- isolated server: import bundle, create game, read runtime -------------
+  const dataPrep = prepareIsolatedDataDir();
+  verification.isolated = { dataDir: DATA_DIR, port: PORT, copiedFrom: dataPrep.copiedFrom, skipped: dataPrep.skipped };
+  const server = await startServer();
+  try {
+    const importResponse = await api("POST", "/api/scenarios/import", bundle);
+    if (!importResponse.ok) throw new Error(`scenario import failed (${importResponse.status}): ${importResponse.text.slice(0, 800)}`);
+    const importedScenario = importResponse.json.scenario;
+    const scenarioId = importedScenario.id;
+    verification.isolated.import = {
+      httpStatus: importResponse.status,
+      scenarioId,
+      name: importedScenario.name,
+      subtitle: importedScenario.subtitle,
+      eyebrow: importedScenario.eyebrow,
+      heroTitle: importedScenario.heroTitle,
+      heroSubtitle: importedScenario.heroSubtitle,
+      accentColor: importedScenario.accentColor,
+      features: importedScenario.features,
+      assetStatus: importResponse.json.assetStatus,
+    };
+
+    const listResponse = await api("GET", "/api/scenarios");
+    const listed = (listResponse.json?.scenarios ?? []).find((entry) => entry.id === scenarioId);
+    verification.isolated.library = {
+      httpStatus: listResponse.status,
+      listed: Boolean(listed),
+      listedName: listed?.name ?? "",
+      listedFeatures: listed?.features ?? null,
+      listedFrontsFeature: listed?.features?.fronts ?? null,
+      listedEconomyFeature: listed?.features?.economy ?? null,
+    };
+
+    const createResponse = await api("POST", "/api/games", {
+      id: "tiny-planet-session",
+      scenarioId,
+      name: "Tiny Planet Test Range Session",
+      setActive: true,
+    });
+    if (!createResponse.ok) throw new Error(`game create failed (${createResponse.status}): ${createResponse.text.slice(0, 800)}`);
+    const gameId = createResponse.json.game.id;
+    const gamesListResponse = await api("GET", "/api/games");
+    verification.isolated.game = {
+      httpStatus: createResponse.status,
+      gameId,
+      scenarioId: createResponse.json.game.scenarioId,
+      name: createResponse.json.game.name,
+      features: createResponse.json.game.features ?? {},
+      active: gamesListResponse.json?.activeGameId === gameId,
+      activeGameId: gamesListResponse.json?.activeGameId ?? "",
+    };
+
+    const gameResponse = await api("GET", `/api/games/${gameId}`);
+    if (!gameResponse.ok) throw new Error(`GET game failed (${gameResponse.status})`);
+    const gameData = gameResponse.json.data;
+    const gameWorld = gameData.world;
+    const gameFile = gameData.game;
+
+    const servedRegionsResponse = await api("GET", `/api/scenarios/${scenarioId}/assets/regionsGeojson`);
+    const servedCitiesResponse = await api("GET", `/api/scenarios/${scenarioId}/assets/citiesGeojson`);
+    const servedColorsResponse = await api("GET", `/api/scenarios/${scenarioId}/assets/colors`);
+    const servedRegions = servedRegionsResponse.json;
+    const servedCities = servedCitiesResponse.json;
+    const servedColors = servedColorsResponse.json;
+    const servedFacts = buildMapFacts({ regions: servedRegions, world: gameWorld });
+    const normalizedWorld = normalizeWorldState(gameWorld);
+
+    const regionSummary = (facts) => Object.fromEntries(facts.regionIds.map((id) => [id, {
+      name: facts.regions[id].name, owner: facts.regions[id].owner, typeId: facts.regions[id].typeId, isWater: facts.regions[id].isWater,
+      coastal: facts.regions[id].coastal, areaKm2: facts.regions[id].areaKm2, neighbours: facts.regions[id].neighbours,
+      seaNeighbours: facts.regions[id].seaNeighbours, hasPort: facts.regions[id].hasPort,
+    }]));
+
+    verification.isolated.runtime = {
+      gameGetStatus: gameResponse.status,
+      gameFile,
+      worldRules: gameWorld.worldRules,
+      projection: gameWorld.projection,
+      background: gameWorld.background,
+      customRegions: gameWorld.customRegions,
+      customCities: gameWorld.customCities,
+      ownerCodes: gameWorld.ownerCodes ?? null,
+      hasEconomyDefinition: Boolean(gameWorld.economyDefinition),
+      runtimeEconomyPresent: Object.hasOwn(gameWorld, "economy"),
+      regionsServed: Array.isArray(servedRegions?.features) ? servedRegions.features.length : 0,
+      citiesServed: Array.isArray(servedCities?.features) ? servedCities.features.length : 0,
+      colorsServed: servedColors,
+      markersServed: (gameWorld.markers ?? []).map((marker) => ({
+        id: marker.id, name: marker.name, kind: marker.kind, regionId: marker.regionId ?? null, ownerCode: marker.ownerCode ?? null,
+        lng: marker.lng, lat: marker.lat, note: marker.note ?? "", status: marker.status ?? null,
+      })),
+      servedUnits: (gameWorld.units ?? []).map(trimUnit),
+      normalizedUnits: (normalizedWorld.units ?? []).map(trimUnit),
+      normalizedWorld: {
+        wars: (normalizedWorld.wars ?? []).length,
+        battlefields: (normalizedWorld.battlefields ?? []).length,
+        markers: (normalizedWorld.markers ?? []).length,
+        units: (normalizedWorld.units ?? []).length,
+        pendingUnitOrders: (normalizedWorld.pendingUnitOrders ?? []).length,
+        projection: normalizedWorld.projection ?? null,
+        worldRules: normalizedWorld.worldRules ?? null,
+      },
+      raw: {
+        wars: gameWorld.wars ?? null,
+        battlefields: gameWorld.battlefields ?? null,
+        pendingUnitOrders: Array.isArray(gameWorld.pendingUnitOrders) ? gameWorld.pendingUnitOrders.length : 0,
+        scenarioFronts: gameWorld.scenarioFronts ?? null,
+      },
+      recomputedFingerprint: servedFacts.fingerprint,
+      fingerprintMatches: servedFacts.fingerprint === buildFacts.fingerprint,
+      servedMapMatchesBundle: servedFacts.fingerprint === buildFacts.fingerprint && sameJson(regionSummary(servedFacts), regionSummary(buildFacts)),
+      servedMap: {
+        regions: servedFacts.stats.regionCount,
+        landRegions: servedFacts.stats.landCount,
+        seaRegions: servedFacts.stats.waterCount,
+        landAdjacencyPairs: servedFacts.stats.landAdjacencyPairs,
+        adjacency: Object.fromEntries(servedFacts.regionIds.map((id) => [id, servedFacts.regions[id].neighbours])),
+        seaNeighbours: Object.fromEntries(servedFacts.regionIds.map((id) => [id, servedFacts.regions[id].seaNeighbours])),
+        areasKm2: Object.fromEntries(servedFacts.regionIds.map((id) => [id, servedFacts.regions[id].areaKm2])),
+      },
+    };
+
+    verification.checks = runChecks(verification, buildFacts, servedFacts, servedRegions, servedCities, servedColors);
+  } finally {
+    await stopServer(server);
+    const removed = await removeIsolatedDataDir();
+    verification.isolated.serverStopped = true;
+    verification.isolated.dataDirRemoved = removed;
+    verification.isolated.cleanup = { serverStopped: true, dataDirRemoved: removed, dataDir: DATA_DIR };
+  }
+
+  verification.checks.push({
+    name: "isolated verification used only port 3031 and the workspace temp data dir analysis/test-range-verify-data, then stopped the server and removed the temp dir (port 3022 and analysis/emutopia-data untouched)",
+    pass: verification.isolated.serverStopped === true && verification.isolated.dataDirRemoved === true && verification.isolated.port === 3031 && verification.isolated.dataDir === DATA_DIR,
+    detail: JSON.stringify({ port: verification.isolated.port, dataDir: verification.isolated.dataDir, serverStopped: verification.isolated.serverStopped, dataDirRemoved: verification.isolated.dataDirRemoved }),
+  });
+  verification.passed = verification.checks.every((check) => check.pass);
+  return verification;
+};
+
+// ---------------------------------------------------------------------------
+// Checks. Every expectation here is written out independently of the authoring
+// tables, so a typo in one side fails the build or the verification.
+// ---------------------------------------------------------------------------
+const runChecks = (verification, buildFacts, servedFacts, servedRegions, servedCities, servedColors) => {
+  const checks = [];
+  const add = (name, pass, detail = "") => checks.push({ name, pass: Boolean(pass), ...(detail ? { detail: String(detail) } : {}) });
+  const scn = verification.scenario;
+  const map = verification.map;
+  const runtime = verification.isolated.runtime;
+  const served = runtime.servedUnits;
+  const normalized = runtime.normalizedUnits;
+  const authored = verification.units.authored;
+  const markerRows = verification.markers.details;
+  const cityRows = verification.cities.details;
+  const servedById = Object.fromEntries(served.map((unit) => [unit.id, unit]));
+  const normalizedById = Object.fromEntries(normalized.map((unit) => [unit.id, unit]));
+  const authoredById = Object.fromEntries(authored.map((unit) => [unit.id, unit]));
+  const land = served.filter((unit) => unit.type !== "naval");
+  const ships = served.filter((unit) => unit.type === "naval");
+  const worldFlagsOff = runtime.projection?.type === "freeform";
+
+  // ---- bundle / scenario metadata -------------------------------------------
+  add("bundle is open-historia-scenario-bundle/2, full mode, version 2, with embedded regions/cities/colors assets and default cover/flags/basemaps",
+    verification.bundle.schema === "open-historia-scenario-bundle/2" && verification.bundle.version === 2 && verification.bundle.mode === "full"
+      && verification.bundle.assets.regionsGeojson?.mode === "embedded" && verification.bundle.assets.regionsGeojson?.dataKind === "FeatureCollection"
+      && verification.bundle.assets.citiesGeojson?.mode === "embedded" && verification.bundle.assets.citiesGeojson?.dataKind === "FeatureCollection"
+      && verification.bundle.assets.colors?.mode === "embedded"
+      && ["cover", "flags", "countries", "regions", "backgroundData", "ownBasemapsData"].every((key) => verification.bundle.assets[key]?.mode === "default"),
+    JSON.stringify({ schema: verification.bundle.schema, version: verification.bundle.version, mode: verification.bundle.mode, assets: Object.keys(verification.bundle.assets).length }));
+
+  add("scenario metadata, hero copy, description, accent colour and player country as specified",
+    scn.name === "Tiny Planet Test Range" && scn.subtitle === "Operational warfare proving ground" && scn.eyebrow === "Scenario"
+      && scn.heroTitle === "Tiny Planet Test Range" && scn.heroSubtitle === "An island, two coasts, twelve hulls apiece."
+      && /pure test and tuning world/i.test(scn.description) && /fronts are off/i.test(scn.description) && scn.accentColor === "#c56a4a"
+      && scn.playerCountry === "Redland" && scn.startDate === "2026-01-01" && scn.gameDate === "2026-01-01" && scn.difficulty === "standard" && scn.language === "English",
+    JSON.stringify({ name: scn.name, subtitle: scn.subtitle, eyebrow: scn.eyebrow, heroTitle: scn.heroTitle, heroSubtitle: scn.heroSubtitle, accentColor: scn.accentColor, playerCountry: scn.playerCountry }));
+
+  add("features: economy off with the engine-only plan, fronts off (battlefields false), air and navies left on; worldRules economy off",
+    sameJson(scn.features, { economy: { mode: "off", plan: "engine-only" }, fronts: { battlefields: false } })
+      && scn.features?.economy?.mode === "off" && scn.features?.economy?.plan === "engine-only"
+      && scn.features?.fronts?.battlefields === false && scn.features?.fronts?.air !== false && scn.features?.fronts?.navies !== false
+      && sameJson(scn.worldRules, { schemaVersion: 1, economy: { mode: "off", plan: "engine-only" } }),
+    JSON.stringify({ features: scn.features, worldRules: scn.worldRules }));
+
+  add("scenario carries no economy definition and no runtime economy state; isolated game creation succeeds without one",
+    runtime.hasEconomyDefinition === false && runtime.runtimeEconomyPresent === false && verification.isolated.game.httpStatus === 201 && verification.isolated.runtime.gameGetStatus === 200,
+    JSON.stringify({ hasEconomyDefinition: runtime.hasEconomyDefinition, runtimeEconomyPresent: runtime.runtimeEconomyPresent }));
+
+  add("freeform ultra-small planet centred on the origin: projection freeform/aspect 2/laidOut/scale line 10 km per unit, world rectangle -30..30 x -15..15 (600 x 300 km nominal; flat measure 600 x ~303.5 km), plain-sea background, customRegions and customCities on",
+    sameJson(runtime.projection, { type: "freeform", aspect: 2, laidOut: true, scale: { from: [0, 0], to: [1, 0], km: 10 } })
+      && sameJson(runtime.background, { kind: "plain" }) && runtime.customRegions === true && runtime.customCities === true
+      && map.measure.flat === true && map.measure.scaleKmPerDegree === 10 && map.measure.worldWidthKm === 600 && map.measure.worldHeightKm === 300,
+    JSON.stringify({ projection: runtime.projection, background: runtime.background, customRegions: runtime.customRegions, customCities: runtime.customCities, measure: map.measure }));
+
+  add("polities: Redland and Blueland only in the new-game country picker (#c94f4f / #4f7fc9, aliases and notes); no stock countries",
+    sameJson(runtime.ownerCodes, ["Blueland", "Redland"]) && sameJson(scn.ownerCodes, ["Blueland", "Redland"])
+      && sameJson(servedColors, { Redland: [201, 79, 79], Blueland: [79, 127, 201] })
+      && map.polityColorHex.Redland === "#c94f4f" && map.polityColorHex.Blueland === "#4f7fc9"
+      && POLITY_ORDER.every((name) => verification.map.polityColors[name] !== null)
+      && verification.isolated.library.listed === true && verification.isolated.library.listedName === "Tiny Planet Test Range",
+    JSON.stringify({ ownerCodes: runtime.ownerCodes, colors: servedColors, polityColorHex: map.polityColorHex }));
+
+  add("polity records keep names, aliases, notes, status active and colours",
+    POLITY_ORDER.every((name) => {
+      const expected = name === "Redland"
+        ? { code: "RED", hex: "#c94f4f", aliases: ["Redland", "Redland Republic"] }
+        : { code: "BLU", hex: "#4f7fc9", aliases: ["Blueland", "Blueland Federation"] };
+      const record = verification.bundle.polityOverrides?.[name];
+      return record && record.code === expected.code && record.name === name && record.color === expected.hex
+        && record.status === "active" && sameJson(record.aliases, expected.aliases) && typeof record.note === "string" && record.note.length > 20;
+    })
+      && sameJson(verification.bundle.regionOwnershipOverrides, { "RED-W": "Redland", "RED-E": "Redland", "BLU-W": "Blueland", "BLU-E": "Blueland" }),
+    JSON.stringify({ polityOverrides: verification.bundle.polityOverrides, regionOwnershipOverrides: verification.bundle.regionOwnershipOverrides }));
+
+  // ---- map facts (bundle and served) ----------------------------------------
+  add("MapFacts on the served map: 5 regions = 4 land + 1 sea, 3 land borders, 4 coastal land regions",
+    servedFacts.stats.regionCount === 5 && servedFacts.stats.landCount === 4 && servedFacts.stats.waterCount === 1
+      && servedFacts.stats.coastalLandCount === 4 && servedFacts.stats.landAdjacencyPairs === 3
+      && sameJson(servedFacts.regionIds, ["BLU-E", "BLU-W", "OCEAN", "RED-E", "RED-W"]),
+    JSON.stringify(servedFacts.stats));
+
+  add("land adjacency is the chain RED-W–RED-E–BLU-W–BLU-E; OCEAN touches all four land regions and has no land neighbours; all land regions coastal",
+    sameJson(servedFacts.regions["RED-W"].neighbours, ["RED-E"]) && sameJson(servedFacts.regions["RED-E"].neighbours, ["BLU-W", "RED-W"])
+      && sameJson(servedFacts.regions["BLU-W"].neighbours, ["BLU-E", "RED-E"]) && sameJson(servedFacts.regions["BLU-E"].neighbours, ["BLU-W"])
+      && servedFacts.regions.OCEAN.neighbours.length === 0
+      && ["RED-W", "RED-E", "BLU-W", "BLU-E"].every((id) => sameJson(servedFacts.regions[id].seaNeighbours, ["OCEAN"]) && servedFacts.regions[id].coastal === true)
+      && servedFacts.regions.OCEAN.seaNeighbours.length === 0 && servedFacts.regions.OCEAN.coastal === false,
+    JSON.stringify({ landAdjacency: Object.fromEntries(["RED-W", "RED-E", "BLU-W", "BLU-E"].map((id) => [id, servedFacts.regions[id].neighbours])), seaNeighbours: Object.fromEntries(["RED-W", "RED-E", "BLU-W", "BLU-E"].map((id) => [id, servedFacts.regions[id].seaNeighbours])) }));
+
+  add("region names, owners and types: Redland owns RED-W/RED-E, Blueland owns BLU-W/BLU-E, OCEAN is unowned sea; gid0 empty everywhere",
+    sameJson(servedFacts.regions["RED-W"].name, "Redland West") && servedFacts.regions["RED-W"].owner === "Redland" && servedFacts.regions["RED-W"].typeId === "land"
+      && servedFacts.regions["RED-E"].name === "Redland East" && servedFacts.regions["RED-E"].owner === "Redland"
+      && servedFacts.regions["BLU-W"].name === "Blueland West" && servedFacts.regions["BLU-W"].owner === "Blueland"
+      && servedFacts.regions["BLU-E"].name === "Blueland East" && servedFacts.regions["BLU-E"].owner === "Blueland"
+      && servedFacts.regions.OCEAN.name === "Open Ocean" && servedFacts.regions.OCEAN.owner === "" && servedFacts.regions.OCEAN.typeId === "sea" && servedFacts.regions.OCEAN.isWater === true
+      && servedRegions.features.every((feature) => (feature.properties.gid0 ?? "") === ""),
+    JSON.stringify(Object.fromEntries(servedFacts.regionIds.map((id) => [id, { name: servedFacts.regions[id].name, owner: servedFacts.regions[id].owner, typeId: servedFacts.regions[id].typeId }]))));
+
+  add("island area is sane and the four land regions plus the ocean hole tile the 600 x 300 km world rectangle exactly (flat-sheet measure: world rectangle 182,092 km², island 18,760 km², ocean 163,332 km²)",
+    ["RED-W", "RED-E", "BLU-W", "BLU-E"].every((id) => servedFacts.regions[id].areaKm2 > 2500 && servedFacts.regions[id].areaKm2 < 9000)
+      && map.totalLandAreaKm2 > 16000 && map.totalLandAreaKm2 < 28000 && map.oceanAreaKm2 > 140000
+      && Math.abs(servedFacts.regions.OCEAN.areaKm2 + map.totalLandAreaKm2 - map.worldRectAreaKm2) < 1
+      && sameJson(servedFacts.regions.OCEAN.bounds, { west: -30, south: -15, east: 30, north: 15 })
+      && map.placement.maxGameMeasureDeltaKm === 0,
+    JSON.stringify({ areasKm2: map.areasKm2, totalLandAreaKm2: map.totalLandAreaKm2, oceanAreaKm2: map.oceanAreaKm2, areaSumKm2: map.areaSumKm2, worldRectAreaKm2: map.worldRectAreaKm2 }));
+
+  add("the only cross-country land border is RED-E–BLU-W; the served map matches the bundle MapFacts (fingerprint, adjacency, sea links, areas, ports)",
+    sameJson(map.crossCountryLandBorders, ["BLU-W|RED-E"]) && runtime.servedMapMatchesBundle === true && runtime.fingerprintMatches === true
+      && sameJson(runtime.servedMap.adjacency, map.adjacency) && sameJson(runtime.servedMap.seaNeighbours, map.seaNeighbours) && sameJson(runtime.servedMap.areasKm2, map.areasKm2),
+    JSON.stringify({ crossCountryLandBorders: map.crossCountryLandBorders, fingerprint: buildFacts.fingerprint, servedFingerprint: runtime.recomputedFingerprint }));
+
+  // ---- cities and ports ------------------------------------------------------
+  add("4 cities: Redport and Redford (Redland, RED-W/RED-E), Bluehaven and Bluestone (Blueland, BLU-W/BLU-E); Redport and Bluehaven capitals; tier 2; 250k–600k people; all inside the island",
+    cityRows.length === 4 && sameJson(cityRows.map((row) => row.city).sort(), ["Bluehaven", "Bluestone", "Redford", "Redport"])
+      && sameJson(cityRows.filter((row) => row.capital).map((row) => row.city).sort(), ["Bluehaven", "Redport"])
+      && ["Redport", "Redford"].every((name) => cityRow(name)?.country === "Redland") && ["Bluehaven", "Bluestone"].every((name) => cityRow(name)?.country === "Blueland")
+      && ["Redport", "Redford"].every((name) => cityRow(name)?.regionId === (name === "Redport" ? "RED-W" : "RED-E"))
+      && ["Bluehaven", "Bluestone"].every((name) => cityRow(name)?.regionId === (name === "Bluehaven" ? "BLU-W" : "BLU-E"))
+      && cityRows.every((row) => row.tier === 2 && row.population >= 250000 && row.population <= 600000 && row.regionId && row.regionId !== "OCEAN")
+      && cityRows.every((row) => row.symbol === (row.capital ? "star" : ""))
+      && CITY_DEFS.every((def) => sameJson([cityRow(def.name)?.lng, cityRow(def.name)?.lat], def.coord) && cityRow(def.name)?.population === def.population && cityRow(def.name)?.tier === def.tier)
+      && servedCities.features.length === 4,
+    JSON.stringify(cityRows));
+
+  add("2 port markers: redport-harbour (RED-W) and bluehaven-harbour (BLU-W), kind port, inside the coast, within 35 km of their city; MapFacts detects hasPort on RED-W and BLU-W only",
+    markerRows.length === 2 && markerRows.every((row) => row.kind === "port" && row.status === "active" && row.note.length > 10)
+      && markerRow("redport-harbour")?.regionId === "RED-W" && markerRow("redport-harbour")?.name === "Redport Harbour" && markerRow("redport-harbour")?.ownerCode === "Redland"
+      && markerRow("bluehaven-harbour")?.regionId === "BLU-W" && markerRow("bluehaven-harbour")?.name === "Bluehaven Harbour" && markerRow("bluehaven-harbour")?.ownerCode === "Blueland"
+      && markerRows.every((row) => row.inRegion === true && row.distanceToRegionBoundaryKm > 0 && row.distanceToRegionBoundaryKm <= 6)
+      && kmBetween([markerRow("redport-harbour")?.lng ?? 0, markerRow("redport-harbour")?.lat ?? 0], [cityRow("Redport")?.lng ?? 9e9, cityRow("Redport")?.lat ?? 9e9]) <= 35
+      && kmBetween([markerRow("bluehaven-harbour")?.lng ?? 0, markerRow("bluehaven-harbour")?.lat ?? 0], [cityRow("Bluehaven")?.lng ?? 9e9, cityRow("Bluehaven")?.lat ?? 9e9]) <= 35
+      && sameJson(map.portRegions, ["BLU-W", "RED-W"]) && servedFacts.regions["RED-W"].hasPort === true && servedFacts.regions["BLU-W"].hasPort === true
+      && servedFacts.regions["RED-E"].hasPort === false && servedFacts.regions["BLU-E"].hasPort === false,
+    JSON.stringify({ markers: markerRows, portRegions: map.portRegions }));
+
+  add("all 46 placed points (2 ports, 4 cities, 40 units) have distinct coordinates and are at least 1.5 km apart; distances agree with the game's own freeform measure",
+    map.placement.placedFeatures === 46 && map.placement.markers === 2 && map.placement.cities === 4 && map.placement.units === 40
+      && map.placement.duplicateCoordinates === 0 && map.placement.minSeparationKm >= 1.5 && map.placement.maxGameMeasureDeltaKm === 0,
+    JSON.stringify(map.placement));
+
+  // ---- unit roster -----------------------------------------------------------
+  add("40 units = 16 land + 24 naval; 8 land + 12 ships per side; Redland and Blueland only; unique ids and names",
+    served.length === 40 && land.length === 16 && ships.length === 24
+      && POLITY_ORDER.every((name) => land.filter((unit) => unit.ownerCode === name).length === 8 && ships.filter((unit) => unit.ownerCode === name).length === 12)
+      && served.every((unit) => POLITY_ORDER.includes(unit.ownerCode))
+      && new Set(served.map((unit) => unit.id)).size === 40 && new Set(served.map((unit) => unit.name)).size === 40
+      && sameJson([...new Set(served.map((unit) => unit.id))].sort(), [...Object.keys(EXPECTED_LAND), ...Object.keys(EXPECTED_SHIPS)].sort()),
+    JSON.stringify({ total: served.length, land: land.length, ships: ships.length, byOwner: verification.units.byOwner }));
+
+  add("every unit is idle at strength 100 with a note and composition, source scenario, its own regionId, and no committedTo / pending orders; the served units equal the authored bundle units",
+    served.every((unit) => unit.status === "idle" && unit.strength === 100 && unit.source === "scenario" && unit.composition.length > 0 && unit.note.length > 0)
+      && served.every((unit) => !unit.hasCommittedTo) && !served.some((unit) => Object.hasOwn(unit, "committedTo"))
+      && served.every((unit) => unit.regionId === (EXPECTED_LAND[unit.id]?.[4] ?? "OCEAN"))
+      && runtime.raw.pendingUnitOrders === 0 && runtime.normalizedWorld.pendingUnitOrders === 0
+      && sameJson([...served].sort((a, b) => a.id.localeCompare(b.id)), [...authored].sort((a, b) => a.id.localeCompare(b.id))),
+    JSON.stringify({ statuses: [...new Set(served.map((unit) => unit.status))], strengths: [...new Set(served.map((unit) => unit.strength))], committedToCount: served.filter((unit) => unit.hasCommittedTo).length }));
+
+  // ---- land order of battle ---------------------------------------------------
+  const landRows = land.map((unit) => {
+    const expected = EXPECTED_LAND[unit.id];
+    return { id: unit.id, owner: unit.ownerCode, type: unit.type, echelon: unit.echelon, maneuverClass: unit.maneuverClass, regionId: unit.regionId, ok: Boolean(expected) && unit.ownerCode === expected[0] && unit.type === expected[1] && unit.echelon === expected[2] && unit.maneuverClass === expected[3] && unit.regionId === expected[4] && unit.shipClass === null && unit.hitPoints === null && unit.payload === null && unit.hasPayload === false };
+  });
+  add("all 16 land units carry the exact echelon and maneuverClass contract (battalions incl. irregular, armour, mechanised and artillery; one infantry brigade, one armoured division, one capital garrison per side) and no naval fields",
+    landRows.length === 16 && landRows.every((row) => row.ok)
+      && POLITY_ORDER.every((name) => {
+        const rows = landRows.filter((row) => row.owner === name);
+        const count = (echelon) => rows.filter((row) => row.echelon === echelon).length;
+        return count("battalion") === 6 && count("brigade") === 1 && count("division") === 1
+          && sameJson([...new Set(rows.map((row) => row.maneuverClass))].sort(), ["armour", "artillery", "garrison", "infantry", "irregular", "mechanized"]);
+      }),
+    JSON.stringify(landRows));
+
+  add("land units stand inside their own land regions: Redland 7 in RED-E near the border + 1 garrison in RED-W near Redport; Blueland 7 in BLU-W near the border + 1 garrison in BLU-E near Bluestone; all ≥ 1.5 km from every city and marker",
+    land.every((unit) => pointInRegion(servedRegions, unit.regionId, unit.lng, unit.lat))
+      && land.filter((unit) => unit.ownerCode === "Redland" && unit.regionId === "RED-E").length === 7
+      && land.filter((unit) => unit.ownerCode === "Redland" && unit.regionId === "RED-W").length === 1
+      && land.filter((unit) => unit.ownerCode === "Blueland" && unit.regionId === "BLU-W").length === 7
+      && land.filter((unit) => unit.ownerCode === "Blueland" && unit.regionId === "BLU-E").length === 1
+      && kmBetween([servedById["red-capital-garrison"].lng, servedById["red-capital-garrison"].lat], [cityRow("Redport").lng, cityRow("Redport").lat]) <= 35
+      && kmBetween([servedById["blue-capital-garrison"].lng, servedById["blue-capital-garrison"].lat], [cityRow("Bluestone").lng, cityRow("Bluestone").lat]) <= 35
+      && ["Redland", "Blueland"].every((name) => {
+        const border = land.filter((unit) => unit.ownerCode === name && (unit.regionId === (name === "Redland" ? "RED-E" : "BLU-W")));
+        return border.length === 7 && border.every((unit) => Math.abs(unit.lng) * 10 <= 50) && Math.min(...border.map((unit) => Math.abs(unit.lng) * 10)) <= 15;
+      })
+      && land.every((unit) => cityRows.every((city) => kmBetween([unit.lng, unit.lat], [city.lng, city.lat]) >= 1.5))
+      && land.every((unit) => markerRows.every((marker) => kmBetween([unit.lng, unit.lat], [marker.lng, marker.lat]) >= 1.5)),
+    JSON.stringify({
+      regionCounts: Object.fromEntries(["Redland", "Blueland"].flatMap((name) => ["RED-W", "RED-E", "BLU-W", "BLU-E"].map((regionId) => [`${name}|${regionId}`, land.filter((unit) => unit.ownerCode === name && unit.regionId === regionId).length]))),
+      nearestToBorderKm: Object.fromEntries(["Redland", "Blueland"].map((name) => [name, Number(Math.min(...land.filter((unit) => unit.ownerCode === name && unit.regionId === (name === "Redland" ? "RED-E" : "BLU-W")).map((unit) => Math.abs(unit.lng) * 10)).toFixed(2))])),
+      garrisons: {
+        red: servedById["red-capital-garrison"] ? { kmToRedport: Number(kmBetween([servedById["red-capital-garrison"].lng, servedById["red-capital-garrison"].lat], [cityRow("Redport").lng, cityRow("Redport").lat]).toFixed(1)) } : null,
+        blue: servedById["blue-capital-garrison"] ? { kmToBluestone: Number(kmBetween([servedById["blue-capital-garrison"].lng, servedById["blue-capital-garrison"].lat], [cityRow("Bluestone").lng, cityRow("Bluestone").lat]).toFixed(1)) } : null,
+      },
+    }));
+
+  // ---- fleets -----------------------------------------------------------------
+  const shipRows = ships.map((unit) => ({
+    id: unit.id, owner: unit.ownerCode, type: unit.type, shipClass: unit.shipClass, maneuverClass: unit.maneuverClass, echelon: unit.echelon,
+    regionId: unit.regionId, lng: unit.lng, lat: unit.lat, hitPoints: unit.hitPoints, maxHitPoints: unit.maxHitPoints, payload: unit.payload,
+  }));
+  const classesByOwner = Object.fromEntries(POLITY_ORDER.map((name) => [name, ships.filter((unit) => unit.ownerCode === name).map((unit) => unit.shipClass).sort()]));
+  add("24 ships: all 12 classes exactly once per side (carrier, arsenal-cruiser, cruiser, destroyer, frigate, attack-submarine, cruise-submarine, ballistic-submarine, replenishment-ship, uav-carrier, helicopter-carrier, lst), type naval, maneuverClass naval, no echelon",
+    ships.length === 24
+      && POLITY_ORDER.every((name) => sameJson(classesByOwner[name], [...SHIP_CLASS_ORDER].sort()))
+      && ships.every((unit) => unit.type === "naval" && unit.maneuverClass === "naval" && unit.echelon === null && unit.regionId === "OCEAN"),
+    JSON.stringify({ classesByOwner, type: [...new Set(ships.map((unit) => unit.type))], maneuverClass: [...new Set(ships.map((unit) => unit.maneuverClass))] }));
+
+  add("all 24 ships are in open water: regionId OCEAN, inside the OCEAN polygon, outside the island and outside every land region, within world -30..30 x -15..15; Redland mostly south (10) / west (3), Blueland mostly north (10) / east (3)",
+    ships.every((unit) => unit.regionId === "OCEAN" && pointInRegion(servedRegions, "OCEAN", unit.lng, unit.lat) && !pointInAnyLand(servedRegions, unit.lng, unit.lat)
+      && unit.lng >= -30 && unit.lng <= 30 && unit.lat >= -15 && unit.lat <= 15)
+      && ships.filter((unit) => unit.ownerCode === "Redland").every((unit) => unit.lat < -3 || unit.lng < -23)
+      && ships.filter((unit) => unit.ownerCode === "Blueland").every((unit) => unit.lat > 3 || unit.lng > 23)
+      && ships.filter((unit) => unit.ownerCode === "Redland" && unit.lat < -3).length === 10
+      && ships.filter((unit) => unit.ownerCode === "Redland" && unit.lng < -23).length === 3
+      && ships.filter((unit) => unit.ownerCode === "Blueland" && unit.lat > 3).length === 10
+      && ships.filter((unit) => unit.ownerCode === "Blueland" && unit.lng > 23).length === 3,
+    JSON.stringify({ red: { south: ships.filter((unit) => unit.ownerCode === "Redland" && unit.lat < -3).length, west: ships.filter((unit) => unit.ownerCode === "Redland" && unit.lng < -23).length }, blue: { north: ships.filter((unit) => unit.ownerCode === "Blueland" && unit.lat > 3).length, east: ships.filter((unit) => unit.ownerCode === "Blueland" && unit.lng > 23).length }, positions: Object.fromEntries(ships.map((unit) => [unit.id, [unit.lng, unit.lat]])) }));
+
+  add("every ship carries its class max hit points (hitPoints = maxHitPoints) and the exact expected payload, respecting class capacity and ballistic-OR-cruise exclusivity",
+    ships.every((unit) => {
+      const expected = EXPECTED_SHIPS[unit.id];
+      return expected && unit.shipClass === expected[1] && unit.hitPoints === expected[2] && unit.maxHitPoints === expected[2]
+        && sameJson(payloadTuple(unit.payload), expected[3]) && sameJson(Object.keys(unit.payload ?? {}).sort(), [...PAYLOAD_KEYS].sort())
+        && payloadError(unit.shipClass, unit.payload) === null;
+    }),
+    JSON.stringify(shipRows.map((row) => ({ id: row.id, cls: row.shipClass, hp: `${row.hitPoints}/${row.maxHitPoints}`, payload: row.payload }))));
+
+  add("payload design is demonstrated: Redland carrier air 4 + cruise 72 vs Blueland air 6 + cruise 36; Redland arsenal/ cruiser carry ballistic missiles (36/18) while Blueland's carry cruise (72/36); destroyer 2 and frigate 0.5 interceptors; submarines 18; uav-carrier 2/36; helicopter-carrier 2; attack-submarine/replenishment/lst all zero",
+    sameJson(payloadTuple(servedById["red-carrier"].payload), [4, 0, 72, 0]) && sameJson(payloadTuple(servedById["blue-carrier"].payload), [6, 0, 36, 0])
+      && sameJson(payloadTuple(servedById["red-arsenal-cruiser"].payload), [0, 36, 0, 4]) && sameJson(payloadTuple(servedById["blue-arsenal-cruiser"].payload), [0, 0, 72, 4])
+      && sameJson(payloadTuple(servedById["red-cruiser"].payload), [0, 18, 0, 3]) && sameJson(payloadTuple(servedById["blue-cruiser"].payload), [0, 0, 36, 3])
+      && ["red-destroyer", "blue-destroyer"].every((id) => sameJson(payloadTuple(servedById[id].payload), [0, 0, 0, 2]))
+      && ["red-frigate", "blue-frigate"].every((id) => sameJson(payloadTuple(servedById[id].payload), [0, 0, 0, 0.5]))
+      && ["red-cruise-submarine", "blue-cruise-submarine"].every((id) => sameJson(payloadTuple(servedById[id].payload), [0, 0, 18, 0]))
+      && ["red-ballistic-submarine", "blue-ballistic-submarine"].every((id) => sameJson(payloadTuple(servedById[id].payload), [0, 18, 0, 0]))
+      && ["red-uav-carrier", "blue-uav-carrier"].every((id) => sameJson(payloadTuple(servedById[id].payload), [2, 0, 36, 0]))
+      && ["red-helicopter-carrier", "blue-helicopter-carrier"].every((id) => sameJson(payloadTuple(servedById[id].payload), [2, 0, 0, 0]))
+      && ["red-attack-submarine", "blue-attack-submarine", "red-replenishment-ship", "blue-replenishment-ship", "red-lst", "blue-lst"].every((id) => sameJson(payloadTuple(servedById[id].payload), [0, 0, 0, 0])),
+    JSON.stringify({ redCarrier: servedById["red-carrier"]?.payload, blueCarrier: servedById["blue-carrier"]?.payload, redArsenal: servedById["red-arsenal-cruiser"]?.payload, blueArsenal: servedById["blue-arsenal-cruiser"]?.payload }));
+
+  // ---- schema survival through the server read path ---------------------------
+  const fields = ["echelon", "maneuverClass", "shipClass", "hitPoints", "maxHitPoints", "payload", "regionId", "ownerCode", "type"];
+  const normalizationDiff = served.filter((unit) => {
+    const next = normalizedById[unit.id];
+    if (!next) return true;
+    return fields.some((key) => !sameJson(unit[key], next[key])) || unit.hasPayload !== next.hasPayload || next.hasCommittedTo !== false;
+  });
+  add("all optional unit fields survive the server read and the client's normalizeWorldState: echelon, maneuverClass, shipClass, hitPoints, maxHitPoints and the full payload on the served game world match the authored expectation",
+    normalized.length === 40 && normalizationDiff.length === 0
+      && POLITY_ORDER.every((name) => {
+        const landRowsNorm = normalized.filter((unit) => unit.ownerCode === name && unit.type !== "naval");
+        const shipRowsNorm = normalized.filter((unit) => unit.ownerCode === name && unit.type === "naval");
+        return landRowsNorm.every((unit) => {
+          const expected = EXPECTED_LAND[unit.id];
+          return expected && unit.echelon === expected[2] && unit.maneuverClass === expected[3] && unit.regionId === expected[4] && unit.shipClass === null && unit.hitPoints === null && unit.payload === null && unit.hasPayload === false;
+        }) && shipRowsNorm.every((unit) => {
+          const expected = EXPECTED_SHIPS[unit.id];
+          return expected && unit.shipClass === expected[1] && unit.maneuverClass === "naval" && unit.echelon === null && unit.hitPoints === expected[2] && unit.maxHitPoints === expected[2] && sameJson(payloadTuple(unit.payload), expected[3]) && unit.hasPayload === true && unit.regionId === "OCEAN";
+        });
+      })
+      && normalized.filter((unit) => unit.type === "naval" && unit.shipClass).length === 24
+      && normalized.filter((unit) => unit.type !== "naval" && unit.echelon).length === 16,
+    JSON.stringify({ servedUnits: served.length, normalizedUnits: normalized.length, normalizationDiff: normalizationDiff.map((unit) => unit.id), sampleShip: normalizedById["blue-arsenal-cruiser"] ?? null, sampleLand: normalizedById["red-1st-armoured-division"] ?? null }));
+
+  // ---- no war ----------------------------------------------------------------
+  add("no starting war: zero wars, zero battlefields, zero pending unit orders, no scenario fronts and no unit committedTo; normalized world also has zero wars and battlefields",
+    sameJson(runtime.raw.wars ?? [], []) && sameJson(runtime.raw.battlefields ?? [], [])
+      && runtime.normalizedWorld.wars === 0 && runtime.normalizedWorld.battlefields === 0 && runtime.raw.pendingUnitOrders === 0
+      && runtime.raw.scenarioFronts === null && !served.some((unit) => unit.hasCommittedTo),
+    JSON.stringify({ wars: runtime.raw.wars, battlefields: runtime.raw.battlefields, normalizedWars: runtime.normalizedWorld.wars, normalizedBattlefields: runtime.normalizedWorld.battlefields, scenarioFronts: runtime.raw.scenarioFronts }));
+
+  // ---- server features -------------------------------------------------------
+  add("isolated import and library listing serve the scenario features: fronts off (battlefields false, air and navies not disabled) and economy mode off with engine-only plan",
+    verification.isolated.import.httpStatus === 201 && verification.isolated.import.scenarioId === "tiny-planet-test-range"
+      && verification.isolated.library.listed === true
+      && verification.isolated.import.features?.fronts?.battlefields === false
+      && verification.isolated.library.listedFrontsFeature?.battlefields === false
+      && verification.isolated.library.listedFrontsFeature?.air !== false && verification.isolated.library.listedFrontsFeature?.navies !== false
+      && verification.isolated.import.features?.economy?.mode === "off" && verification.isolated.import.features?.economy?.plan === "engine-only"
+      && verification.isolated.library.listedEconomyFeature?.mode === "off" && verification.isolated.library.listedEconomyFeature?.plan === "engine-only",
+    JSON.stringify({ importFeatures: verification.isolated.import.features, listedFeatures: verification.isolated.library.listedFeatures }));
+
+  add("new game tiny-planet-session is created from the scenario, active on the isolated server, loads with GET 200, and serves 5 regions, 4 cities, 2 markers, 40 units and both polity colours",
+    verification.isolated.game.gameId === "tiny-planet-session" && verification.isolated.game.scenarioId === "tiny-planet-test-range"
+      && verification.isolated.game.active === true && runtime.gameGetStatus === 200
+      && runtime.regionsServed === 5 && runtime.citiesServed === 4 && runtime.markersServed.length === 2 && runtime.servedUnits.length === 40
+      && sameJson(servedColors, { Redland: [201, 79, 79], Blueland: [79, 127, 201] })
+      && sameJson(runtime.markersServed.map((marker) => marker.id).sort(), ["bluehaven-harbour", "redport-harbour"]),
+    JSON.stringify({ game: verification.isolated.game, regionsServed: runtime.regionsServed, citiesServed: runtime.citiesServed, markersServed: runtime.markersServed.length, unitsServed: runtime.servedUnits.length }));
+
+  add("served world rules and flags match the bundle: worldRules economy off/engine-only, plain background, freeform projection, customRegions/customCities true, ownerCodes Redland + Blueland, no economy definition or runtime economy",
+    sameJson(runtime.worldRules, { schemaVersion: 1, economy: { mode: "off", plan: "engine-only" } })
+      && runtime.normalizedWorld.worldRules?.schemaVersion === 1 && runtime.normalizedWorld.worldRules?.economy?.plan === "engine-only"
+      && sameJson(runtime.projection, { type: "freeform", aspect: 2, laidOut: true, scale: { from: [0, 0], to: [1, 0], km: 10 } })
+      && sameJson(runtime.background, { kind: "plain" }) && runtime.customRegions === true && runtime.customCities === true
+      && sameJson(runtime.ownerCodes, ["Blueland", "Redland"]) && runtime.hasEconomyDefinition === false && runtime.runtimeEconomyPresent === false,
+    JSON.stringify({ worldRules: runtime.worldRules, normalizedWorldRules: runtime.normalizedWorld.worldRules, projection: runtime.projection, background: runtime.background, ownerCodes: runtime.ownerCodes }));
+
+  function cityRow(name) {
+    return cityRows.find((row) => row.city === name) ?? null;
+  }
+  function markerRow(id) {
+    return markerRows.find((row) => row.id === id) ?? null;
+  }
+
+  return checks;
+};
+
+// ---------------------------------------------------------------------------
+// Main
+// ---------------------------------------------------------------------------
+const built = await buildScenario();
+let written = null;
+if (!VERIFY_ONLY) {
+  written = writeBuild(built);
+  console.log(`[build] bundle ${BUNDLE_PATH} (${written.bundleBytes} bytes)`);
+  console.log(`[build] map ${built.facts.fingerprint}: ${built.facts.stats.regionCount} regions (${built.facts.stats.landCount} land, ${built.facts.stats.waterCount} sea, ${built.facts.stats.landAdjacencyPairs} land borders), ${built.facts.regionIds.filter((id) => built.facts.regions[id].hasPort).length} port regions, ${built.seed.world.markers.length} markers, ${built.citiesFC.features.length} cities, ${built.seed.world.units.length} units (${built.seed.world.units.filter((unit) => unit.type === "naval").length} ships)`);
+  console.log(`[build] source files in ${path.join(OUT_DIR, "source")}`);
+}
+if (BUILD_ONLY && !VERIFY_ONLY) process.exit(0);
+
+const verification = await verifyIsolated(built);
+if (!written) verification.bundle.bytes = fs.statSync(BUNDLE_PATH).size;
+fs.writeFileSync(VERIFICATION_PATH, `${JSON.stringify(verification, null, 2)}\n`, "utf8");
+console.log(`[verify] ${verification.passed ? "PASS" : "FAIL"} — ${verification.checks.filter((check) => check.pass).length}/${verification.checks.length} checks`);
+for (const check of verification.checks) {
+  console.log(`${check.pass ? "  ok  " : "  FAIL"} ${check.name}${check.pass ? "" : ` :: ${check.detail ?? ""}`}`);
+}
+console.log(`[verify] report ${VERIFICATION_PATH}`);
+if (!verification.passed) process.exitCode = 1;

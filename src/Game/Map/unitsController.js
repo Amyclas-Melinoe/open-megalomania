@@ -28,6 +28,7 @@ import {
 } from "../../runtime/gameState.js";
 import { activeWars } from "../../runtime/gameFeatures.js";
 import { wrapLng } from "../../runtime/unitMotion.js";
+import { navalClassLabel } from "../../runtime/navalVessels.js";
 import { applyUnitHoldOrder, applyUnitMoveOrder } from "../../runtime/unitMapOrders.js";
 import { TURN_RUNNING_NOTE, isSimulationBusy } from "../AI/simulationStatus.js";
 
@@ -528,13 +529,37 @@ export const revertUnitOrder = async (revert) => {
     })));
 };
 
+// What a deployed formation is, for the model's picture: echelon, role and ship
+// class — only the parts the record actually carries. A plain deploy reads as
+// before.
+// i18n-ignore: the order as the model reads it, never shown.
+const describeDeployRole = (unit) => {
+  const role = [];
+  if (unit.echelon) role.push(`${unit.echelon} echelon`);
+  if (unit.maneuverClass) role.push(unit.maneuverClass);
+  else if (unit.irregular === true) role.push("irregular");
+  else if (unit.mechanized === true) role.push("mechanized");
+  const roleText = role.length ? `, ${role.join(", ")}` : "";
+  const shipText = unit.shipClass ? `, ${navalClassLabel(unit.shipClass)} (${unit.shipClass})` : "";
+  return `${roleText}${shipText}`;
+};
+
 // Resolves to { ok: true } once the unit and its Deploy request are both
 // saved, else to { ok: false, error } with neither left behind.
 // Null when a turn is running and nothing was placed.
 // A type the scenario does not allow (world.allowedUnitTypes) is refused,
 // placing nothing: the Forces panel only offers those, and this holds the rule
 // for every other caller too (the advisor's one-click deployments).
-export const deployUnit = async ({ type, strength, name, composition, lng, lat }) => {
+//
+// Optional formation role and ship class (the Forces panel's form passes them
+// through the armed deploy mode): `echelon`, `maneuverClass`, `shipClass`, and
+// for a ship `hitPoints`/`payload` when a caller supplies them. They are
+// validated by normalizeUnitEntry: an unrecognised value is dropped, never
+// stored, so a bad ship class cannot leave a broken vessel on the map — the
+// unit deploys as an unclassified formation instead. A valid ship class brings
+// its class's hit points and default loadout unless the caller gave its own
+// (which the normaliser clamps and makes mutually exclusive).
+export const deployUnit = async ({ type, strength, name, composition, lng, lat, echelon, maneuverClass, shipClass, hitPoints, payload }) => {
   if (unitsLocked()) return null;
   if (!playerCode) await bootstrap();
   if (!isDeployableType(type, effectiveAllowedUnitTypes())) return { ok: false, error: UNIT_TYPE_NOT_ALLOWED };
@@ -548,6 +573,11 @@ export const deployUnit = async ({ type, strength, name, composition, lng, lat }
     composition,
     lng,
     lat,
+    ...(echelon !== undefined ? { echelon } : {}),
+    ...(maneuverClass !== undefined ? { maneuverClass } : {}),
+    ...(shipClass !== undefined ? { shipClass } : {}),
+    ...(hitPoints !== undefined ? { hitPoints } : {}),
+    ...(payload !== undefined ? { payload } : {}),
     ownerCode: playerCode || "PLAYER",
     source: "player",
     status: "pending",
@@ -559,7 +589,7 @@ export const deployUnit = async ({ type, strength, name, composition, lng, lat }
   if (allowedNow && !allowedNow.includes(unit.type)) return { ok: false, error: UNIT_TYPE_NOT_ALLOWED };
   // i18n-ignore: the order as the model reads it.
   const text =
-    `Deploy request: ${name || type} (${type}, strength ${strength}% of establishment` +
+    `Deploy request: ${name || type} (${type}, strength ${strength}% of establishment${describeDeployRole(unit)}` +
     `${composition ? `, ${composition}` : ""}, owner ${playerCode || "PLAYER"}) at ` +
     `lat ${unit.lat.toFixed(2)}, lng ${unit.lng.toFixed(2)}. Currently pending — confirm it into the order of battle, ` +
     `reposition it, or reject it as the front and logistics allow.`;

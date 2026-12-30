@@ -74,11 +74,14 @@ const SCENARIO = Object.freeze({
   description:
     "Five years. Two rivals. One contested archipelago. Emutopia fields a $2,099B economy and a $167B military against Kiwiland's $312B economy and $31B military, while the Cassowary Rebels have declared a breakaway state in North-East Australia. Run your factories, set your tax rate, build and expand sites, and see who can out-produce the other over Kaguland.",
   accentColor: "#3f9e8c",
-  features: { economy: { mode: "constrained", plan: "engine-only" } },
+  // Fronts are off for this scenario: land war is fought by the operational
+  // formations (contact, engagements, site capture), never by the front
+  // engine. Air and navies stay on so aircraft and fleets can still be raised.
+  features: { economy: { mode: "constrained", plan: "engine-only" }, fronts: { battlefields: false } },
   countryNameOverrides: {},
   playerCountry: "Emutopia",
 });
-const FEATURES = { economy: { mode: "constrained", plan: "engine-only" } };
+const FEATURES = { economy: { mode: "constrained", plan: "engine-only" }, fronts: { battlefields: false } };
 const WORLD_RULES = { schemaVersion: 1, economy: { mode: "constrained", plan: "engine-only" } };
 
 // ---------------------------------------------------------------------------
@@ -662,17 +665,17 @@ const LANDMARK_DEFS = [
 // UNIT_TYPES: infantry, armor, air, naval, artillery, garrison. Coordinates
 // are placed near the anchor city, inside its region and clear of every site.
 const UNIT_DEFS = [
-  { id: "emu-1st-cassowary-guards", name: "1st Cassowary Guards", type: "infantry", owner: "Emutopia", at: "Darwin", offset: [0.25, 0.10], composition: "3 light infantry battalions", note: "Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency." },
-  { id: "emu-canberra-capital-guards", name: "Canberra Capital Guards", type: "infantry", owner: "Emutopia", at: "Canberra", offset: [0.08, 0.12], composition: "1 light infantry battalion", note: "Emutopia's capital infantry battalion, on station at Canberra." },
-  { id: "emu-sunward-armoured", name: "Sunward Armoured Group", type: "armor", owner: "Emutopia", at: "Adelaide", offset: [0.40, 0.10], composition: "2 MBT battalions", note: "Emutopia's mobile reserve on the Sunward Plains." },
+  { id: "emu-1st-cassowary-guards", name: "1st Cassowary Guards", type: "infantry", owner: "Emutopia", at: "Darwin", offset: [0.25, 0.10], echelon: "brigade", maneuverClass: "infantry", composition: "3 light infantry battalions", note: "Northern brigade near Darwin and Katherine; keeps an eye on the Cassowary insurgency." },
+  { id: "emu-canberra-capital-guards", name: "Canberra Capital Guards", type: "infantry", owner: "Emutopia", at: "Canberra", offset: [0.08, 0.12], echelon: "battalion", maneuverClass: "infantry", composition: "1 light infantry battalion", note: "Emutopia's capital infantry battalion, on station at Canberra." },
+  { id: "emu-sunward-armoured", name: "Sunward Armoured Group", type: "armor", owner: "Emutopia", at: "Adelaide", offset: [0.40, 0.10], echelon: "brigade", maneuverClass: "armour", composition: "3 armoured battalions", note: "Emutopia's mobile reserve on the Sunward Plains." },
   { id: "emu-coral-sea-fleet", name: "Coral Sea Fleet", type: "naval", owner: "Emutopia", at: "Sydney", offset: [-0.55, 0.25], composition: "Surface task group", note: "Emutopia's principal fleet, based at Port Jackson." },
-  { id: "kiw-auckland-rifles", name: "Auckland Rifles", type: "infantry", owner: "Kiwiland", at: "Auckland", offset: [0.20, 0.15], composition: "2 light infantry battalions", note: "Kiwiland's northern division." },
-  { id: "kiw-wellington-city-rifles", name: "Wellington City Rifles", type: "infantry", owner: "Kiwiland", at: "Wellington", offset: [-0.08, 0.14], composition: "1 light infantry battalion", note: "Kiwiland's capital infantry battalion, on station at Wellington." },
-  { id: "kiw-wellington-guards", name: "Wellington Guards", type: "garrison", owner: "Kiwiland", at: "Wellington", offset: [0.25, 0.10], composition: "1 light infantry battalion, 4,000 shells", note: "Capital garrison at the Cook Strait approaches." },
-  { id: "kiw-southern-air-wing", name: "Southern Air Wing", type: "air", owner: "Kiwiland", at: "Christchurch", offset: [-0.30, 0.20], composition: "Air defence squadron", note: "Covers the South Island and the Kaguland passage." },
-  { id: "csw-cairns-guards", name: "Cairns People's Guards", type: "infantry", owner: "Cassowary Rebels", at: "Cairns", offset: [0.14, 0.10], composition: "1 light infantry battalion", note: "The Cassowary Rebels' capital infantry battalion, mustered at Cairns." },
-  { id: "kag-driftwood-volunteers", name: "Driftwood Volunteers", type: "infantry", owner: "Kaguland", at: "Driftwood Landing", offset: [0.05, -0.12], composition: "1 light infantry battalion", note: "Kaguland's small home force." },
-  { id: "kag-kagu-home-guard", name: "Kagu Home Guard", type: "garrison", owner: "Kaguland", at: "Port Kagu", offset: [-0.10, 0.10], composition: "500 artillery shells", note: "A token garrison in the Kagu Isles." },
+  { id: "kiw-auckland-rifles", name: "Auckland Rifles", type: "infantry", owner: "Kiwiland", at: "Auckland", offset: [0.20, 0.15], echelon: "brigade", maneuverClass: "infantry", composition: "3 light infantry battalions", note: "Kiwiland's northern brigade." },
+  { id: "kiw-wellington-city-rifles", name: "Wellington City Rifles", type: "infantry", owner: "Kiwiland", at: "Wellington", offset: [-0.08, 0.14], echelon: "battalion", maneuverClass: "infantry", composition: "1 light infantry battalion", note: "Kiwiland's capital infantry battalion, on station at Wellington." },
+  { id: "kiw-wellington-guards", name: "Wellington Guards", type: "garrison", owner: "Kiwiland", at: "Wellington", offset: [0.25, 0.10], echelon: "battalion", maneuverClass: "garrison", composition: "1 light infantry battalion, 4,000 shells", note: "Capital garrison at the Cook Strait approaches." },
+  { id: "kiw-southern-air-wing", name: "Southern Air Wing", type: "air", owner: "Kiwiland", at: "Christchurch", offset: [-0.30, 0.20], maneuverClass: "air", composition: "Air defence squadron", note: "Covers the South Island and the Kaguland passage." },
+  { id: "csw-cairns-guards", name: "Cairns People's Guards", type: "infantry", owner: "Cassowary Rebels", at: "Cairns", offset: [0.14, 0.10], echelon: "battalion", maneuverClass: "irregular", composition: "1 light infantry battalion", note: "The Cassowary Rebels' capital infantry battalion, mustered at Cairns." },
+  { id: "kag-driftwood-volunteers", name: "Driftwood Volunteers", type: "infantry", owner: "Kaguland", at: "Driftwood Landing", offset: [0.05, -0.12], echelon: "battalion", maneuverClass: "infantry", composition: "1 light infantry battalion", note: "Kaguland's small home force." },
+  { id: "kag-kagu-home-guard", name: "Kagu Home Guard", type: "garrison", owner: "Kaguland", at: "Port Kagu", offset: [-0.10, 0.10], echelon: "battalion", maneuverClass: "garrison", composition: "500 artillery shells", note: "A token garrison in the Kagu Isles." },
 ];
 
 // ---------------------------------------------------------------------------
@@ -802,6 +805,8 @@ const buildScenario = async () => {
       lat: coord[1],
       composition: unit.composition,
       note: unit.note,
+      ...(unit.echelon ? { echelon: unit.echelon } : {}),
+      ...(unit.maneuverClass ? { maneuverClass: unit.maneuverClass } : {}),
     };
   });
 
@@ -1399,7 +1404,7 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
       })),
       units: worldUnits.length,
       unitNames: worldUnits.map((unit) => unit.name),
-      unitDetails: worldUnits.map((unit) => ({ id: unit.id, name: unit.name, type: unit.type, ownerCode: unit.ownerCode, lng: unit.lng, lat: unit.lat })),
+      unitDetails: worldUnits.map((unit) => ({ id: unit.id, name: unit.name, type: unit.type, ownerCode: unit.ownerCode, lng: unit.lng, lat: unit.lat, echelon: unit.echelon ?? null, maneuverClass: unit.maneuverClass ?? null })),
       placedFeatures: placedCoords.length,
       distinctCoordinatePairs: duplicateCoords === 0,
       minSeparationKm: Number(minSeparationKm.toFixed(3)),
@@ -1443,6 +1448,7 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
       listedName: listed?.name ?? "",
       listedEconomyFeature: listed?.features?.economy ?? null,
       listedEconomyEnabled: Boolean(listed?.features?.economy && listed.features.economy.enabled !== false && ["constrained", "shadow", "abundant"].includes(listed.features.economy.mode)),
+      listedFrontsFeature: listed?.features?.fronts ?? null,
     };
 
     const createResponse = await api("POST", "/api/games", {
@@ -1493,6 +1499,12 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
       colorsServed: servedColorsResponse.json,
       markers: Array.isArray(gameWorld.markers) ? gameWorld.markers.length : 0,
       units: Array.isArray(gameWorld.units) ? gameWorld.units.length : 0,
+      formationDetails: (gameWorld.units ?? []).map((unit) => ({
+        id: unit.id,
+        echelon: unit.echelon ?? null,
+        maneuverClass: unit.maneuverClass ?? null,
+        shipClass: unit.shipClass ?? null,
+      })),
       recomputedFingerprint: servedFacts.fingerprint,
       fingerprintMatches: gameWorld.economyDefinition?.mapFingerprint === servedFacts.fingerprint && servedFacts.fingerprint === buildFacts.fingerprint,
       servedTokenInstances: gameWorld.economyDefinition?.tokens?.instances?.length,
@@ -1766,12 +1778,34 @@ const runChecks = (verification, buildFacts, definition) => {
     emuCapitalUnit?.type === "infantry" && emuCapitalUnit?.ownerCode === "Emutopia" && emuCapitalUnit?.name === "Canberra Capital Guards"
       && kiwCapitalUnit?.type === "infantry" && kiwCapitalUnit?.ownerCode === "Kiwiland" && kiwCapitalUnit?.name === "Wellington City Rifles"
       && cswCapitalUnit?.type === "infantry" && cswCapitalUnit?.ownerCode === "Cassowary Rebels" && cswCapitalUnit?.name === "Cairns People's Guards"
+      && emuCapitalUnit?.echelon === "battalion" && emuCapitalUnit?.maneuverClass === "infantry"
+      && kiwCapitalUnit?.echelon === "battalion" && kiwCapitalUnit?.maneuverClass === "infantry"
+      && cswCapitalUnit?.echelon === "battalion" && cswCapitalUnit?.maneuverClass === "irregular"
       && kmFromCapital(emuCapitalUnit, "Canberra") <= 75 && kmFromCapital(kiwCapitalUnit, "Wellington") <= 75 && kmFromCapital(cswCapitalUnit, "Cairns") <= 75,
     JSON.stringify({
       emutopia: emuCapitalUnit ? { name: emuCapitalUnit.name, type: emuCapitalUnit.type, kmFromCanberra: Number(kmFromCapital(emuCapitalUnit, "Canberra").toFixed(1)) } : null,
       kiwiland: kiwCapitalUnit ? { name: kiwCapitalUnit.name, type: kiwCapitalUnit.type, kmFromWellington: Number(kmFromCapital(kiwCapitalUnit, "Wellington").toFixed(1)) } : null,
       cassowaryRebels: cswCapitalUnit ? { name: cswCapitalUnit.name, type: cswCapitalUnit.type, kmFromCairns: Number(kmFromCapital(cswCapitalUnit, "Cairns").toFixed(1)) } : null,
     }));
+  const runtimeFormations = verification.isolated.runtime.formationDetails ?? [];
+  const formationById = Object.fromEntries(runtimeFormations.map((unit) => [unit.id, unit]));
+  const expectedFormations = {
+    "emu-1st-cassowary-guards": ["brigade", "infantry"],
+    "emu-canberra-capital-guards": ["battalion", "infantry"],
+    "emu-sunward-armoured": ["brigade", "armour"],
+    "kiw-auckland-rifles": ["brigade", "infantry"],
+    "kiw-wellington-city-rifles": ["battalion", "infantry"],
+    "kiw-wellington-guards": ["battalion", "garrison"],
+    "kiw-southern-air-wing": [null, "air"],
+    "csw-cairns-guards": ["battalion", "irregular"],
+    "kag-driftwood-volunteers": ["battalion", "infantry"],
+    "kag-kagu-home-guard": ["battalion", "garrison"],
+  };
+  add("starting formations carry echelons and roles through the server (brigades 3 battalions, Cassowary guards irregular, garrisons and air wing marked)",
+    Object.entries(expectedFormations).every(([id, [echelon, maneuverClass]]) =>
+      formationById[id]?.echelon === echelon && formationById[id]?.maneuverClass === maneuverClass)
+      && formationById["emu-coral-sea-fleet"]?.echelon === null,
+    JSON.stringify(runtimeFormations.filter((unit) => unit.echelon || unit.maneuverClass)));
   // Every Australian city has at least one starting building within 150 km, so
   // no city marker (Canberra included) stands bare on the map.
   const kmBetweenLngLat = (a, b) => {
@@ -1806,6 +1840,7 @@ const runChecks = (verification, buildFacts, definition) => {
     verification.scenario.name === "Emutopia vs Kiwiland"
       && verification.scenario.features?.economy?.mode === "constrained"
       && verification.scenario.features?.economy?.plan === "engine-only"
+      && verification.scenario.features?.fronts?.battlefields === false
       && verification.scenario.worldRules?.economy?.mode === "constrained"
       && verification.scenario.worldRules?.economy?.plan === "engine-only"
       && verification.scenario.playerCountry === "Emutopia"
@@ -1817,6 +1852,12 @@ const runChecks = (verification, buildFacts, definition) => {
     JSON.stringify(verification.scenario.ownerCodes));
   add("scenario library lists the imported scenario with the economy feature on",
     verification.isolated.library.listed === true && verification.isolated.library.listedEconomyEnabled === true);
+  add("scenario library serves fronts off (battlefields false) and keeps air/navies on",
+    verification.isolated.import.features?.fronts?.battlefields === false
+      && verification.isolated.library.listedFrontsFeature?.battlefields === false
+      && verification.isolated.library.listedFrontsFeature?.air !== false
+      && verification.isolated.library.listedFrontsFeature?.navies !== false,
+    JSON.stringify(verification.isolated.library.listedFrontsFeature));
   add("new game created from the scenario is active and loads",
     verification.isolated.game.gameId === "emutopia-session" && verification.isolated.game.active === true && verification.isolated.runtime.gameGetStatus === 200);
 

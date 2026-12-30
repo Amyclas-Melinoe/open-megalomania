@@ -12,6 +12,8 @@ import {
   UNIT_NOT_SAVED,
 } from "../Map/unitsController.js";
 import { UNIT_STATUSES, UNIT_TYPES } from "../../runtime/gameState.js";
+import { ECHELON_IDS, ECHELONS } from "../../runtime/unitEchelons.js";
+import { NAVAL_CLASSES, NAVAL_CLASS_IDS, navalClassOf, ratingLabel, ratingValue, formatPayload } from "../../runtime/navalVessels.js";
 import { ensurePolityNames, polityDisplayName, subscribePolityNames } from "../../runtime/polityNames.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_TOP, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
@@ -40,6 +42,44 @@ const TYPE_GLYPH = {
 // are readable: near full, worn down, or a shell of itself.
 export const strengthColor = (strength) =>
   strength > 60 ? "#4ade80" : strength > 25 ? "#fbbf24" : "#f87171";
+
+// A naval rating's colour band, read off the class table's 0–100 scale (None 0,
+// Bad 25, Meh 50, Good 75, Excellent 100). Shared with the unit card so the
+// deploy form and the card show the same ship the same way.
+export const ratingColor = (rating) => {
+  const value = ratingValue(rating);
+  if (value >= 100) return "#4ade80";
+  if (value >= 75) return "#86efac";
+  if (value >= 50) return "#fbbf24";
+  if (value >= 25) return "#fca5a5";
+  return "rgba(255,255,255,0.45)";
+};
+
+// The four naval ratings, in the order the card and the deploy form list them.
+// Shared with Selection/Units.jsx so the two screens never name them differently.
+export const SHIP_RATING_ROWS = [
+  ["airDefense", "Air defence"],
+  ["missileDefense", "Missile defence"],
+  ["antiShip", "Anti-ship"],
+  ["antiSubmarine", "Anti-submarine"],
+];
+
+// Land types that can be fielded as an echelon. Air and naval formations are
+// not land echelons, so the deploy form offers them no echelon at all.
+const ECHELON_TYPES = ["infantry", "armor", "artillery", "garrison"];
+// What a land formation may be in the deploy form (runtime/unitEchelons.js):
+// infantry may be plain infantry, irregulars or mechanized; armour may be
+// plain armour or mechanized. The value is the canonical maneuverClass.
+const INFANTRY_ROLES = [
+  ["infantry", "Infantry"],
+  ["irregular", "Irregular"],
+  ["mechanized", "Mechanized"],
+];
+const ARMOR_ROLES = [
+  ["armour", "Armour"],
+  ["mechanized", "Mechanized"],
+];
+const rolesForType = (type) => (type === "infantry" ? INFANTRY_ROLES : type === "armor" ? ARMOR_ROLES : null);
 
 // Intent, in the player's language rather than the schema's. Shared with the unit
 // popup (Selection/Units.jsx), which imports it from here — the two must not
@@ -225,6 +265,47 @@ const UnitEditor = ({ unit, onPlace, onClose }) => {
   );
 };
 
+// A compact readout of the ship class chosen in the deploy form: hit points,
+// the four ratings, its default loadout and a short note, so the player can
+// choose between hulls before placing one. The same class data drives the full
+// stat block on the unit card (Selection/Units.jsx).
+const ShipInfo = ({ shipClass }) => {
+  const payload = formatPayload(undefined, shipClass.id);
+  return (
+    <div
+      data-ship-info={shipClass.id}
+      style={{
+        background: "rgba(255,255,255,0.04)",
+        border: "1px solid rgba(255,255,255,0.08)",
+        borderRadius: "6px",
+        padding: "5px 6px",
+        marginBottom: "6px",
+      }}
+    >
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "6px", fontSize: "10.5px", marginBottom: "2px" }}>
+        <span style={{ color: "rgba(255,255,255,0.9)", fontWeight: 600 }}>{shipClass.shortLabel}</span>
+        <span style={{ color: "rgba(255,255,255,0.9)", fontWeight: 700, whiteSpace: "nowrap" }}>HP {shipClass.hitPoints}</span>
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "1px 8px", fontSize: "10px", lineHeight: 1.5 }}>
+        {SHIP_RATING_ROWS.map(([key, label]) => (
+          <span key={key} style={{ color: "rgba(255,255,255,0.55)" }}>
+            {label} <strong style={{ color: ratingColor(shipClass.ratings[key]), fontWeight: 600 }}>{ratingLabel(shipClass.ratings[key])}</strong>
+          </span>
+        ))}
+      </div>
+      {payload && (
+        <div style={{ fontSize: "10px", lineHeight: 1.5, color: "rgba(255,255,255,0.7)", marginTop: "2px" }}>
+          <span style={{ color: "rgba(255,255,255,0.55)" }}>Default loadout: </span>
+          {payload}
+        </div>
+      )}
+      <div style={{ fontSize: "10px", lineHeight: 1.45, color: "rgba(255,255,255,0.45)", marginTop: "2px" }}>
+        {shipClass.note}
+      </div>
+    </div>
+  );
+};
+
 // Controlled panel: the launcher button lives in the bottom toolbar (chat.jsx
 // Toolbar) alongside Chat and Actions; main.jsx owns the open state.
 export const ForcesPanel = ({ mapRef, topOffset = "0px", open = false, onToggle }) => {
@@ -239,6 +320,11 @@ export const ForcesPanel = ({ mapRef, topOffset = "0px", open = false, onToggle 
   const [deployStrength, setDeployStrength] = useState(100);
   const [deployComposition, setDeployComposition] = useState("");
   const [deployName, setDeployName] = useState("");
+  // Formation role and ship class from the deploy form: echelon (land types),
+  // maneuver role (infantry/armour) and ship class (naval, blank = unclassified).
+  const [deployEchelon, setDeployEchelon] = useState("battalion");
+  const [deployRole, setDeployRole] = useState("infantry");
+  const [deployShipClass, setDeployShipClass] = useState("");
   const isMobile = useIsMobile();
   const isTouch = useTouchPrimary();
   // On a phone, either way up, the deploy form scrolls with the units under
@@ -285,6 +371,14 @@ export const ForcesPanel = ({ mapRef, topOffset = "0px", open = false, onToggle 
     }
   }, [availableTypes, deployType]);
 
+  // A role belongs to one kind of formation: a selection the current type does
+  // not offer falls back to that type's default role here, so "armour" can
+  // never be sent for an infantry formation (and vice versa) even before the
+  // next click.
+  const roleChoices = rolesForType(deployType);
+  const deployRoleValue = roleChoices?.some(([value]) => value === deployRole) ? deployRole : (roleChoices?.[0]?.[0] ?? "");
+  const shipInfoClass = deployType === "naval" ? navalClassOf(deployShipClass) : null;
+
   const playerCode = getPlayerCode();
   const myUnits = units.filter((u) => u.ownerCode && u.ownerCode === playerCode);
   const otherUnits = units.filter((u) => !playerCode || u.ownerCode !== playerCode);
@@ -308,6 +402,12 @@ export const ForcesPanel = ({ mapRef, topOffset = "0px", open = false, onToggle 
         strength: Math.max(1, Math.min(100, Number(deployStrength) || 100)),
         name,
         composition: deployComposition.trim(),
+        // Only what this type can be: an echelon for land formations, a role
+        // where one is offered, and a ship class for a naval vessel (a blank
+        // selection stays an unclassified vessel, with no shipClass sent).
+        ...(ECHELON_TYPES.includes(deployType) ? { echelon: deployEchelon } : {}),
+        ...(roleChoices ? { maneuverClass: deployRoleValue } : {}),
+        ...(deployType === "naval" && deployShipClass ? { shipClass: deployShipClass } : {}),
       },
     });
     setOpen(false);
@@ -452,6 +552,60 @@ export const ForcesPanel = ({ mapRef, topOffset = "0px", open = false, onToggle 
                 style={{ width: "4rem", background: "rgba(0,0,0,0.3)", color: "white", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "6px", padding: "4px", fontSize: "12px" }}
               />
             </div>
+            {/* Formation role: an echelon for land formations, and a maneuver
+                role where the type offers one (infantry may be irregulars or
+                mechanized; armour may be mechanized). */}
+            {ECHELON_TYPES.includes(deployType) && (
+              <div style={{ display: "flex", gap: "5px", marginBottom: "6px" }}>
+                <select
+                  className="oh-tap-row"
+                  value={deployEchelon}
+                  aria-label="Echelon"
+                  title="Formation echelon"
+                  onChange={(e) => setDeployEchelon(e.target.value)}
+                  style={{ ...fieldStyle, width: "auto", flex: 1, minWidth: 0 }}
+                >
+                  {ECHELON_IDS.map((id) => (
+                    <option key={id} value={id} style={{ color: "black" }}>{ECHELONS[id].label}</option>
+                  ))}
+                </select>
+                {roleChoices && (
+                  <select
+                    className="oh-tap-row"
+                    value={deployRoleValue}
+                    aria-label="Formation role"
+                    title="Formation role"
+                    onChange={(e) => setDeployRole(e.target.value)}
+                    style={{ ...fieldStyle, width: "auto", flex: 1, minWidth: 0 }}
+                  >
+                    {roleChoices.map(([value, label]) => (
+                      <option key={value} value={value} style={{ color: "black" }}>{label}</option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            )}
+            {/* Naval: pick one of the twelve ship classes, or leave the vessel
+                unclassified. The block below says what the class is worth and
+                what it carries, so the player can choose between hulls. */}
+            {deployType === "naval" && (
+              <>
+                <select
+                  className="oh-tap-row"
+                  value={deployShipClass}
+                  aria-label="Ship class"
+                  title="Ship class"
+                  onChange={(e) => setDeployShipClass(e.target.value)}
+                  style={{ ...fieldStyle, marginBottom: "6px" }}
+                >
+                  <option value="" style={{ color: "black" }}>Unclassified vessel</option>
+                  {NAVAL_CLASS_IDS.map((id) => (
+                    <option key={id} value={id} style={{ color: "black" }}>{NAVAL_CLASSES[id].label}</option>
+                  ))}
+                </select>
+                {shipInfoClass && <ShipInfo shipClass={shipInfoClass} />}
+              </>
+            )}
             <input
               type="text"
               className="oh-tap-row"

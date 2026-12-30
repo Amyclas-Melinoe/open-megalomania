@@ -5,6 +5,9 @@
     "economy": {
       "mode": "constrained",
       "plan": "engine-only"
+    },
+    "fronts": {
+      "battlefields": false
     }
   },
   "description": "Five years. Two rivals. One contested archipelago. Emutopia fields a $2,099B economy and a $167B military against Kiwiland's $312B economy and $31B military, while the Cassowary Rebels have declared a breakaway state in North-East Australia. Run your factories, set your tax rate, build and expand sites, and see who can out-produce the other over Kaguland.",
@@ -14,6 +17,6 @@
   "id": "emutopia-kiwiland",
   "name": "Emutopia vs Kiwiland",
   "subtitle": "The Kaguland arms race",
-  "createdAt": "2026-12-30T12:55:03.542Z",
-  "updatedAt": "2026-12-30T12:55:03.542Z"
+  "createdAt": "2026-12-30T14:30:11.937Z",
+  "updatedAt": "2026-12-30T14:30:11.937Z"
 }

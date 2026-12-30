@@ -5,6 +5,7 @@ import { buildMarkersForGame, markerToFeature } from "./mapFeatures.js";
 import { normalizeCustomCityFeatureCollection } from "../runtime/cityFeatures.js";
 import { normalizeRegionTypes } from "../runtime/regionTypes.js";
 import { normalizeEconomyDefinition } from "../engine/economy/definitions.js";
+import { NAVAL_CLASS_IDS, defaultPayloadFor, navalClassOf } from "../runtime/navalVessels.js";
 
 const doc = (features) => ({
   name: "test",
@@ -271,4 +272,136 @@ test("a map feature's region and economy site survive saving a scenario and reop
   const [back] = buildMarkersForGame(reopened);
   assert.equal(back.regionId, "reg_1");
   assert.deepEqual(back.economySite, { type: "farm", capacity: 6, reserve: 300, tokenId: "site-feat_1" });
+});
+
+// --- scenario starting units: formation roles and naval vessel state ----------
+
+const seedUnits = (units) => buildGameSeed({ ...doc([]), units }, noRegions).world.units;
+const unitDoc = (over = {}) => ({
+  id: "u1",
+  name: "1st Guards",
+  type: "infantry",
+  ownerCode: "Aland",
+  strength: 80,
+  lng: 0.5,
+  lat: 0.5,
+  composition: "1 battalion",
+  note: "",
+  ...over,
+});
+
+test("an ordinary scenario unit still exports with the old unit shape and no new keys", () => {
+  const [unit] = seedUnits([unitDoc()]);
+  assert.deepEqual(unit, {
+    id: "u1",
+    name: "1st Guards",
+    type: "infantry",
+    ownerCode: "Aland",
+    strength: 80,
+    lng: 0.5,
+    lat: 0.5,
+    composition: "1 battalion",
+    note: "",
+    status: "idle",
+    source: "scenario",
+  });
+  for (const key of ["echelon", "maneuverClass", "irregular", "mechanized", "shipClass", "hitPoints", "maxHitPoints", "payload"]) {
+    assert.equal(Object.hasOwn(unit, key), false, `a plain unit writes no ${key}`);
+  }
+});
+
+test("a scenario unit's echelon, maneuver class and legacy role flags survive the export and are normalised", () => {
+  const [battalion, brigade, division, irregular, mechanised, flagged, junk, plain] = seedUnits([
+    unitDoc({ id: "a", echelon: "battalion" }),
+    unitDoc({ id: "b", type: "armor", echelon: "brigade", maneuverClass: "armor" }),
+    unitDoc({ id: "c", type: "infantry", echelon: "Division", maneuverClass: "mechanized" }),
+    unitDoc({ id: "d", type: "infantry", echelon: "battalion", irregular: true }),
+    unitDoc({ id: "e", type: "armor", echelon: "brigade", mechanized: true }),
+    unitDoc({ id: "f", type: "infantry", irregular: true, mechanized: true }),
+    unitDoc({ id: "g", type: "armor", echelon: "corps", maneuverClass: "tank", irregular: "yes", mechanized: 1 }),
+    unitDoc({ id: "h", type: "artillery" }),
+  ]);
+
+  assert.equal(battalion.echelon, "battalion");
+  assert.equal(Object.hasOwn(battalion, "maneuverClass"), false, "a class is not invented from the type at export");
+
+  assert.equal(brigade.echelon, "brigade");
+  assert.equal(brigade.maneuverClass, "armour", "the armor spelling normalises to armour");
+
+  assert.equal(division.echelon, "division", "case is forgiven");
+  assert.equal(division.maneuverClass, "mechanized");
+
+  assert.equal(irregular.echelon, "battalion");
+  assert.equal(irregular.irregular, true, "a strict legacy flag is kept");
+  assert.equal(Object.hasOwn(irregular, "maneuverClass"), false, "a flag is not rewritten into a class");
+  assert.equal(Object.hasOwn(irregular, "mechanized"), false);
+
+  assert.equal(mechanised.mechanized, true);
+  assert.equal(Object.hasOwn(mechanised, "irregular"), false);
+
+  assert.equal(flagged.irregular, true);
+  assert.equal(flagged.mechanized, true);
+  assert.equal(Object.hasOwn(flagged, "echelon"), false);
+
+  for (const key of ["echelon", "maneuverClass", "irregular", "mechanized"]) {
+    assert.equal(Object.hasOwn(junk, key), false, `invalid ${key} is dropped at export`);
+  }
+  for (const key of ["echelon", "maneuverClass", "irregular", "mechanized"]) {
+    assert.equal(Object.hasOwn(plain, key), false, `an ordinary unit writes no ${key}`);
+  }
+});
+
+test("every ship class exports with its id, hit points and a full normalised loadout; air squadrons start at 0", () => {
+  const units = NAVAL_CLASS_IDS.map((id) => unitDoc({
+    id: `ship-${id}`,
+    type: "naval",
+    shipClass: id,
+    echelon: "battalion", // not offered for naval in the UI, but the schema carries what is authored
+  }));
+  const exported = seedUnits(units);
+  assert.equal(exported.length, 12);
+  for (const [index, id] of NAVAL_CLASS_IDS.entries()) {
+    const cls = navalClassOf(id);
+    const unit = exported[index];
+    assert.equal(unit.shipClass, id);
+    assert.equal(unit.hitPoints, cls.hitPoints);
+    assert.equal(unit.maxHitPoints, cls.hitPoints);
+    assert.deepEqual(unit.payload, defaultPayloadFor(id));
+    assert.deepEqual(Object.keys(unit.payload), ["airSquadrons", "ballisticMissiles", "cruiseMissiles", "interceptors"]);
+    assert.equal(unit.payload.airSquadrons, 0);
+    assert.equal(unit.echelon, "battalion");
+    assert.equal(unit.type, "naval");
+  }
+});
+
+test("a scenario ship's authored hit points and payload are clamped and made mutually exclusive at export", () => {
+  const [carrier, destroyer, arsenal, cruiser, damaged, junk] = seedUnits([
+    unitDoc({ id: "carrier", type: "naval", shipClass: "carrier", hitPoints: 100, payload: { airSquadrons: 6, cruiseMissiles: 72 } }),
+    unitDoc({ id: "destroyer", type: "naval", shipClass: "destroyer", payload: { interceptors: 2 } }),
+    unitDoc({ id: "arsenal", type: "naval", shipClass: "arsenal-cruiser", payload: { ballisticMissiles: 36, cruiseMissiles: 20, interceptors: 99 } }),
+    unitDoc({ id: "cruiser", type: "naval", shipClass: "cruiser", payload: { ballisticMissiles: 40 } }),
+    unitDoc({ id: "damaged", type: "naval", shipClass: "frigate", hitPoints: 999, maxHitPoints: 999 }),
+    unitDoc({ id: "junk", type: "naval", shipClass: "battleship", hitPoints: 10, payload: { cruiseMissiles: 5 } }),
+  ]);
+
+  assert.equal(carrier.hitPoints, 100);
+  assert.equal(carrier.maxHitPoints, 120);
+  assert.deepEqual(carrier.payload, { airSquadrons: 6, ballisticMissiles: 0, cruiseMissiles: 72, interceptors: 0 });
+
+  assert.equal(destroyer.hitPoints, 45, "omitted hit points start at the class maximum");
+  assert.deepEqual(destroyer.payload, { airSquadrons: 0, ballisticMissiles: 0, cruiseMissiles: 0, interceptors: 2 });
+
+  // Exclusive payload: cruise is kept, ballistic zeroed, interceptors clamped.
+  assert.deepEqual(arsenal.payload, { airSquadrons: 0, ballisticMissiles: 0, cruiseMissiles: 20, interceptors: 4 });
+  // Ballistic alone stays ballistic and clamps to its own capacity.
+  assert.deepEqual(cruiser.payload, { airSquadrons: 0, ballisticMissiles: 18, cruiseMissiles: 0, interceptors: 0 });
+
+  assert.equal(damaged.hitPoints, 32, "hit points clamp to the class maximum");
+  assert.equal(damaged.maxHitPoints, 32, "the class maximum cannot be overridden");
+  assert.deepEqual(damaged.payload, defaultPayloadFor("frigate"), "no payload authored means the class default");
+
+  for (const key of ["shipClass", "hitPoints", "maxHitPoints", "payload"]) {
+    assert.equal(Object.hasOwn(junk, key), false, `an unknown ship class drops ${key}`);
+  }
+  assert.equal(junk.type, "naval");
 });

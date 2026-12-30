@@ -54,6 +54,33 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Fronts switched off in Emutopia vs Kiwiland, naval ship classes and
+    // echelons on formations, and the Tiny Planet Test Range scenario.
+    id: "2026-12-fronts-off-and-fleets",
+    kind: "minor",
+    date: "2026-12-30",
+    channel: "beta",
+    banners: [
+      {
+        title: "The front line goes quiet",
+        items: [
+          "Emutopia vs Kiwiland no longer runs land wars on its own: the old battlefield front lines, automatic call-ups and War Room front controls are switched off.",
+          "The scenario starts at peace. Wars are meant to begin only when you order an attack or a capture, and land fighting is moving onto the map with your own formations — that fighting engine is still being built.",
+          "Until then your land, air and sea formations stay under your orders: move them, hold them, and try the new proving ground.",
+        ],
+      },
+      {
+        title: "Twelve hulls, three echelons, a tiny planet",
+        items: [
+          "New naval classes can be deployed: aircraft carriers, arsenal cruisers, cruisers, air-defence destroyers, ASW frigates, three kinds of submarine, a replenishment ship, UAV and helicopter carriers, and an LST.",
+          "Each ship has air-defence, missile-defence, anti-ship and anti-submarine ratings, hit points, and tracked air squadrons, ballistic missiles, cruise missiles and interceptor payloads — shown on its card when you select it.",
+          "Land formations can be fielded as battalions, brigades or divisions; infantry can be irregulars and armour can be mechanised.",
+          "A new pure test scenario, Tiny Planet Test Range, puts an elongated island and open ocean under Redland and Blueland: four key settlements, a full range of land formations and every ship class, at peace and with fronts off.",
+        ],
+      },
+    ],
+  },
+  {
     // North-East Australia and the Cassowary Rebels (yellow, capital Cairns,
     // capital infantry battalion), plus starting buildings in every Australian
     // city (Canberra split from Sydney, Cairns/Townsville with the rebels).

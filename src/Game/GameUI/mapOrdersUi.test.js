@@ -197,8 +197,9 @@ test("the apply step hands the requested skip length to the engine's standing-or
 test("the map-orders-and-countries notice sits just below the newest notice and tells players what changed", () => {
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-map-orders-and-countries");
   assert.ok(notice, "the notice entry exists");
-  assert.equal(NOTICE_UPDATES[0].id, "2026-12-cassowary-rebels", "the Cassowary Rebels notice is the newest notice");
-  assert.equal(NOTICE_UPDATES[1].id, "2026-12-map-orders-and-countries", "the map-orders-and-countries notice is next");
+  assert.equal(NOTICE_UPDATES[0].id, "2026-12-fronts-off-and-fleets", "the fronts-off-and-fleets notice is the newest notice");
+  assert.equal(NOTICE_UPDATES[1].id, "2026-12-cassowary-rebels", "the Cassowary Rebels notice is next");
+  assert.equal(NOTICE_UPDATES[2].id, "2026-12-map-orders-and-countries", "the map-orders-and-countries notice follows it");
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");
   assert.equal(notice.channel, "beta");
@@ -243,7 +244,8 @@ test("the map-orders-and-countries notice sits just below the newest notice and 
 test("the Cassowary Rebels notice is the newest minor notice and tells players what changed", () => {
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-cassowary-rebels");
   assert.ok(notice, "the notice entry exists");
-  assert.equal(NOTICE_UPDATES[0].id, "2026-12-cassowary-rebels", "it is the newest notice");
+  assert.equal(NOTICE_UPDATES[0].id, "2026-12-fronts-off-and-fleets", "the fronts-off-and-fleets notice is the newest notice");
+  assert.equal(NOTICE_UPDATES[1].id, "2026-12-cassowary-rebels", "the Cassowary Rebels notice follows it");
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");
   assert.equal(notice.channel, "beta");

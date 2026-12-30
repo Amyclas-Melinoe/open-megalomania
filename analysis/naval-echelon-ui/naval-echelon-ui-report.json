@@ -1,0 +1,590 @@
+{
+  "ok": true,
+  "error": null,
+  "steps": [
+    {
+      "name": "emutopia-fronts-off-map.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\naval-echelon-ui\\emutopia-fronts-off-map.png"
+    },
+    {
+      "name": "emutopia-brigade-role-card.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\naval-echelon-ui\\emutopia-brigade-role-card.png"
+    },
+    {
+      "name": "forces-echelon-and-role.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\naval-echelon-ui\\forces-echelon-and-role.png"
+    },
+    {
+      "name": "forces-ship-class-arsenal.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\naval-echelon-ui\\forces-ship-class-arsenal.png"
+    },
+    {
+      "name": "forces-ship-class-carrier.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\naval-echelon-ui\\forces-ship-class-carrier.png"
+    },
+    {
+      "name": "notice-fronts-off-page1.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\naval-echelon-ui\\notice-fronts-off-page1.png"
+    },
+    {
+      "name": "notice-fronts-off-page2.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\naval-echelon-ui\\notice-fronts-off-page2.png"
+    },
+    {
+      "name": "notice-fronts-off-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\naval-echelon-ui\\notice-fronts-off-phone.png"
+    },
+    {
+      "name": "test-range-default-view.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\naval-echelon-ui\\test-range-default-view.png"
+    },
+    {
+      "name": "test-range-carrier-card.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\naval-echelon-ui\\test-range-carrier-card.png"
+    },
+    {
+      "name": "test-range-arsenal-card.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\naval-echelon-ui\\test-range-arsenal-card.png"
+    },
+    {
+      "name": "test-range-division-card.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\naval-echelon-ui\\test-range-division-card.png"
+    },
+    {
+      "name": "test-range-frigate-card.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\naval-echelon-ui\\test-range-frigate-card.png"
+    },
+    {
+      "name": "test-range-overview.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\naval-echelon-ui\\test-range-overview.png"
+    }
+  ],
+  "consoleErrors": [],
+  "consoleWarnings": [
+    "You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.",
+    "[ai] pregame bootstrap failed; the next open retries. Error: AI task \"pregameHistory\" failed: No model in your Fallback list can answer. default model (OpenAI Compatible): no endpoint set. Fix it in Settings → AI.\n    at pn (http://127.0.0.1:3023/assets/gameplay-D1p4ysxv.js:572:11652)\n    at async _R (http://127.0.0.1:3023/assets/gameplay-D1p4ysxv.js:841:155)\n    at async Module.Xae (http://127.0.0.1:3023/assets/gameplay-D1p4ysxv.js:843:867)",
+    "[ai] pregame bootstrap failed; the next open retries. Error: AI task \"pregameHistory\" failed: No model in your Fallback list can answer. default model (OpenAI Compatible): no endpoint set. Fix it in Settings → AI.\n    at pn (http://127.0.0.1:3023/assets/gameplay-D1p4ysxv.js:572:11652)\n    at async _R (http://127.0.0.1:3023/assets/gameplay-D1p4ysxv.js:841:155)\n    at async Module.Xae (http://127.0.0.1:3023/assets/gameplay-D1p4ysxv.js:843:867)"
+  ],
+  "aiRequests": [],
+  "assertions": [
+    {
+      "name": "isolated server imported the Emutopia bundle and created the evidence game",
+      "ok": true,
+      "detail": "naval-echelon-emutopia"
+    },
+    {
+      "name": "isolated server imported the test-range bundle and created its game",
+      "ok": true,
+      "detail": "naval-echelon-test-range"
+    },
+    {
+      "name": "Emutopia scenario serves fronts off (battlefields false) with air and navies on",
+      "ok": true,
+      "detail": {
+        "enabled": true,
+        "battlefields": false,
+        "air": true,
+        "navies": true,
+        "railTransport": true,
+        "seaTransport": true,
+        "airTransport": true
+      }
+    },
+    {
+      "name": "Tiny Planet scenario also serves fronts off with air and navies on",
+      "ok": true,
+      "detail": {
+        "enabled": true,
+        "battlefields": false,
+        "air": true,
+        "navies": true,
+        "railTransport": true,
+        "seaTransport": true,
+        "airTransport": true
+      }
+    },
+    {
+      "name": "Emutopia evidence game opens at 2016-01-01 with 11 formations, no wars and no battlefields",
+      "ok": true,
+      "detail": {
+        "gameId": "2016-01-01",
+        "date": "2016-01-01",
+        "units": 11,
+        "battlefields": 0,
+        "wars": 0
+      }
+    },
+    {
+      "name": "Emutopia game shows no War Room button while fronts are off",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "Emutopia world carries the 1st Cassowary Guards as a brigade",
+      "ok": true,
+      "detail": {
+        "echelon": "brigade",
+        "maneuverClass": "infantry"
+      }
+    },
+    {
+      "name": "own brigade's unit card shows its echelon and role (Brigade · Infantry)",
+      "ok": true,
+      "detail": {
+        "text": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Brigade · Infantry Northern brigade near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions Strength 100% Status idle Location -12.4, 131.1 Move Request orders Disband",
+        "role": "Brigade · Infantry",
+        "shipId": null,
+        "shipText": null
+      }
+    },
+    {
+      "name": "game menu opens",
+      "ok": true
+    },
+    {
+      "name": "Cheats tool opens",
+      "ok": true
+    },
+    {
+      "name": "Force Manager opens the Forces panel",
+      "ok": true
+    },
+    {
+      "name": "land deploy form offers Battalion/Brigade/Division echelons and Infantry/Irregular/Mechanized roles",
+      "ok": true,
+      "detail": {
+        "echelon": [
+          "Battalion",
+          "Brigade",
+          "Division"
+        ],
+        "role": [
+          "Infantry",
+          "Irregular",
+          "Mechanized"
+        ]
+      }
+    },
+    {
+      "name": "deploy form selects Division and Irregular",
+      "ok": true,
+      "detail": {
+        "echelon": "division",
+        "role": "irregular",
+        "panel": "Forces ✕ Deploy a unit Infantry Armor Air Naval Artillery Garrison Battalion Brigade Division Infantry Irregular Mechanized Place on map → Your units (0) None yet — deploy a unit above, or jump time to let the war unfold. Other forces (11) 🛡 1st Cassowary Guards Infantry · Emutopia · idle 100% ✎ 🛡 Canberra Capital Guards Infantry · Emutopia · idle 100% ✎ ⚙ Sunward Armoured Group Armor · Emutopia · idle 100% ✎ ⚓ Coral Sea Fleet Naval · Emutopia · idle 100% ✎ 🛡 Auckland Rifles Infantry · Kiwila"
+      }
+    },
+    {
+      "name": "naval deploy form offers Unclassified + all twelve ship classes",
+      "ok": true,
+      "detail": [
+        "",
+        "carrier",
+        "arsenal-cruiser",
+        "cruiser",
+        "destroyer",
+        "frigate",
+        "attack-submarine",
+        "cruise-submarine",
+        "ballistic-submarine",
+        "replenishment-ship",
+        "uav-carrier",
+        "helicopter-carrier",
+        "lst"
+      ]
+    },
+    {
+      "name": "choosing Arsenal Cruiser shows HP 90, ratings and its default loadout (72 cruise · 4 interceptors)",
+      "ok": true,
+      "detail": "Arsenal Cruiser HP 90 Air defence Good Missile defence Excellent Anti-ship Good Anti-submarine Meh Default loadout: 72 cruise missiles · 4 interceptors 36 ballistic or 72 cruise missiles, mutually exclusive; 4 Any interceptors; radar covers space, terminal and air defence."
+    },
+    {
+      "name": "choosing the carrier shows HP 120, Excellent air defence and the 72 Shahed drones, no squadrons embarked by default",
+      "ok": true,
+      "detail": "Aircraft Carrier HP 120 Air defence Excellent Missile defence None Anti-ship Excellent Anti-submarine Good Default loadout: 72 Shahed drones Air wing of 6 squadrons and 72 Shahed-class one-way attack drones; carries 50 supply for air operations."
+    },
+    {
+      "name": "notice page 1 is 'The front line goes quiet' and says fronts, call-ups and War Room controls are off, with warring engine still being built",
+      "ok": true,
+      "detail": "UPDATE · DECEMBER 30, 2026 The front line goes quiet Emutopia vs Kiwiland no longer runs land wars on its own: the old battlefield front lines, automatic call-ups and War Room front controls are switched off. The scenario starts at peace. Wars are meant to begin only when you order an attack or a capture, and land fighting is moving onto the map with your own formations — that fighting engine is still being built. Until then your land, air and sea formations stay under your orders: move them, ho"
+    },
+    {
+      "name": "notice page 2 is 'Twelve hulls, three echelons, a tiny planet' and names the ship classes, payloads, echelons and Tiny Planet Test Range",
+      "ok": true,
+      "detail": "UPDATE · DECEMBER 30, 2026 Twelve hulls, three echelons, a tiny planet New naval classes can be deployed: aircraft carriers, arsenal cruisers, cruisers, air-defence destroyers, ASW frigates, three kinds of submarine, a replenishment ship, UAV and helicopter carriers, and an LST. Each ship has air-defence, missile-defence, anti-ship and anti-submarine ratings, hit points, and tracked air squadrons, ballistic missiles, cruise missiles and interceptor payloads — shown on its card when you select it. Land formations can be fielded as battalions, brigades or divisions; infantry can be irregulars an"
+    },
+    {
+      "name": "phone notice shows the title with no horizontal overflow",
+      "ok": true,
+      "detail": {
+        "aria": "The front line goes quiet",
+        "overflow": false,
+        "doc": false
+      }
+    },
+    {
+      "name": "Tiny Planet game serves 40 units (16 land echelons + 24 ships of all 12 classes), no wars, no battlefields, Redland & Blueland, freeform plain-sea map",
+      "ok": true,
+      "detail": {
+        "gameDate": "2026-01-01",
+        "units": 40,
+        "land": 16,
+        "ships": 24,
+        "shipClasses": [
+          "arsenal-cruiser",
+          "attack-submarine",
+          "ballistic-submarine",
+          "carrier",
+          "cruise-submarine",
+          "cruiser",
+          "destroyer",
+          "frigate",
+          "helicopter-carrier",
+          "lst",
+          "replenishment-ship",
+          "uav-carrier"
+        ],
+        "wars": 0,
+        "battlefields": 0,
+        "ownerCodes": [
+          "Blueland",
+          "Redland"
+        ],
+        "projection": {
+          "type": "freeform",
+          "aspect": 2,
+          "scale": {
+            "from": [
+              0,
+              0
+            ],
+            "to": [
+              1,
+              0
+            ],
+            "km": 10
+          },
+          "laidOut": true
+        },
+        "background": {
+          "kind": "plain"
+        }
+      }
+    },
+    {
+      "name": "Tiny Planet game shows no War Room button while fronts are off",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "carrier card shows RNS Redoubt, the Queen Elizabeth class, HP 120/120, ratings and payload (air squadrons 4/6, Shahed drones 72/72)",
+      "ok": true,
+      "detail": {
+        "text": "⚓ RNS Redoubt Naval · Redland ✕ Redland's flagship, the centre of the southern fleet. 1 aircraft carrier, 4 air squadrons, 72 cruise missiles Queen Elizabeth Aircraft Carrier (no aircraft) HP 120/120 Air defence Excellent Missile defence None Anti-ship Excellent Anti-submarine Good Air squadrons 4/6 Shahed drones 72/72 Air wing of 6 squadrons and 72 Shahed-class one-way attack drones; carries 50 supply for air operations. Strength 100% Status idle Location -8.0, -20.0 Move Request orders Disband",
+        "role": null,
+        "shipId": "carrier",
+        "shipText": "Queen Elizabeth Aircraft Carrier (no aircraft) HP 120/120 Air defence Excellent Missile defence None Anti-ship Excellent Anti-submarine Good Air squadrons 4/6 Shahed drones 72/72 Air wing of 6 squadrons and 72 Shahed-class one-way attack drones; carries 50 supply for air operations."
+      }
+    },
+    {
+      "name": "arsenal cruiser card shows BNS Hammer, HP 90/90, ballistic 0/36, cruise 72/72 and 4/4 Any interceptors",
+      "ok": true,
+      "detail": {
+        "text": "⚓ BNS Hammer Naval · Blueland ✕ Blueland's arsenal cruiser, carrying the fleet's cruise missiles. 1 arsenal cruiser, 72 cruise missiles, 4 interceptors Guided-missile Battleship / Arsenal Cruiser HP 90/90 Air defence Good Missile defence Excellent Anti-ship Good Anti-submarine Meh Ballistic missiles 0/36 Cruise missiles 72/72 Interceptors 4/4 4 Any 36 ballistic or 72 cruise missiles, mutually exclusive; 4 Any interceptors; radar covers space, terminal and air defence. Strength 100% Status idle Location 6.5, 13.0",
+        "role": null,
+        "shipId": "arsenal-cruiser",
+        "shipText": "Guided-missile Battleship / Arsenal Cruiser HP 90/90 Air defence Good Missile defence Excellent Anti-ship Good Anti-submarine Meh Ballistic missiles 0/36 Cruise missiles 72/72 Interceptors 4/4 4 Any 36 ballistic or 72 cruise missiles, mutually exclusive; 4 Any interceptors; radar covers space, terminal and air defence."
+      }
+    },
+    {
+      "name": "armoured division card shows 'Division · Armour'",
+      "ok": true,
+      "detail": {
+        "text": "⚙ 1st Redland Armoured Division Armor · Redland ✕ Division · Armour Redland's heaviest formation, massed for a break-through. 3 armoured battalions Strength 100% Status idle Location 1.5, -2.9 Move Request orders Disband",
+        "role": "Division · Armour",
+        "shipId": null,
+        "shipText": null
+      }
+    },
+    {
+      "name": "frigate card shows HP 32/32 and 0.5/0.5 interceptors (0.5 SAM only)",
+      "ok": true,
+      "detail": {
+        "text": "⚓ RNS Kestrel Naval · Redland ✕ Redland's frigate, the lightest escort in the southern sea. 1 frigate, 0.5 interceptors ASW Frigate / Limited Area Air Defense HP 32/32 Air defence Bad Missile defence Bad Anti-ship Bad Anti-submarine Good Interceptors 0.5/0.5 0.5 SAM only 0.5 SAM-only interceptor; radar covers air defence. Strength 100% Status idle Location -7.0, 4.5 Move Request orders Disband",
+        "role": null,
+        "shipId": "frigate",
+        "shipText": "ASW Frigate / Limited Area Air Defense HP 32/32 Air defence Bad Missile defence Bad Anti-ship Bad Anti-submarine Good Interceptors 0.5/0.5 0.5 SAM only 0.5 SAM-only interceptor; radar covers air defence."
+      }
+    },
+    {
+      "name": "no AI provider requests were made during capture",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no browser console errors were recorded",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "setup": {
+    "emutopia": {
+      "gameId": "2016-01-01",
+      "date": "2016-01-01",
+      "units": 11,
+      "battlefields": 0,
+      "wars": 0
+    }
+  },
+  "frontsOff": {
+    "emutopiaFeatures": {
+      "enabled": true,
+      "battlefields": false,
+      "air": true,
+      "navies": true,
+      "railTransport": true,
+      "seaTransport": true,
+      "airTransport": true
+    },
+    "testRangeFeatures": {
+      "enabled": true,
+      "battlefields": false,
+      "air": true,
+      "navies": true,
+      "railTransport": true,
+      "seaTransport": true,
+      "airTransport": true
+    }
+  },
+  "emutopia": {
+    "warRoomButtons": [],
+    "brigadeCard": {
+      "text": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Brigade · Infantry Northern brigade near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions Strength 100% Status idle Location -12.4, 131.1 Move Request orders Disband",
+      "role": "Brigade · Infantry",
+      "shipId": null,
+      "shipText": null
+    }
+  },
+  "forces": {
+    "echelonOptions": [
+      "Battalion",
+      "Brigade",
+      "Division"
+    ],
+    "roleOptions": [
+      "Infantry",
+      "Irregular",
+      "Mechanized"
+    ],
+    "land": {
+      "echelon": "division",
+      "role": "irregular",
+      "panel": "Forces ✕ Deploy a unit Infantry Armor Air Naval Artillery Garrison Battalion Brigade Division Infantry Irregular Mechanized Place on map → Your units (0) None yet — deploy a unit above, or jump time to let the war unfold. Other forces (11) 🛡 1st Cassowary Guards Infantry · Emutopia · idle 100% ✎ 🛡 Canberra Capital Guards Infantry · Emutopia · idle 100% ✎ ⚙ Sunward Armoured Group Armor · Emutopia · idle 100% ✎ ⚓ Coral Sea Fleet Naval · Emutopia · idle 100% ✎ 🛡 Auckland Rifles Infantry · Kiwila"
+    },
+    "shipOptions": [
+      {
+        "value": "",
+        "label": "Unclassified vessel"
+      },
+      {
+        "value": "carrier",
+        "label": "Queen Elizabeth Aircraft Carrier (no aircraft)"
+      },
+      {
+        "value": "arsenal-cruiser",
+        "label": "Guided-missile Battleship / Arsenal Cruiser"
+      },
+      {
+        "value": "cruiser",
+        "label": "Ticonderoga-style Cruiser"
+      },
+      {
+        "value": "destroyer",
+        "label": "Air-defense / ASW Destroyer"
+      },
+      {
+        "value": "frigate",
+        "label": "ASW Frigate / Limited Area Air Defense"
+      },
+      {
+        "value": "attack-submarine",
+        "label": "Diesel-electric Attack Submarine"
+      },
+      {
+        "value": "cruise-submarine",
+        "label": "Diesel-electric Cruise-missile Submarine"
+      },
+      {
+        "value": "ballistic-submarine",
+        "label": "Conventional Ballistic-missile Submarine"
+      },
+      {
+        "value": "replenishment-ship",
+        "label": "Fleet Replenishment Ship"
+      },
+      {
+        "value": "uav-carrier",
+        "label": "UAV Carrier / Amphibious Assault Ship"
+      },
+      {
+        "value": "helicopter-carrier",
+        "label": "Helicopter Carrier / Amphibious Assault Ship"
+      },
+      {
+        "value": "lst",
+        "label": "Landing Ship Medium / LST"
+      }
+    ],
+    "shipInfo": "Arsenal Cruiser HP 90 Air defence Good Missile defence Excellent Anti-ship Good Anti-submarine Meh Default loadout: 72 cruise missiles · 4 interceptors 36 ballistic or 72 cruise missiles, mutually exclusive; 4 Any interceptors; radar covers space, terminal and air defence.",
+    "carrierInfo": "Aircraft Carrier HP 120 Air defence Excellent Missile defence None Anti-ship Excellent Anti-submarine Good Default loadout: 72 Shahed drones Air wing of 6 squadrons and 72 Shahed-class one-way attack drones; carries 50 supply for air operations."
+  },
+  "notice": {
+    "desktopPage1": {
+      "ariaLabel": "The front line goes quiet",
+      "text": "UPDATE · DECEMBER 30, 2026 The front line goes quiet Emutopia vs Kiwiland no longer runs land wars on its own: the old battlefield front lines, automatic call-ups and War Room front controls are switched off. The scenario starts at peace. Wars are meant to begin only when you order an attack or a capture, and land fighting is moving onto the map with your own formations — that fighting engine is still being built. Until then your land, air and sea formations stay under your orders: move them, hold them, and try the new proving ground. ‹ › Skip Next",
+      "lines": [
+        "Emutopia vs Kiwiland no longer runs land wars on its own: the old battlefield front lines, automatic call-ups and War Room front controls are switched off.",
+        "The scenario starts at peace. Wars are meant to begin only when you order an attack or a capture, and land fighting is moving onto the map with your own formations — that fighting engine is still being built.",
+        "Until then your land, air and sea formations stay under your orders: move them, hold them, and try the new proving ground."
+      ],
+      "buttons": [
+        "‹",
+        "›",
+        "Skip",
+        "Next"
+      ],
+      "innerWidth": 1424,
+      "horizontalOverflow": false,
+      "docOverflow": false
+    },
+    "desktopPage2": {
+      "ariaLabel": "Twelve hulls, three echelons, a tiny planet",
+      "text": "UPDATE · DECEMBER 30, 2026 Twelve hulls, three echelons, a tiny planet New naval classes can be deployed: aircraft carriers, arsenal cruisers, cruisers, air-defence destroyers, ASW frigates, three kinds of submarine, a replenishment ship, UAV and helicopter carriers, and an LST. Each ship has air-defence, missile-defence, anti-ship and anti-submarine ratings, hit points, and tracked air squadrons, ballistic missiles, cruise missiles and interceptor payloads — shown on its card when you select it. Land formations can be fielded as battalions, brigades or divisions; infantry can be irregulars and armour can be mechanised. A new pure test scenario, Tiny Planet Test Range, puts an elongated island and open ocean under Redland and Blueland: four key settlements, a full range of land formations and every ship class, at peace and with fronts off. ‹ › Continue",
+      "lines": [
+        "New naval classes can be deployed: aircraft carriers, arsenal cruisers, cruisers, air-defence destroyers, ASW frigates, three kinds of submarine, a replenishment ship, UAV and helicopter carriers, and an LST.",
+        "Each ship has air-defence, missile-defence, anti-ship and anti-submarine ratings, hit points, and tracked air squadrons, ballistic missiles, cruise missiles and interceptor payloads — shown on its card when you select it.",
+        "Land formations can be fielded as battalions, brigades or divisions; infantry can be irregulars and armour can be mechanised.",
+        "A new pure test scenario, Tiny Planet Test Range, puts an elongated island and open ocean under Redland and Blueland: four key settlements, a full range of land formations and every ship class, at peace and with fronts off."
+      ],
+      "buttons": [
+        "‹",
+        "›",
+        "Continue"
+      ],
+      "innerWidth": 1424,
+      "horizontalOverflow": false,
+      "docOverflow": false
+    },
+    "phone": {
+      "ariaLabel": "The front line goes quiet",
+      "text": "UPDATE · DECEMBER 30, 2026 The front line goes quiet Emutopia vs Kiwiland no longer runs land wars on its own: the old battlefield front lines, automatic call-ups and War Room front controls are switched off. The scenario starts at peace. Wars are meant to begin only when you order an attack or a capture, and land fighting is moving onto the map with your own formations — that fighting engine is still being built. Until then your land, air and sea formations stay under your orders: move them, hold them, and try the new proving ground. ‹ › Skip Next",
+      "lines": [
+        "Emutopia vs Kiwiland no longer runs land wars on its own: the old battlefield front lines, automatic call-ups and War Room front controls are switched off.",
+        "The scenario starts at peace. Wars are meant to begin only when you order an attack or a capture, and land fighting is moving onto the map with your own formations — that fighting engine is still being built.",
+        "Until then your land, air and sea formations stay under your orders: move them, hold them, and try the new proving ground."
+      ],
+      "buttons": [
+        "‹",
+        "›",
+        "Skip",
+        "Next"
+      ],
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "docOverflow": false
+    }
+  },
+  "testRange": {
+    "world": {
+      "gameDate": "2026-01-01",
+      "units": 40,
+      "land": 16,
+      "ships": 24,
+      "shipClasses": [
+        "arsenal-cruiser",
+        "attack-submarine",
+        "ballistic-submarine",
+        "carrier",
+        "cruise-submarine",
+        "cruiser",
+        "destroyer",
+        "frigate",
+        "helicopter-carrier",
+        "lst",
+        "replenishment-ship",
+        "uav-carrier"
+      ],
+      "wars": 0,
+      "battlefields": 0,
+      "ownerCodes": [
+        "Blueland",
+        "Redland"
+      ],
+      "projection": {
+        "type": "freeform",
+        "aspect": 2,
+        "scale": {
+          "from": [
+            0,
+            0
+          ],
+          "to": [
+            1,
+            0
+          ],
+          "km": 10
+        },
+        "laidOut": true
+      },
+      "background": {
+        "kind": "plain"
+      }
+    },
+    "warRoomButtons": [],
+    "camera": {
+      "lng": -11.5,
+      "lat": -4.98,
+      "zoom": 3.5
+    },
+    "carrierCard": {
+      "text": "⚓ RNS Redoubt Naval · Redland ✕ Redland's flagship, the centre of the southern fleet. 1 aircraft carrier, 4 air squadrons, 72 cruise missiles Queen Elizabeth Aircraft Carrier (no aircraft) HP 120/120 Air defence Excellent Missile defence None Anti-ship Excellent Anti-submarine Good Air squadrons 4/6 Shahed drones 72/72 Air wing of 6 squadrons and 72 Shahed-class one-way attack drones; carries 50 supply for air operations. Strength 100% Status idle Location -8.0, -20.0 Move Request orders Disband",
+      "role": null,
+      "shipId": "carrier",
+      "shipText": "Queen Elizabeth Aircraft Carrier (no aircraft) HP 120/120 Air defence Excellent Missile defence None Anti-ship Excellent Anti-submarine Good Air squadrons 4/6 Shahed drones 72/72 Air wing of 6 squadrons and 72 Shahed-class one-way attack drones; carries 50 supply for air operations."
+    },
+    "arsenalCard": {
+      "text": "⚓ BNS Hammer Naval · Blueland ✕ Blueland's arsenal cruiser, carrying the fleet's cruise missiles. 1 arsenal cruiser, 72 cruise missiles, 4 interceptors Guided-missile Battleship / Arsenal Cruiser HP 90/90 Air defence Good Missile defence Excellent Anti-ship Good Anti-submarine Meh Ballistic missiles 0/36 Cruise missiles 72/72 Interceptors 4/4 4 Any 36 ballistic or 72 cruise missiles, mutually exclusive; 4 Any interceptors; radar covers space, terminal and air defence. Strength 100% Status idle Location 6.5, 13.0",
+      "role": null,
+      "shipId": "arsenal-cruiser",
+      "shipText": "Guided-missile Battleship / Arsenal Cruiser HP 90/90 Air defence Good Missile defence Excellent Anti-ship Good Anti-submarine Meh Ballistic missiles 0/36 Cruise missiles 72/72 Interceptors 4/4 4 Any 36 ballistic or 72 cruise missiles, mutually exclusive; 4 Any interceptors; radar covers space, terminal and air defence."
+    },
+    "divisionCard": {
+      "text": "⚙ 1st Redland Armoured Division Armor · Redland ✕ Division · Armour Redland's heaviest formation, massed for a break-through. 3 armoured battalions Strength 100% Status idle Location 1.5, -2.9 Move Request orders Disband",
+      "role": "Division · Armour",
+      "shipId": null,
+      "shipText": null
+    },
+    "frigateCard": {
+      "text": "⚓ RNS Kestrel Naval · Redland ✕ Redland's frigate, the lightest escort in the southern sea. 1 frigate, 0.5 interceptors ASW Frigate / Limited Area Air Defense HP 32/32 Air defence Bad Missile defence Bad Anti-ship Bad Anti-submarine Good Interceptors 0.5/0.5 0.5 SAM only 0.5 SAM-only interceptor; radar covers air defence. Strength 100% Status idle Location -7.0, 4.5 Move Request orders Disband",
+      "role": null,
+      "shipId": "frigate",
+      "shipText": "ASW Frigate / Limited Area Air Defense HP 32/32 Air defence Bad Missile defence Bad Anti-ship Bad Anti-submarine Good Interceptors 0.5/0.5 0.5 SAM only 0.5 SAM-only interceptor; radar covers air defence."
+    }
+  },
+  "cleanup": {
+    "liveServer": {
+      "activeGameId": "emutopia-vs-kiwiland-session-3",
+      "games": [
+        "tiny-planet-test-range-session",
+        "emutopia-kiwiland-fronts-off",
+        "emutopia-vs-kiwiland-session-3",
+        "emutopia-playtest-northeast",
+        "emutopia-vs-kiwiland-session-2",
+        "emutopia-playtest-capitals",
+        "emutopia-vs-kiwiland-session",
+        "emutopia-playtest"
+      ]
+    },
+    "dataDirRemoved": true
+  }
+}

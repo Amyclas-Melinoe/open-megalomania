@@ -14206,9 +14206,11 @@
           "lng": 131.12,
           "lat": -12.36,
           "composition": "3 light infantry battalions",
-          "note": "Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency.",
+          "note": "Northern brigade near Darwin and Katherine; keeps an eye on the Cassowary insurgency.",
           "status": "idle",
-          "source": "scenario"
+          "source": "scenario",
+          "echelon": "brigade",
+          "maneuverClass": "infantry"
         },
         {
           "id": "emu-canberra-capital-guards",
@@ -14221,7 +14223,9 @@
           "composition": "1 light infantry battalion",
           "note": "Emutopia's capital infantry battalion, on station at Canberra.",
           "status": "idle",
-          "source": "scenario"
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "infantry"
         },
         {
           "id": "emu-sunward-armoured",
@@ -14231,10 +14235,12 @@
           "strength": 100,
           "lng": 139,
           "lat": -34.83,
-          "composition": "2 MBT battalions",
+          "composition": "3 armoured battalions",
           "note": "Emutopia's mobile reserve on the Sunward Plains.",
           "status": "idle",
-          "source": "scenario"
+          "source": "scenario",
+          "echelon": "brigade",
+          "maneuverClass": "armour"
         },
         {
           "id": "emu-coral-sea-fleet",
@@ -14257,10 +14263,12 @@
           "strength": 100,
           "lng": 174.88,
           "lat": -36.86,
-          "composition": "2 light infantry battalions",
-          "note": "Kiwiland's northern division.",
+          "composition": "3 light infantry battalions",
+          "note": "Kiwiland's northern brigade.",
           "status": "idle",
-          "source": "scenario"
+          "source": "scenario",
+          "echelon": "brigade",
+          "maneuverClass": "infantry"
         },
         {
           "id": "kiw-wellington-city-rifles",
@@ -14273,7 +14281,9 @@
           "composition": "1 light infantry battalion",
           "note": "Kiwiland's capital infantry battalion, on station at Wellington.",
           "status": "idle",
-          "source": "scenario"
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "infantry"
         },
         {
           "id": "kiw-wellington-guards",
@@ -14286,7 +14296,9 @@
           "composition": "1 light infantry battalion, 4,000 shells",
           "note": "Capital garrison at the Cook Strait approaches.",
           "status": "idle",
-          "source": "scenario"
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "garrison"
         },
         {
           "id": "kiw-southern-air-wing",
@@ -14299,7 +14311,8 @@
           "composition": "Air defence squadron",
           "note": "Covers the South Island and the Kaguland passage.",
           "status": "idle",
-          "source": "scenario"
+          "source": "scenario",
+          "maneuverClass": "air"
         },
         {
           "id": "csw-cairns-guards",
@@ -14312,7 +14325,9 @@
           "composition": "1 light infantry battalion",
           "note": "The Cassowary Rebels' capital infantry battalion, mustered at Cairns.",
           "status": "idle",
-          "source": "scenario"
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "irregular"
         },
         {
           "id": "kag-driftwood-volunteers",
@@ -14325,7 +14340,9 @@
           "composition": "1 light infantry battalion",
           "note": "Kaguland's small home force.",
           "status": "idle",
-          "source": "scenario"
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "infantry"
         },
         {
           "id": "kag-kagu-home-guard",
@@ -14338,7 +14355,9 @@
           "composition": "500 artillery shells",
           "note": "A token garrison in the Kagu Isles.",
           "status": "idle",
-          "source": "scenario"
+          "source": "scenario",
+          "echelon": "battalion",
+          "maneuverClass": "garrison"
         }
       ],
       "markers": [
@@ -18312,7 +18331,7 @@
       }
     }
   },
-  "exportedAt": "2026-12-30T12:55:03.542Z",
+  "exportedAt": "2026-12-30T14:30:11.937Z",
   "mode": "full",
   "scenario": {
     "accentColor": "#3f9e8c",
@@ -18321,6 +18340,9 @@
       "economy": {
         "mode": "constrained",
         "plan": "engine-only"
+      },
+      "fronts": {
+        "battlefields": false
       }
     },
     "description": "Five years. Two rivals. One contested archipelago. Emutopia fields a $2,099B economy and a $167B military against Kiwiland's $312B economy and $31B military, while the Cassowary Rebels have declared a breakaway state in North-East Australia. Run your factories, set your tax rate, build and expand sites, and see who can out-produce the other over Kaguland.",

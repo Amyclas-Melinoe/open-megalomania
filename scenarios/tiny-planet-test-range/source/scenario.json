@@ -1,0 +1,22 @@
+{
+  "accentColor": "#c56a4a",
+  "countryNameOverrides": {},
+  "features": {
+    "economy": {
+      "mode": "off",
+      "plan": "engine-only"
+    },
+    "fronts": {
+      "battlefields": false
+    }
+  },
+  "description": "A pure test and tuning world, not a campaign: one island, two coasts and two small powers. No economy runs, no war starts and fronts are off, so land formations, echelons and all twelve ship classes can be exercised in isolation.",
+  "eyebrow": "Scenario",
+  "heroSubtitle": "An island, two coasts, twelve hulls apiece.",
+  "heroTitle": "Tiny Planet Test Range",
+  "id": "tiny-planet-test-range",
+  "name": "Tiny Planet Test Range",
+  "subtitle": "Operational warfare proving ground",
+  "createdAt": "2026-12-30T14:29:38.963Z",
+  "updatedAt": "2026-12-30T14:29:38.963Z"
+}

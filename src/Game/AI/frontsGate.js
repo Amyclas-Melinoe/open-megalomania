@@ -30,8 +30,19 @@ export const transportMediaOn = () => (FEATURE_KEYS.includes(FRONTS_FEATURE) ? a
 // What a time skip is told of the parts of war the scenario has switched off:
 // "" when it has all of them, so the prompt is then what it always was. The game
 // leaves out what it writes of them all the same (gameState.js applyUnitOpBatch).
+// With the battlefields off the model is told plainly that no front opens and
+// that it writes no battlefield lines or land battle outcomes: the old front
+// rules still speak of battlefields, and the fork does not put a narrative in
+// their place (Emutopia vs Kiwiland is built this way).
 export const warPartsOffBlock = () => {
+  const battlefieldsOff = FEATURE_KEYS.includes(FRONTS_FEATURE) && !activeWars().battlefields;
   const off = [airOn() ? "" : "air units", naviesOn() ? "" : "navies"].filter(Boolean);
+  if (battlefieldsOff) {
+    const also = off.length
+      ? ` It is also fought without ${off.join(" and ")}: raise, move or fight no ${[airOn() ? "" : "aircraft", naviesOn() ? "" : "fleets"].filter(Boolean).join(" or ")}.`
+      : "";
+    return "[Wars]\nThis scenario's wars are not fought on battlefields: no front opens, no front orders are requested, and the game resolves no land battle by itself. Do not write battlefields, fronts, front orders, troop plans or land battle outcomes, and ignore any rule above that speaks of battlefields or of troops fighting on them. Land forces are the formations on the map and the orders they are given." + also;
+  }
   if (off.length === 0) return "";
   const raise = [airOn() ? "" : "aircraft", naviesOn() ? "" : "fleets"].filter(Boolean).join(" or ");
   return `[Wars]\nThis scenario's wars are fought without ${off.join(" and ")}. Raise, move or fight no ${raise} in unitOps or front orders: the game has none and leaves out any you write. Tell its wars on land${naviesOn() ? " and at sea" : ""}.`;

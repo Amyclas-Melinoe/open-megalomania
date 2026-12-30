@@ -24,6 +24,8 @@ import { normalizeRegionTypes } from "../runtime/regionTypes.js";
 import { hasOwnMap } from "../runtime/assets.js";
 import { boundsFillSquare, normalizeImageBounds, normalizeProjection, projectionIsDefault } from "../../server/mapProjection.js";
 import { warGeographyForGame } from "./warGeographyDoc.js";
+import { normalizeEchelon, normalizeManeuverClass } from "../runtime/unitEchelons.js";
+import { navalClassOf, normalizeHitPoints, normalizePayload } from "../runtime/navalVessels.js";
 
 // GADM ids contain a dot ("DEU.2_1", "Z01.14_1", "CHN.HKG"); regions drawn in the
 // editor use "reg_..." ids. Only the latter are custom geometry that tier-1 (stock
@@ -274,6 +276,13 @@ const STOCK_COUNTRY_NAMES = new Set(Object.values(COUNTRY_NAMES));
 // The scenario's starting units, in the game's own unit shape: a unit the
 // author placed ships with source "scenario" and stands on the map at round
 // one; the game normalises it again on read (normalizeUnitEntry).
+//
+// Optional formation role and naval fields survive the export too, normalised
+// with the same pure helpers the game uses on read (runtime/unitEchelons.js,
+// runtime/navalVessels.js): the echelon and maneuver class when valid, the
+// legacy irregular/mechanized flags when strictly true, and for a valid ship
+// class its id, current/maximum hit points and a full clamped loadout. A plain
+// unit writes none of these keys, so an ordinary scenario's units are unchanged.
 const buildUnitsForGame = (units) => (Array.isArray(units) ? units : [])
   .map((unit, index) => {
     const lng = Number(unit?.lng);
@@ -281,6 +290,9 @@ const buildUnitsForGame = (units) => (Array.isArray(units) ? units : [])
     const ownerCode = String(unit?.ownerCode || "").trim();
     if (!Number.isFinite(lng) || !Number.isFinite(lat) || !ownerCode) return null;
     const strength = Number(unit?.strength);
+    const echelon = normalizeEchelon(unit?.echelon);
+    const maneuverClass = normalizeManeuverClass(unit?.maneuverClass);
+    const shipClass = navalClassOf(unit?.shipClass);
     return {
       id: String(unit?.id || `scenario-unit-${index + 1}`),
       name: String(unit?.name || "").trim() || "Unit",
@@ -293,6 +305,18 @@ const buildUnitsForGame = (units) => (Array.isArray(units) ? units : [])
       note: String(unit?.note || "").trim(),
       status: "idle",
       source: "scenario",
+      ...(echelon ? { echelon } : {}),
+      ...(maneuverClass ? { maneuverClass } : {}),
+      ...(unit?.irregular === true ? { irregular: true } : {}),
+      ...(unit?.mechanized === true ? { mechanized: true } : {}),
+      ...(shipClass
+        ? {
+          shipClass: shipClass.id,
+          hitPoints: normalizeHitPoints(unit?.hitPoints, shipClass),
+          maxHitPoints: shipClass.hitPoints,
+          payload: normalizePayload(unit?.payload, shipClass),
+        }
+        : {}),
     };
   })
   .filter(Boolean);
