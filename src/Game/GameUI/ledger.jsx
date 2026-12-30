@@ -31,6 +31,7 @@ const BOTTLENECK_LABELS = {
   welfare_shortfall: "Welfare shortfall",
   variable_error: "Tracked value error",
   command_rejected: "Command rejected",
+  construction_shortage: "Construction material limit",
 };
 const bottleneckLabel = (code) => BOTTLENECK_LABELS[code] || "Bottleneck";
 

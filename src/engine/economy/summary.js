@@ -76,7 +76,9 @@ const flattenBottlenecks = (polities) => {
 // byte-for-byte legacy. The state is treated as untrusted: missing, partial or
 // malformed values fall back to zero/empty lists instead of throwing.
 const MODERN_LINE_STATUSES = new Set(["active", "retooling", "paused"]);
+const MODERN_CONSTRUCTION_STATUSES = new Set(["active", "paused"]);
 const MODERN_BRIEF_LINE_LIMIT = 4;
+const MODERN_BRIEF_CONSTRUCTION_LIMIT = 4;
 const MODERN_BRIEF_STOCKPILE_LIMIT = 4;
 const MODERN_RATE_KEYS = Object.freeze([
   "peoplePerOfficeCapacity",
@@ -110,9 +112,58 @@ const modernResourcesList = (definition) => {
   return resources.filter((resource) => isRecord(resource) && cleanText(resource.id));
 };
 
+const modernTokenTypesList = (definition) => {
+  const types = Array.isArray(definition?.tokens?.types) ? definition.tokens.types : [];
+  return types.filter((type) => isRecord(type) && cleanText(type.id));
+};
+
+// A token type is buildable through construction lines when its normalized
+// `construction` recipe carries a positive IC-days-per-capacity cost.
+const modernBuildableTypes = (tokenTypes) => tokenTypes.filter((type) => {
+  const construction = type.construction;
+  return isRecord(construction) && nonNegative(construction.icDaysPerCapacity) > 0;
+});
+
+// `last.inputs` is normally `{ [resourceId]: amount }`; accept an array of
+// `{ resourceId, amount }` too, and keep only resources actually consumed.
+const modernInputRows = (context, rawInputs) => {
+  const inputAmounts = new Map();
+  const addInput = (rawId, rawAmount) => {
+    const resourceId = cleanText(rawId);
+    const amount = nonNegative(rawAmount);
+    if (!resourceId || amount <= 0) return;
+    inputAmounts.set(resourceId, (inputAmounts.get(resourceId) ?? 0) + amount);
+  };
+  if (isRecord(rawInputs)) {
+    for (const [resourceId, amount] of Object.entries(rawInputs)) addInput(resourceId, amount);
+  } else if (Array.isArray(rawInputs)) {
+    for (const input of rawInputs) {
+      if (isRecord(input)) addInput(input.resourceId, input.amount);
+    }
+  }
+  const inputs = [];
+  const seenResources = new Set();
+  for (const resource of context.resources) {
+    const resourceId = cleanText(resource.id);
+    if (seenResources.has(resourceId) || !inputAmounts.has(resourceId)) continue;
+    seenResources.add(resourceId);
+    inputs.push({
+      resourceId,
+      label: cleanText(resource.label) || resourceId,
+      unit: cleanText(resource.unit) || "units",
+      amount: inputAmounts.get(resourceId),
+    });
+  }
+  for (const resourceId of [...inputAmounts.keys()].filter((id) => !seenResources.has(id)).sort()) {
+    inputs.push({ resourceId, label: resourceId, unit: "units", amount: inputAmounts.get(resourceId) });
+  }
+  return inputs;
+};
+
 const buildModernContext = (definition, modernDefinition, modernState) => {
   const equipment = modernEquipmentList(modernDefinition);
   const resources = modernResourcesList(definition);
+  const tokenTypes = modernTokenTypesList(definition);
   return {
     modernDefinition,
     modernState: isRecord(modernState) ? modernState : null,
@@ -120,11 +171,53 @@ const buildModernContext = (definition, modernDefinition, modernState) => {
     equipmentById: new Map(equipment.map((entry) => [cleanText(entry.id), entry])),
     resources,
     resourcesById: new Map(resources.map((resource) => [cleanText(resource.id), resource])),
+    tokenTypes,
+    tokenTypesById: new Map(tokenTypes.map((type) => [cleanText(type.id), type])),
+    buildable: modernBuildableTypes(tokenTypes),
   };
 };
 
+// `buildable` options for the Construction drawer: token types that declare a
+// construction recipe, in definition order, with resource labels/units joined.
+const projectModernBuildable = (context) => context.buildable.map((type) => {
+  const construction = isRecord(type.construction) ? type.construction : {};
+  const id = cleanText(type.id);
+  const role = cleanText(type.role) || "transform";
+  const rawInputs = Array.isArray(construction.inputs) ? construction.inputs : [];
+  const inputs = [];
+  const seen = new Set();
+  for (const rawInput of rawInputs) {
+    if (!isRecord(rawInput)) continue;
+    const resourceId = cleanText(rawInput.resource ?? rawInput.resourceId);
+    if (!resourceId || seen.has(resourceId)) continue;
+    const perCapacity = nonNegative(rawInput.perCapacity);
+    if (perCapacity <= 0) continue;
+    seen.add(resourceId);
+    const meta = context.resourcesById.get(resourceId) ?? null;
+    inputs.push({
+      resourceId,
+      label: cleanText(meta?.label) || resourceId,
+      unit: cleanText(meta?.unit) || "units",
+      perCapacity,
+    });
+  }
+  // `reservePerCapacity` is only meaningful (and only allowed) on sources.
+  const rawReserve = construction.reservePerCapacity;
+  const hasReserve = role === "source" && rawReserve !== undefined && rawReserve !== null && rawReserve !== ""
+    && Number.isFinite(Number(rawReserve));
+  return {
+    id,
+    label: cleanText(type.label) || id,
+    role,
+    markerKind: cleanText(type.markerKind),
+    icDaysPerCapacity: nonNegative(construction.icDaysPerCapacity),
+    ...(hasReserve ? { reservePerCapacity: nonNegative(rawReserve) } : {}),
+    inputs,
+  };
+});
+
 // Compact `projection.definition.modern` for the UI: the scenario rates, the
-// per-polity GDP overrides, and the equipment catalog the rows refer to.
+// per-polity GDP overrides, the equipment catalog and the buildable site types.
 const projectModernDefinition = (context) => {
   const modern = context.modernDefinition;
   const rates = {};
@@ -146,6 +239,7 @@ const projectModernDefinition = (context) => {
       issue: cleanText(entry.issue),
       icDays: nonNegative(entry.icDays),
     })),
+    buildable: projectModernBuildable(context),
   };
 };
 
@@ -175,38 +269,7 @@ const projectModernLines = ({ context, polityName }) => {
       ? rawStatus
       : retoolTicksRemaining > 0 ? "retooling" : "paused";
     const lastRaw = isRecord(line.last) ? line.last : {};
-    // `last.inputs` is normally `{ [resourceId]: amount }`; accept an array of
-    // `{ resourceId, amount }` too, and keep only resources actually consumed.
-    const inputAmounts = new Map();
-    const addInput = (rawId, rawAmount) => {
-      const resourceId = cleanText(rawId);
-      const amount = nonNegative(rawAmount);
-      if (!resourceId || amount <= 0) return;
-      inputAmounts.set(resourceId, (inputAmounts.get(resourceId) ?? 0) + amount);
-    };
-    if (isRecord(lastRaw.inputs)) {
-      for (const [resourceId, amount] of Object.entries(lastRaw.inputs)) addInput(resourceId, amount);
-    } else if (Array.isArray(lastRaw.inputs)) {
-      for (const input of lastRaw.inputs) {
-        if (isRecord(input)) addInput(input.resourceId, input.amount);
-      }
-    }
-    const inputs = [];
-    const seenResources = new Set();
-    for (const resource of context.resources) {
-      const resourceId = cleanText(resource.id);
-      if (seenResources.has(resourceId) || !inputAmounts.has(resourceId)) continue;
-      seenResources.add(resourceId);
-      inputs.push({
-        resourceId,
-        label: cleanText(resource.label) || resourceId,
-        unit: cleanText(resource.unit) || "units",
-        amount: inputAmounts.get(resourceId),
-      });
-    }
-    for (const resourceId of [...inputAmounts.keys()].filter((id) => !seenResources.has(id)).sort()) {
-      inputs.push({ resourceId, label: resourceId, unit: "units", amount: inputAmounts.get(resourceId) });
-    }
+    const inputs = modernInputRows(context, lastRaw.inputs);
     const outputResource = cleanText(lastRaw.outputResource);
     const outputMeta = outputResource
       ? (context.resourcesById.get(outputResource) ?? context.equipmentById.get(outputResource) ?? null)
@@ -274,11 +337,102 @@ const projectModernStockpile = ({ context, polityName }) => {
   return rows;
 };
 
+// Construction projects for one polity, joined with their token type's label,
+// role and construction recipe. State is untrusted: missing recipes, labels or
+// last-tick records fall back to safe zeros/empty lists.
+const projectModernConstructions = ({ context, polityName }) => {
+  const rawConstructions = context.modernState?.constructions;
+  const entries = [];
+  if (Array.isArray(rawConstructions)) {
+    rawConstructions.forEach((project, index) => {
+      if (isRecord(project)) entries.push({ key: cleanText(project.id) || `construction-${index + 1}`, project });
+    });
+  } else if (isRecord(rawConstructions)) {
+    for (const [key, project] of Object.entries(rawConstructions)) {
+      if (isRecord(project)) entries.push({ key: cleanText(key), project });
+    }
+  }
+  const rows = [];
+  for (const { key, project } of entries) {
+    if (cleanText(project.polity) !== polityName) continue;
+    const id = cleanText(project.id) || key;
+    const tokenType = cleanText(project.tokenType);
+    const type = context.tokenTypesById.get(tokenType) ?? null;
+    const construction = isRecord(type?.construction) ? type.construction : null;
+    const role = cleanText(type?.role) || "transform";
+    const tokenTypeLabel = cleanText(type?.label) || tokenType || "Unknown";
+    const capacity = nonNegative(project.capacity);
+    const icDaysPerCapacity = nonNegative(construction?.icDaysPerCapacity);
+    const targetICDays = roundTo(icDaysPerCapacity * capacity, 6);
+    const progressICDays = nonNegative(project.progressICDays);
+    const icAllocated = nonNegative(project.icAllocated);
+    const rawStatus = cleanText(project.status).toLowerCase();
+    const status = MODERN_CONSTRUCTION_STATUSES.has(rawStatus)
+      ? rawStatus
+      : icAllocated > 0 ? "active" : "paused";
+    const lastRaw = isRecord(project.last) ? project.last : {};
+    // A reserve only applies to source sites and only when it is a finite number.
+    const rawReserve = project.reserve;
+    const reserve = role === "source" && rawReserve !== undefined && rawReserve !== null && rawReserve !== ""
+      && Number.isFinite(Number(rawReserve))
+      ? nonNegative(rawReserve)
+      : null;
+    rows.push({
+      id,
+      polity: polityName,
+      tokenType,
+      tokenTypeLabel,
+      role,
+      region: cleanText(project.region),
+      capacity,
+      reserve,
+      label: cleanText(project.label) || tokenTypeLabel || id,
+      tokenId: cleanText(project.tokenId),
+      icAllocated,
+      progressICDays,
+      targetICDays,
+      progressRatio: targetICDays > 0 ? ratioNumber(progressICDays / targetICDays) : 0,
+      efficiency: ratioNumber(project.efficiency),
+      status,
+      last: {
+        workICDays: nonNegative(lastRaw.workICDays),
+        inputs: modernInputRows(context, lastRaw.inputs),
+        workers: nonNegative(lastRaw.workers),
+        payroll: nonNegative(lastRaw.payroll),
+      },
+    });
+  }
+  rows.sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
+  return rows;
+};
+
+// Raw one-shot commands queued by the player for the next tick, scoped to this
+// polity. `index` is the entry's position in `state.modern.pendingOrders`, so
+// the UI can withdraw the exact queued order before the tick applies it.
+const projectModernPendingOrders = ({ context, polityName }) => {
+  const rawOrders = Array.isArray(context.modernState?.pendingOrders) ? context.modernState.pendingOrders : [];
+  const rows = [];
+  rawOrders.forEach((raw, index) => {
+    if (!isRecord(raw) || cleanText(raw.polity) !== polityName) return;
+    const row = { index, ...raw };
+    row.index = index;
+    rows.push(row);
+  });
+  return rows;
+};
+
 const projectModernPolity = ({ context, polityName }) => {
   const rawPolities = isRecord(context.modernState?.polities) ? context.modernState.polities : {};
   const rawPolity = isRecord(rawPolities[polityName]) ? rawPolities[polityName] : {};
   const welfare = isRecord(rawPolity.welfare) ? rawPolity.welfare : {};
   const factory = isRecord(rawPolity.factory) ? rawPolity.factory : {};
+  const lines = projectModernLines({ context, polityName });
+  const constructions = projectModernConstructions({ context, polityName });
+  const pendingOrders = projectModernPendingOrders({ context, polityName });
+  const capacityIC = nonNegative(factory.capacityIC);
+  const allocatedIC = nonNegative(factory.allocatedIC);
+  const productionAllocatedIC = roundTo(lines.reduce((sum, line) => sum + line.icAllocated, 0), 6);
+  const constructionAllocatedIC = roundTo(constructions.reduce((sum, project) => sum + project.icAllocated, 0), 6);
   return {
     officeWorkers: nonNegative(rawPolity.officeWorkers),
     costCentreWorkers: nonNegative(rawPolity.costCentreWorkers),
@@ -299,12 +453,20 @@ const projectModernPolity = ({ context, polityName }) => {
       populationAfter: nonNegative(welfare.populationAfter),
     },
     factory: {
-      capacityIC: nonNegative(factory.capacityIC),
-      allocatedIC: nonNegative(factory.allocatedIC),
+      capacityIC,
+      allocatedIC,
       usedIC: nonNegative(factory.usedIC),
       workers: nonNegative(factory.workers),
+      productionAllocatedIC,
+      constructionAllocatedIC,
+      // Spare capacity is what next tick's active allocations leave free: a
+      // construction project that just completed is gone from `constructions`
+      // while the engine's last-tick `allocatedIC` still counts its request.
+      spareIC: Math.max(0, roundTo(capacityIC - productionAllocatedIC - constructionAllocatedIC, 6)),
     },
-    lines: projectModernLines({ context, polityName }),
+    lines,
+    constructions,
+    pendingOrders,
     stockpile: projectModernStockpile({ context, polityName }),
   };
 };
@@ -612,6 +774,30 @@ export const buildLedgerBrief = ({
       });
       const more = modern.lines.length > shown.length ? ` (+${modern.lines.length - shown.length} more)` : "";
       out.push(`  Production lines: ${parts.join("; ")}${more}.`);
+    }
+    const constructions = Array.isArray(modern.constructions) ? modern.constructions : [];
+    const pendingOrders = Array.isArray(modern.pendingOrders) ? modern.pendingOrders : [];
+    if (constructions.length || pendingOrders.length) {
+      const activeCount = constructions.filter((project) => project.status === "active").length;
+      const pausedCount = constructions.length - activeCount;
+      const projectText = constructions.length
+        ? `${constructions.length} project${constructions.length === 1 ? "" : "s"} (${activeCount} active${pausedCount > 0 ? `, ${pausedCount} paused` : ""})`
+        : "no projects";
+      const orderText = pendingOrders.length
+        ? `, ${pendingOrders.length} pending order${pendingOrders.length === 1 ? "" : "s"}`
+        : "";
+      out.push(`  Construction: ${projectText}${orderText}.`);
+      const shown = constructions.slice(0, MODERN_BRIEF_CONSTRUCTION_LIMIT);
+      for (const project of shown) {
+        const progress = project.targetICDays > 0
+          ? `${fmt(project.progressICDays)}/${fmt(project.targetICDays)} IC-days (${fmt(project.progressRatio * 100, 1)}%), eff ${percent(project.efficiency)}`
+          : `${fmt(project.progressICDays)} IC-days, eff ${percent(project.efficiency)}`;
+        out.push(`  Construction: ${project.label} ${project.status}, IC ${fmt(project.icAllocated)}/day, progress ${progress}.`);
+      }
+      if (constructions.length > shown.length) {
+        const rest = constructions.length - shown.length;
+        out.push(`  Construction: (+${rest} more project${rest === 1 ? "" : "s"}).`);
+      }
     }
     if (!modern.stockpile.length) {
       out.push("  Equipment stockpile: none.");

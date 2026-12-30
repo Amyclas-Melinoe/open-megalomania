@@ -6,25 +6,16 @@
 // ledger quantities.
 import { ID_PATTERN, LIMITS, clamp, cleanText, isFiniteNumber, isRecord, roundMoney, roundQty } from "./schema.js";
 import { emptyTokenFlows } from "./state.js";
-import { computeTokenVariables } from "./context.js";
-import { createModernLine, emptyLineLast } from "./modernState.js";
+import { createModernConstruction, createModernLine, emptyLineLast, seedTokenVariables } from "./modernState.js";
 
-export const LEDGER_COMMAND_TYPES = Object.freeze(["setPolicy", "buildToken", "expandToken", "retoolToken", "setLine", "cancelLine"]);
+export const LEDGER_COMMAND_TYPES = Object.freeze([
+  "setPolicy", "buildToken", "expandToken", "retoolToken", "setLine", "cancelLine",
+  "orderConstruction", "setConstructionAllocation", "cancelConstruction",
+]);
 
 const reject = (index, command, reason) => {
   const type = isRecord(command) ? cleanText(command.type) || "unknown" : "unknown";
   return { index, type, reason };
-};
-
-const seedTokenVariables = (type, tokenState) => {
-  tokenState.variables = {};
-  for (const variable of type.variables ?? []) {
-    if (variable.kind === "stock") tokenState.variables[variable.id] = variable.initial ?? 0;
-  }
-  const computed = computeTokenVariables({ type, tokenState, tick: 0, applyStockUpdates: false, strict: false });
-  for (const variable of type.variables ?? []) {
-    if (tokenState.variables[variable.id] === undefined) tokenState.variables[variable.id] = computed.values[variable.id] ?? variable.initial ?? 0;
-  }
 };
 
 // `context` carries the ledger state and MapFacts for site commands. It is
@@ -44,6 +35,9 @@ export const validateLedgerCommands = (commandsInput, definition, { state = null
   // Shadow of production-line changes made earlier in the same batch, so a
   // second command can target a line the first one created or cancelled.
   const batchLines = new Map();
+  // Same shadow for construction projects: id -> project snapshot, or null
+  // when an earlier command in the batch cancelled the project.
+  const batchConstructions = new Map();
   const spent = new Map();
   const polityOf = (name) => state?.polities?.[name] ?? null;
   const tokenOwner = (token) => (token?.explicitOwner === true ? token.owner : (mapFacts?.regions?.[token?.region]?.owner || token?.owner || ""));
@@ -164,6 +158,188 @@ export const validateLedgerCommands = (commandsInput, definition, { state = null
         batchLines.set(id, { polity, product, pendingProduct: "" });
       }
       accepted.push({ type, polity, id, product, ic: roundQty(ic) });
+      continue;
+    }
+    if (type === "orderConstruction" || type === "setConstructionAllocation" || type === "cancelConstruction") {
+      if (!modern) {
+        rejected.push(reject(index, raw, `${type} needs a modern economy definition`));
+        continue;
+      }
+      if (!state || !isRecord(state.modern)) {
+        rejected.push(reject(index, raw, "construction commands need ledger state"));
+        continue;
+      }
+      const constructions = isRecord(state.modern.constructions) ? state.modern.constructions : {};
+      const knownConstruction = (id) => {
+        if (batchConstructions.has(id)) return batchConstructions.get(id);
+        return isRecord(constructions[id]) ? constructions[id] : null;
+      };
+      if (type === "setConstructionAllocation") {
+        const id = cleanText(raw.id);
+        const project = id ? knownConstruction(id) : null;
+        if (!project) {
+          rejected.push(reject(index, raw, `unknown construction "${id || "(empty)"}"`));
+          continue;
+        }
+        if (project.polity !== polity) {
+          rejected.push(reject(index, raw, `construction "${id}" is not owned by "${polity}"`));
+          continue;
+        }
+        const ic = Number(raw.ic);
+        if (raw.ic === undefined || raw.ic === null || raw.ic === "" || typeof raw.ic === "boolean" || !isFiniteNumber(ic) || ic < 0 || ic > LIMITS.maxAmount) {
+          rejected.push(reject(index, raw, "ic must be a non-negative finite number"));
+          continue;
+        }
+        batchConstructions.set(id, { ...project, icAllocated: roundQty(ic), status: ic > 0 ? "active" : "paused" });
+        accepted.push({ type, polity, id, ic: roundQty(ic) });
+        continue;
+      }
+      if (type === "cancelConstruction") {
+        const id = cleanText(raw.id);
+        const project = id ? knownConstruction(id) : null;
+        if (!project) {
+          rejected.push(reject(index, raw, `unknown construction "${id || "(empty)"}"`));
+          continue;
+        }
+        if (project.polity !== polity) {
+          rejected.push(reject(index, raw, `construction "${id}" is not owned by "${polity}"`));
+          continue;
+        }
+        // null marks the project as cancelled for later commands in this batch.
+        batchConstructions.set(id, null);
+        accepted.push({ type, polity, id });
+        continue;
+      }
+      // orderConstruction
+      const tokenType = cleanText(raw.tokenType);
+      const recipe = types.get(tokenType);
+      if (!recipe) {
+        rejected.push(reject(index, raw, `unknown token type "${tokenType || "(empty)"}"`));
+        continue;
+      }
+      if (!isRecord(recipe.construction)) {
+        rejected.push(reject(index, raw, `token type "${recipe.id}" has no construction recipe`));
+        continue;
+      }
+      const region = cleanText(raw.region);
+      if (!region) {
+        rejected.push(reject(index, raw, "region must not be empty"));
+        continue;
+      }
+      if (region.length > LIMITS.regionIdChars) {
+        rejected.push(reject(index, raw, "region id is too long"));
+        continue;
+      }
+      if (mapFacts && isRecord(mapFacts.regions)) {
+        const facts = Object.prototype.hasOwnProperty.call(mapFacts.regions, region) ? mapFacts.regions[region] : null;
+        if (!facts) {
+          rejected.push(reject(index, raw, `unknown region "${region}"`));
+          continue;
+        }
+        if (facts.isWater === true) {
+          rejected.push(reject(index, raw, `region "${region}" is water, not land`));
+          continue;
+        }
+        if (cleanText(facts.owner) !== polity) {
+          rejected.push(reject(index, raw, `region "${region}" is not owned by "${polity}"`));
+          continue;
+        }
+      }
+      const capacity = Number(raw.capacity);
+      if (raw.capacity === undefined || raw.capacity === null || raw.capacity === "" || typeof raw.capacity === "boolean" || !isFiniteNumber(capacity) || !(capacity > 0) || capacity > LIMITS.maxAmount) {
+        rejected.push(reject(index, raw, "capacity must be a positive finite number"));
+        continue;
+      }
+      const roundedCapacity = roundQty(capacity);
+      const targetICDays = recipe.construction.icDaysPerCapacity * roundedCapacity;
+      if (!isFiniteNumber(targetICDays) || targetICDays > LIMITS.maxAmount) {
+        rejected.push(reject(index, raw, "capacity is too large for this construction recipe"));
+        continue;
+      }
+      if (recipe.role === "source" && recipe.construction.reservePerCapacity !== undefined) {
+        const derivedReserve = roundedCapacity * recipe.construction.reservePerCapacity;
+        if (!isFiniteNumber(derivedReserve) || derivedReserve > LIMITS.maxAmount) {
+          rejected.push(reject(index, raw, "capacity is too large for this construction recipe"));
+          continue;
+        }
+      }
+      const ic = Number(raw.ic);
+      if (raw.ic === undefined || raw.ic === null || raw.ic === "" || typeof raw.ic === "boolean" || !isFiniteNumber(ic) || ic < 0 || ic > LIMITS.maxAmount) {
+        rejected.push(reject(index, raw, "ic must be a non-negative finite number"));
+        continue;
+      }
+      const requestedId = cleanText(raw.id);
+      let id;
+      if (requestedId) {
+        if (!ID_PATTERN.test(requestedId)) {
+          rejected.push(reject(index, raw, "construction id must start with a letter and use only letters, digits, \"_\" or \"-\" (at most 48 characters)"));
+          continue;
+        }
+        if (knownConstruction(requestedId)) {
+          rejected.push(reject(index, raw, `construction "${requestedId}" already exists`));
+          continue;
+        }
+        id = requestedId;
+      } else {
+        id = "";
+        for (let n = 1; n < 100000; n += 1) {
+          const candidate = `build-${tokenType.slice(0, 38)}-${n}`.slice(0, 48);
+          if (!batchConstructions.has(candidate) && !isRecord(constructions[candidate])) { id = candidate; break; }
+        }
+        if (!id) {
+          rejected.push(reject(index, raw, "could not allocate a construction id"));
+          continue;
+        }
+      }
+      // Token ids are unique against existing tokens/instances, saved projects
+      // (unless cancelled earlier in this batch) and projects in this batch.
+      const usedTokenIds = new Set(existingIds);
+      for (const [projectId, project] of Object.entries(constructions)) {
+        if (batchConstructions.has(projectId)) continue;
+        if (isRecord(project) && cleanText(project.tokenId)) usedTokenIds.add(cleanText(project.tokenId));
+      }
+      for (const project of batchConstructions.values()) {
+        if (isRecord(project) && cleanText(project.tokenId)) usedTokenIds.add(cleanText(project.tokenId));
+      }
+      const requestedTokenId = cleanText(raw.tokenId);
+      let tokenId;
+      if (requestedTokenId) {
+        if (!ID_PATTERN.test(requestedTokenId)) {
+          rejected.push(reject(index, raw, "token id must start with a letter and use only letters, digits, \"_\" or \"-\" (at most 48 characters)"));
+          continue;
+        }
+        if (usedTokenIds.has(requestedTokenId)) {
+          rejected.push(reject(index, raw, `token id "${requestedTokenId}" already exists`));
+          continue;
+        }
+        tokenId = requestedTokenId;
+      } else {
+        tokenId = "";
+        for (let n = 1; n < 100000; n += 1) {
+          const candidate = `site-${tokenType.slice(0, 26)}-${n}`.slice(0, 48);
+          if (!usedTokenIds.has(candidate)) { tokenId = candidate; break; }
+        }
+        if (!tokenId) {
+          rejected.push(reject(index, raw, "could not allocate a token id"));
+          continue;
+        }
+      }
+      const label = cleanText(raw.label).slice(0, LIMITS.labelChars);
+      batchConstructions.set(id, {
+        id,
+        polity,
+        tokenType: recipe.id,
+        tokenId,
+        region,
+        capacity: roundedCapacity,
+        label: label || recipe.label,
+        icAllocated: roundQty(ic),
+        status: ic > 0 ? "active" : "paused",
+      });
+      accepted.push({
+        type, polity, id, tokenId, tokenType: recipe.id, region, capacity: roundedCapacity, ic: roundQty(ic),
+        ...(label ? { label } : {}),
+      });
       continue;
     }
     if (!state || !stateTokens) {
@@ -392,6 +568,37 @@ export const applyLedgerCommands = (state, commands, { definition = null } = {})
       const existing = state.modern.lines[command.id];
       if (existing && existing.polity !== command.polity) continue;
       delete state.modern.lines[command.id];
+      continue;
+    }
+    if (command.type === "orderConstruction") {
+      if (!state.modern || !isRecord(state.modern)) continue;
+      const recipe = types.get(command.tokenType);
+      if (!recipe || !isRecord(recipe.construction)) continue;
+      if (!isRecord(state.modern.constructions)) state.modern.constructions = {};
+      if (isRecord(state.modern.constructions[command.id])) continue;
+      state.modern.constructions[command.id] = createModernConstruction(definition, {
+        id: command.id,
+        polity: command.polity,
+        tokenType: recipe.id,
+        tokenId: command.tokenId,
+        region: command.region,
+        capacity: command.capacity,
+        ic: command.ic,
+        label: command.label || recipe.label,
+      });
+      continue;
+    }
+    if (command.type === "setConstructionAllocation") {
+      const existing = state.modern && isRecord(state.modern.constructions) ? state.modern.constructions[command.id] : null;
+      if (!existing || existing.polity !== command.polity) continue;
+      existing.icAllocated = roundQty(command.ic);
+      existing.status = command.ic > 0 ? "active" : "paused";
+      continue;
+    }
+    if (command.type === "cancelConstruction") {
+      const existing = state.modern && isRecord(state.modern.constructions) ? state.modern.constructions[command.id] : null;
+      if (!existing || existing.polity !== command.polity) continue;
+      delete state.modern.constructions[command.id];
       continue;
     }
     if (command.type === "buildToken") {

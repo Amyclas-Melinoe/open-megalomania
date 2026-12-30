@@ -14,6 +14,7 @@ import {
   roundMoney,
   roundQty,
 } from "./schema.js";
+import { computeTokenVariables } from "./context.js";
 
 const num = (value, fallback = 0) => (isFiniteNumber(Number(value)) ? Number(value) : fallback);
 const nonNeg = (value, fallback = 0, max = LIMITS.maxAmount) => clamp(num(value, fallback), 0, max);
@@ -23,6 +24,65 @@ const ratio = (value, min = 0, max = 1) => clamp(num(value, 0), min, max);
 
 const equipmentListOf = (definition) => definition?.modern?.equipment ?? [];
 const equipmentIndex = (definition) => new Map(equipmentListOf(definition).map((item) => [item.id, item]));
+const tokenTypesOf = (definition) => definition?.tokens?.types ?? [];
+const tokenTypeIndex = (definition) => new Map(tokenTypesOf(definition).map((type) => [type.id, type]));
+
+// Seed a freshly created token's variables from its type (stock variables start
+// at their declared initial; derived companions compute once).
+export const seedTokenVariables = (type, tokenState) => {
+  tokenState.variables = {};
+  for (const variable of type?.variables ?? []) {
+    if (variable.kind === "stock") tokenState.variables[variable.id] = variable.initial ?? 0;
+  }
+  const computed = computeTokenVariables({ type, tokenState, tick: 0, applyStockUpdates: false, strict: false });
+  for (const variable of type?.variables ?? []) {
+    if (tokenState.variables[variable.id] === undefined) tokenState.variables[variable.id] = computed.values[variable.id] ?? variable.initial ?? 0;
+  }
+};
+
+// The target IC-days of a construction project: icDaysPerCapacity x capacity,
+// clamped to the ledger's quantity bound so saved states cannot overflow.
+export const constructionTargetICDays = (type, capacity) => {
+  const recipe = type?.construction;
+  if (!recipe) return 0;
+  return roundQty(clamp(recipe.icDaysPerCapacity * num(capacity, 0), 0, LIMITS.maxAmount));
+};
+
+// `last` records what one construction project did on the previous tick.
+export const emptyConstructionLast = (type) => ({
+  workICDays: 0,
+  inputs: Object.fromEntries((type?.construction?.inputs ?? []).map((input) => [input.resource, 0])),
+  workers: 0,
+  payroll: 0,
+});
+
+const reserveForConstruction = (type, capacity) => {
+  const recipe = type?.construction;
+  if (!recipe || type?.role !== "source" || recipe.reservePerCapacity === undefined) return undefined;
+  return roundQty(clamp(recipe.reservePerCapacity * num(capacity, 0), 0, LIMITS.maxAmount));
+};
+
+export const createModernConstruction = (definition, { id, polity, tokenType, tokenId, region, capacity, ic = 0, label = "" }) => {
+  const type = tokenTypeIndex(definition).get(tokenType);
+  const cleanCapacity = roundQty(nonNeg(capacity, 0));
+  const reserve = reserveForConstruction(type, cleanCapacity);
+  const icAllocated = roundQty(nonNeg(ic, 0));
+  return {
+    id,
+    polity,
+    tokenType: type?.id ?? tokenType,
+    tokenId,
+    region,
+    capacity: cleanCapacity,
+    ...(reserve === undefined ? {} : { reserve }),
+    label: cleanText(label).slice(0, LIMITS.labelChars) || type?.label || tokenType,
+    icAllocated,
+    progressICDays: 0,
+    efficiency: clamp(num(definition?.modern?.efficiencyStart, 0), 0, 1),
+    status: icAllocated > 0 ? "active" : "paused",
+    last: emptyConstructionLast(type),
+  };
+};
 
 // Equipment stockpile a polity starts with (all equipment ids are present so
 // lookups and report/state snapshots are stable regardless of what was built).
@@ -92,7 +152,7 @@ export const createModernState = (definition) => {
   for (const polity of definition?.polities ?? []) {
     polities[polity.polity] = emptyModernPolity(definition, polity.polity);
   }
-  return { lines, polities };
+  return { lines, constructions: {}, pendingOrders: [], polities };
 };
 
 const normalizeLast = (raw, equipment, { resourceIds, equipmentIds }) => {
@@ -182,10 +242,75 @@ const normalizePolityRow = (rawRow, definition, name) => {
   return row;
 };
 
+const normalizeConstructionLast = (raw, type) => {
+  const last = emptyConstructionLast(type);
+  if (!isRecord(raw)) return last;
+  last.workICDays = qty(raw.workICDays);
+  for (const input of type?.construction?.inputs ?? []) {
+    last.inputs[input.resource] = qty(raw.inputs?.[input.resource]);
+  }
+  last.workers = qty(raw.workers);
+  last.payroll = money(raw.payroll);
+  return last;
+};
+
+// A saved construction project is kept only while it still names a known
+// modern polity and a buildable token type, carries a valid token id, has a
+// positive capacity and a non-empty region. Numbers are clamped and `last`
+// inputs are keyed by the recipe's resources.
+const normalizeConstructionProject = (key, raw, definition, { typesById, takenTokenIds }) => {
+  if (!ID_PATTERN.test(key) || !isRecord(raw)) return null;
+  const polity = cleanText(raw.polity);
+  if (!definition.polities.some((entry) => entry.polity === polity)) return null;
+  const tokenType = cleanText(raw.tokenType);
+  const type = typesById.get(tokenType);
+  if (!type || !type.construction) return null;
+  const tokenId = cleanText(raw.tokenId);
+  if (!ID_PATTERN.test(tokenId) || takenTokenIds.has(tokenId)) return null;
+  const region = cleanText(raw.region);
+  if (!region || region.length > LIMITS.regionIdChars) return null;
+  const rawCapacity = num(raw.capacity, 0);
+  if (!(rawCapacity > 0)) return null;
+  const capacity = roundQty(clamp(rawCapacity, 0, LIMITS.maxAmount));
+  const targetICDays = constructionTargetICDays(type, capacity);
+  const icAllocated = roundQty(nonNeg(raw.icAllocated, 0));
+  let reserve;
+  if (type.role === "source" && type.construction.reservePerCapacity !== undefined) {
+    const derived = reserveForConstruction(type, capacity) ?? 0;
+    reserve = roundQty(nonNeg(raw.reserve, derived));
+  }
+  const savedStatus = cleanText(raw.status);
+  const status = savedStatus === "active" || savedStatus === "paused"
+    ? savedStatus
+    : (icAllocated > 0 ? "active" : "paused");
+  return {
+    id: key,
+    polity,
+    tokenType: type.id,
+    tokenId,
+    region,
+    capacity,
+    ...(reserve === undefined ? {} : { reserve }),
+    label: cleanText(raw.label).slice(0, LIMITS.labelChars) || type.label,
+    icAllocated,
+    progressICDays: roundQty(clamp(num(raw.progressICDays, 0), 0, targetICDays)),
+    efficiency: clamp(num(raw.efficiency, definition.modern?.efficiencyStart ?? 0), 0, 1),
+    status,
+    last: normalizeConstructionLast(raw.last, type),
+  };
+};
+
+// Pending player orders are raw one-shot commands: keep plain records in order
+// (bounded) and let the tick validate them like any other ledger command.
+const normalizePendingOrders = (raw) => {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((entry) => isRecord(entry)).slice(0, LIMITS.commands).map((entry) => ({ ...entry }));
+};
+
 // Normalize saved modern state against a modern definition. Tolerates an
 // absent or partial block: unknown lines are dropped, unknown products reset,
 // and every declared polity gets a complete metric row and stockpile map.
-export const normalizeModernState = (raw, definition) => {
+export const normalizeModernState = (raw, definition, { tokenIds = null } = {}) => {
   const equipment = equipmentListOf(definition);
   const equipmentById = equipmentIndex(definition);
   const equipmentIds = new Set(equipmentById.keys());
@@ -196,10 +321,21 @@ export const normalizeModernState = (raw, definition) => {
     const line = normalizeLine(key, value, definition, { equipmentById, resourceIds, equipmentIds });
     if (line) lines[key] = line;
   }
+  const typesById = tokenTypeIndex(definition);
+  const takenTokenIds = new Set(tokenIds ?? []);
+  const constructions = {};
+  const rawConstructions = isRecord(raw) && isRecord(raw.constructions) ? raw.constructions : {};
+  for (const [key, value] of Object.entries(rawConstructions)) {
+    const project = normalizeConstructionProject(key, value, definition, { typesById, takenTokenIds });
+    if (!project) continue;
+    takenTokenIds.add(project.tokenId);
+    constructions[key] = project;
+  }
+  const pendingOrders = normalizePendingOrders(isRecord(raw) ? raw.pendingOrders : undefined);
   const polities = {};
   const rawPolities = isRecord(raw) && isRecord(raw.polities) ? raw.polities : {};
   for (const polity of definition.polities ?? []) {
     polities[polity.polity] = normalizePolityRow(rawPolities[polity.polity], definition, polity.polity);
   }
-  return { lines, polities };
+  return { lines, constructions, pendingOrders, polities };
 };

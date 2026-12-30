@@ -199,8 +199,10 @@ const zeroModern = () => ({
   financingGap: 0,
   fundedRatio: 0,
   welfare: { coverage: 0, coveredPeople: 0, housingCapacity: 0, growthRate: 0, populationBefore: 0, populationAfter: 0 },
-  factory: { capacityIC: 0, allocatedIC: 0, usedIC: 0, workers: 0 },
+  factory: { capacityIC: 0, allocatedIC: 0, usedIC: 0, workers: 0, productionAllocatedIC: 0, constructionAllocatedIC: 0, spareIC: 0 },
   lines: [],
+  constructions: [],
+  pendingOrders: [],
   stockpile: [],
 });
 
@@ -216,7 +218,7 @@ const expectedAlandModern = () => ({
   financingGap: 0,
   fundedRatio: 1,
   welfare: { coverage: 0.8, coveredPeople: 8000, housingCapacity: 12000, growthRate: 0.0013, populationBefore: 10000, populationAfter: 10013 },
-  factory: { capacityIC: 10, allocatedIC: 10, usedIC: 10, workers: 500 },
+  factory: { capacityIC: 10, allocatedIC: 10, usedIC: 10, workers: 500, productionAllocatedIC: 10, constructionAllocatedIC: 0, spareIC: 0 },
   lines: [
     {
       id: "line-destroyer-1",
@@ -300,6 +302,8 @@ const expectedAlandModern = () => ({
       },
     },
   ],
+  constructions: [],
+  pendingOrders: [],
   stockpile: [
     { equipmentId: "destroyer", label: "Destroyer", category: "naval", issue: "1 ship", count: 2 },
     { equipmentId: "rifle", label: "Rifle", category: "small-arms", issue: "1 battalion", count: 4 },
@@ -318,7 +322,9 @@ const expectedBlandModern = () => ({
   financingGap: 0,
   fundedRatio: 0.75,
   welfare: { coverage: 0.5, coveredPeople: 2000, housingCapacity: 4000, growthRate: 0.001, populationBefore: 4000, populationAfter: 4004 },
-  factory: { capacityIC: 4, allocatedIC: 5, usedIC: 3, workers: 150 },
+  // spareIC is derived from the active allocations (capacity - production -
+  // construction), not from a stale last-tick allocatedIC.
+  factory: { capacityIC: 4, allocatedIC: 5, usedIC: 3, workers: 150, productionAllocatedIC: 1, constructionAllocatedIC: 0, spareIC: 3 },
   lines: [
     {
       id: "line-brigade-1",
@@ -347,6 +353,8 @@ const expectedBlandModern = () => ({
       },
     },
   ],
+  constructions: [],
+  pendingOrders: [],
   stockpile: [],
 });
 
@@ -507,10 +515,12 @@ test("modern projection falls back to zeros/empty lists for pending, missing and
     for (const key of ["coverage", "coveredPeople", "housingCapacity", "growthRate", "populationBefore", "populationAfter"]) {
       assert.ok(Number.isFinite(modern.welfare[key]), `${polity.polity}.modern.welfare.${key} must be finite`);
     }
-    for (const key of ["capacityIC", "allocatedIC", "usedIC", "workers"]) {
+    for (const key of ["capacityIC", "allocatedIC", "usedIC", "workers", "productionAllocatedIC", "constructionAllocatedIC", "spareIC"]) {
       assert.ok(Number.isFinite(modern.factory[key]), `${polity.polity}.modern.factory.${key} must be finite`);
     }
     assert.ok(Array.isArray(modern.lines));
+    assert.ok(Array.isArray(modern.constructions));
+    assert.ok(Array.isArray(modern.pendingOrders));
     assert.ok(Array.isArray(modern.stockpile));
   }
   const malformedAland = malformed.polities.find((polity) => polity.polity === "Aland").modern;

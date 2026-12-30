@@ -258,7 +258,10 @@ test("a hand-built modern definition projects the exact row.modern shape the sec
       officeWorkers: 800, costCentreWorkers: 500, unemployed: 200,
     },
   );
-  assert.deepEqual(modern.factory, { capacityIC: 10, allocatedIC: 10, usedIC: 10, workers: 500 });
+  assert.deepEqual(modern.factory, {
+    capacityIC: 10, allocatedIC: 10, usedIC: 10, workers: 500,
+    productionAllocatedIC: 10, constructionAllocatedIC: 0, spareIC: 0,
+  });
   assert.deepEqual(modern.welfare, { coverage: 0.8, coveredPeople: 8000, housingCapacity: 12000, growthRate: 0.0013, populationBefore: 10000, populationAfter: 10013 });
   assert.equal(row.population, 10000, "covered people / population can be shown against the row's population");
 
@@ -543,7 +546,10 @@ test("modern values are data-no-translate while fixed prose stays translatable",
 test("the modern industry notice is the newest minor entry and tells players what changed", () => {
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-modern-industry");
   assert.ok(notice, "the notice entry exists");
-  assert.equal(NOTICE_UPDATES[0].id, "2026-12-modern-industry", "it sits at the top of the notice list");
+  // Later notices may sit above it (newest first); it still has to be there
+  // and be the newest of its own batch.
+  const noticeIndex = NOTICE_UPDATES.findIndex((update) => update.id === "2026-12-modern-industry");
+  assert.ok(NOTICE_UPDATES.slice(0, noticeIndex).every((update) => update.date >= "2026-12-30"), "only newer updates sit above it");
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");
   assert.equal(notice.channel, "beta");

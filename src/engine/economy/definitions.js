@@ -17,7 +17,7 @@ import {
   clamp,
 } from "./schema.js";
 import { builtInFormulaContext, compileFormula } from "./formula.js";
-import { MODERN_TOKEN_ROLES, normalizeModernBlock } from "./modernDefinition.js";
+import { MODERN_TOKEN_ROLES, normalizeModernBlock, normalizeTokenConstruction } from "./modernDefinition.js";
 
 export const ECONOMY_TOP_LEVEL_KEYS = Object.freeze([
   "version",
@@ -530,6 +530,14 @@ const normalizeTokens = (value, { resources, polities, mapFacts }) => {
       const perCapacity = requireFinite(input.perCapacity, `tokens.types[${index}].inputs[${inputIndex}].perCapacity`, { min: 0, max: LIMITS.maxAmount });
       if (perCapacity > 0) inputs.push({ resource, perCapacity });
     }
+    // Optional construction-line recipe (IC-days + materials per capacity).
+    // Omitted on legacy token types so their normalized shape stays unchanged.
+    const construction = normalizeTokenConstruction(item.construction, {
+      role,
+      resourceIds,
+      label: `tokens.types[${index}]`,
+      id,
+    });
     return {
       id,
       label: cleanText(item.label).slice(0, LIMITS.labelChars) || id,
@@ -544,6 +552,7 @@ const normalizeTokens = (value, { resources, polities, mapFacts }) => {
       // Optional map/editor icon hint, preserved so map markers and the editor
       // can present a scenario's own site kinds; empty by default.
       markerKind: cleanText(item.markerKind).slice(0, 48),
+      ...(construction === undefined ? {} : { construction }),
       // Construction economics: costs in the ledger's money unit, durations in
       // whole monthly ticks. Zero ticks completes at command time.
       buildCost: requireFinite(item.buildCost, `tokens.types[${index}].buildCost`, { min: 0, max: LIMITS.maxMoney, fallback: 0 }),

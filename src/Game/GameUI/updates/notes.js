@@ -54,6 +54,29 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Construction lines + the player Construction drawer (analysis/construction-lines.md):
+    // buildable token recipes (modernPreset.js), orderConstruction/setConstructionAllocation/
+    // cancelConstruction commands applied from world.economy.modern.pendingOrders at the next
+    // tick, shared factory pool with production lines, generic token inputs (offices draw
+    // electricity in the modern preset), and GameUI/construction.jsx beside the Ledger.
+    id: "2026-12-construction-orders",
+    kind: "minor",
+    date: "2026-12-30",
+    channel: "beta",
+    banners: [
+      {
+        title: "Build sites from your factories",
+        items: [
+          "New buildings and sites are now built by your factories: each project takes IC-days, materials and workers, and no money is paid up front.",
+          "A new Construction button beside the Ledger opens a panel where you order offices, factories, power plants, welfare sites, mines and oil fields, set each project's IC/day, pause or resume it, and cancel it.",
+          "Construction shares factory capacity with your production lines: every IC/day a project takes leaves less for equipment, so more factories or less production is needed to build faster.",
+          "Where a scenario says offices use electricity, power shortages now reduce a city's output, housing and tax income.",
+          "The Construction panel shows what each project costs in IC-days and materials, how far along it is, and a rough time to finish; orders take effect on the next tick.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-modern-industry",
     kind: "minor",
     date: "2026-12-30",

@@ -31,7 +31,7 @@ import { emptyFlows, emptyTokenFlows, normalizeEconomyState } from "./state.js";
 import { applyLedgerCommands, validateLedgerCommands } from "./commands.js";
 import { computePolityVariables, computeTokenVariables } from "./context.js";
 import { gdpPerPersonFor } from "./modernDefinition.js";
-import { emptyLineLast, emptyModernPolity } from "./modernState.js";
+import { constructionTargetICDays, emptyConstructionLast, emptyLineLast, emptyModernPolity, seedTokenVariables } from "./modernState.js";
 
 const clampMoney = (value) => roundMoney(Math.max(0, Math.min(LIMITS.maxMoney, value)));
 const clampQty = (value) => roundQty(Math.max(0, Math.min(LIMITS.maxAmount, value)));
@@ -52,6 +52,7 @@ const eventTitle = (code) => {
     case "factory_capacity": return "Ledger factory limit";
     case "payroll_shortage": return "Ledger payroll shortfall";
     case "equipment_shortage": return "Ledger equipment limit";
+    case "construction_shortage": return "Ledger construction limit";
     case "welfare_shortfall": return "Ledger welfare shortfall";
     default: return "Ledger notice";
   }
@@ -100,10 +101,17 @@ export const tickModernEconomy = ({
   };
 
   // 1. Commands -----------------------------------------------------------
-  const { commands: acceptedCommands, rejected: rejectedCommands } = validateLedgerCommands(commands, definition, { state, mapFacts });
+  // Player orders queued in state.modern.pendingOrders are one-shot commands
+  // applied at the start of the next tick, ahead of explicit turn commands;
+  // the queue is cleared in the resulting state once the tick has applied it.
+  const pendingOrders = Array.isArray(modernState.pendingOrders) ? modernState.pendingOrders : [];
+  const explicitCommands = Array.isArray(commands) ? commands : [];
+  const effectiveCommands = [...pendingOrders, ...explicitCommands];
+  const { commands: acceptedCommands, rejected: rejectedCommands } = validateLedgerCommands(effectiveCommands, definition, { state, mapFacts });
   applyLedgerCommands(state, acceptedCommands, { definition });
+  modernState.pendingOrders = [];
   for (const rejection of rejectedCommands) {
-    const raw = Array.isArray(commands) ? commands[rejection.index] : null;
+    const raw = effectiveCommands[rejection.index] ?? null;
     const polityName = isRecord(raw) ? cleanText(raw.polity) : "";
     if (state.polities[polityName]) {
       addBottleneck(polityName, {
@@ -142,27 +150,32 @@ export const tickModernEconomy = ({
 
     const tokenUnits = [];
     const activeFactoryTokens = [];
-    const activeOfficeTokens = [];
     for (const [tokenId, tokenState] of Object.entries(state.tokens ?? {})) {
       const type = tokenTypes.get(tokenState.type);
       if (!type || tokenState.owner !== name) continue;
       if (!isActiveSite(tokenState)) continue;
-      if (type.role === "source" || type.role === "transform" || type.role === "welfare") {
-        tokenUnits.push({ tokenId, tokenState, type, label: tokenState.label || type.label });
-      } else if (type.role === "factory") {
+      if (type.role === "factory") {
         activeFactoryTokens.push({ tokenId, tokenState, type });
-      } else if (type.role === "office") {
-        activeOfficeTokens.push({ tokenId, tokenState, type });
+      } else {
+        // One consumer list for every non-factory role: source, transform,
+        // welfare and office tokens consume inputs and produce outputs in
+        // priority order.
+        tokenUnits.push({ tokenId, tokenState, type, label: tokenState.label || type.label });
       }
     }
     // Higher priority first (descending), stable by token id.
     tokenUnits.sort((left, right) => (right.type.priority - left.type.priority) || byTokenId(left, right));
     activeFactoryTokens.sort(byTokenId);
-    activeOfficeTokens.sort(byTokenId);
+    const officeUnits = tokenUnits.filter((unit) => unit.type.role === "office");
 
-    // 2a. Resource, processing and welfare tokens: reserve labour in priority
-    // order. Reserve caps source capacity; stocks are not touched in planning.
+    // 2a. Token consumers (source, transform, welfare and office) in priority
+    // order. Reserve caps source capacity; labour is reserved in the same
+    // order. A virtual-stock pass then limits each consumer's *usable* capacity
+    // by the inputs available to it, consumes those inputs and adds any output
+    // (e.g. power -> electricity) for later consumers. Stocks are not touched.
+    const virtualStocks = Object.fromEntries(definition.resources.map((resource) => [resource.id, Math.max(0, Number(current.stocks[resource.id] ?? 0))]));
     let plannedTokenWorkers = 0;
+    let officeUsableCapacityRaw = 0;
     for (const unit of tokenUnits) {
       const { type, tokenState } = unit;
       const row = tokenState.flows;
@@ -180,7 +193,10 @@ export const tickModernEconomy = ({
         }
       }
       capAfterReserve = clampQty(capAfterReserve);
-      const laborPerCapacity = type.laborPerCapacity * profile.laborRequirementMultiplier;
+      // Offices only join the generic input pass: their workers come from the
+      // residual workforce after cost-centre staffing (office workers below),
+      // never from a per-capacity labour reservation.
+      const laborPerCapacity = type.role === "office" ? 0 : type.laborPerCapacity * profile.laborRequirementMultiplier;
       let plannedCapacity = capAfterReserve;
       let lostToLabor = 0;
       if (laborPerCapacity > 0) {
@@ -196,24 +212,68 @@ export const tickModernEconomy = ({
       plannedTokenWorkers += plannedWorkers;
       row.lostToReserve = clampQty(lostToReserve);
       row.lostToLabor = clampQty(lostToLabor);
+      // Generic inputs: capacity is input-limited by the virtual stock, in
+      // declared input order.
+      let usableCapacity = plannedCapacity;
+      let bindingResource = "";
+      let bindingRatio = Infinity;
+      for (const input of type.inputs) {
+        const needPerCapacity = input.perCapacity * profile.inputRequirementMultiplier;
+        if (!(needPerCapacity > 0)) continue;
+        const virtualStock = Math.max(0, virtualStocks[input.resource] ?? 0);
+        const maxByInput = virtualStock / needPerCapacity;
+        if (maxByInput < usableCapacity) {
+          const ratio = plannedCapacity > 0 ? maxByInput / plannedCapacity : 0;
+          if (ratio < bindingRatio) {
+            bindingRatio = ratio;
+            bindingResource = input.resource;
+          }
+          usableCapacity = maxByInput;
+        }
+      }
+      usableCapacity = clampQty(Math.max(0, usableCapacity));
+      for (const input of type.inputs) {
+        const needPerCapacity = input.perCapacity * profile.inputRequirementMultiplier;
+        if (!(needPerCapacity > 0) || usableCapacity <= 0) continue;
+        const consumed = clampQty(usableCapacity * needPerCapacity);
+        if (consumed <= 0) continue;
+        virtualStocks[input.resource] = Math.max(0, (virtualStocks[input.resource] ?? 0) - consumed);
+      }
+      const virtualOutput = clampQty(usableCapacity * type.outputPerCapacity * profile.outputMultiplier);
+      if (virtualOutput > 0 && type.output) {
+        virtualStocks[type.output] = (virtualStocks[type.output] ?? 0) + virtualOutput;
+      }
+      if (type.role === "office") officeUsableCapacityRaw += usableCapacity;
       unit.plan = {
         plannedCapacity,
+        usableCapacity,
         plannedWorkers,
         lostToReserve: clampQty(lostToReserve),
         lostToLabor: clampQty(lostToLabor),
         reserveLimited,
         yieldPerCapacity,
+        bindingResource,
       };
     }
 
-    // 2b. Factory pool and production-line allocations.
+    // 2b. Factory pool and shared allocations: production lines and
+    // construction projects compete for the same factories' IC/day.
     const factoryCapacityRaw = activeFactoryTokens.reduce((sum, unit) => sum + clampQty(unit.tokenState.capacity), 0);
     const factoryCapacity = clampQty(factoryCapacityRaw);
     const eligibleLineIds = Object.keys(modernState.lines).filter((lineId) => modernState.lines[lineId]?.polity === name).sort();
-    const allocatedIC = eligibleLineIds.reduce((sum, lineId) => {
+    const eligibleConstructionIds = Object.keys(modernState.constructions ?? {})
+      .filter((projectId) => modernState.constructions[projectId]?.polity === name)
+      .sort();
+    const allocatedOf = (value) => (Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0);
+    const lineAllocatedIC = eligibleLineIds.reduce((sum, lineId) => {
       const line = modernState.lines[lineId];
-      return sum + (Number.isFinite(Number(line.icAllocated)) ? Math.max(0, Number(line.icAllocated)) : 0);
+      return sum + allocatedOf(line.icAllocated);
     }, 0);
+    const constructionAllocatedIC = eligibleConstructionIds.reduce((sum, projectId) => {
+      const project = modernState.constructions[projectId];
+      return sum + allocatedOf(project.icAllocated);
+    }, 0);
+    const allocatedIC = lineAllocatedIC + constructionAllocatedIC;
     let capacityScale = 1;
     if (allocatedIC > factoryCapacity) {
       capacityScale = factoryCapacity > 0 ? factoryCapacity / allocatedIC : 0;
@@ -221,7 +281,7 @@ export const tickModernEconomy = ({
       addBottleneck(name, {
         code: "factory_capacity",
         amount: lostToCapacity,
-        message: `${name}: production lines asked for ${lostToCapacity} IC/day more than the ${factoryCapacity} IC/day factories provide.`,
+        message: `${name}: production lines and construction asked for ${lostToCapacity} IC/day more than the ${factoryCapacity} IC/day factories provide.`,
       });
     }
     const plannedICBeforeLabor = allocatedIC * capacityScale;
@@ -241,10 +301,27 @@ export const tickModernEconomy = ({
     remainingLabor = Math.max(0, remainingLabor - factoryWorkersPlanned);
     const factoryLostToLaborPool = Math.max(0, plannedICBeforeLabor - plannedICTotal);
 
-    // 2c. Offices: housing, office jobs and GDP/tax.
-    const officeCapacityRaw = activeOfficeTokens.reduce((sum, unit) => sum + clampQty(unit.tokenState.capacity), 0);
-    const officeCapacity = clampQty(officeCapacityRaw);
-    const housingCapacity = clampQty(officeCapacity * modern.peoplePerOfficeCapacity);
+    // Complete the plan with the factory pool's virtual input consumption
+    // (pool-level inputs are consumed after the token pass at execution).
+    const factoryThetaPlan = factoryCapacity > 0 ? Math.min(1, plannedICTotal / factoryCapacity) : 0;
+    if (factoryThetaPlan > 0) {
+      for (const unit of activeFactoryTokens) {
+        const capacity = clampQty(unit.tokenState.capacity);
+        for (const input of unit.type.inputs) {
+          const needPerCapacity = input.perCapacity * profile.inputRequirementMultiplier;
+          if (!(needPerCapacity > 0)) continue;
+          const consumed = clampQty(needPerCapacity * capacity * factoryThetaPlan);
+          if (consumed <= 0) continue;
+          virtualStocks[input.resource] = Math.max(0, (virtualStocks[input.resource] ?? 0) - consumed);
+        }
+      }
+    }
+
+    // 2c. Offices: input-limited (usable) capacity gives housing, office jobs
+    // and GDP/tax. A city whose power is cut cannot house or employ its full
+    // capacity.
+    const officeUsableCapacity = clampQty(officeUsableCapacityRaw);
+    const housingCapacity = clampQty(officeUsableCapacity * modern.peoplePerOfficeCapacity);
     const officeWorkers = clampQty(Math.min(remainingLabor, housingCapacity));
     const plannedCostCentreWorkers = plannedTokenWorkers + factoryWorkersPlanned;
 
@@ -280,7 +357,8 @@ export const tickModernEconomy = ({
     let welfareCoveredRaw = 0;
     let welfareFullRaw = 0;
 
-    // 3a. Source, transform and welfare tokens in priority order.
+    // 3a. Token consumers (source, transform, welfare and office) in priority
+    // order against real stocks.
     for (const unit of tokenUnits) {
       const { type, tokenState, tokenId, label } = unit;
       const row = tokenState.flows;
@@ -296,6 +374,63 @@ export const tickModernEconomy = ({
           amount: row.lostToLabor,
           message: `${name}: ${label} lost ${row.lostToLabor} capacity for want of labour.`,
         });
+      }
+      if (type.role === "office") {
+        // Offices are not scaled by the funded ratio: their usable capacity is
+        // the plan's input-limited capacity, then real stocks may cap it (the
+        // plan's tax/housing estimate does not move with a funding shortfall).
+        const baseCapacity = clampQty(plan.plannedCapacity);
+        let realUsable = baseCapacity;
+        let realBinding = "";
+        let realBindingRatio = Infinity;
+        for (const input of type.inputs) {
+          const needPerCapacity = input.perCapacity * profile.inputRequirementMultiplier;
+          if (!(needPerCapacity > 0)) continue;
+          const availableStock = Math.max(0, current.stocks[input.resource] ?? 0);
+          const maxByInput = availableStock / needPerCapacity;
+          if (maxByInput < baseCapacity) {
+            const lost = clampQty(baseCapacity - maxByInput);
+            if (lost > 0) row.lostToInputs[input.resource] = Math.max(row.lostToInputs[input.resource] ?? 0, lost);
+            const ratio = baseCapacity > 0 ? maxByInput / baseCapacity : 0;
+            if (ratio < realBindingRatio) {
+              realBindingRatio = ratio;
+              realBinding = input.resource;
+            }
+          }
+          if (maxByInput < realUsable) realUsable = maxByInput;
+        }
+        realUsable = clampQty(Math.max(0, realUsable));
+        const capacityUsed = clampQty(Math.min(realUsable, plan.usableCapacity));
+        row.capacityUsed = capacityUsed;
+        row.output = 0;
+        if (capacityUsed + EPSILON < baseCapacity) {
+          const totalLost = clampQty(baseCapacity - capacityUsed);
+          const bindingResource = plan.usableCapacity + EPSILON < realUsable
+            ? (plan.bindingResource || realBinding)
+            : (realBinding || plan.bindingResource);
+          if (bindingResource) {
+            row.lostToInputs[bindingResource] = Math.max(row.lostToInputs[bindingResource] ?? 0, totalLost);
+            const resource = resourceById.get(bindingResource);
+            addBottleneck(name, {
+              code: "input_shortage",
+              resource: bindingResource,
+              sector: type.id,
+              token: tokenId,
+              amount: totalLost,
+              message: `${name}: ${label} lost ${totalLost} capacity for want of ${resource?.label ?? bindingResource}.`,
+            });
+          }
+        }
+        for (const input of type.inputs) {
+          const needPerCapacity = input.perCapacity * profile.inputRequirementMultiplier;
+          if (!(needPerCapacity > 0)) continue;
+          const consumed = clampQty(capacityUsed * needPerCapacity);
+          if (consumed <= 0) continue;
+          current.stocks[input.resource] = clampQty((current.stocks[input.resource] ?? 0) - consumed);
+          row.inputs[input.resource] = consumed;
+          flows.consumed[input.resource] = clampQty((flows.consumed[input.resource] ?? 0) + consumed);
+        }
+        continue;
       }
       // Effective capacity: planned (reserve- and labour-limited) capacity
       // scaled by how much of the payroll the polity can actually fund.
@@ -431,14 +566,13 @@ export const tickModernEconomy = ({
       }
     }
 
-    // 3c. Offices record their assigned office-worker share; no inputs in v1.
-    for (const unit of activeOfficeTokens) {
+    // 3c. Offices record their assigned office-worker share, distributed over
+    // their input-limited (usable) capacity.
+    for (const unit of officeUnits) {
       const row = unit.tokenState.flows;
-      const capacity = clampQty(unit.tokenState.capacity);
-      row.capacity = capacity;
-      row.capacityUsed = capacity;
-      row.laborUsed = officeCapacity > 0 ? clampQty(officeWorkers * (capacity / officeCapacity)) : 0;
-      row.output = 0;
+      row.laborUsed = officeUsableCapacity > 0
+        ? clampQty(officeWorkers * (Math.min(unit.plan.usableCapacity, clampQty(unit.tokenState.capacity)) / officeUsableCapacity))
+        : 0;
     }
 
     // 4. Production lines --------------------------------------------------
@@ -541,6 +675,113 @@ export const tickModernEconomy = ({
       line.status = workICDays > 0 ? "active" : "paused";
       // Ramp after work; round so 0.58 + 0.08 reads as 0.66 in state/reports.
       line.efficiency = Math.min(1, roundQty(line.efficiency + efficiencyGain));
+    }
+
+    // 4b. Construction projects: after production lines, in stable project-id
+    // order, sharing the same factory actual capacity. Work is limited by the
+    // construction recipe's materials; completion creates the token.
+    const constructions = modernState.constructions;
+    for (const projectId of eligibleConstructionIds) {
+      const project = isRecord(constructions) ? constructions[projectId] : null;
+      if (!project) continue;
+      const type = tokenTypes.get(project.tokenType);
+      const recipe = type?.construction;
+      if (!type || !recipe) continue;
+      const projectEffectiveIC = allocatedIC > 0 && factoryActualCapacity > 0
+        ? factoryActualCapacity * (allocatedOf(project.icAllocated) / allocatedIC)
+        : 0;
+      const staffedWorkers = clampQty(projectEffectiveIC * workersPerIC);
+      const last = emptyConstructionLast(type);
+      last.workers = staffedWorkers;
+      last.payroll = roundMoney(staffedWorkers * monthlyWage);
+      project.last = last;
+      const targetICDays = constructionTargetICDays(type, project.capacity);
+      const remainingICDays = Math.max(0, targetICDays - project.progressICDays);
+      const efficiency = Math.min(1, Math.max(0, Number(project.efficiency) || 0));
+      const potentialICDays = clampQty(Math.max(0, Math.min(
+        remainingICDays,
+        projectEffectiveIC * efficiency * workDaysPerTick,
+      )));
+      let workICDays = potentialICDays;
+      let bindingResource = "";
+      let bindingRatio = Infinity;
+      for (const input of recipe.inputs) {
+        const rate = input.perCapacity / recipe.icDaysPerCapacity;
+        if (!(rate > 0)) continue;
+        const stock = Math.max(0, current.stocks[input.resource] ?? 0);
+        const maxByInput = stock / rate;
+        if (maxByInput < workICDays) {
+          const ratio = potentialICDays > 0 ? maxByInput / potentialICDays : 0;
+          workICDays = maxByInput;
+          if (ratio < bindingRatio) {
+            bindingRatio = ratio;
+            bindingResource = input.resource;
+          }
+        }
+      }
+      workICDays = clampQty(Math.max(0, workICDays));
+      if (potentialICDays > 0 && workICDays + EPSILON < potentialICDays) {
+        const lost = roundQty(Math.max(0, potentialICDays - workICDays));
+        const resource = resourceById.get(bindingResource);
+        addBottleneck(name, {
+          code: "construction_shortage",
+          construction: projectId,
+          ...(bindingResource ? { resource: bindingResource } : {}),
+          amount: lost,
+          message: `${name}: construction ${projectId} lost ${lost} IC-days for want of ${resource?.label ?? "inputs"}.`,
+        });
+      }
+      for (const input of recipe.inputs) {
+        const rate = input.perCapacity / recipe.icDaysPerCapacity;
+        if (!(rate > 0) || workICDays <= 0) continue;
+        const consumed = clampQty(workICDays * rate);
+        if (consumed <= 0) continue;
+        current.stocks[input.resource] = clampQty((current.stocks[input.resource] ?? 0) - consumed);
+        flows.consumed[input.resource] = clampQty((flows.consumed[input.resource] ?? 0) + consumed);
+        last.inputs[input.resource] = consumed;
+      }
+      last.workICDays = workICDays;
+      project.last = last;
+      if (workICDays > 0) {
+        project.progressICDays = clampQty(Math.min(targetICDays, project.progressICDays + workICDays));
+      }
+      if (project.progressICDays + EPSILON >= targetICDays) {
+        // Complete: the built site appears at tokenId and produces from the
+        // following tick. Sources follow the land they sit on; buildings stay
+        // with the polity that built them.
+        const owner = type.role === "source" ? "" : project.polity;
+        const derivedReserve = type.role === "source"
+          ? (recipe.reservePerCapacity !== undefined
+            ? roundQty(clampQty(project.capacity * recipe.reservePerCapacity))
+            : (project.reserve === undefined ? undefined : roundQty(project.reserve)))
+          : undefined;
+        const tokenState = {
+          owner,
+          explicitOwner: type.role !== "source",
+          type: type.id,
+          label: project.label || type.label,
+          region: project.region,
+          links: [],
+          capacity: roundQty(project.capacity),
+          ...(derivedReserve === undefined ? {} : { reserve: derivedReserve }),
+          construction: null,
+          variables: {},
+          flows: emptyTokenFlows(type),
+        };
+        seedTokenVariables(type, tokenState);
+        if (!isRecord(state.tokens)) state.tokens = {};
+        state.tokens[project.tokenId] = tokenState;
+        delete constructions[projectId];
+        continue;
+      }
+      if (workICDays > 0) {
+        project.efficiency = Math.min(1, roundQty(project.efficiency + efficiencyGain));
+        project.status = "active";
+      } else {
+        // Zero allocation or exhausted materials: pause, consuming nothing and
+        // keeping progress/efficiency for when the project can work again.
+        project.status = "paused";
+      }
     }
 
     // Cost-centre workers actually used and the payroll actually earned.
@@ -731,6 +972,8 @@ export const tickModernEconomy = ({
           code: entry.code,
           ...(entry.resource ? { resource: entry.resource } : {}),
           ...(entry.sector ? { sector: entry.sector } : {}),
+          ...(entry.line ? { line: entry.line } : {}),
+          ...(entry.construction ? { construction: entry.construction } : {}),
           ...(entry.amount === undefined ? {} : { amount: entry.amount }),
         });
       }

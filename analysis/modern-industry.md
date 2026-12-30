@@ -100,3 +100,7 @@ The demo is seeded by `analysis/modern-demo-seed.mjs` and captured by `analysis/
 - **Map icons**: authored sites are real `world.markers`; runtime-built tokens are drawn as synthetic markers from `world.economy.tokens` and at region centroids. Synthetic markers are clickable and show a card, but are not persisted as world markers. The default `site-<feature id>` token id is materialised into the marker binding; custom marker ids with a binding that omits `tokenId` are the one remaining pairing edge.
 - **Mobile/desktop popup**: the taller MarkerPopup is clamped and scrolls; on desktop the Delete/Done row may require scrolling on a 905px-tall window.
 - **Pre-existing lint**: 9 empty-`catch` errors in `Nations.jsx` remain (not introduced by this work); warnings exist in `useWorldState.js`/`Features.jsx`/`libraryBar.jsx`.
+
+## Follow-up: construction lines and office electricity (same day)
+
+The interim construction limitation above is superseded by [construction-lines.md](construction-lines.md) on branch `feat/construction-lines`: token types now carry a construction recipe (IC-days + materials per capacity), construction projects share the factory pool with production lines and complete into real tokens, the player has a Construction drawer to order/allocate/pause/cancel sites, and every token role — including offices — consumes its declared `inputs` generically. Evidence is in [construction-ui/](construction-ui/).

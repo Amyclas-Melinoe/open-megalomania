@@ -1,0 +1,289 @@
+{
+  "ok": true,
+  "steps": [
+    {
+      "name": "construction-top.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\construction-ui\\construction-top.png"
+    },
+    {
+      "heading": "Active construction projects",
+      "scrolled": {
+        "scrollTop": 307,
+        "scrollHeight": 1739,
+        "clientHeight": 797
+      }
+    },
+    {
+      "name": "construction-projects.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\construction-ui\\construction-projects.png"
+    },
+    {
+      "heading": "Start a construction project",
+      "scrolled": {
+        "scrollTop": 667,
+        "scrollHeight": 1739,
+        "clientHeight": 797
+      }
+    },
+    {
+      "name": "construction-form-empty.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\construction-ui\\construction-form-empty.png"
+    },
+    {
+      "heading": "Queued orders",
+      "scrolled": {
+        "scrollTop": 942,
+        "scrollHeight": 1739,
+        "clientHeight": 797
+      }
+    },
+    {
+      "name": "construction-queued.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\construction-ui\\construction-queued.png"
+    },
+    {
+      "name": "construction-form-filled.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\construction-ui\\construction-form-filled.png"
+    },
+    {
+      "name": "construction-queued-after-submit.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\construction-ui\\construction-queued-after-submit.png"
+    },
+    {
+      "name": "construction-phone-top.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\construction-ui\\construction-phone-top.png"
+    },
+    {
+      "name": "construction-phone-projects.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\construction-ui\\construction-phone-projects.png"
+    },
+    {
+      "name": "construction-phone-form.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\construction-ui\\construction-phone-form.png"
+    },
+    {
+      "name": "construction-after-skip.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\construction-ui\\construction-after-skip.png"
+    },
+    {
+      "name": "update-notice-construction-orders.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\construction-ui\\update-notice-construction-orders.png"
+    },
+    {
+      "name": "update-notice-construction-orders-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\construction-ui\\update-notice-construction-orders-phone.png"
+    }
+  ],
+  "consoleErrors": [],
+  "aiRequests": [],
+  "before": {
+    "constructionButton": true,
+    "ledgerButton": true,
+    "date": ""
+  },
+  "beforeSkip": {
+    "view": "construction",
+    "projects": [
+      "build-darwin-office"
+    ],
+    "pending": [
+      {
+        "index": "0",
+        "type": "orderConstruction",
+        "text": "Start Welfare / Services as “Hobart Welfare Services” @ Tasmania (capacity 1, 2 IC/day) Withdraw"
+      }
+    ],
+    "hasFactoryPool": true,
+    "hasActive": true,
+    "hasForm": true,
+    "hasQueued": true,
+    "poolText": "FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 22 IC/day | PRODUCTION LINES | 17 IC/day | CONSTRUCTION | 2 IC/day | SPARE IC/DAY | 3 IC/day | FACTORY WORKERS | 1,100 | USED LAST TICK | 22 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled pr",
+    "excerpt": "Construction | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Australia | Unit Dollars | Ticks 3 | Last tick 2016-03-31 | YOUR COUNTRY | Australia | FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 22 IC/day | PRODUCTION LINES | 17 IC/day | CONSTRUCTION | 2 IC/day | SPARE IC/DAY | 3 IC/day | FACTORY WORKERS | 1,100 | USED LAST TICK | 22 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. | ACTIVE CONSTRUCTION PROJECTS | 1 | Darwin Office District | Office / City | Active | Office role | Region Northern Territory | Capacity 1 | IC/day allocated | 2 IC/day | Progress | 104.4 / 1,000 IC-days · 10% | Efficiency | 74% | Work last tick | 39.6 IC-days | Workers last tick | 100 | Payroll last tick | 346,041.67 Dollars | Materials last tick | 1,188 t Metals, 15.84 t Rare materials, 99 t Parts | Estimated time left: about 16 ticks (16 months). | IC/day for this project | Update | Pause | Cancel | START A CONSTRUCTION PROJECT | Costs and ti",
+    "overflowX": false
+  },
+  "typePick": {
+    "ok": true,
+    "value": "metal_mine",
+    "options": [
+      "office",
+      "welfare",
+      "factory",
+      "power",
+      "metal_mine",
+      "rare_mine",
+      "oilfield"
+    ]
+  },
+  "regionPick": {
+    "ok": true,
+    "value": "AUS.11_1",
+    "optionCount": 10,
+    "hasWA": true
+  },
+  "form": {
+    "excerpt": "Site type | Office / City — Office role | Welfare / Services — Welfare role | Factory — Factory role | Power Plant — Processing role | Metal Mine — Resource role | Rare-materials Mine — Resource role | Oil / Gas Field — Resource role | Resource sites produce a resource and follow the land they sit on; the reserve comes with the site. | Capacity | Units of capacity for this project. Each costs 600 IC-days to build. | Region | Australian Capital Territory (AUS.2_1) | Coral Sea Islands Territory (AUS.3_1) | Jervis Bay Territory (AUS.4_1) | New South Wales (AUS.5_1) | Northern Territory (AUS.6_1) | Queensland (AUS.7_1) | South Australia (AUS.8_1) | Tasmania (AUS.9_1) | Victoria (AUS.10_1) | Western Australia (AUS.11_1) | Label (optional) | IC/day to allocate | Fits within the spare factory IC/day. | WHAT THIS PROJECT COSTS | IC-days to build | 600 IC-days | Materials needed: 10,000 t Metals, 200 t Rare materials, 1,500 t Parts | Reserve when built:",
+    "hasTarget": true,
+    "hasMaterials": true,
+    "hasReserve": true,
+    "hasOwnerRule": true,
+    "eta": "About 13 ticks (13 months) at 1.83 effective IC/day and about 91.67 workers.",
+    "submitDisabled": false
+  },
+  "afterSubmit": {
+    "view": "construction",
+    "projects": [
+      "build-darwin-office"
+    ],
+    "pending": [
+      {
+        "index": "0",
+        "type": "orderConstruction",
+        "text": "Start Welfare / Services as “Hobart Welfare Services” @ Tasmania (capacity 1, 2 IC/day) Withdraw"
+      },
+      {
+        "index": "1",
+        "type": "orderConstruction",
+        "text": "Start Metal Mine as “Pilbara Expansion Mine” @ Western Australia (capacity 1, 2 IC/day) Withdraw"
+      }
+    ],
+    "hasFactoryPool": true,
+    "hasActive": true,
+    "hasForm": true,
+    "hasQueued": true,
+    "poolText": "FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 22 IC/day | PRODUCTION LINES | 17 IC/day | CONSTRUCTION | 2 IC/day | SPARE IC/DAY | 3 IC/day | FACTORY WORKERS | 1,100 | USED LAST TICK | 22 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled pr",
+    "excerpt": "Construction | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Australia | Unit Dollars | Ticks 3 | Last tick 2016-03-31 | Order queued. It takes effect on the next tick. | Start Metal Mine as “Pilbara Expansion Mine” @ Western Australia (capacity 1, 2 IC/day) | YOUR COUNTRY | Australia | FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 22 IC/day | PRODUCTION LINES | 17 IC/day | CONSTRUCTION | 2 IC/day | SPARE IC/DAY | 3 IC/day | FACTORY WORKERS | 1,100 | USED LAST TICK | 22 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. | ACTIVE CONSTRUCTION PROJECTS | 1 | Darwin Office District | Office / City | Active | Office role | Region Northern Territory | Capacity 1 | IC/day allocated | 2 IC/day | Progress | 104.4 / 1,000 IC-days · 10% | Efficiency | 74% | Work last tick | 39.6 IC-days | Workers last tick | 100 | Payroll last tick | 346,041.67 Dollars | Materials last tick | 1,188 t Metals, 15.84 t Rare materials, 99 t Part",
+    "overflowX": false
+  },
+  "updateClicked": true,
+  "afterUpdate": {
+    "view": "construction",
+    "projects": [
+      "build-darwin-office"
+    ],
+    "pending": [
+      {
+        "index": "0",
+        "type": "orderConstruction",
+        "text": "Start Welfare / Services as “Hobart Welfare Services” @ Tasmania (capacity 1, 2 IC/day) Withdraw"
+      },
+      {
+        "index": "1",
+        "type": "orderConstruction",
+        "text": "Start Metal Mine as “Pilbara Expansion Mine” @ Western Australia (capacity 1, 2 IC/day) Withdraw"
+      },
+      {
+        "index": "2",
+        "type": "setConstructionAllocation",
+        "text": "Change IC/day on Darwin Office District to 3 IC/day Withdraw"
+      }
+    ],
+    "hasFactoryPool": true,
+    "hasActive": true,
+    "hasForm": true,
+    "hasQueued": true,
+    "poolText": "FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 22 IC/day | PRODUCTION LINES | 17 IC/day | CONSTRUCTION | 2 IC/day | SPARE IC/DAY | 3 IC/day | FACTORY WORKERS | 1,100 | USED LAST TICK | 22 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled pr",
+    "excerpt": "Construction | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Australia | Unit Dollars | Ticks 3 | Last tick 2016-03-31 | Order queued. It takes effect on the next tick. | Change IC/day on Darwin Office District to 3 IC/day | YOUR COUNTRY | Australia | FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 22 IC/day | PRODUCTION LINES | 17 IC/day | CONSTRUCTION | 2 IC/day | SPARE IC/DAY | 3 IC/day | FACTORY WORKERS | 1,100 | USED LAST TICK | 22 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. | ACTIVE CONSTRUCTION PROJECTS | 1 | Darwin Office District | Office / City | Active | Office role | Region Northern Territory | Capacity 1 | IC/day allocated | 2 IC/day | Progress | 104.4 / 1,000 IC-days · 10% | Efficiency | 74% | Work last tick | 39.6 IC-days | Workers last tick | 100 | Payroll last tick | 346,041.67 Dollars | Materials last tick | 1,188 t Metals, 15.84 t Rare materials, 99 t Parts | Estimated time left: about 16 tick",
+    "overflowX": false
+  },
+  "withdrewAllocation": true,
+  "beforeSkipAfterQueue": {
+    "view": "construction",
+    "projects": [
+      "build-darwin-office"
+    ],
+    "pending": [
+      {
+        "index": "0",
+        "type": "orderConstruction",
+        "text": "Start Welfare / Services as “Hobart Welfare Services” @ Tasmania (capacity 1, 2 IC/day) Withdraw"
+      },
+      {
+        "index": "1",
+        "type": "orderConstruction",
+        "text": "Start Metal Mine as “Pilbara Expansion Mine” @ Western Australia (capacity 1, 2 IC/day) Withdraw"
+      }
+    ],
+    "hasFactoryPool": true,
+    "hasActive": true,
+    "hasForm": true,
+    "hasQueued": true,
+    "poolText": "FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 22 IC/day | PRODUCTION LINES | 17 IC/day | CONSTRUCTION | 2 IC/day | SPARE IC/DAY | 3 IC/day | FACTORY WORKERS | 1,100 | USED LAST TICK | 22 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled pr",
+    "excerpt": "Construction | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Australia | Unit Dollars | Ticks 3 | Last tick 2016-03-31 | Order withdrawn. It will not be applied on the next tick. | YOUR COUNTRY | Australia | FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 22 IC/day | PRODUCTION LINES | 17 IC/day | CONSTRUCTION | 2 IC/day | SPARE IC/DAY | 3 IC/day | FACTORY WORKERS | 1,100 | USED LAST TICK | 22 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. | ACTIVE CONSTRUCTION PROJECTS | 1 | Darwin Office District | Office / City | Active | Office role | Region Northern Territory | Capacity 1 | IC/day allocated | 2 IC/day | Progress | 104.4 / 1,000 IC-days · 10% | Efficiency | 74% | Work last tick | 39.6 IC-days | Workers last tick | 100 | Payroll last tick | 346,041.67 Dollars | Materials last tick | 1,188 t Metals, 15.84 t Rare materials, 99 t Parts | Estimated time left: about 16 ticks (16 months). | IC/day for this project | Upd",
+    "overflowX": false
+  },
+  "phone": {
+    "innerWidth": 390,
+    "x": 0,
+    "width": 390,
+    "height": 844,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "horizontalOverflow": false
+  },
+  "closeDrawer": true,
+  "monthClicked": true,
+  "skip": {
+    "dateBeforeSkip": "2016-03-31",
+    "landed": true,
+    "gameDateAfter": "2016-04-30"
+  },
+  "afterSkipWorld": {
+    "pendingOrders": 0,
+    "constructions": [
+      {
+        "id": "build-darwin-office",
+        "tokenType": "office",
+        "ic": 2,
+        "progress": 148.8,
+        "status": "active"
+      },
+      {
+        "id": "build-taranaki-power",
+        "tokenType": "power",
+        "ic": 1,
+        "progress": 74.4,
+        "status": "active"
+      },
+      {
+        "id": "build-hobart-welfare",
+        "tokenType": "welfare",
+        "ic": 2,
+        "progress": 30,
+        "status": "active"
+      },
+      {
+        "id": "build-metal_mine-1",
+        "tokenType": "metal_mine",
+        "ic": 2,
+        "progress": 30,
+        "status": "active"
+      }
+    ],
+    "sites": [
+      "aus-factory-port-augusta"
+    ],
+    "tokens": 37,
+    "markers": 36
+  },
+  "afterSkip": {
+    "view": "construction",
+    "projects": [
+      "build-darwin-office",
+      "build-hobart-welfare",
+      "build-metal_mine-1"
+    ],
+    "pending": [],
+    "hasFactoryPool": true,
+    "hasActive": true,
+    "hasForm": true,
+    "hasQueued": true,
+    "poolText": "FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 23 IC/day | PRODUCTION LINES | 17 IC/day | CONSTRUCTION | 6 IC/day | SPARE IC/DAY | 0 IC/day | FACTORY WORKERS | 1,150 | USED LAST TICK | 23 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled pr",
+    "excerpt": "Construction | ✕ | Engine-computed · orders apply next tick | Constrained ledger | Country Australia | Unit Dollars | Ticks 4 | Last tick 2016-04-30 | Order withdrawn. It will not be applied on the next tick. | YOUR COUNTRY | Australia | FACTORY POOL | Shared with production lines | TOTAL IC/DAY | 23 IC/day | PRODUCTION LINES | 17 IC/day | CONSTRUCTION | 6 IC/day | SPARE IC/DAY | 0 IC/day | FACTORY WORKERS | 1,150 | USED LAST TICK | 23 IC/day | Construction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. | ACTIVE CONSTRUCTION PROJECTS | 3 | Darwin Office District | Office / City | Active | Office role | Region Northern Territory | Capacity 1 | IC/day allocated | 2 IC/day | Progress | 148.8 / 1,000 IC-days · 15% | Efficiency | 82% | Work last tick | 44.4 IC-days | Workers last tick | 100 | Payroll last tick | 346,041.67 Dollars | Materials last tick | 1,332 t Metals, 17.76 t Rare materials, 111 t Parts | Estimated time left: about 15 ticks (15 months). | IC/day for this project | Up",
+    "overflowX": false
+  },
+  "notice": {
+    "title": true,
+    "excerpt": "Open Historia\nGames\nScenarios\nCommunity\nSettings\nGames\nRefresh\nImport Game\n▶\nContinue Playing\nPick up exactly where you left off.\nCURRENT GAME\nModern Day\nModern Day Session\nCOUNTRY\nAustralia\nDATE\nApr 30, 2016\nROUND\n2\nThe modern world: 3,662 regions, 202 polities, 2,500 cities.\nActions\n0\nEvents\n0\nCurrent\nAll Games\nOne library for every campaign. Search, sort or show archived saves without duplicating them into another shelf.\nActive\nAll\nArchived\nRecently played\nMost turns\nMost played\nName\nCURRENT GAME\nModern Day\nModern Day Session\nCOUNTRY\nAustralia\nDATE\nApr 30, 2016\nROUND\n2\nThe modern world: 3,662 regions, 202 polities, 2,500 cities.\nActions\n0\nEvents\n0\nCurrent\n☰\nUPDATE · DECEMBER 30, 2026\nBuild sites from your factories\nNew buildings and sites are now "
+  },
+  "aiRequestsSeen": 0
+}

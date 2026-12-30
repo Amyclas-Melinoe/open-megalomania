@@ -135,6 +135,46 @@ const normalizePolityMap = (value, label, polityNames) => {
   return out;
 };
 
+// Optional construction recipe on a token type (spec section 3). Omitted means
+// the type is not buildable through construction lines; legacy token types
+// without the block normalize unchanged. `inputs` must name declared
+// resources; zero/negative per-capacity entries are dropped and duplicate
+// resources are rejected. `reservePerCapacity` is allowed only on sources.
+export const normalizeTokenConstruction = (value, { role = "", resourceIds = new Set(), label = "tokens.types", id = "" } = {}) => {
+  if (value === undefined || value === null) return undefined;
+  const record = requireRecord(value, `${label}.construction`);
+  const icDaysPerCapacity = requirePositive(record.icDaysPerCapacity, `${label}.construction.icDaysPerCapacity`, { max: LIMITS.maxAmount });
+  const rawInputs = record.inputs === undefined || record.inputs === null ? [] : record.inputs;
+  if (!Array.isArray(rawInputs)) fail(`${label}.construction.inputs must be an array.`);
+  if (rawInputs.length > LIMITS.resources) fail(`${label}.construction.inputs may not have more than ${LIMITS.resources} entries.`);
+  const seen = new Set();
+  const inputs = [];
+  for (const [index, rawInput] of rawInputs.entries()) {
+    const input = requireRecord(rawInput, `${label}.construction.inputs[${index}]`);
+    const resource = requireId(input.resource, `${label}.construction.inputs[${index}].resource`);
+    if (!resourceIds.has(resource)) {
+      fail(`${label} (${id}) construction uses unknown input resource "${input.resource}".`);
+    }
+    if (seen.has(resource)) fail(`${label} (${id}) construction lists input "${resource}" more than once.`);
+    seen.add(resource);
+    if (!isFiniteNumber(input.perCapacity)) fail(`${label}.construction.inputs[${index}].perCapacity must be a finite number.`);
+    if (input.perCapacity > LIMITS.maxAmount) fail(`${label}.construction.inputs[${index}].perCapacity must be between 0 and ${LIMITS.maxAmount}.`);
+    if (input.perCapacity > 0) inputs.push({ resource, perCapacity: input.perCapacity });
+  }
+  let reservePerCapacity;
+  if (record.reservePerCapacity !== undefined && record.reservePerCapacity !== null && record.reservePerCapacity !== "") {
+    if (role !== "source") {
+      fail(`${label} (${id}) construction.reservePerCapacity is only allowed on source token types.`);
+    }
+    reservePerCapacity = requireFinite(record.reservePerCapacity, `${label}.construction.reservePerCapacity`, { min: 0, max: LIMITS.maxAmount });
+  }
+  return {
+    icDaysPerCapacity,
+    inputs,
+    ...(reservePerCapacity === undefined ? {} : { reservePerCapacity }),
+  };
+};
+
 const normalizeInitialStockpile = (value, polityNames, equipmentIds) => {
   if (value === undefined || value === null) return {};
   const record = requireRecord(value, "modern.initialStockpileByPolity");

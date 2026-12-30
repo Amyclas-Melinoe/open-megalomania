@@ -114,9 +114,19 @@ export const MODERN_RESOURCES = Object.freeze([
 
 const frozenInputs = (pairs) => Object.freeze(pairs.map(([resource, perCapacity]) => Object.freeze({ resource, perCapacity })));
 
+// Construction recipe normalization: IC-days per capacity, materials per
+// capacity (same { resource, perCapacity } shape as token inputs) and the
+// optional reserve per capacity on source types.
+const frozenConstruction = (spec) => Object.freeze({
+  icDaysPerCapacity: spec.icDaysPerCapacity,
+  inputs: frozenInputs(spec.inputs ?? []),
+  ...(spec.reservePerCapacity === undefined ? {} : { reservePerCapacity: spec.reservePerCapacity }),
+});
+
 const tokenType = (spec) => Object.freeze({
   ...spec,
   inputs: frozenInputs(spec.inputs ?? []),
+  ...(spec.construction ? { construction: frozenConstruction(spec.construction) } : {}),
   variables: Object.freeze([]),
   expandCostPerCapacity: 0,
   expandTicks: 1,
@@ -124,12 +134,15 @@ const tokenType = (spec) => Object.freeze({
   retoolTicks: 1,
 });
 
-// Token types are scenario data. `buildCost`/`buildTicks` are interim money
-// construction costs for the existing build/expand commands; construction
-// lines (IC-days + materials) replace them in a later slice. `priority` drives
-// the workforce/execution order: power first, then fuel, metals, rare
-// materials, welfare, offices, factories. Office priority is a preset choice
-// (the contract pins the other six); offices draw only residual workforce.
+// Token types are scenario data. `construction` is the construction-line
+// recipe (IC-days + materials per capacity, optional reserve per capacity on
+// sources); modern play builds sites through it. `buildCost`/`buildTicks` stay
+// interim money/time fields for the legacy build/expand/retool commands only.
+// `priority` drives the workforce/execution order: power first, then fuel,
+// metals, rare materials, welfare, offices, factories. Office priority is a
+// preset choice (the contract pins the other six); offices draw only residual
+// workforce. Every token role's `inputs` are generic consumption per capacity
+// per tick; offices now draw electricity alongside welfare, factories and mines.
 export const MODERN_TOKEN_TYPES = Object.freeze([
   tokenType({
     id: "office",
@@ -137,11 +150,15 @@ export const MODERN_TOKEN_TYPES = Object.freeze([
     role: "office",
     output: "",
     outputPerCapacity: 0,
-    inputs: [],
+    inputs: [["electricity", 10]],
     laborPerCapacity: 0,
     priority: 60,
     buildCost: 1_000_000_000,
     buildTicks: 12,
+    construction: {
+      icDaysPerCapacity: 1000,
+      inputs: [["metals", 30000], ["rare_materials", 400], ["parts", 2500]],
+    },
     markerKind: "office district",
   }),
   tokenType({
@@ -155,6 +172,10 @@ export const MODERN_TOKEN_TYPES = Object.freeze([
     priority: 70,
     buildCost: 1_000_000_000,
     buildTicks: 12,
+    construction: {
+      icDaysPerCapacity: 1000,
+      inputs: [["metals", 12000], ["rare_materials", 700], ["parts", 3000]],
+    },
     markerKind: "welfare site",
   }),
   tokenType({
@@ -168,6 +189,10 @@ export const MODERN_TOKEN_TYPES = Object.freeze([
     priority: 40,
     buildCost: 10_000_000,
     buildTicks: 6,
+    construction: {
+      icDaysPerCapacity: 100,
+      inputs: [["metals", 1200], ["rare_materials", 40], ["parts", 100]],
+    },
     markerKind: "factory",
   }),
   tokenType({
@@ -181,6 +206,10 @@ export const MODERN_TOKEN_TYPES = Object.freeze([
     priority: 100,
     buildCost: 500_000_000,
     buildTicks: 6,
+    construction: {
+      icDaysPerCapacity: 500,
+      inputs: [["metals", 20000], ["rare_materials", 600], ["parts", 3000]],
+    },
     markerKind: "power plant",
   }),
   tokenType({
@@ -194,6 +223,11 @@ export const MODERN_TOKEN_TYPES = Object.freeze([
     priority: 80,
     buildCost: 300_000_000,
     buildTicks: 6,
+    construction: {
+      icDaysPerCapacity: 600,
+      inputs: [["metals", 10000], ["rare_materials", 200], ["parts", 1500]],
+      reservePerCapacity: 300000,
+    },
     markerKind: "mine",
   }),
   tokenType({
@@ -207,6 +241,11 @@ export const MODERN_TOKEN_TYPES = Object.freeze([
     priority: 78,
     buildCost: 400_000_000,
     buildTicks: 6,
+    construction: {
+      icDaysPerCapacity: 800,
+      inputs: [["metals", 8000], ["rare_materials", 300], ["parts", 2000]],
+      reservePerCapacity: 60000,
+    },
     markerKind: "mine",
   }),
   tokenType({
@@ -220,6 +259,11 @@ export const MODERN_TOKEN_TYPES = Object.freeze([
     priority: 82,
     buildCost: 300_000_000,
     buildTicks: 6,
+    construction: {
+      icDaysPerCapacity: 500,
+      inputs: [["metals", 8000], ["rare_materials", 150], ["parts", 1500]],
+      reservePerCapacity: 300000,
+    },
     markerKind: "oil field",
   }),
 ]);

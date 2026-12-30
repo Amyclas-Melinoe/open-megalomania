@@ -202,13 +202,23 @@ test("buildModernEconomyDefinition returns a complete normalized definition with
   assert.deepEqual(roundTripped.modern.equipment, JSON.parse(JSON.stringify(MODERN_EQUIPMENT)));
 });
 
-test("token types carry the contract roles, recipes, priorities, marker kinds and interim construction costs", () => {
+const construction = (icDaysPerCapacity, metals, rareMaterials, parts, reservePerCapacity) => ({
+  icDaysPerCapacity,
+  inputs: [
+    { resource: "metals", perCapacity: metals },
+    { resource: "rare_materials", perCapacity: rareMaterials },
+    { resource: "parts", perCapacity: parts },
+  ],
+  ...(reservePerCapacity === undefined ? {} : { reservePerCapacity }),
+});
+
+test("token types carry the contract roles, input recipes, priorities, marker kinds and interim build costs", () => {
   const built = buildModernEconomyDefinition(facts, fixtureOptions());
   const types = built.tokens.types;
   assert.deepEqual(types.map((type) => type.id), ["office", "welfare", "factory", "power", "metal_mine", "rare_mine", "oilfield"]);
 
   const expected = {
-    office: { role: "office", output: "", outputPerCapacity: 0, inputs: [], laborPerCapacity: 0, priority: 60, markerKind: "office district", buildCost: 1e9, buildTicks: 12 },
+    office: { role: "office", output: "", outputPerCapacity: 0, inputs: [{ resource: "electricity", perCapacity: 10 }], laborPerCapacity: 0, priority: 60, markerKind: "office district", buildCost: 1e9, buildTicks: 12 },
     welfare: { role: "welfare", output: "", outputPerCapacity: 0, inputs: [{ resource: "electricity", perCapacity: 30 }], laborPerCapacity: 500, priority: 70, markerKind: "welfare site", buildCost: 1e9, buildTicks: 12 },
     factory: { role: "factory", output: "", outputPerCapacity: 0, inputs: [{ resource: "electricity", perCapacity: 25 }], laborPerCapacity: 0, priority: 40, markerKind: "factory", buildCost: 1e7, buildTicks: 6 },
     power: { role: "transform", output: "electricity", outputPerCapacity: 1000, inputs: [{ resource: "fuel", perCapacity: 20 }], laborPerCapacity: 150, priority: 100, markerKind: "power plant", buildCost: 5e8, buildTicks: 6 },
@@ -230,7 +240,52 @@ test("token types carry the contract roles, recipes, priorities, marker kinds an
   // Power, mines and oilfields produce electricity/fuel/metals/rare; offices,
   // welfare and factories carry no stock output.
   assert.deepEqual(types.filter((type) => !type.output).map((type) => type.id), ["office", "welfare", "factory"]);
+  // Offices consume electricity: 10 MWh per office capacity per tick (spec §7).
+  const office = types.find((type) => type.id === "office");
+  assert.deepEqual(office.inputs, [{ resource: "electricity", perCapacity: 10 }]);
+  assert.equal(office.outputPerCapacity, 0, "offices produce no stock output");
+  assert.equal(types.find((type) => type.id === "power").outputPerCapacity, 1000, "power output stays 1000 MWh per capacity");
   assert.ok(Object.isFrozen(MODERN_TOKEN_TYPES) && Object.isFrozen(MODERN_TOKEN_TYPES[0]) && Object.isFrozen(MODERN_TOKEN_TYPES[0].inputs));
+  for (const type of MODERN_TOKEN_TYPES) {
+    assert.ok(Object.isFrozen(type.construction), `${type.id}.construction is frozen`);
+    assert.ok(Object.isFrozen(type.construction.inputs), `${type.id}.construction.inputs is frozen`);
+    for (const input of type.construction.inputs) {
+      assert.ok(Object.isFrozen(input), `${type.id}.construction.input ${input.resource} is frozen`);
+    }
+  }
+});
+
+test("every token type carries the economic construction table recipe, with reserves only on sources", () => {
+  const expected = {
+    office: construction(1000, 30000, 400, 2500),
+    welfare: construction(1000, 12000, 700, 3000),
+    factory: construction(100, 1200, 40, 100),
+    power: construction(500, 20000, 600, 3000),
+    metal_mine: construction(600, 10000, 200, 1500, 300000),
+    rare_mine: construction(800, 8000, 300, 2000, 60000),
+    oilfield: construction(500, 8000, 150, 1500, 300000),
+  };
+  const built = buildModernEconomyDefinition(facts, fixtureOptions());
+  assert.deepEqual(built.tokens.types.map((type) => type.id), Object.keys(expected));
+  for (const type of built.tokens.types) {
+    assert.deepEqual(type.construction, expected[type.id], `${type.id}.construction matches the preset table`);
+    assert.ok(type.construction.icDaysPerCapacity > 0, `${type.id} construction icDaysPerCapacity > 0`);
+    const resources = type.construction.inputs.map((input) => input.resource);
+    assert.deepEqual(resources, ["metals", "rare_materials", "parts"], `${type.id} construction inputs`);
+    for (const input of type.construction.inputs) {
+      assert.ok(RESOURCE_IDS.includes(input.resource), `${type.id} construction input ${input.resource} is a declared resource`);
+      assert.ok(Number.isFinite(input.perCapacity) && input.perCapacity > 0, `${type.id} construction input ${input.resource} > 0`);
+    }
+    const isSource = type.role === "source";
+    assert.equal("reservePerCapacity" in type.construction, isSource, `${type.id} reservePerCapacity only on sources`);
+    if (isSource) assert.ok(type.construction.reservePerCapacity > 0, `${type.id} reservePerCapacity > 0`);
+  }
+  // Anchors from the spec: a capacity-1 factory and a capacity-3 office district.
+  const factory = built.tokens.types.find((type) => type.id === "factory").construction;
+  assert.deepEqual(factory, construction(100, 1200, 40, 100));
+  const office = built.tokens.types.find((type) => type.id === "office").construction;
+  assert.equal(office.icDaysPerCapacity * 3, 3000);
+  assert.equal(office.inputs.find((input) => input.resource === "metals").perCapacity * 3, 90000);
 });
 
 test("sites become token instances: explicit owner stays, omitted owner follows the land, reserves stay on sources", () => {
@@ -372,15 +427,19 @@ test("modern, fiscal, unit and equipment options override the defaults and are r
   first.modern.equipment[0].inputs.metals = -1;
   first.tokens.types[0].priority = 1;
   first.tokens.types[0].inputs.push({ resource: "fuel", perCapacity: 1 });
+  first.tokens.types[0].construction.inputs[0].perCapacity = -1;
+  first.tokens.types[0].construction.icDaysPerCapacity = 1;
   first.polities[0].stocks.metals = 0;
   const second = buildModernEconomyDefinition(facts, { polities: [{ polity: "Aland", population: 1000 }] });
   assert.equal(second.modern.equipment[0].label, MODERN_EQUIPMENT[0].label);
   assert.equal(second.modern.equipment[0].inputs.metals, MODERN_EQUIPMENT[0].inputs.metals);
   assert.equal(second.tokens.types[0].priority, 60);
-  assert.deepEqual(second.tokens.types[0].inputs, []);
+  assert.deepEqual(second.tokens.types[0].inputs, [{ resource: "electricity", perCapacity: 10 }]);
+  assert.deepEqual(second.tokens.types[0].construction, construction(1000, 30000, 400, 2500));
   assert.equal(second.polities[0].stocks.metals, 200000);
   assert.equal(MODERN_EQUIPMENT[0].label, "Heavy (tank) Brigade");
   assert.equal(MODERN_TOKEN_TYPES[0].priority, 60);
+  assert.deepEqual(MODERN_TOKEN_TYPES[0].construction.inputs[0], { resource: "metals", perCapacity: 30000 });
 });
 
 test("a minimal MapFacts object with fingerprint and owned regions is enough to build a preset", () => {
@@ -547,6 +606,7 @@ test("the built definition is accepted by normalizeEconomyDefinition once modern
     assert.equal(type.output, builtType.output, `${builtType.id}.output`);
     assert.equal(type.outputPerCapacity, builtType.outputPerCapacity, `${builtType.id}.outputPerCapacity`);
     assert.deepEqual(type.inputs, builtType.inputs, `${builtType.id}.inputs`);
+    assert.deepEqual(type.construction, builtType.construction, `${builtType.id}.construction survives normalization`);
     assert.equal(type.laborPerCapacity, builtType.laborPerCapacity, `${builtType.id}.laborPerCapacity`);
     assert.equal(type.priority, builtType.priority, `${builtType.id}.priority`);
     assert.equal(type.buildCost, builtType.buildCost, `${builtType.id}.buildCost`);
@@ -669,6 +729,13 @@ test("smoke tick: the modern preset runs one deterministic tick once engine-core
   assert.ok(line.efficiency > 0.5, "the line efficiency ramped up after working");
   assert.ok(line.last.inputs.metals > 0 && line.last.inputs.rare_materials > 0, "the parts line consumed metals and rare materials");
   assert.deepEqual(first.report.modern, first.state.modern, "report.modern mirrors state.modern");
+
+  // Offices consume generic inputs: the grid's 1,000 MWh covers the office's
+  // 10 MWh per capacity (capacity 2), so the office runs at full capacity.
+  const officeToken = first.state.tokens["s-office"];
+  assert.equal(officeToken.flows.capacityUsed, 2, "the powered office runs at full capacity");
+  assert.equal(officeToken.flows.inputs.electricity, 20, "the office consumed 10 MWh per capacity");
+  assert.equal(officeToken.flows.lostToInputs.electricity, 0, "the power plant covered office electricity demand");
 
   // The tick is pure/deterministic: a fresh identical state gives an identical result.
   const second = tickEconomy({

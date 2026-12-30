@@ -1,0 +1,973 @@
+/*! Open Megalomania — fork: the Construction drawer's helpers, world writes, wiring and catalog contract, 2026-12-30. AGPL-3.0-or-later; see LICENSE. */
+// Run: node --test src/Game/GameUI/constructionUi.test.js
+//
+// The panel is JSX and only renders in a browser. This file pins the contract
+// the Construction drawer relies on three ways:
+//   1. the pure helpers in constructionModel.js (costs, reserve, shared-pool
+//      effective IC/day, the efficiency-ramp ETA, region ownership filtering,
+//      plain-word order descriptions, form validation and the pure world
+//      transforms that append/withdraw pending orders without mutating);
+//   2. the source boundary of construction.jsx: it reads the runtime world/game
+//      and the engine projection, writes only by handing a pure transform to
+//      mutateWorldState, never asks the AI or the network, marks engine data
+//      data-no-translate, and stays flat and neutral at phone width;
+//   3. the wiring in main.jsx (lazy panel, HUD button beside the Ledger,
+//      exclusive toggles, back-to-close, resize, mobile) and the player notice
+//      and English catalog entries (sorted, collision-checked against the
+//      institution screens).
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+import { extractFromSource, catalogText } from "../../../scripts/i18n/extractStrings.mjs";
+import { buildMapFacts } from "../../engine/map/mapFacts.js";
+import { SYNTHETIC_WORLD, syntheticRegionsFeatureCollection } from "../../engine/map/syntheticMap.js";
+import { buildModernEconomyDefinition } from "../../engine/economy/modernPreset.js";
+import { createEconomyState } from "../../engine/economy/state.js";
+import { tickEconomy } from "../../engine/economy/tick.js";
+import { projectLedger } from "../../engine/economy/summary.js";
+import {
+  CONSTRUCTION_MESSAGES,
+  MAX_PENDING_ORDERS,
+  buildAllocationOrder,
+  buildCancelOrder,
+  buildConstructionOrder,
+  buildRegionOptions,
+  constructionCost,
+  describePendingOrder,
+  effectiveConstructionIC,
+  estimateConstructionTicks,
+  finiteNumber,
+  formatConstructionNumber,
+  ownerRuleOf,
+  parseConstructionForm,
+  preparePendingOrderWrite,
+  regionOwnerOf,
+  withdrawPendingOrderFromWorld,
+} from "./constructionModel.js";
+import { NOTICE_UPDATES } from "./updates/notes.js";
+
+const read = (relative) => fs.readFileSync(new URL(relative, import.meta.url), "utf8");
+const construction = read("./construction.jsx");
+const model = read("./constructionModel.js");
+const main = read("./main.jsx");
+const ledger = read("./ledger.jsx");
+const notes = read("./updates/notes.js");
+const institutionSource = `${read("./InstitutionsWorkspace.jsx")}\n${read("./InstitutionAuthoringPanel.jsx")}`;
+const catalog = JSON.parse(read("../../../public/lang/catalog-en.json"));
+const catalogSet = new Set(catalog);
+
+const OFFICE = {
+  id: "office",
+  label: "Office / City",
+  role: "office",
+  markerKind: "office district",
+  icDaysPerCapacity: 1000,
+  inputs: [
+    { resourceId: "metals", label: "Metals", unit: "t", perCapacity: 30000 },
+    { resourceId: "rare_materials", label: "Rare materials", unit: "t", perCapacity: 400 },
+    { resourceId: "parts", label: "Parts", unit: "t", perCapacity: 2500 },
+  ],
+};
+const FACTORY = {
+  id: "factory",
+  label: "Factory",
+  role: "factory",
+  markerKind: "factory",
+  icDaysPerCapacity: 100,
+  inputs: [
+    { resourceId: "metals", label: "Metals", unit: "t", perCapacity: 1200 },
+    { resourceId: "rare_materials", label: "Rare materials", unit: "t", perCapacity: 40 },
+    { resourceId: "parts", label: "Parts", unit: "t", perCapacity: 100 },
+  ],
+};
+const METAL_MINE = {
+  id: "metal_mine",
+  label: "Metal Mine",
+  role: "source",
+  markerKind: "mine",
+  icDaysPerCapacity: 600,
+  reservePerCapacity: 300000,
+  inputs: [{ resourceId: "metals", label: "Metals", unit: "t", perCapacity: 10000 }],
+};
+
+// ---------------------------------------------------------------------------
+// Pure helpers: costs, reserve, owner rule.
+
+test("constructionCost scales IC-days, materials and the derived reserve by capacity", () => {
+  const office = constructionCost(OFFICE, 3);
+  assert.equal(office.targetICDays, 3000);
+  assert.deepEqual(office.materials.map((material) => [material.resourceId, material.amount, material.unit]), [
+    ["metals", 90000, "t"],
+    ["rare_materials", 1200, "t"],
+    ["parts", 7500, "t"],
+  ]);
+  assert.equal(office.reserve, null, "a non-source has no derived reserve");
+  assert.equal(office.reservePerCapacity, null);
+  assert.equal(ownerRuleOf(OFFICE), "country");
+
+  const factory = constructionCost(FACTORY, 10);
+  assert.equal(factory.targetICDays, 1000);
+  assert.deepEqual(factory.materials.map((material) => material.amount), [12000, 400, 1000]);
+  assert.equal(factory.reserve, null);
+
+  const mine = constructionCost(METAL_MINE, 2);
+  assert.equal(mine.targetICDays, 1200);
+  assert.equal(mine.reserve, 600000, "capacity × reservePerCapacity");
+  assert.equal(mine.reservePerCapacity, 300000);
+  assert.equal(ownerRuleOf(METAL_MINE), "land");
+
+  // Capacity is untrusted user input: blank, non-numeric or negative is zero.
+  for (const bad of ["", "abc", null, undefined, -2]) {
+    const free = constructionCost(FACTORY, bad);
+    assert.equal(free.targetICDays, 0);
+    assert.equal(free.materials.reduce((sum, material) => sum + material.amount, 0), 0);
+    assert.equal(free.reserve, null);
+  }
+  // 0.5 capacity is allowed (the form accepts decimals down to 0.1).
+  const half = constructionCost(OFFICE, "0.5");
+  assert.equal(half.targetICDays, 500);
+  assert.deepEqual(half.materials.map((material) => material.amount), [15000, 200, 1250]);
+
+  // A reserve recipe only counts on a source; a source without one gets none.
+  assert.equal(constructionCost({ ...FACTORY, reservePerCapacity: 999 }, 1).reserve, null);
+  const { reservePerCapacity: _omitted, ...mineWithoutReserve } = METAL_MINE;
+  assert.equal(constructionCost(mineWithoutReserve, 1).reserve, null);
+});
+
+// ---------------------------------------------------------------------------
+// Pure helpers: shared factory pool and the ETA simulation.
+
+test("effectiveConstructionIC only scales a request down when the pool is over-asked", () => {
+  assert.equal(effectiveConstructionIC({ requestedIC: 4, existingAllocatedIC: 6, capacityIC: 10 }), 4);
+  assert.equal(effectiveConstructionIC({ requestedIC: 8, existingAllocatedIC: 2, capacityIC: 10 }), 8);
+  assert.equal(effectiveConstructionIC({ requestedIC: 6, existingAllocatedIC: 6, capacityIC: 10 }), 5, "6 × 10 / 12");
+  assert.equal(effectiveConstructionIC({ requestedIC: 4, existingAllocatedIC: 16, capacityIC: 10 }), 2, "4 × 10 / 20");
+  assert.equal(effectiveConstructionIC({ requestedIC: 0, existingAllocatedIC: 6, capacityIC: 10 }), 0);
+  assert.equal(effectiveConstructionIC({ requestedIC: 4, existingAllocatedIC: 0, capacityIC: 0 }), 0, "no factories, no work");
+  assert.equal(effectiveConstructionIC({ requestedIC: "abc", existingAllocatedIC: 6, capacityIC: 10 }), 0);
+});
+
+test("estimateConstructionTicks simulates the efficiency ramp and caps at 100%", () => {
+  // Flat efficiency: 30 IC-days at 1 IC/day × 50% × 30 days = 15 per tick → 2 ticks.
+  assert.deepEqual(
+    estimateConstructionTicks({ remainingICDays: 30, icPerDay: 1, efficiency: 0.5, efficiencyGainPerTick: 0, workDaysPerTick: 30 }),
+    { ticks: 2, days: 60, months: 2 },
+  );
+  // No ramp: 100 / 15 = 6.67 → 7 ticks. With +8 points per tick: 6 ticks.
+  assert.equal(estimateConstructionTicks({ remainingICDays: 100, icPerDay: 1, efficiency: 0.5, efficiencyGainPerTick: 0, workDaysPerTick: 30 }).ticks, 7);
+  assert.equal(estimateConstructionTicks({ remainingICDays: 100, icPerDay: 1, efficiency: 0.5, efficiencyGainPerTick: 0.08, workDaysPerTick: 30 }).ticks, 6);
+  // A gain large enough to overshoot is capped at efficiency 1: 15 + 30 + 30 = 75 ≥ 50 in 3 ticks.
+  const capped = estimateConstructionTicks({ remainingICDays: 50, icPerDay: 1, efficiency: 0.5, efficiencyGainPerTick: 10, workDaysPerTick: 30 });
+  assert.equal(capped.ticks, 3, "efficiency never rises above 1");
+  // A 10 IC/day factory builds its 100 IC-days in the first tick at 50% efficiency.
+  assert.deepEqual(
+    estimateConstructionTicks({ remainingICDays: 100, icPerDay: 10, efficiency: 0.5, efficiencyGainPerTick: 0.08, workDaysPerTick: 30 }),
+    { ticks: 1, days: 30, months: 1 },
+  );
+  // Months are game days / 30, so a shorter work tick shows a fraction of a month.
+  assert.deepEqual(
+    estimateConstructionTicks({ remainingICDays: 15, icPerDay: 1, efficiency: 1, efficiencyGainPerTick: 0, workDaysPerTick: 15 }),
+    { ticks: 1, days: 15, months: 0.5 },
+  );
+  // Nothing to do / can never start / never finishes.
+  assert.deepEqual(estimateConstructionTicks({ remainingICDays: 0, icPerDay: 1, efficiency: 0.5 }), { ticks: 0, days: 0, months: 0 });
+  assert.equal(estimateConstructionTicks({ remainingICDays: 100, icPerDay: 0, efficiency: 0.5 }), null);
+  assert.equal(estimateConstructionTicks({ remainingICDays: 100, icPerDay: 1, efficiency: 0, efficiencyGainPerTick: 0 }), null);
+  assert.equal(estimateConstructionTicks({ remainingICDays: 100, icPerDay: 1, efficiency: 0.5, workDaysPerTick: 0 }), null);
+  assert.equal(estimateConstructionTicks({ remainingICDays: 100, icPerDay: 0.01, efficiency: 0.01, efficiencyGainPerTick: 0, maxTicks: 3 }), null, "too slow to finish within the cap");
+});
+
+test("formatConstructionNumber and finiteNumber read input boxes cleanly", () => {
+  assert.equal(formatConstructionNumber(0.5), "0.5");
+  assert.equal(formatConstructionNumber(1.0000001), "1");
+  assert.equal(formatConstructionNumber("2.50"), "2.5");
+  assert.equal(formatConstructionNumber(0), "0");
+  assert.equal(formatConstructionNumber(""), "");
+  assert.equal(formatConstructionNumber("abc"), "");
+  assert.equal(finiteNumber(""), null, "a blank box is missing, not zero");
+  assert.equal(finiteNumber("   "), null);
+  assert.equal(finiteNumber(null), null);
+  assert.equal(finiteNumber(false), null);
+  assert.equal(finiteNumber("0"), 0);
+  assert.equal(finiteNumber("2.5"), 2.5);
+  assert.equal(finiteNumber("nope"), null);
+});
+
+// ---------------------------------------------------------------------------
+// Pure helpers: region ownership filtering.
+
+test("regionOwnerOf prefers the world override over the map's baked owner", () => {
+  const row = { id: "AUS.1_1", name: "New South Wales", country: "Australia" };
+  assert.equal(regionOwnerOf(row, {}), "Australia");
+  assert.equal(regionOwnerOf(row, { "AUS.1_1": "New Zealand" }), "New Zealand");
+  assert.equal(regionOwnerOf(row, { "AUS.1_1": "" }), "", "an explicit empty override means nobody owns it");
+  assert.equal(regionOwnerOf({ id: "reg-1", name: "Alpha", owner: "Australia", country: "" }, {}), "Australia", "a drawn region's baked owner sits in owner");
+  assert.equal(regionOwnerOf({ id: "reg-2", name: "Beta", owner: "", country: "" }, { reg_2: "Oz" }), "", "ids must match exactly");
+});
+
+test("buildRegionOptions keeps the player's own regions, sorted, and falls back to all when ownership is unknown", () => {
+  const catalogRows = [
+    { id: "AUS.2_1", name: "Victoria", country: "Australia" },
+    { id: "AUS.1_1", name: "New South Wales", country: "Australia" },
+    { id: "AUS.3_1", name: "Queensland", country: "Australia" },
+    { id: "NZL.1_1", name: "Auckland", country: "New Zealand" },
+    { id: "reg-1", name: "Alpha", owner: "Australia", country: "" },
+    { id: "reg-2", name: "Beta", owner: "Other", country: "" },
+    { id: "AUS.1_1", name: "Duplicate ignored", country: "Australia" },
+  ];
+  // Overrides move Queensland to New Zealand; Alpha's owner is in `owner`.
+  const ownership = { "AUS.3_1": "New Zealand" };
+  assert.deepEqual(
+    buildRegionOptions({ catalog: catalogRows, ownership, player: "Australia" }).map((option) => option.id),
+    ["reg-1", "AUS.1_1", "AUS.2_1"],
+    "player-owned regions only, sorted by name (Alpha, New South Wales, Victoria)",
+  );
+  assert.deepEqual(
+    buildRegionOptions({ catalog: catalogRows, ownership, player: "New Zealand" }).map((option) => option.id),
+    ["NZL.1_1", "AUS.3_1"],
+    "the override moved Queensland to New Zealand; Auckland before Queensland by name",
+  );
+  assert.deepEqual(
+    buildRegionOptions({ catalog: catalogRows, ownership: {}, player: "Australia" }).map((option) => option.id),
+    ["reg-1", "AUS.1_1", "AUS.3_1", "AUS.2_1"],
+    "no overrides: baked country/owner decides",
+  );
+  // An explicit empty override takes a region out of everyone's list.
+  assert.deepEqual(
+    buildRegionOptions({ catalog: [{ id: "r1", name: "One", country: "Australia" }, { id: "r2", name: "Two", country: "Australia" }], ownership: { r1: "" }, player: "Australia" }).map((option) => option.id),
+    ["r2"],
+  );
+  // No ownership information at all (old/custom catalog with only ids/names): show every region.
+  const bare = [{ id: "b", name: "Beta" }, { id: "a", name: "Alpha" }];
+  assert.deepEqual(buildRegionOptions({ catalog: bare, ownership: {}, player: "Australia" }).map((option) => option.id), ["a", "b"], "sorted by name");
+  // Equal names sort by id.
+  assert.deepEqual(
+    buildRegionOptions({ catalog: [{ id: "z", name: "Central", country: "Australia" }, { id: "a", name: "Central", country: "Australia" }], ownership: {}, player: "Australia" }).map((option) => option.id),
+    ["a", "z"],
+  );
+  assert.deepEqual(buildRegionOptions({ catalog: [], ownership: {}, player: "Australia" }), [], "failed/empty catalog: nothing to select");
+  assert.deepEqual(buildRegionOptions({ catalog: catalogRows, ownership: {}, player: "" }).length, 6, "no player identity: show all unique regions (fallback)");
+});
+
+// ---------------------------------------------------------------------------
+// Pure helpers: order shapes, plain descriptions, validation.
+
+test("the three queued command shapes match the engine contract", () => {
+  const start = buildConstructionOrder({ polity: " Aland ", siteType: "factory", region: " AUS.1_1 ", capacity: "2", ic: "4", label: "  Harbour Works  " });
+  assert.deepEqual(start, {
+    type: "orderConstruction",
+    polity: "Aland",
+    tokenType: "factory",
+    region: "AUS.1_1",
+    capacity: 2,
+    ic: 4,
+    label: "Harbour Works",
+  });
+  const bare = buildConstructionOrder({ polity: "Aland", siteType: "office", region: "AUS.1_1", capacity: 1, ic: 0 });
+  assert.equal(Object.hasOwn(bare, "label"), false, "a blank label is omitted so the engine defaults to the type's label");
+  assert.equal(bare.ic, 0, "0 IC/day is a valid (paused) order");
+  assert.deepEqual(buildAllocationOrder({ polity: "Aland", id: "build-factory-1", ic: "6" }), {
+    type: "setConstructionAllocation",
+    polity: "Aland",
+    id: "build-factory-1",
+    ic: 6,
+  });
+  assert.deepEqual(buildCancelOrder({ polity: "Aland", id: "build-factory-1" }), {
+    type: "cancelConstruction",
+    polity: "Aland",
+    id: "build-factory-1",
+  });
+});
+
+test("describePendingOrder tells the player in plain words what each queued order will do", () => {
+  const context = {
+    regionNames: { "AUS.1_1": "New South Wales" },
+    typeLabels: { factory: "Factory" },
+    projectNames: { "build-factory-1": "Harbour Works" },
+  };
+  assert.equal(
+    describePendingOrder({ type: "orderConstruction", tokenType: "factory", region: "AUS.1_1", capacity: 2, ic: 4 }, context),
+    "Start Factory @ New South Wales (capacity 2, 4 IC/day)",
+  );
+  assert.equal(
+    describePendingOrder({ type: "orderConstruction", tokenType: "factory", region: "AUS.1_1", capacity: 2, ic: 4, label: "Harbour Works" }, context),
+    "Start Factory as “Harbour Works” @ New South Wales (capacity 2, 4 IC/day)",
+  );
+  assert.equal(
+    describePendingOrder({ type: "orderConstruction", tokenType: "factory", region: "AUS.1_1", capacity: 1, ic: 1, label: "Factory" }, context),
+    "Start Factory @ New South Wales (capacity 1, 1 IC/day)",
+    "a label equal to the type label is not repeated",
+  );
+  assert.equal(
+    describePendingOrder({ type: "orderConstruction", tokenType: "metal_mine", region: "reg_9", capacity: 1, ic: 1.5 }, context),
+    "Start metal_mine @ reg_9 (capacity 1, 1.5 IC/day)",
+    "unknown names fall back to their raw ids",
+  );
+  assert.equal(
+    describePendingOrder({ type: "setConstructionAllocation", id: "build-factory-1", ic: 0 }, context),
+    "Change IC/day on Harbour Works to 0 IC/day",
+  );
+  assert.equal(
+    describePendingOrder({ type: "setConstructionAllocation", id: "build-unknown", ic: 6 }, context),
+    "Change IC/day on build-unknown to 6 IC/day",
+  );
+  assert.equal(describePendingOrder({ type: "cancelConstruction", id: "build-factory-1" }, context), "Cancel Harbour Works");
+  assert.equal(describePendingOrder({ type: "mystery", id: "x" }, context), "Queued order: mystery");
+  assert.equal(describePendingOrder(null, context), "");
+});
+
+test("parseConstructionForm validates capacity, region and IC/day with text errors", () => {
+  const good = parseConstructionForm({ siteType: "factory", capacity: "2", region: " AUS.1_1 ", ic: "4" });
+  assert.equal(good.ok, true);
+  assert.deepEqual(good.errors, {});
+  assert.deepEqual(good.values, { siteType: "factory", region: "AUS.1_1", capacity: 2, ic: 4 });
+
+  const zeroIc = parseConstructionForm({ siteType: "office", capacity: "1", region: "AUS.1_1", ic: "0" });
+  assert.equal(zeroIc.ok, true, "0 IC/day is allowed: the project is queued paused");
+
+  const tooSmall = parseConstructionForm({ siteType: "factory", capacity: "0.05", region: "AUS.1_1", ic: "1" });
+  assert.equal(tooSmall.ok, false);
+  assert.equal(tooSmall.errors.capacity, CONSTRUCTION_MESSAGES.badCapacity);
+  assert.equal(tooSmall.errors.region, undefined);
+
+  const missing = parseConstructionForm({ siteType: "", capacity: "", region: "   ", ic: "" });
+  assert.equal(missing.ok, false);
+  assert.deepEqual(Object.keys(missing.errors).sort(), ["capacity", "ic", "region", "siteType"]);
+  assert.equal(missing.errors.siteType, CONSTRUCTION_MESSAGES.typeRequired);
+  assert.equal(missing.errors.capacity, CONSTRUCTION_MESSAGES.badCapacity);
+  assert.equal(missing.errors.region, CONSTRUCTION_MESSAGES.regionRequired);
+  assert.equal(missing.errors.ic, CONSTRUCTION_MESSAGES.badIc);
+
+  const negative = parseConstructionForm({ siteType: "factory", capacity: "1", region: "AUS.1_1", ic: "-1" });
+  assert.equal(negative.ok, false);
+  assert.equal(negative.errors.ic, CONSTRUCTION_MESSAGES.badIc);
+
+  const nonNumeric = parseConstructionForm({ siteType: "factory", capacity: "two", region: "AUS.1_1", ic: "lots" });
+  assert.equal(nonNumeric.ok, false);
+  assert.equal(nonNumeric.errors.capacity, CONSTRUCTION_MESSAGES.badCapacity);
+  assert.equal(nonNumeric.errors.ic, CONSTRUCTION_MESSAGES.badIc);
+});
+
+// ---------------------------------------------------------------------------
+// Pure helpers: pending-order world transforms (no mutation, capped at 32).
+
+const modernDefinition = () => {
+  const facts = buildMapFacts({ regions: syntheticRegionsFeatureCollection(), world: SYNTHETIC_WORLD });
+  return buildModernEconomyDefinition(facts, { polities: [{ polity: "Aland", population: 10000 }] });
+};
+const orderOf = (ic = 2) => buildConstructionOrder({ polity: "Aland", siteType: "factory", region: "reg-ali-1", capacity: 1, ic });
+
+test("preparePendingOrderWrite creates the economy from the definition when the world has none", () => {
+  const definition = modernDefinition();
+  const order = orderOf();
+  const world = { economyDefinition: definition, regionOwnershipOverrides: { "reg-ali-1": "Aland" } };
+  const before = JSON.stringify(world);
+  const prepared = preparePendingOrderWrite(world, order, { startDate: "2030-01-01" });
+  assert.equal(prepared.ok, true);
+  assert.equal(JSON.stringify(world), before, "the original world is untouched");
+  assert.equal(Object.hasOwn(world, "economy"), false, "the original world grows no economy");
+  const next = prepared.world;
+  assert.notEqual(next, world);
+  assert.equal(next.economy.definitionId, definition.id);
+  assert.equal(next.economy.startedAt, "2030-01-01", "the game date is the new state's start date");
+  assert.ok(Array.isArray(next.economy.modern.pendingOrders));
+  assert.equal(next.economy.modern.pendingOrders.length, 1);
+  assert.deepEqual(next.economy.modern.pendingOrders[0], order);
+  assert.equal(next.economyDefinition, definition, "the definition rides along");
+  assert.equal(next.regionOwnershipOverrides["reg-ali-1"], "Aland");
+});
+
+test("preparePendingOrderWrite appends to existing pendingOrders in a new array, never in place", () => {
+  const definition = modernDefinition();
+  const state = createEconomyState(definition, { startDate: "2030-01-01" });
+  const existing = [orderOf(1), orderOf(3)];
+  const stateWithOrders = { ...state, modern: { ...state.modern, pendingOrders: existing } };
+  const world = { economyDefinition: definition, economy: stateWithOrders, ticks: 4, notes: "keep me" };
+  const prepared = preparePendingOrderWrite(world, orderOf(5), { startDate: "ignored" });
+  assert.equal(prepared.ok, true);
+  const nextOrders = prepared.world.economy.modern.pendingOrders;
+  assert.equal(nextOrders.length, 3);
+  assert.deepEqual(nextOrders.slice(0, 2), existing);
+  assert.deepEqual(nextOrders[2], orderOf(5));
+  assert.notEqual(nextOrders, existing, "a new orders array is written");
+  assert.equal(existing.length, 2, "the existing orders array is not mutated");
+  assert.equal(prepared.world.economy.modern.pendingOrders, nextOrders);
+  assert.deepEqual(prepared.world.economy.modern.lines, state.modern.lines, "other modern state is preserved");
+  assert.deepEqual(prepared.world.economy.modern.constructions, state.modern.constructions);
+  assert.equal(prepared.world.economy.ticks, state.ticks);
+  assert.equal(prepared.world.ticks, 4);
+  assert.equal(prepared.world.notes, "keep me");
+  assert.equal(world.economy, stateWithOrders, "the old world still points at the old state");
+  assert.equal(world.economy.modern.pendingOrders, existing);
+});
+
+test("preparePendingOrderWrite fills in a missing pendingOrders array (and modern block) and caps at 32", () => {
+  const definition = modernDefinition();
+  // A saved economy whose modern block predates pendingOrders/constructions.
+  const legacyModernWorld = {
+    economyDefinition: definition,
+    economy: {
+      version: 1,
+      definitionId: definition.id,
+      startedAt: "2029-01-01",
+      ticks: 7,
+      modern: { lines: {}, polities: {} },
+    },
+  };
+  const filled = preparePendingOrderWrite(legacyModernWorld, orderOf(), { startDate: "2030-01-01" });
+  assert.equal(filled.ok, true);
+  assert.deepEqual(filled.world.economy.modern.pendingOrders, [orderOf()]);
+  assert.deepEqual(filled.world.economy.modern.constructions, {});
+  assert.deepEqual(filled.world.economy.modern.lines, {});
+  assert.equal(legacyModernWorld.economy.modern.pendingOrders, undefined, "old modern block untouched");
+  assert.equal(legacyModernWorld.economy.ticks, 7);
+
+  // A modern definition whose saved state has no modern block at all gets one.
+  const noModernWorld = {
+    economyDefinition: definition,
+    economy: { version: 1, definitionId: definition.id, startedAt: "2029-01-01", ticks: 1 },
+  };
+  const rebuilt = preparePendingOrderWrite(noModernWorld, orderOf(), { startDate: "2030-01-01" });
+  assert.equal(rebuilt.ok, true);
+  assert.equal(Array.isArray(rebuilt.world.economy.modern.pendingOrders), true);
+  assert.equal(rebuilt.world.economy.modern.pendingOrders.length, 1);
+  assert.equal(noModernWorld.economy.modern, undefined);
+
+  // The queue is bounded at 32: the 33rd order is refused with a readable reason.
+  assert.equal(MAX_PENDING_ORDERS, 32);
+  const fullOrders = Array.from({ length: 32 }, (_, index) => orderOf(index + 1));
+  const fullWorld = {
+    economyDefinition: definition,
+    economy: { ...createEconomyState(definition), modern: { ...createEconomyState(definition).modern, pendingOrders: fullOrders } },
+  };
+  const refused = preparePendingOrderWrite(fullWorld, orderOf(99));
+  assert.equal(refused.ok, false);
+  assert.equal(refused.error, CONSTRUCTION_MESSAGES.queueFull);
+  assert.equal(Object.hasOwn(refused, "world"), false);
+  assert.equal(fullWorld.economy.modern.pendingOrders.length, 32, "nothing was appended to the full queue");
+  // A custom cap is honoured too.
+  const small = preparePendingOrderWrite(fullWorld, orderOf(99), { max: 33 });
+  assert.equal(small.ok, true);
+  assert.equal(small.world.economy.modern.pendingOrders.length, 33);
+});
+
+test("preparePendingOrderWrite refuses worlds with no economy definition or no modern economy", () => {
+  assert.equal(preparePendingOrderWrite(null, orderOf()).ok, false);
+  assert.equal(preparePendingOrderWrite({}, orderOf()).error, CONSTRUCTION_MESSAGES.noEconomy);
+  assert.equal(preparePendingOrderWrite({ economy: {} }, orderOf()).error, CONSTRUCTION_MESSAGES.noEconomy, "no definition to build from");
+  const legacyWorld = {
+    economyDefinition: { id: "legacy", modern: null },
+    economy: { version: 1, definitionId: "legacy", modern: null },
+  };
+  const legacy = preparePendingOrderWrite(legacyWorld, orderOf());
+  assert.equal(legacy.ok, false);
+  assert.equal(legacy.error, CONSTRUCTION_MESSAGES.noModern);
+  assert.equal(preparePendingOrderWrite({ economyDefinition: modernDefinition() }, null).error, CONSTRUCTION_MESSAGES.orderFailed);
+});
+
+test("withdrawPendingOrderFromWorld removes the order at its original index without mutating", () => {
+  const definition = modernDefinition();
+  const state = createEconomyState(definition, { startDate: "2030-01-01" });
+  const orders = [orderOf(1), orderOf(2), orderOf(3)];
+  const world = {
+    economyDefinition: definition,
+    economy: { ...state, ticks: 9, modern: { ...state.modern, pendingOrders: orders } },
+  };
+  const next = withdrawPendingOrderFromWorld(world, 1);
+  assert.ok(next);
+  assert.deepEqual(next.economy.modern.pendingOrders, [orderOf(1), orderOf(3)]);
+  assert.notEqual(next.economy.modern.pendingOrders, orders);
+  assert.equal(orders.length, 3, "the old array still holds all three");
+  assert.equal(world.economy.modern.pendingOrders, orders);
+  assert.equal(next.economy.ticks, 9);
+  assert.equal(next.economyDefinition, definition);
+  // The projection's `index` may arrive as a numeric string.
+  assert.deepEqual(withdrawPendingOrderFromWorld(world, "2").economy.modern.pendingOrders, [orderOf(1), orderOf(2)]);
+  // Out of range or malformed indices change nothing.
+  for (const bad of [-1, 3, 99, "x", 1.5, null, undefined]) {
+    assert.equal(withdrawPendingOrderFromWorld(world, bad), null, `index ${String(bad)} is refused`);
+  }
+  assert.equal(withdrawPendingOrderFromWorld({}, 0), null);
+  assert.equal(withdrawPendingOrderFromWorld({ economy: { modern: {} } }, 0), null);
+  assert.equal(withdrawPendingOrderFromWorld({ economy: { modern: { pendingOrders: [] } } }, 0), null);
+});
+
+// ---------------------------------------------------------------------------
+// Integration with the engine's projection and tick: the shapes the panel
+// reads survive projectLedger, and a queued order built by the panel's helpers
+// is what the engine applies on the next tick (and a withdrawn one is not).
+
+const constructionEconomy = () => {
+  const facts = buildMapFacts({ regions: syntheticRegionsFeatureCollection(), world: SYNTHETIC_WORLD });
+  const definition = buildModernEconomyDefinition(facts, {
+    polities: [{
+      polity: "Aland",
+      population: 120000,
+      treasury: 2_000_000_000,
+      debt: 500_000_000,
+      gdpPerPerson: 30000,
+      taxRate: 0.25,
+      stocks: { metals: 500000, rare_materials: 50000, parts: 50000, fuel: 5000, electricity: 0 },
+    }],
+    sites: [{ type: "office", region: "reg-ali-1", capacity: 2, owner: "Aland" }],
+  });
+  const state = createEconomyState(definition, { startDate: "2030-01-01" });
+  return { facts, definition, state };
+};
+
+test("the panel's order and pending list survive projectLedger and the next engine tick", () => {
+  const { facts, definition, state } = constructionEconomy();
+  const order = buildConstructionOrder({ polity: "Aland", siteType: "factory", region: "reg-ali-1", capacity: 1, ic: 4, label: "Harbour Works" });
+  const prepared = preparePendingOrderWrite({ economyDefinition: definition, economy: state }, order, { startDate: "2030-01-01" });
+  assert.equal(prepared.ok, true);
+  const before = projectLedger({ definition, state: prepared.world.economy, mode: "constrained", player: "Aland", focusPolity: "Aland" });
+  assert.equal(before.installed, true);
+  assert.equal(before.error, "");
+  // definition.modern.buildable: the site-type picker's options, with the
+  // source reserve only where the recipe declares one.
+  const buildable = before.definition.modern.buildable;
+  const factoryOption = buildable.find((type) => type.id === "factory");
+  assert.ok(factoryOption, "Factory is buildable");
+  assert.equal(factoryOption.label, "Factory");
+  assert.equal(factoryOption.role, "factory");
+  assert.equal(factoryOption.icDaysPerCapacity, 100);
+  assert.equal(Object.hasOwn(factoryOption, "reservePerCapacity"), false, "non-sources carry no reserve per capacity");
+  assert.deepEqual(factoryOption.inputs.map((input) => [input.resourceId, input.perCapacity, input.unit]), [
+    ["metals", 1200, "t"],
+    ["rare_materials", 40, "t"],
+    ["parts", 100, "t"],
+  ]);
+  const mineOption = buildable.find((type) => type.id === "metal_mine");
+  assert.equal(mineOption.role, "source");
+  assert.equal(mineOption.reservePerCapacity, 300000);
+  assert.equal(buildable.some((type) => !["office", "welfare", "factory", "power", "metal_mine", "rare_mine", "oilfield"].includes(type.id)), false);
+  // row.modern.pendingOrders: the player's own queued orders with their original
+  // index, so Withdraw can remove the exact entry.
+  const row = before.polities[0];
+  assert.equal(row.polity, "Aland");
+  assert.equal(row.isPlayer, true);
+  assert.equal(row.modern.pendingOrders.length, 1);
+  assert.deepEqual(row.modern.pendingOrders[0], { index: 0, ...order });
+  assert.equal(
+    describePendingOrder(row.modern.pendingOrders[0], {
+      regionNames: {},
+      typeLabels: Object.fromEntries(buildable.map((type) => [type.id, type.label])),
+      projectNames: {},
+    }),
+    "Start Factory as “Harbour Works” @ reg-ali-1 (capacity 1, 4 IC/day)",
+  );
+  // row.modern.factory: the split allocations and spare IC/day the pool summary reads.
+  const factory = row.modern.factory;
+  for (const key of ["capacityIC", "allocatedIC", "usedIC", "workers", "productionAllocatedIC", "constructionAllocatedIC", "spareIC"]) {
+    assert.equal(typeof factory[key], "number", `factory.${key} is projected`);
+  }
+  assert.equal(factory.spareIC, Math.max(0, factory.capacityIC - factory.allocatedIC));
+
+  // The next tick applies the order: the project appears with every field the
+  // card reads, and the pending order is cleared.
+  const ticked = tickEconomy({ definition, state: prepared.world.economy, mapFacts: facts, mode: "constrained", date: "2030-01-31", commands: [] });
+  const after = projectLedger({ definition, state: ticked.state, mode: "constrained", player: "Aland", focusPolity: "Aland" });
+  const afterRow = after.polities[0];
+  assert.equal(afterRow.modern.pendingOrders.length, 0);
+  assert.equal(afterRow.modern.constructions.length, 1);
+  const project = afterRow.modern.constructions[0];
+  assert.equal(project.id, "build-factory-1");
+  assert.equal(project.label, "Harbour Works");
+  assert.equal(project.tokenType, "factory");
+  assert.equal(project.tokenTypeLabel, "Factory");
+  assert.equal(project.role, "factory");
+  assert.equal(project.region, "reg-ali-1");
+  assert.equal(project.capacity, 1);
+  assert.equal(project.reserve, null);
+  assert.equal(project.icAllocated, 4);
+  assert.equal(project.targetICDays, 100);
+  assert.equal(project.status, "paused", "no factory IC/day exists in this fixture, so the project pauses without failing");
+  assert.equal(typeof project.efficiency, "number");
+  assert.equal(typeof project.progressICDays, "number");
+  for (const key of ["workICDays", "workers", "payroll"]) assert.equal(typeof project.last[key], "number", `project.last.${key} is projected`);
+  assert.ok(Array.isArray(project.last.inputs));
+  const cost = constructionCost(factoryOption, project.capacity);
+  assert.equal(cost.targetICDays, project.targetICDays, "the form's cost matches the projection's target");
+
+  // Withdrawing before the tick means the engine applies nothing: no project
+  // appears and the queue is cleared by the tick.
+  const withdrawn = withdrawPendingOrderFromWorld(prepared.world, 0);
+  assert.ok(withdrawn);
+  const tickedWithout = tickEconomy({ definition, state: withdrawn.economy, mapFacts: facts, mode: "constrained", date: "2030-01-31", commands: [] });
+  const afterWithout = projectLedger({ definition, state: tickedWithout.state, mode: "constrained", player: "Aland", focusPolity: "Aland" });
+  assert.equal(afterWithout.polities[0].modern.constructions.length, 0);
+  assert.equal(afterWithout.polities[0].modern.pendingOrders.length, 0);
+});
+
+// ---------------------------------------------------------------------------
+// Source boundary: reads, writes, no AI/network, flat style, accessibility.
+
+test("the Construction panel reads the projection and writes only through mutateWorldState", () => {
+  // One import from the write seam: mutateWorldState.
+  assert.match(construction, /import \{ mutateWorldState \} from "\.\.\/\.\.\/runtime\/gameState\.js";/);
+  assert.equal((construction.match(/mutateWorldState\(/g) || []).length, 1, "every write funnels through the single mutateWorldState call");
+  assert.match(construction, /const result = await mutateWorldState\(\(currentWorld\) => \{/);
+  // The callback hands the pure transform in constructionModel.js the freshly read world.
+  assert.match(construction, /preparePendingOrderWrite\(currentWorld, order, \{ startDate: gameDate \}\)/);
+  assert.match(construction, /withdrawPendingOrderFromWorld\(currentWorld, index\)/);
+  // The pure helper never touches the runtime store; it builds new world objects.
+  assert.doesNotMatch(model, /gameState\.js|mutateWorldState|writeWorldState|writeJson|readWorldState\(/);
+  assert.match(model, /import \{ createEconomyState \} from "\.\.\/\.\.\/engine\/economy\/state\.js";/);
+  assert.match(model, /import \{ createModernState \} from "\.\.\/\.\.\/engine\/economy\/modernState\.js";/);
+  assert.match(model, /return \{ ok: true, world: \{ \.\.\.world, economy: \{ \.\.\.baseState, modern: nextModern \} \}, orders: nextOrders \};/);
+  // Neither file assigns into a world/state it read, writes whole documents or calls an engine tick.
+  for (const source of [construction, model]) {
+    assert.doesNotMatch(source, /\bworld\.economy\s*=|\bstate\.modern\.pendingOrders\s*=|\.pendingOrders\.push\(|\bstate\.modern\.pendingOrders\[\s*\d+\s*\]\s*=/);
+    assert.doesNotMatch(source, /writeWorldState|readWorldState\(|writeJson|saveGame|saveScenario|saveLibrary|commitWorldLedger|advanceWorldLedger|tickEconomy|applyWorldLedger|applyEventImpactsToWorld/);
+  }
+  // No AI, network, storage or server import anywhere in the panel or its helpers.
+  for (const source of [construction, model]) {
+    assert.doesNotMatch(source, /from "\.\.\/AI\/|from "\.\.\/\.\.\/server\/|from "\.\.\/\.\.\/Game\/AI\//);
+    assert.doesNotMatch(source, /sendMessage|callAI|runJsonTask|fetch\(|XMLHttpRequest|indexedDB|localStorage|sessionStorage|WebSocket|EventSource|navigator\.sendBeacon/);
+  }
+});
+
+test("the panel reads world, game identity and active features and projects the focused player row", () => {
+  assert.match(construction, /const world = useRuntimeState\("world"\);/);
+  assert.match(construction, /const identity = useRuntimeState\("game", selectGameIdentity\);/);
+  assert.match(construction, /const selectGameIdentity = \(game\) => \(\{ country: game\?\.country \|\| "", gameDate: game\?\.gameDate \|\| "" \}\);/);
+  assert.match(construction, /const features = useActiveFeatures\(\);/);
+  assert.match(construction, /const economy = economyOf\(features\);/);
+  assert.match(construction, /const activeMode = economy\.enabled \? economy\.mode : "narrative";/);
+  assert.match(construction, /projectLedger\(\{ definition, state: ledgerState, mode: activeMode, player: country, focusPolity: country \}\)/);
+  // The projection fields the sections read.
+  assert.match(construction, /const buildable = useMemo\(\s*\(\) => \(Array\.isArray\(projection\.definition\?\.modern\?\.buildable\) \? projection\.definition\.modern\.buildable : \[\]\),\s*\[projection\.definition\],?\s*\);/);
+  assert.match(construction, /const constructions = useMemo\(\s*\(\) => \(Array\.isArray\(modern\?\.constructions\) \? modern\.constructions : \[\]\),\s*\[modern\],?\s*\);/);
+  assert.match(construction, /const pendingOrders = Array\.isArray\(modern\?\.pendingOrders\) \? modern\.pendingOrders : \[\];/);
+  assert.match(construction, /const factory = modern\?\.factory \?\? \{\};/);
+  assert.match(construction, /const focusedRow = projection\.polities\.find\(\(row\) => row\.isPlayer\)/);
+  // The region catalog is loaded asynchronously and never blocks the rest of the form.
+  assert.match(construction, /import \{ loadScenarioRegionCatalog \} from "\.\.\/\.\.\/runtime\/assets\.js";/);
+  assert.match(construction, /loadScenarioRegionCatalog\(\{ force: false \}\)/);
+  assert.match(construction, /\.catch\(\(\) => \{/);
+  assert.match(construction, /const regionOptions = useMemo\(/);
+  assert.match(construction, /buildRegionOptions\(\{ catalog: regionCatalog, ownership: world\?\.regionOwnershipOverrides \?\? \{\}, player: country \}\)/);
+});
+
+test("the panel surfaces all its states, errors and bottlenecks from the focused row", () => {
+  // View selection: loading, no definition, invalid definition, ledger off, no
+  // buildable types, and the working drawer.
+  assert.match(construction, /const view = !worldReady\s+\? "loading"\s+: !installed\s+\? \(projection\.error \? "error" : "none"\)\s+: projection\.mode === "narrative"\s+\? "off"\s+: buildable\.length === 0\s+\? "nobuild"\s+: "construction";/);
+  for (const prose of [
+    "Opening construction",
+    "This scenario does not define a buildable economy",
+    "The construction ledger could not be read",
+    "The economy ledger is off",
+    "No site types can be constructed in this scenario",
+    "No construction projects are under way. Start one below.",
+    "No orders are waiting.",
+    "Orders take effect on the next tick. Withdraw before time advances.",
+  ]) {
+    assert.ok(construction.includes(prose), `construction.jsx is missing state copy: ${prose}`);
+  }
+  // Rejected orders and unassigned construction shortages come from the focused
+  // row's bottlenecks; project-scoped and shared-pool notes are filtered there too.
+  assert.match(construction, /const rowBottlenecks = Array\.isArray\(focusedRow\?\.bottlenecks\) \? focusedRow\.bottlenecks : \[\];/);
+  assert.match(construction, /const rejectedNotices = rowBottlenecks\.filter\(\(entry\) => entry\.code === "command_rejected"\);/);
+  assert.match(construction, /entry\.code === "construction_shortage" && !\(entry\.construction && projectIds\.has\(entry\.construction\)\)/);
+  assert.match(construction, /const poolNotes = rowBottlenecks\.filter\(\(entry\) => \(entry\.code === "factory_capacity" \|\| entry\.code === "payroll_shortage"\) && !entry\.construction\);/);
+  assert.match(construction, /const notes = rowBottlenecks\.filter\(\(entry\) => entry\.construction === project\.id\);/);
+  assert.match(construction, /data-construction-view=\{view\}/);
+  // Write failures and validation messages are shown as text (role=alert/status), never silently.
+  assert.match(construction, /role=\{feedback\.tone === "error" \? "alert" : "status"\}/);
+  assert.match(construction, /data-construction-feedback=\{feedback\.tone\}/);
+  assert.match(construction, /role="alert"/);
+  assert.match(construction, /CONSTRUCTION_MESSAGES\.orderFailed/);
+  assert.match(construction, /CONSTRUCTION_MESSAGES\.withdrawFailed/);
+  // All form/action controls are real buttons with text or aria labels.
+  assert.match(construction, /type="submit"/);
+  assert.match(construction, /aria-label="Close construction"/);
+  assert.match(construction, /title="Close construction"/);
+});
+
+test("the sections cover pool, projects, start form and queued orders with their controls", () => {
+  for (const heading of ["Factory pool", "Active construction projects", "Start a construction project", "Queued orders", "Order notices"]) {
+    assert.ok(construction.includes(`title="${heading}"`), `missing section: ${heading}`);
+  }
+  // Factory pool: capacity, production split, construction split, spare, workers, used.
+  for (const label of ["Total IC/day", "Production lines", "Construction", "Spare IC/day", "Factory workers", "Used last tick"]) {
+    assert.ok(construction.includes(`label="${label}"`), `missing pool metric: ${label}`);
+  }
+  assert.match(construction, /data-construction-pool=""/);
+  assert.match(construction, /productionAllocatedIC/);
+  assert.match(construction, /constructionAllocatedIC/);
+  assert.match(construction, /spareIC/);
+  // Project card: status, progress/efficiency, last tick, IC input + Update,
+  // Pause/Resume, Cancel with inline confirm, queued change + withdraw.
+  assert.match(construction, /data-construction-project=\{project\.id\} data-construction-project-status=\{status\}/);
+  for (const metric of ["allocated", "progress", "efficiency", "work-last", "workers", "payroll", "materials"]) {
+    assert.ok(construction.includes(`metric="${metric}"`), `missing project metric: ${metric}`);
+  }
+  assert.match(construction, /label="Progress" value=\{`\$\{num\(progressICDays\)\} \/ \$\{num\(targetICDays\)\} IC-days · \$\{ratioPercent\(progressRatio\)\}`\}/);
+  assert.match(construction, /<Bar value=\{progressRatio\} tone=\{status === "paused" \? "warn" : "good"\} \/>/);
+  assert.match(construction, /data-construction-ic-input=\{project\.id\}/);
+  assert.match(construction, /data-construction-update=\{project\.id\}[\s\S]{0,180}>Update<\/button>/);
+  assert.match(construction, /data-construction-pause=\{project\.id\}[\s\S]{0,180}>Pause<\/button>/);
+  assert.match(construction, /data-construction-resume=\{project\.id\}[\s\S]{0,180}>Resume<\/button>/);
+  assert.match(construction, /data-construction-cancel=\{project\.id\}[\s\S]{0,180}>Cancel<\/button>/);
+  assert.match(construction, /data-construction-confirm-cancel=\{project\.id\}[\s\S]{0,180}>Cancel construction<\/button>/);
+  assert.match(construction, /data-construction-keep=\{project\.id\}[\s\S]{0,180}>Keep building<\/button>/);
+  assert.match(construction, />Cancel construction of this project\?<\/div>/);
+  assert.match(construction, /Materials and IC-days already spent are lost\./);
+  // One queued change per project: set/cancel orders matching the project id
+  // block the card and are shown as queued with a Withdraw button.
+  assert.match(construction, /const queuedOrders = pendingOrders\.filter\(\(order\) => \(order\.type === "setConstructionAllocation" \|\| order\.type === "cancelConstruction"\) && String\(order\.id\) === String\(project\.id\)\);/);
+  assert.match(construction, /const blocked = queuedOrders\.length > 0 \|\| disabled;/);
+  assert.match(construction, /data-construction-project-queued=\{order\.index\}/);
+  // Start form: type, capacity, region (select or id fallback), label, IC/day,
+  // live costs/owner rule/ETA, spare warning and Submit.
+  assert.match(construction, /data-construction-site-type=""/);
+  assert.match(construction, /data-construction-capacity=""/);
+  assert.match(construction, /data-construction-region-select=""/);
+  assert.match(construction, /data-construction-region-text=""/);
+  assert.match(construction, /data-construction-label=""/);
+  assert.match(construction, /data-construction-ic=""/);
+  assert.match(construction, /data-construction-costs=""/);
+  assert.match(construction, /data-construction-materials=""/);
+  assert.match(construction, /data-construction-reserve=""/);
+  assert.match(construction, /data-construction-owner-rule=\{ownerRuleOf\(selectedType\)\}/);
+  assert.match(construction, /data-construction-eta=""/);
+  assert.match(construction, /data-construction-submit=""/);
+  assert.match(construction, /const eta = selectedType && validCapacity && requestedIC !== null\s+\? estimateConstructionTicks\(\{/);
+  assert.match(construction, /const overSpare = requestedIC !== null && requestedIC > spareIC \+ 1e-9;/);
+  assert.match(construction, /const usesRegionSelect = regionStatus === "ready" && regionOptions\.length > 0;/);
+  assert.match(construction, /onSubmit=\{handleSubmit\}/);
+  assert.match(construction, /The region list could not be loaded\. Enter the region ID the map uses instead\./);
+  assert.match(construction, />Try loading regions again<\/button>/);
+  // Queued orders list: plain description, Withdraw, explanation, and the
+  // projection's original index as the withdraw key.
+  assert.match(construction, /data-construction-pending=\{order\.index\}/);
+  assert.match(construction, /data-construction-pending-type=\{order\.type\}/);
+  assert.match(construction, /describePendingOrder\(order, orderContext\)/);
+  assert.match(construction, /data-construction-withdraw=\{order\.index\}/);
+});
+
+test("engine data is data-no-translate while fixed prose stays translatable; inputs are labelled", () => {
+  const marks = construction.match(/data-no-translate/g) || [];
+  assert.ok(marks.length >= 25, `expected dynamic values to be marked data-no-translate, found ${marks.length}`);
+  // Dynamic labels/ids: project and type names, region names, description of
+  // orders, bottleneck messages, engine error text, option labels, unit/country.
+  for (const [pattern, what] of [
+    [/data-no-translate style=\{\{[^}]*\}\}>\{name\}<\/span>/, "project name"],
+    [/data-no-translate style=\{\{[^}]*\}\}>\{project\.tokenTypeLabel\}<\/span>/, "project type label"],
+    [/Region <strong data-no-translate style=\{inlineValueStyle\}>\{regionName\}<\/strong>/, "project region name"],
+    [/data-no-translate style=\{\{[^}]*\}\}>\{order\.message\}<\/span>|data-no-translate style=\{\{[^}]*\}\}>\{entry\.message\}<\/span>/, "bottleneck message"],
+    [/data-no-translate style=\{\{[^}]*\}\}>\{projection\.error\}<\/div>/, "engine error text"],
+    [/data-no-translate style=\{\{[^}]*\}\}>\{feedback\.detail\}<\/div>/, "queued-order description in feedback"],
+    [/data-no-translate style=\{\{[^}]*\}\}>\{describePendingOrder\(order, orderContext\)\}<\/span>/, "queued-order description"],
+    [/<option key=\{option\.id\} value=\{option\.id\} data-no-translate>/, "region option labels"],
+    [/<option key=\{type\.id\} value=\{type\.id\} data-no-translate>/, "site type option labels"],
+    [/data-no-translate style=\{inlineValueStyle\}>\{country\}<\/strong>/, "country name"],
+    [/data-no-translate style=\{inlineValueStyle\}>\{unitLabel\}<\/strong>/, "unit label"],
+  ]) {
+    assert.match(construction, pattern, `${what} should be inside data-no-translate`);
+  }
+  // Metrics and pool figures are wrapped by their own components.
+  assert.match(construction, /data-no-translate\s+style=\{\{[\s\S]*?\}\}\s*>\{value\}<\/span>/);
+  assert.match(construction, /data-no-translate style=\{\{ marginTop: "\.14rem"[\s\S]*?\}\}>\{value\}<\/div>/);
+  // Inputs have labels tied to their ids (form + per-project IC box).
+  assert.match(construction, /<label htmlFor="construction-site-type" style=\{fieldLabelStyle\}>Site type<\/label>/);
+  assert.match(construction, /<label htmlFor="construction-capacity" style=\{fieldLabelStyle\}>Capacity<\/label>/);
+  assert.match(construction, /<label htmlFor="construction-label" style=\{fieldLabelStyle\}>Label \(optional\)<\/label>/);
+  assert.match(construction, /<label htmlFor="construction-ic" style=\{fieldLabelStyle\}>IC\/day to allocate<\/label>/);
+  assert.match(construction, /<label htmlFor=\{`construction-ic-\$\{project\.id\}`\} style=\{fieldLabelStyle\}>IC\/day for this project<\/label>/);
+  // Buttons are real buttons; tap rows carry the shared touch-target class and
+  // the base buttons are at least 40px tall.
+  assert.match(construction, /className="oh-tap-row"/);
+  assert.match(construction, /className="oh-tap"/);
+  assert.match(construction, /minHeight: "40px"/);
+  assert.doesNotMatch(construction, /<div[^>]*onClick=/);
+});
+
+test("the Construction drawer follows the right-drawer pattern and stays flat and neutral", () => {
+  // Pinned top/bottom/right, slides in, shared slide, same z-order as the Ledger.
+  assert.match(construction, /position: "fixed",\s+top: 0,\s+bottom: 0,\s+right: 0,\s+transform: open \? "translateX\(0\)" : "translateX\(100%\)",/);
+  assert.match(construction, /zIndex: isMobile \? 10040 : 9997,/);
+  assert.match(construction, /transition: `transform \$\{ADVISOR_SLIDE\}, box-shadow \$\{ADVISOR_SLIDE\}`,/);
+  assert.match(construction, /\? \{ left: 0, paddingTop: SAFE_TOP, paddingBottom: SAFE_BOTTOM, paddingLeft: SAFE_LEFT, paddingRight: SAFE_RIGHT, boxSizing: "border-box" \}/);
+  assert.match(construction, /width: `calc\(\$\{width \|\| CONSTRUCTION_PANEL_WIDTH\} \+ \$\{SAFE_RIGHT\}\)`/);
+  assert.match(construction, /typeof onResize === "function" && !isMobile/);
+  assert.match(construction, /onPointerDown=\{handleResizeStart\}/);
+  assert.match(construction, /onResize\(window\.innerWidth - moveEvent\.clientX\)/);
+  assert.match(construction, /const CONSTRUCTION_PANEL_WIDTH = "min\(24rem, calc\(100vw - 1rem\)\)";/);
+  // Flat shared tokens, no gradient, no background image, no purple.
+  assert.match(construction, /var\(--oh-grey-border/);
+  assert.match(construction, /var\(--oh-grey-text/);
+  assert.match(construction, /var\(--oh-grey-muted/);
+  assert.match(construction, /var\(--oh-ui-overlay, rgba\(24, 24, 27, 0\.95\)\)/);
+  assert.match(construction, /var\(--oh-ui-overlay-card/);
+  for (const source of [construction, model]) {
+    assert.doesNotMatch(source, /(?:linear|radial|conic)-gradient\s*\(|create(?:Linear|Radial|Conic)Gradient|backgroundImage/i);
+    assert.doesNotMatch(source, /purple/i);
+    assert.doesNotMatch(source, /#(?:7c3aed|8b5cf6|a78bfa|c4b5fd|ddd6fe|ede9fe|e9d5ff|f3f0ff)\b/i);
+    assert.doesNotMatch(source, /rgba?\(\s*(?:109\s*,\s*66\s*,\s*217|124\s*,\s*58\s*,\s*237|139\s*,\s*92\s*,\s*246|154\s*,\s*127\s*,\s*255|167\s*,\s*139\s*,\s*250|196\s*,\s*181\s*,\s*253|237\s*,\s*233\s*,\s*254)/i);
+  }
+  // Flat bars: one grey track, one solid fill whose width is a percentage.
+  assert.match(construction, /const Bar = \(\{ value, tone = "good" \}\) => \{/);
+  assert.match(construction, /backgroundColor: "rgba\(255,255,255,\.08\)", borderRadius: "999px", height: "5px", overflow: "hidden"/);
+  assert.match(construction, /width: `\$\{pct\}%`/);
+  // Phone layout: form fields stack, the pool grid auto-fits, no fixed wide min-widths.
+  assert.match(construction, /gridTemplateColumns: "repeat\(auto-fit, minmax\(7rem, 1fr\)\)"/);
+  assert.doesNotMatch(construction, /minWidth: "(?:1[0-9]|[2-9][0-9])rem"/);
+  assert.match(construction, /display: "flex", flexDirection: "column"/);
+  // Numbers line up.
+  const tabular = construction.match(/fontVariantNumeric: "tabular-nums"/g) || [];
+  assert.ok(tabular.length >= 8, `expected tabular numbers across the panel, found ${tabular.length}`);
+});
+
+// ---------------------------------------------------------------------------
+// main.jsx wiring: lazy panel, HUD button, exclusivity, back-to-close, logging.
+
+test("main.jsx wires the Construction button above the Ledger, lazily and exclusively", () => {
+  // Lazy: the panel's chunk is only fetched once the latch is set.
+  assert.match(main, /const LazyConstructionPanel = lazy\(\(\) =>\s*import\("\.\/construction\.jsx"\)\.then\(\(module\) => \(\{ default: module\.ConstructionPanel \}\)\),?\s*\);/);
+  assert.match(main, /const \[isConstructionOpen, setIsConstructionOpen\] = useState\(false\);/);
+  assert.match(main, /const \[shouldLoadConstruction, setShouldLoadConstruction\] = useState\(false\);/);
+  assert.match(main, /useEffect\(\(\) => \{\s*if \(isConstructionOpen\) setShouldLoadConstruction\(true\);\s*\}, \[isConstructionOpen\]\);/);
+  assert.match(main, /<Suspense fallback=\{null\}>\s*\{shouldLoadConstruction && \(\s*<LazyConstructionPanel\s+open=\{isConstructionOpen\}\s+onClose=\{\(\) => setIsConstructionOpen\(false\)\}\s+width=\{advisorCssWidth\}\s+onResize=\{handleAdvisorResize\}\s+onResizeEnd=\{handleAdvisorResizeEnd\}\s*\/>\s*\)\}\s*<\/Suspense>/);
+
+  // The HUD button mirrors the Ledger's: baseStyle + dockStyle, glass tokens,
+  // themed, pressed state, beside the open drawer, above the Ledger's button
+  // (16rem desktop; 10.6rem on a phone, above the Ledger's 7.1rem).
+  assert.match(main, /const ConstructionButton = \(\{ isConstructionOpen, isMobile, dockStyle, onToggle \}\) => \(/);
+  assert.match(main, /title="Construction"[\s\S]{0,90}aria-label="Construction"[\s\S]{0,90}aria-pressed=\{isConstructionOpen\}[\s\S]{0,90}data-oh-theme-hud=""/);
+  assert.match(main, /bottom: `calc\(\$\{isMobile \? "10\.6rem" : "16rem"\} \+ \$\{SAFE_BOTTOM\}\)`,/);
+  assert.match(main, /background: isConstructionOpen\s+\? "var\(--oh-ui-glass-active, rgba\(255,255,255,0\.085\)\)"\s+: "var\(--oh-ui-glass-pill, rgba\(35,35,39,0\.53\)\)",/);
+  assert.match(main, /borderColor: isConstructionOpen \? "var\(--oh-ui-glass-active-line, var\(--oh-hud-border\)\)" : "var\(--oh-hud-border\)",/);
+  assert.match(main, /const ConstructionDockIcon = \(\) => \(/);
+  assert.match(main, /<ConstructionDockIcon \/>/);
+  assert.match(main, /data-oh-construction-button=""/);
+
+  // Mounted inside the game-entered HUD, after the Ledger button; the lazy
+  // panel is not in the HUD (the war room hides the HUD, the panel is outside).
+  const hudFrom = main.indexOf('<div data-oh-hud="" style={hudStyle}>');
+  assert.notEqual(hudFrom, -1);
+  const hud = main.slice(hudFrom, main.indexOf("\n      </div>", hudFrom));
+  const gate = hud.indexOf("{gameEntered && (");
+  assert.notEqual(gate, -1);
+  assert.ok(hud.indexOf("<ConstructionButton") > gate, "the Construction button is mounted before a game is opened");
+  assert.ok(hud.indexOf("<ConstructionButton") > hud.indexOf("<LedgerButton"), "the Construction button sits beside the Ledger button");
+  assert.ok(!hud.includes("LazyConstructionPanel"), "the lazy panel is not inside the HUD");
+  assert.match(hud, /<ConstructionButton\s+isConstructionOpen=\{isConstructionOpen\}\s+isMobile=\{isMobile\}\s+dockStyle=\{advisorDockStyle\}/);
+
+  // Opening Construction closes the other right-hand drawers, and they close it.
+  assert.match(main, /<ConstructionButton\s+isConstructionOpen=\{isConstructionOpen\}\s+isMobile=\{isMobile\}\s+dockStyle=\{advisorDockStyle\}\s+onToggle=\{\(\) => \{\s+setIsWarRoomOpen\(false\);\s+setIsCountryOpen\(false\);\s+setIsAdvisorOpen\(false\);\s+setIsLedgerOpen\(false\);\s+setIsConstructionOpen\(\(open\) => !open\);\s+\}\}\s*\/>/);
+  assert.match(main, /<LedgerButton[\s\S]*?setIsConstructionOpen\(false\);\s+setIsLedgerOpen\(\(open\) => !open\);/);
+  assert.match(main, /<AdvisorButton[\s\S]*?setIsConstructionOpen\(false\);\s+setIsAdvisorOpen\(\(open\) => !open\);/);
+  assert.match(main, /const openAdvisor = useCallback\(\(seedPrompt\) => \{[\s\S]*?setIsConstructionOpen\(false\);\s+setIsAdvisorOpen\(true\);/);
+  assert.match(main, /const toggleCountry = \(\) => \{[\s\S]*?setIsConstructionOpen\(false\);[\s\S]*?setIsCountryOpen\(\(open\) => !open\);/);
+  assert.match(main, /const toggleWarRoom = \(\) => \{[\s\S]*?setIsWarRoomOpen\(\(open\) => !open\);\s+setIsLedgerOpen\(false\);\s+setIsConstructionOpen\(false\);/);
+  assert.match(main, /const rightDrawerOpen = isAdvisorOpen \|\| isCountryOpen \|\| isLedgerOpen \|\| isConstructionOpen \|\| isWarRoomOpen;/);
+  assert.match(main, /useBackToClose\(isConstructionOpen, \(\) => setIsConstructionOpen\(false\)\);/);
+  // The phone's bottom-panel effect and a map card's Stats button put it away too.
+  const phone = main.slice(main.indexOf("if (!isMobile || !activeBottomPanel) return undefined;"), main.indexOf("const onCardOpened"));
+  assert.ok(phone.includes("setIsConstructionOpen(false);"), "an opened bottom panel closes Construction on a phone");
+  const stats = main.slice(main.indexOf("const openCountryStats = (event) => {"), main.indexOf('window.addEventListener(OPEN_COUNTRY_STATS_EVENT'));
+  assert.ok(stats.includes("setIsConstructionOpen(false);"), "opening a country's Stats closes Construction");
+  // The open-panel debug log knows about it.
+  assert.match(main, /isConstructionOpen && "construction",/);
+  assert.match(main, /\[activeBottomPanel, isSettingsOpen, isCheatsOpen, isAdvisorOpen, isCountryOpen, isLedgerOpen, isConstructionOpen, isForcesOpen\]/);
+});
+
+// ---------------------------------------------------------------------------
+// Ledger label, notice and English catalog.
+
+test("the Ledger knows the construction shortage code without changing its layout", () => {
+  assert.match(ledger, /construction_shortage: "Construction material limit",/);
+  assert.ok(catalogSet.has("Construction material limit"));
+  // The Ledger stays read-only: the only construction addition is the label.
+  assert.doesNotMatch(ledger, /construction\.jsx|constructionModel|orderConstruction|setConstructionAllocation|cancelConstruction/);
+  // The Construction panel's own label map carries the same code.
+  assert.match(construction, /construction_shortage: "Construction material limit",/);
+});
+
+test("the Construction notice is the newest minor entry and tells players what changed", () => {
+  const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-construction-orders");
+  assert.ok(notice, "the notice entry exists");
+  assert.equal(NOTICE_UPDATES[0].id, "2026-12-construction-orders", "it sits at the top of the notice list");
+  assert.equal(notice.kind, "minor");
+  assert.equal(notice.date, "2026-12-30");
+  assert.equal(notice.channel, "beta");
+  assert.equal(notice.banners.length, 1);
+  const [banner] = notice.banners;
+  assert.equal(banner.title, "Build sites from your factories");
+  assert.ok(Array.isArray(banner.items));
+  assert.ok(banner.items.length >= 4 && banner.items.length <= 6, "the notice carries 4 to 6 player lines");
+  const text = [banner.title, ...banner.items].join("\n");
+  // What is true: factories build sites from IC-days, materials and workers with
+  // no upfront money; a Construction panel orders/allocates/pauses/cancels;
+  // construction shares factory capacity with production lines; offices draw
+  // electricity where the scenario says so; the panel shows costs and time; the
+  // orders apply on the next tick.
+  assert.match(text, /built by your factories/i);
+  assert.match(text, /IC-days, materials and workers/i);
+  assert.match(text, /no money is paid up front/i);
+  assert.match(text, /Construction button beside the Ledger/i);
+  assert.match(text, /set each project's IC\/day, pause or resume it, and cancel it/i);
+  assert.match(text, /shares factory capacity with your production lines/i);
+  assert.match(text, /offices use electricity/i);
+  assert.match(text, /power shortages now reduce a city's output/i);
+  assert.match(text, /costs in IC-days and materials/i);
+  assert.match(text, /rough time to finish/i);
+  assert.match(text, /orders take effect on the next tick/i);
+  // No internal names, ids, file names or claims of editing.
+  assert.doesNotMatch(text, /economyDefinition|economyOf|projectLedger|construction\.jsx|gameState|world\.economy|pendingOrders|orderConstruction|src\/|\.jsx|2026-12-construction-orders/i);
+  for (const line of [banner.title, ...banner.items]) assert.ok(catalogSet.has(line), `catalog-en.json is missing the notice line: ${line}`);
+});
+
+test("every Construction string is in the sorted English catalog, none collides with the institution screens, and nothing was pruned", () => {
+  assert.ok(catalog.length >= 15542, "the full catalog is still here (existing entries were not pruned)");
+  assert.deepEqual(catalog, [...catalog].sort(), "catalog-en.json stays sorted");
+  assert.equal(new Set(catalog).size, catalog.length, "no duplicates");
+  // Extract exactly the strings the app's own extractor reads from the files
+  // this change touched.
+  const extracted = [];
+  for (const [source, file, jsx, catchAll] of [
+    [construction, "construction.jsx", true, true],
+    [model, "constructionModel.js", false, false],
+    [notes, "notes.js", false, false],
+    [main, "main.jsx", true, true],
+    [ledger, "ledger.jsx", true, true],
+  ]) {
+    const result = extractFromSource(source, file, { jsx, catchAll, messages: jsx });
+    assert.equal(result.error, undefined, `${file} parses for the extractor`);
+    for (const [text] of [...result.exact, ...result.patterns]) {
+      const entry = catalogText(text);
+      if (entry) extracted.push(entry);
+    }
+  }
+  const missing = [...new Set(extracted)].filter((entry) => !catalogSet.has(entry));
+  assert.deepEqual(missing, [], "every Construction, notice, HUD and Ledger string is in the catalog");
+  // The catalog collision rule: any catalog entry that is a substring of the
+  // institution screens is required in every shipped language pack, so none of
+  // the strings this change adds may be one of them. The new strings are the
+  // Construction panel/model strings, the six notice lines, the HUD label and
+  // the Ledger's new bottleneck label.
+  const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-construction-orders");
+  const newStrings = new Set([notice.banners[0].title, ...notice.banners[0].items, "Construction", "Close construction", "Construction material limit"]);
+  for (const [source, file, jsx, catchAll] of [
+    [construction, "construction.jsx", true, true],
+    [model, "constructionModel.js", false, false],
+  ]) {
+    const result = extractFromSource(source, file, { jsx, catchAll, messages: jsx });
+    for (const [text] of [...result.exact, ...result.patterns]) {
+      const entry = catalogText(text);
+      if (entry) newStrings.add(entry);
+    }
+  }
+  assert.ok(newStrings.size >= 90, `expected the Construction additions to be a broad set of new strings, found ${newStrings.size}`);
+  for (const entry of newStrings) assert.ok(catalogSet.has(entry), `catalog-en.json is missing: ${entry}`);
+  // A handful of labels the panel reuses were already in the catalog and in
+  // every shipped language pack before this change ("Active", "Cancel",
+  // "Country", "Region", "Update", "Withdraw"): they are not new strings.
+  const REUSED_OLD_LABELS = new Set(["Active", "Cancel", "Country", "Region", "Update", "Withdraw"]);
+  const collisions = [...newStrings].filter((entry) => !REUSED_OLD_LABELS.has(entry) && institutionSource.includes(entry));
+  assert.deepEqual(collisions, [], "new Construction/notice/HUD strings must not collide with the institution UI");
+});

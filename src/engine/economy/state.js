@@ -243,6 +243,7 @@ const normalizeBottlenecks = (raw) => {
       ...(item.sector ? { sector: cleanText(item.sector).slice(0, 48) } : {}),
       ...(item.token ? { token: cleanText(item.token).slice(0, 48) } : {}),
       ...(item.line ? { line: cleanText(item.line).slice(0, 48) } : {}),
+      ...(item.construction ? { construction: cleanText(item.construction).slice(0, 48) } : {}),
     };
   });
 };
@@ -414,7 +415,7 @@ export const normalizeEconomyState = (raw, definitionInput, { startDate = "" } =
     }
     state.tokens[tokenId] = merged;
   }
-  if (definition.modern) state.modern = normalizeModernState(raw.modern, definition);
+  if (definition.modern) state.modern = normalizeModernState(raw.modern, definition, { tokenIds: new Set(Object.keys(state.tokens)) });
   return state;
 };
 
