@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mergeImportedFeatures, parseFeatureImport } from "./featureImport.js";
-import { buildMarkersForGame, isMapFeature, newMapFeature } from "./mapFeatures.js";
+import { MAP_FEATURE_KINDS, buildMarkersForGame, isMapFeature, markerToFeature, newMapFeature } from "./mapFeatures.js";
 
 test("a Workshop document's bases, ports and landmarks stay map features", () => {
   const base = { ...newMapFeature({ id: "feat_1", coord: [30.5, 50.4], owner: "Ukraine" }), name: "Hostomel", kind: "airfield", status: "damaged", note: "Contested since morning", markerId: "m-7", markerExtra: { builtBy: "ai", createdAt: "2022-02-24T00:00:00.000Z" } };
@@ -104,4 +104,49 @@ test("merging drops exact duplicates of what is already there", () => {
   assert.equal(merged.duplicates, 1);
   assert.equal(merged.features.length, 2);
   assert.equal(merged.features[1].name, "Lyon");
+});
+
+test("the Map feature tool offers the industry and settlement kinds", () => {
+  const labels = Object.fromEntries(MAP_FEATURE_KINDS.map((kind) => [kind.id, kind.label]));
+  assert.equal(labels["office district"], "Office district");
+  assert.equal(labels["welfare site"], "Welfare site");
+  assert.equal(labels["factory"], "Factory");
+  assert.equal(labels["shipyard"], "Shipyard");
+  assert.equal(labels["warehouse"], "Warehouse");
+  assert.equal(new Set(MAP_FEATURE_KINDS.map((kind) => kind.id)).size, MAP_FEATURE_KINDS.length, "no kind twice");
+});
+
+test("a marker round trip keeps the feature's region and economy site binding", () => {
+  const feature = {
+    ...newMapFeature({ id: "feat_7", coord: [31.2, 50.1], owner: "Aland", regionId: "reg_7", createdAt: "2026-01-01T00:00:00.000Z" }),
+    name: "River Works",
+    kind: "factory",
+    economySite: { type: "factory", capacity: 4 },
+  };
+  const [marker] = buildMarkersForGame([feature]);
+  assert.equal(marker.regionId, "reg_7");
+  assert.deepEqual(marker.economySite, { type: "factory", capacity: 4, tokenId: "site-feat_7" }, "the default token id travels with the marker");
+  const back = markerToFeature(marker, "feat_new");
+  assert.equal(back.regionId, "reg_7");
+  assert.deepEqual(back.economySite, { type: "factory", capacity: 4, tokenId: "site-feat_7" });
+  assert.equal(back.markerExtra?.regionId, undefined, "regionId is restored, not left in markerExtra");
+  assert.equal(back.markerExtra?.economySite, undefined, "economySite is restored, not left in markerExtra");
+
+  // A custom token id is carried through as given.
+  const [custom] = buildMarkersForGame([{ ...feature, economySite: { type: "factory", capacity: 4, tokenId: "custom-works" } }]);
+  assert.equal(custom.economySite.tokenId, "custom-works");
+  assert.equal(markerToFeature(custom, "feat_new").economySite.tokenId, "custom-works");
+});
+
+test("importing a Workshop document keeps each feature's region and economy site binding", () => {
+  const bound = {
+    ...newMapFeature({ id: "feat_1", coord: [30.5, 50.4], owner: "Aland", regionId: "reg_1" }),
+    name: "Alder Farm",
+    kind: "factory",
+    economySite: { type: "factory", capacity: 3 },
+  };
+  const { features, format } = parseFeatureImport(JSON.stringify({ name: "Doc", features: [bound] }));
+  assert.equal(format, "document");
+  assert.equal(features[0].regionId, "reg_1");
+  assert.deepEqual(features[0].economySite, { type: "factory", capacity: 3 });
 });

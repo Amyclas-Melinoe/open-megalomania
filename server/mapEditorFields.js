@@ -27,6 +27,10 @@ export const DOCUMENT_FIELDS = {
   units: array,
   groups: object,
   puppets: array,
+  // The scenario's own economy definition (Economy panel, src/Editor/economySites.js):
+  // an object, or null when the scenario has none. Kept as the editor attached it;
+  // the game normalises it when the scenario starts.
+  economyDefinition: (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : null),
   // What the scenario draws on its map for war (src/runtime/warGeography.js).
   terrainAreas: array,
   fortifications: array,

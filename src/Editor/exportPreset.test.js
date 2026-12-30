@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildGameSeed, gameCityToFeature } from "./exportPreset.js";
+import { buildMarkersForGame, markerToFeature } from "./mapFeatures.js";
 import { normalizeCustomCityFeatureCollection } from "../runtime/cityFeatures.js";
 import { normalizeRegionTypes } from "../runtime/regionTypes.js";
+import { normalizeEconomyDefinition } from "../engine/economy/definitions.js";
 
 const doc = (features) => ({
   name: "test",
@@ -143,4 +145,130 @@ test("a map started from the world map saves its own regions, the stock world on
   const stock = buildGameSeed(doc([]), regions);
   assert.equal(stock.world.customRegions, false);
   assert.equal(stock.world.regionOwnershipOverrides["MNG.18_1"], "Mongolia");
+});
+
+// --- economy definition carry-through and economy sites (economySites.js) ---
+
+const square = (x) => ({ type: "Polygon", coordinates: [[[x, 0], [x + 1, 0], [x + 1, 1], [x, 1], [x, 0]]] });
+const siteRegions = {
+  type: "FeatureCollection",
+  features: [
+    { type: "Feature", properties: { id: "reg_1", owner: "Aland", typeId: "land", name: "Alder Plain" }, geometry: square(0) },
+    { type: "Feature", properties: { id: "reg_2", owner: "Aland", typeId: "land", name: "Birch Reach" }, geometry: square(1) },
+  ],
+};
+const siteDoc = (economyDefinition, features = []) => ({ ...doc(features), economyDefinition });
+// A legacy (source/transform) definition: valid under the engine normalizer
+// before and after the modern roles arrive.
+const siteEconomy = () => ({
+  version: 1,
+  id: "editor-export",
+  label: "Editor export economy",
+  resources: [{ id: "grain", label: "Grain", unit: "t" }, { id: "fuel", label: "Fuel", unit: "t" }],
+  sectors: [],
+  polities: [{ polity: "Aland", population: 1000, treasury: 100 }],
+  tokens: {
+    types: [
+      { id: "farm", label: "Farm", role: "source", output: "grain", outputPerCapacity: 10, inputs: [] },
+      { id: "fuelworks", label: "Fuel works", role: "transform", output: "fuel", outputPerCapacity: 5, inputs: [{ resource: "grain", perCapacity: 1 }] },
+    ],
+    instances: [{ id: "hand-authored", type: "farm", label: "Hand farm", region: "reg_1", capacity: 2, reserve: 100 }],
+  },
+});
+const siteFeature = (id, regionId, economySite, extra = {}) => ({
+  id,
+  name: `Feature ${id}`,
+  type: "Coordinate",
+  symbol: "diamond",
+  coord: [regionId === "reg_1" ? 0.5 : 1.5, 0.5],
+  owner: "Aland",
+  regionId,
+  country: "",
+  tags: ["feature"],
+  kind: "mine",
+  status: "active",
+  note: "",
+  createdAt: "2026-01-01T00:00:00.000Z",
+  ...(economySite ? { economySite } : {}),
+  ...extra,
+});
+
+test("buildGameSeed carries the economy definition with feature sites folded into tokens.instances", () => {
+  const features = [
+    siteFeature("feat_1", "reg_1", { type: "farm", capacity: 6, reserve: 300 }, { name: "Alder Farm" }),
+    siteFeature("feat_2", "reg_2", { type: "fuelworks", capacity: 3 }, { name: "River Works", kind: "factory" }),
+    siteFeature("feat_3", "reg_1", { type: "unknown_type", capacity: 1 }, { name: "Unbound Site" }),
+    siteFeature("feat_4", null, { type: "farm", capacity: 2 }, { name: "At Sea" }),
+  ];
+  const seed = buildGameSeed(siteDoc(siteEconomy(), features), siteRegions);
+  assert.equal(seed.world.economyDefinition.id, "editor-export");
+  const ids = seed.world.economyDefinition.tokens.instances.map((instance) => instance.id);
+  assert.deepEqual(ids, ["hand-authored", "site-feat_1", "site-feat_2"]);
+  const byId = Object.fromEntries(seed.world.economyDefinition.tokens.instances.map((instance) => [instance.id, instance]));
+  assert.deepEqual(byId["site-feat_1"], {
+    id: "site-feat_1",
+    type: "farm",
+    label: "Alder Farm",
+    region: "reg_1",
+    capacity: 6,
+    reserve: 300,
+  });
+  assert.equal("owner" in byId["site-feat_1"], false, "resource nodes follow the land");
+  assert.equal(byId["site-feat_2"].owner, "Aland", "buildings stay with the holder");
+  // The exported definition is what the game normalises, without a rewrite.
+  const normalized = normalizeEconomyDefinition(seed.world.economyDefinition);
+  assert.deepEqual(normalizeEconomyDefinition(JSON.parse(JSON.stringify(normalized))), normalized);
+
+  // No definition attached: null, and a definition with no bound sites keeps
+  // its hand-authored instances.
+  assert.equal(buildGameSeed(doc([]), siteRegions).world.economyDefinition, null);
+  const noSites = buildGameSeed(siteDoc(siteEconomy()), siteRegions);
+  assert.deepEqual(noSites.world.economyDefinition.tokens.instances, siteEconomy().tokens.instances);
+});
+
+test("a map feature's region and economy site survive saving a scenario and reopening its map", () => {
+  const features = [
+    siteFeature("feat_1", "reg_1", { type: "farm", capacity: 6, reserve: 300 }, { name: "Alder Farm", note: "Deep shaft" }),
+    {
+      id: "feat_2",
+      name: "Plain Port",
+      type: "Coordinate",
+      symbol: "diamond",
+      coord: [1.5, 0.5],
+      owner: "",
+      regionId: null,
+      country: "",
+      tags: ["feature"],
+      kind: "port",
+      status: "active",
+      note: "",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    },
+  ];
+  const seed = buildGameSeed(doc(features), siteRegions);
+  const [marker, plain] = seed.world.markers;
+  assert.equal(marker.regionId, "reg_1");
+  // The marker carries the token id the site exports as, so a reopened
+  // scenario keeps the same token id and the game can match marker to token.
+  assert.deepEqual(marker.economySite, { type: "farm", capacity: 6, reserve: 300, tokenId: "site-feat_1" });
+  assert.equal("regionId" in plain, false, "a marker with no region writes no region key");
+  assert.equal("economySite" in plain, false, "a marker with no site writes no site key");
+
+  // What the Workshop reads back when it opens the scenario's map (MapEditor.jsx).
+  const reopened = seed.world.markers.map((entry, index) => markerToFeature(entry, `feat_new_${index}`));
+  assert.equal(reopened[0].regionId, "reg_1");
+  assert.deepEqual(reopened[0].economySite, { type: "farm", capacity: 6, reserve: 300, tokenId: "site-feat_1" });
+  assert.equal(reopened[0].markerId, "marker-feat_1");
+  assert.equal(reopened[0].markerExtra?.regionId, undefined, "regionId is restored, not left in markerExtra");
+  assert.equal(reopened[0].markerExtra?.economySite, undefined, "economySite is restored, not left in markerExtra");
+  assert.equal(reopened[1].regionId, null);
+  assert.equal("economySite" in reopened[1], false);
+
+  // Saving that reopened map again writes the same markers and the same tokens.
+  const again = buildGameSeed(siteDoc(siteEconomy(), reopened), siteRegions);
+  assert.deepEqual(again.world.markers, seed.world.markers);
+  assert.deepEqual(again.world.economyDefinition.tokens.instances.map((instance) => instance.id), ["hand-authored", "site-feat_1"]);
+  const [back] = buildMarkersForGame(reopened);
+  assert.equal(back.regionId, "reg_1");
+  assert.deepEqual(back.economySite, { type: "farm", capacity: 6, reserve: 300, tokenId: "site-feat_1" });
 });

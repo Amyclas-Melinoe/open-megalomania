@@ -25,6 +25,10 @@ const BOTTLENECK_LABELS = {
   financing_gap: "Financing gap",
   input_shortage: "Input shortage",
   labor_shortage: "Labour shortage",
+  factory_capacity: "Factory capacity limit",
+  payroll_shortage: "Payroll shortage",
+  equipment_shortage: "Equipment shortage",
+  welfare_shortfall: "Welfare shortfall",
   variable_error: "Tracked value error",
   command_rejected: "Command rejected",
 };
@@ -312,6 +316,94 @@ const SiteRow = ({ site }) => {
   );
 };
 
+// A label/value line inside a modern-economy card. The label is fixed
+// interface text; the value is engine data and is always rendered inside
+// data-no-translate. `tone` only colours the value, never the surface.
+const MetricLine = ({ label, value, metric, tone }) => (
+  <div data-ledger-metric={metric} style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: ".25rem .6rem", flexWrap: "wrap", fontSize: ".66rem", lineHeight: 1.5 }}>
+    <span style={{ color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>{label}</span>
+    <span
+      data-no-translate
+      style={{
+        color: tone === "bad" ? "#fca5a5" : tone === "warn" ? "#fde68a" : "var(--oh-grey-text, #e7e7ea)",
+        fontWeight: tone ? 760 : 700,
+        fontVariantNumeric: "tabular-nums",
+        textAlign: "right",
+        overflowWrap: "anywhere",
+      }}
+    >{value}</span>
+  </div>
+);
+
+// A 0..1 ratio as a percentage, e.g. 0.85 → "85%". Growth rates keep decimals.
+const ratioPercent = (value, decimals = 0) => `${formatLedgerNumber((Number(value) || 0) * 100, decimals)}%`;
+const clampRatio = (value) => Math.max(0, Math.min(1, Number(value) || 0));
+
+const LINE_STATUS_LABELS = {
+  active: "Active",
+  retooling: "Retooling",
+  paused: "Paused",
+};
+const LINE_STATUS_TONES = {
+  active: "good",
+  retooling: "warn",
+  paused: "neutral",
+};
+
+// One production line: the product it makes today, its status, allocated
+// factory capacity, progress and efficiency, and what the last tick did.
+const LineRow = ({ line, unitLabel, notes = [] }) => {
+  const status = Object.hasOwn(LINE_STATUS_LABELS, line.status) ? line.status : "paused";
+  const last = line.last ?? {};
+  const inputs = Array.isArray(last.inputs) ? last.inputs : [];
+  const icDays = Number(line.icDays) || 0;
+  const progress = Number(line.progressICDays) || 0;
+  const progressRatio = icDays > 0 ? clampRatio(progress / icDays) : 0;
+  const efficiency = clampRatio(line.efficiency);
+  const queuedUnits = Number(line.queuedUnits) || 0;
+  const retoolTicks = Number(line.retoolTicksRemaining) || 0;
+  const pendingLabel = line.pendingProductLabel || line.pendingProduct || "";
+  const retooling = status === "retooling" || retoolTicks > 0 || Boolean(line.pendingProduct);
+  const outputUnits = Number(last.outputUnits) || 0;
+  const outputLabel = last.outputLabel || line.productLabel || line.product || "";
+  return (
+    <div style={cardStyle} data-ledger-line={line.id} data-ledger-line-status={status}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: ".35rem .5rem", flexWrap: "wrap" }}>
+        <span style={{ display: "inline-flex", alignItems: "baseline", gap: ".35rem", minWidth: 0, flexWrap: "wrap" }}>
+          <span data-no-translate style={{ fontSize: ".8rem", fontWeight: 760, color: "var(--oh-grey-text, #e7e7ea)", overflowWrap: "anywhere" }}>{line.productLabel || line.product}</span>
+          {line.issue && <span data-no-translate style={{ fontSize: ".6rem", color: "var(--oh-grey-faint, rgba(231,231,234,.38))" }}>{line.issue}</span>}
+        </span>
+        <Pill tone={LINE_STATUS_TONES[status]}>{LINE_STATUS_LABELS[status]}</Pill>
+      </div>
+      {retooling && (
+        <>
+          <MetricLine label="Retooling to" value={pendingLabel || "—"} metric="retooling-to" tone="warn" />
+          <MetricLine label="Retool ticks left" value={num(retoolTicks)} metric="retool-ticks" tone={retoolTicks > 0 ? "warn" : undefined} />
+        </>
+      )}
+      <div style={{ marginTop: ".26rem" }}>
+        <MetricLine label="Allocated capacity" value={`${num(line.icAllocated)} IC/day`} metric="allocated" />
+        <MetricLine label="Progress" value={`${num(progress)} / ${num(icDays)} IC-days · ${ratioPercent(progressRatio)}`} metric="progress" />
+        <div style={{ marginTop: ".24rem" }}><Bar value={progressRatio} tone={status === "paused" ? "warn" : "good"} /></div>
+        <div style={{ marginTop: ".18rem" }}>
+          <MetricLine label="Efficiency" value={ratioPercent(efficiency)} metric="efficiency" />
+          {queuedUnits > 0 && <MetricLine label="Queued units" value={num(queuedUnits)} metric="queued-units" />}
+          <MetricLine label="Workers last tick" value={num(last.workers)} metric="workers" />
+          <MetricLine label="Payroll last tick" value={amountText(last.payroll, unitLabel)} metric="payroll" />
+          <MetricLine label="Output last tick" value={`${num(outputUnits)}${outputLabel ? ` ${outputLabel}` : ""}`} metric="output" />
+          <MetricLine label="Inputs used last tick" value={inputs.length > 0 ? inputs.map((input) => `${num(input.amount)} ${input.unit} ${input.label}`).join(", ") : "—"} metric="inputs" />
+        </div>
+      </div>
+      {notes.map((entry, index) => (
+        <div key={`${entry.code}:${entry.line ?? ""}:${index}`} style={{ display: "flex", alignItems: "center", gap: ".3rem", flexWrap: "wrap", marginTop: ".3rem" }}>
+          <Pill tone={entry.advisory ? "warn" : "bad"}>{bottleneckLabel(entry.code)}</Pill>
+          <span data-no-translate style={{ fontSize: ".64rem", lineHeight: 1.45, color: "var(--oh-grey-muted, rgba(231,231,234,.6))", overflowWrap: "anywhere" }}>{entry.message}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const VariableRow = ({ variable }) => {
   const runtime = Boolean(variable.provenance && variable.provenance !== "scenario");
   return (
@@ -435,6 +527,18 @@ const LedgerPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
   const focusedRow = projection.polities.find((row) => row.polity === focusName) || projection.polities[0] || null;
   const otherPolities = focusedRow ? projection.polities.filter((row) => row !== focusedRow) : [];
   const playerExists = projection.polities.some((row) => row.isPlayer);
+  // Modern-economy rows only exist when the projection attaches them; legacy
+  // definitions keep the exact sections they had before.
+  const modern = focusedRow?.modern ?? null;
+  const modernFactory = modern?.factory ?? {};
+  const modernWelfare = modern?.welfare ?? {};
+  const modernLines = Array.isArray(modern?.lines) ? modern.lines : [];
+  const modernStockpile = (Array.isArray(modern?.stockpile) ? modern.stockpile : []).filter((item) => Number(item.count) > 0);
+  const modernFundedRatio = clampRatio(modern?.fundedRatio ?? 1);
+  // A polity with no cost-centre workers has no payroll to fund (the engine
+  // reports a funded ratio of 1 there); only warn when there is a payroll at
+  // stake and the estimate falls short of it.
+  const modernUnderfunded = Boolean(modern) && Number(modern.costCentreWorkers) > 0 && modernFundedRatio < 1;
 
   // Bottleneck codes with how many of each, in the engine's own severity order.
   const bottleneckCounts = [];
@@ -648,20 +752,87 @@ const LedgerPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
               </div>
             </div>
 
+            {modern && (
+              <>
+                <Section title="Workforce & payroll">
+                  <div style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: ".08rem" }} data-ledger-modern="workforce">
+                    <MetricLine label="GDP (monthly)" value={amountText(modern.gdpMonthly, unitLabel)} metric="gdp" />
+                    <MetricLine label="Tax revenue" value={amountText(modern.taxRevenue, unitLabel)} metric="tax" />
+                    <MetricLine label="Payroll" value={amountText(modern.payroll, unitLabel)} metric="payroll" />
+                    <MetricLine label="Interest" value={amountText(modern.interest, unitLabel)} metric="interest" />
+                    {modern.borrowing > 0 && <MetricLine label="Borrowing" value={amountText(modern.borrowing, unitLabel)} metric="borrowing" />}
+                    {modern.financingGap > 0 && <MetricLine label="Financing gap" value={amountText(modern.financingGap, unitLabel)} metric="financing-gap" tone="bad" />}
+                    {modernUnderfunded && <MetricLine label="Funded ratio" value={ratioPercent(modernFundedRatio)} metric="funded-ratio" tone="warn" />}
+                    {modernUnderfunded && <div style={{ marginTop: ".2rem", marginBottom: ".18rem" }}><Bar value={modernFundedRatio} tone="warn" /></div>}
+                    <MetricLine label="Office workers" value={num(modern.officeWorkers)} metric="office-workers" />
+                    <MetricLine label="Cost-centre workers" value={num(modern.costCentreWorkers)} metric="cost-centre-workers" />
+                    <MetricLine label="Unemployed" value={num(modern.unemployed)} metric="unemployed" />
+                    <MetricLine label="Factory capacity" value={`${num(modernFactory.capacityIC)} IC/day`} metric="factory-capacity" />
+                    <MetricLine label="Factory allocated" value={`${num(modernFactory.allocatedIC)} IC/day`} metric="factory-allocated" />
+                    <MetricLine label="Factory used" value={`${num(modernFactory.usedIC)} IC/day`} metric="factory-used" />
+                    <MetricLine label="Factory workers" value={num(modernFactory.workers)} metric="factory-workers" />
+                  </div>
+                </Section>
+
+                <Section title="Welfare">
+                  <div style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: ".08rem" }} data-ledger-modern="welfare">
+                    <MetricLine label="Coverage" value={ratioPercent(modernWelfare.coverage)} metric="coverage" />
+                    <div style={{ marginTop: ".2rem" }}><Bar value={clampRatio(modernWelfare.coverage)} tone={modernWelfare.coverage >= 1 ? "good" : modernWelfare.coverage > 0 ? "warn" : "neutral"} /></div>
+                    <div style={{ height: ".16rem" }} />
+                    <MetricLine label="Covered people" value={`${num(modernWelfare.coveredPeople)} / ${num(focusedRow.population)}`} metric="covered-people" />
+                    <MetricLine label="Housing capacity" value={num(modernWelfare.housingCapacity)} metric="housing-capacity" />
+                    <MetricLine label="Growth rate" value={ratioPercent(modernWelfare.growthRate, 3)} metric="growth-rate" />
+                    <MetricLine label="Population" value={`${num(modernWelfare.populationBefore)} → ${num(modernWelfare.populationAfter)}`} metric="population" />
+                  </div>
+                </Section>
+
+                <Section title="Production lines" meta={<span style={sectionMetaStyle}>{num(modernLines.length)}</span>}>
+                  {modernLines.length === 0 ? (
+                    <div style={{ ...cardStyle, fontSize: ".68rem", color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }} data-ledger-modern="lines-empty">No production lines are set for this economy.</div>
+                  ) : modernLines.map((line) => (
+                    <LineRow
+                      key={line.id}
+                      line={line}
+                      unitLabel={unitLabel}
+                      notes={projection.topBottlenecks.filter((entry) => entry.line === line.id && (!entry.polity || entry.polity === focusedRow.polity))}
+                    />
+                  ))}
+                </Section>
+
+                <Section title="Equipment stock" meta={<span style={sectionMetaStyle}>{num(modernStockpile.length)}</span>}>
+                  {modernStockpile.length === 0 ? (
+                    <div style={{ ...cardStyle, fontSize: ".68rem", color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }} data-ledger-modern="stockpile-empty">No equipment is in stock for this economy.</div>
+                  ) : (
+                    <div style={{ ...cardStyle, display: "flex", flexWrap: "wrap", gap: ".25rem .4rem" }} data-ledger-modern="stockpile">
+                      {modernStockpile.map((item) => (
+                        <span key={item.equipmentId} data-ledger-stock={item.equipmentId} style={{ display: "inline-flex", alignItems: "baseline", gap: ".22rem", border: "1px solid var(--oh-grey-border, rgba(255,255,255,.1))", borderRadius: "8px", padding: ".16rem .44rem", fontSize: ".64rem", lineHeight: 1.35, color: "var(--oh-grey-muted, rgba(231,231,234,.6))", minWidth: 0, maxWidth: "100%" }}>
+                          <span data-no-translate style={{ color: "var(--oh-grey-text, #e7e7ea)", fontWeight: 760, overflowWrap: "anywhere" }}>{item.label}</span>
+                          <strong data-no-translate style={{ color: "var(--oh-grey-text, #e7e7ea)", fontWeight: 820, fontVariantNumeric: "tabular-nums" }}>{num(item.count)}</strong>
+                          {item.issue && <span data-no-translate style={{ color: "var(--oh-grey-faint, rgba(231,231,234,.38))" }}>{item.issue}</span>}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </Section>
+              </>
+            )}
+
             <Section title="Stocks & demand">
               {focusedRow.resources.length === 0 ? (
                 <div style={{ ...cardStyle, fontSize: ".68rem", color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>No resources are defined for this economy.</div>
               ) : focusedRow.resources.map((resource) => <ResourceRow key={resource.id} resource={resource} />)}
             </Section>
 
-            <Section
-              title="Production"
-              meta={<span style={sectionMetaStyle}>Labour <strong data-no-translate style={inlineValueStyle}>{`${num(focusedRow.labor.used)} / ${num(focusedRow.labor.available)}`}</strong></span>}
-            >
-              {focusedRow.sectors.length === 0 ? (
-                <div style={{ ...cardStyle, fontSize: ".68rem", color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>No production sectors are defined for this economy.</div>
-              ) : focusedRow.sectors.map((sector) => <SectorRow key={sector.id} sector={sector} />)}
-            </Section>
+            {(!focusedRow.modern || focusedRow.sectors.length > 0) && (
+              <Section
+                title="Production"
+                meta={<span style={sectionMetaStyle}>Labour <strong data-no-translate style={inlineValueStyle}>{`${num(focusedRow.labor.used)} / ${num(focusedRow.labor.available)}`}</strong></span>}
+              >
+                {focusedRow.sectors.length === 0 ? (
+                  <div style={{ ...cardStyle, fontSize: ".68rem", color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>No production sectors are defined for this economy.</div>
+                ) : focusedRow.sectors.map((sector) => <SectorRow key={sector.id} sector={sector} />)}
+              </Section>
+            )}
 
             {(focusedRow.tokens ?? []).length > 0 && (
               <Section title="Sites" meta={<span style={sectionMetaStyle}>{num(focusedRow.tokens.length)}</span>}>

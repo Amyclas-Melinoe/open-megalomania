@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { foldOwnerTokens, withSettledClaims } from "./useWorldState.js";
+import { deriveMapState, foldOwnerTokens, withSettledClaims } from "./useWorldState.js";
 
 // The renderer keys surfaces, colours and labels by owner token. A save that
 // holds a polity's regions under both its token and its display name must reach
@@ -54,4 +54,27 @@ test("the map's view of claims: an ended dispute is present and empty, a live on
   assert.deepEqual(view, { a: ["X"], b: [] }, "the settled region is present with no claimants; the live one keeps its list");
   assert.equal(view.a, live.a);
   assert.deepEqual(live, { a: ["X"] }, "the world's own object is untouched");
+});
+
+test("the map-facing slice carries the ledger's economy and definition", () => {
+  const economy = {
+    tokens: { "site-1": { type: "mine", region: "RUS.1_1", capacity: 2 } },
+    polities: { Russia: { treasury: 10 } },
+  };
+  const economyDefinition = {
+    id: "modern",
+    tokens: { types: [{ id: "mine", label: "Mine", role: "source", output: "metals" }], instances: [] },
+  };
+  const slice = deriveMapState({ markers: [], economy, economyDefinition });
+  assert.equal(slice.economy, economy, "the live ledger state, same reference");
+  assert.equal(slice.economyDefinition, economyDefinition, "the scenario definition, same reference");
+});
+
+test("a world without an economy exposes null for both, as before", () => {
+  const slice = deriveMapState({});
+  assert.equal(slice.economy, null);
+  assert.equal(slice.economyDefinition, null);
+  assert.equal(deriveMapState({ economy: "nope", economyDefinition: [] }).economy, null);
+  assert.equal(deriveMapState({ economy: "nope", economyDefinition: [] }).economyDefinition, null);
+  assert.deepEqual(deriveMapState({ economy: null, economyDefinition: null }).markers, []);
 });

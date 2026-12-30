@@ -4,11 +4,12 @@
 // before a tick sees them; unknown or malformed commands are rejected with a
 // reason (a receipt), never half-applied. The model has no write path into
 // ledger quantities.
-import { ID_PATTERN, LIMITS, cleanText, isFiniteNumber, isRecord, roundMoney, roundQty } from "./schema.js";
+import { ID_PATTERN, LIMITS, clamp, cleanText, isFiniteNumber, isRecord, roundMoney, roundQty } from "./schema.js";
 import { emptyTokenFlows } from "./state.js";
 import { computeTokenVariables } from "./context.js";
+import { createModernLine, emptyLineLast } from "./modernState.js";
 
-export const LEDGER_COMMAND_TYPES = Object.freeze(["setPolicy", "buildToken", "expandToken", "retoolToken"]);
+export const LEDGER_COMMAND_TYPES = Object.freeze(["setPolicy", "buildToken", "expandToken", "retoolToken", "setLine", "cancelLine"]);
 
 const reject = (index, command, reason) => {
   const type = isRecord(command) ? cleanText(command.type) || "unknown" : "unknown";
@@ -34,10 +35,15 @@ export const validateLedgerCommands = (commandsInput, definition, { state = null
   const accepted = [];
   const rejected = [];
   const types = new Map((definition.tokens?.types ?? []).map((type) => [type.id, type]));
+  const modern = isRecord(definition.modern) ? definition.modern : null;
+  const equipmentById = new Map((modern?.equipment ?? []).map((item) => [item.id, item]));
   const stateTokens = state?.tokens ?? {};
   const existingIds = new Set([...Object.keys(stateTokens), ...(definition.tokens?.instances ?? []).map((instance) => instance.id)]);
   const batchIds = new Set();
   const batchTokens = new Set();
+  // Shadow of production-line changes made earlier in the same batch, so a
+  // second command can target a line the first one created or cancelled.
+  const batchLines = new Map();
   const spent = new Map();
   const polityOf = (name) => state?.polities?.[name] ?? null;
   const tokenOwner = (token) => (token?.explicitOwner === true ? token.owner : (mapFacts?.regions?.[token?.region]?.owner || token?.owner || ""));
@@ -85,6 +91,79 @@ export const validateLedgerCommands = (commandsInput, definition, { state = null
         continue;
       }
       accepted.push(next);
+      continue;
+    }
+    if (type === "setLine" || type === "cancelLine") {
+      if (!modern) {
+        rejected.push(reject(index, raw, `${type} needs a modern economy definition`));
+        continue;
+      }
+      if (!state || !isRecord(state.modern)) {
+        rejected.push(reject(index, raw, "line commands need ledger state"));
+        continue;
+      }
+      const lines = isRecord(state.modern.lines) ? state.modern.lines : {};
+      const knownLine = (id) => (batchLines.has(id) ? batchLines.get(id) : (isRecord(lines[id]) ? lines[id] : null));
+      if (type === "cancelLine") {
+        const id = cleanText(raw.id);
+        const line = id ? knownLine(id) : null;
+        if (!line) {
+          rejected.push(reject(index, raw, `unknown line "${id || "(empty)"}"`));
+          continue;
+        }
+        if (line.polity !== polity) {
+          rejected.push(reject(index, raw, `line "${id}" is not owned by "${polity}"`));
+          continue;
+        }
+        batchLines.delete(id);
+        accepted.push({ type, polity, id });
+        continue;
+      }
+      const product = cleanText(raw.product);
+      if (!equipmentById.has(product)) {
+        rejected.push(reject(index, raw, `unknown product "${product || "(empty)"}"`));
+        continue;
+      }
+      const ic = Number(raw.ic);
+      if (raw.ic === undefined || raw.ic === null || raw.ic === "" || typeof raw.ic === "boolean" || !isFiniteNumber(ic) || ic < 0 || ic > LIMITS.maxAmount) {
+        rejected.push(reject(index, raw, "ic must be a non-negative finite number"));
+        continue;
+      }
+      const requestedId = cleanText(raw.id);
+      let id;
+      if (requestedId) {
+        if (!ID_PATTERN.test(requestedId)) {
+          rejected.push(reject(index, raw, "line id must start with a letter and use only letters, digits, \"_\" or \"-\" (at most 48 characters)"));
+          continue;
+        }
+        const existing = knownLine(requestedId);
+        if (existing && existing.polity !== polity) {
+          rejected.push(reject(index, raw, `line "${requestedId}" is not owned by "${polity}"`));
+          continue;
+        }
+        id = requestedId;
+      } else {
+        id = "";
+        for (let n = 1; n < 100000; n += 1) {
+          const candidate = `line-${product.slice(0, 38)}-${n}`.slice(0, 48);
+          if (!batchLines.has(candidate) && !isRecord(lines[candidate])) { id = candidate; break; }
+        }
+        if (!id) {
+          rejected.push(reject(index, raw, "could not allocate a line id"));
+          continue;
+        }
+      }
+      const existing = knownLine(id);
+      if (existing) {
+        batchLines.set(id, {
+          polity,
+          product: existing.product,
+          pendingProduct: existing.product !== product ? product : (existing.pendingProduct ?? ""),
+        });
+      } else {
+        batchLines.set(id, { polity, product, pendingProduct: "" });
+      }
+      accepted.push({ type, polity, id, product, ic: roundQty(ic) });
       continue;
     }
     if (!state || !stateTokens) {
@@ -256,6 +335,8 @@ export const validateLedgerCommands = (commandsInput, definition, { state = null
 // `context.definition` is needed for site commands (token types and variables).
 export const applyLedgerCommands = (state, commands, { definition = null } = {}) => {
   const types = new Map((definition?.tokens?.types ?? []).map((type) => [type.id, type]));
+  const modern = isRecord(definition?.modern) ? definition.modern : null;
+  const equipmentById = new Map((modern?.equipment ?? []).map((item) => [item.id, item]));
   const pay = (polityState, cost) => {
     if (cost > 0) polityState.treasury = roundMoney(Math.max(0, polityState.treasury - cost));
   };
@@ -265,6 +346,52 @@ export const applyLedgerCommands = (state, commands, { definition = null } = {})
     if (command.type === "setPolicy") {
       if (command.taxRate !== undefined) polity.policies.taxRate = command.taxRate;
       if (command.spendingPerCapita !== undefined) polity.policies.spendingPerCapita = command.spendingPerCapita;
+      continue;
+    }
+    if (command.type === "setLine") {
+      if (!modern || !state.modern || !isRecord(state.modern.lines)) continue;
+      const equipment = equipmentById.get(command.product);
+      if (!equipment) continue;
+      const lines = state.modern.lines;
+      const existing = lines[command.id];
+      if (existing && existing.polity !== command.polity) continue;
+      const efficiencyStart = clamp(modern.efficiencyStart, 0, 10);
+      if (!existing) {
+        lines[command.id] = createModernLine(definition, {
+          id: command.id,
+          polity: command.polity,
+          product: command.product,
+          ic: command.ic,
+        });
+        continue;
+      }
+      if (existing.product === command.product) {
+        existing.icAllocated = roundQty(command.ic);
+        continue;
+      }
+      // Product switch: retool delay first, new product starts at the initial
+      // efficiency with fresh progress. A zero-tick retool switches at once.
+      existing.pendingProduct = command.product;
+      existing.icAllocated = roundQty(command.ic);
+      existing.progressICDays = 0;
+      existing.efficiency = efficiencyStart;
+      existing.retoolTicksRemaining = Math.trunc(modern.retoolTicks);
+      if (existing.retoolTicksRemaining <= 0) {
+        existing.product = command.product;
+        existing.pendingProduct = "";
+        existing.retoolTicksRemaining = 0;
+        existing.status = "active";
+        existing.last = emptyLineLast(equipment);
+      } else {
+        existing.status = "retooling";
+      }
+      continue;
+    }
+    if (command.type === "cancelLine") {
+      if (!state.modern || !isRecord(state.modern.lines)) continue;
+      const existing = state.modern.lines[command.id];
+      if (existing && existing.polity !== command.polity) continue;
+      delete state.modern.lines[command.id];
       continue;
     }
     if (command.type === "buildToken") {

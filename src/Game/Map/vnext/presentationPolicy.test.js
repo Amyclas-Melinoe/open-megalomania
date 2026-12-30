@@ -37,6 +37,11 @@ const INTENDED_FAMILY = {
   "power plant": MARKER_FAMILY.industryScience,
   "research facility": MARKER_FAMILY.industryScience,
   embassy: MARKER_FAMILY.diplomatic,
+  "office district": MARKER_FAMILY.settlement,
+  "welfare site": MARKER_FAMILY.diplomatic,
+  factory: MARKER_FAMILY.industryScience,
+  shipyard: MARKER_FAMILY.industryScience,
+  warehouse: MARKER_FAMILY.infrastructure,
 };
 
 test("every Workshop feature kind is drawn in its intended family", () => {

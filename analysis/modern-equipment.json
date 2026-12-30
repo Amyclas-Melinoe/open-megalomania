@@ -1,0 +1,1582 @@
+{
+  "meta": {
+    "name": "Modern Industrial State — first-pass equipment table",
+    "status": "design draft; tonnages and scenario-estimate rows are first-pass and tunable",
+    "calibration": {
+      "icDay": "1 IC-day = 1 IC-day of industrial work; set equal to $1M of workbook procurement value so the workbook's $M column reads directly as IC-days.",
+      "resources": "metals and rare_materials are gross feedstock tonnes from mines, deliberately generous (roughly 4-5x finished mass or more) to cover refining loss and waste.",
+      "parts": "parts are manufactured tonnes, produced by parts lines from metals + rare_materials + IC-days (see recipe). A unit's parts input is on top of its metals/rare input; parts' own metals/rare are counted when parts are made.",
+      "money": "cash cost of production is payroll of every cost-centre worker in the chain; resources are physical inputs, not purchased. Workbook $M is work-value calibration, not a cash price.",
+      "electricity": "production lines also draw electricity per IC-day; fuel is a separate stockpile for power generation and operations, not in these bills of material."
+    },
+    "recipes": {
+      "parts": {
+        "output": {
+          "parts": 1
+        },
+        "icDays": 0.5,
+        "inputs": {
+          "metals": 2,
+          "rare_materials": 0.2
+        }
+      },
+      "note": "1 t of parts costs 0.5 IC-days and 2 t metals + 0.2 t rare_materials (generous); lines can run parts as a product."
+    },
+    "first_pass_rates": {
+      "metalMine": {
+        "metalsPerMonth": 5000,
+        "workers": 200
+      },
+      "rareMine": {
+        "rareMaterialsPerMonth": 500,
+        "workers": 200
+      },
+      "oilfield": {
+        "fuelPerMonth": 5000,
+        "workers": 150
+      },
+      "workersPerICDay": 50,
+      "officePeoplePerCapacity": 50000,
+      "welfareCoveragePerToken": 250000
+    }
+  },
+  "groups": [
+    {
+      "id": "land",
+      "title": "Land formations and battalions",
+      "note": "Manpower is the establishment per unit; formation rows include their package."
+    },
+    {
+      "id": "air",
+      "title": "Aircraft squadrons",
+      "note": "Issue unit is the squadron shown in the workbook (12 aircraft, or 3 for large support aircraft)."
+    },
+    {
+      "id": "naval",
+      "title": "Naval vessels",
+      "note": "Issue unit is one ship. Metals dominate; submarines are parts/rare-heavy for their displacement."
+    },
+    {
+      "id": "space",
+      "title": "Space constellations",
+      "note": "Unmanned; production is parts/rare-heavy and very IC-intensive."
+    },
+    {
+      "id": "munitions",
+      "title": "Missiles, drones and bombs",
+      "note": "Stockpiled individually and produced per single munition. The workbook prices an 18-missile pack (48 for interceptor reloads); IC-days per munition = pack price / pack size. Bombs are scenario estimates."
+    },
+    {
+      "id": "ammunition",
+      "title": "Ammunition by calibre",
+      "note": "Scenario estimates (not priced in the workbook). Small arms are abstracted and not tracked. Per round."
+    },
+    {
+      "id": "facilities",
+      "title": "Facilities, defences and launchers",
+      "note": "Workbook facilities and equipment-type defences; manpower is the staff/crew that must be on the payroll."
+    },
+    {
+      "id": "economic",
+      "title": "Economic construction (scenario estimates)",
+      "note": "Facilities built through construction lines. IC-days are the work; resources are physical inputs; payroll is paid to construction workers while building. Staff counts are cost-centre jobs after completion."
+    }
+  ],
+  "items": [
+    {
+      "id": "heavy-brigade",
+      "label": "Heavy (tank) Brigade",
+      "group": "land",
+      "issue": "1 brigade (3 tank + 1 arty + logistics)",
+      "icDays": 5500,
+      "manpower": 2100,
+      "inputs": {
+        "metals": 90000,
+        "rare_materials": 1800,
+        "parts": 4000
+      },
+      "source": "workbook",
+      "note": "3 tank bns + 1 artillery bn + logistics; ~18,000 t finished mass."
+    },
+    {
+      "id": "medium-brigade",
+      "label": "Medium (IFV) Brigade",
+      "group": "land",
+      "issue": "1 brigade (3 IFV + 1 arty + logistics)",
+      "icDays": 4175,
+      "manpower": 2400,
+      "inputs": {
+        "metals": 45000,
+        "rare_materials": 800,
+        "parts": 2200
+      },
+      "source": "workbook",
+      "note": "~9,000 t finished mass."
+    },
+    {
+      "id": "light-brigade",
+      "label": "Light (motorized) Brigade",
+      "group": "land",
+      "issue": "1 brigade (3 inf + 1 arty + logistics)",
+      "icDays": 3275,
+      "manpower": 2600,
+      "inputs": {
+        "metals": 28000,
+        "rare_materials": 450,
+        "parts": 1700
+      },
+      "source": "workbook",
+      "note": "3 motorized battalions + towed artillery + brigade troops/logistics; the workbook's 'light infantry brigade with trucks'."
+    },
+    {
+      "id": "marine-brigade",
+      "label": "Marines (amphibious armour) Brigade",
+      "group": "land",
+      "issue": "1 brigade (3 IFV + 1 arty + logistics)",
+      "icDays": 4700,
+      "manpower": 2700,
+      "inputs": {
+        "metals": 47000,
+        "rare_materials": 900,
+        "parts": 2400
+      },
+      "source": "workbook",
+      "note": "~9,500 t finished mass; amphibious IFVs."
+    },
+    {
+      "id": "airborne-brigade",
+      "label": "Airborne (parachute) Brigade",
+      "group": "land",
+      "issue": "1 brigade (3 inf + 1 arty + logistics)",
+      "icDays": 3750,
+      "manpower": 2500,
+      "inputs": {
+        "metals": 26000,
+        "rare_materials": 400,
+        "parts": 1200
+      },
+      "source": "workbook",
+      "note": "3 airborne battalions + artillery + brigade slice; organic air-droppable light vehicles included; strategic airlift required."
+    },
+    {
+      "id": "fpv-brigade",
+      "label": "FPV/UAS Brigade",
+      "group": "land",
+      "issue": "1 brigade (2 FPV + 1 deep strike + 1 ISR)",
+      "icDays": 1950,
+      "manpower": 1000,
+      "inputs": {
+        "metals": 2000,
+        "rare_materials": 150,
+        "parts": 700
+      },
+      "source": "workbook",
+      "note": "Electronics-heavy, light on metal."
+    },
+    {
+      "id": "shorad-battalion",
+      "label": "SHORAD / C-UAS Battalion",
+      "group": "land",
+      "issue": "1 battalion",
+      "icDays": 615,
+      "manpower": 350,
+      "inputs": {
+        "metals": 9000,
+        "rare_materials": 300,
+        "parts": 900
+      },
+      "source": "workbook",
+      "note": "Vehicles, radars, interceptors."
+    },
+    {
+      "id": "mlrs-battalion",
+      "label": "MLRS (Grad-like) Battalion",
+      "group": "land",
+      "issue": "1 battalion",
+      "icDays": 360,
+      "manpower": 350,
+      "inputs": {
+        "metals": 6000,
+        "rare_materials": 150,
+        "parts": 500
+      },
+      "source": "workbook",
+      "note": "Launchers and trucks; rockets counted separately."
+    },
+    {
+      "id": "towed-artillery-battalion",
+      "label": "Towed Artillery Battalion",
+      "group": "land",
+      "issue": "1 battalion",
+      "icDays": 435,
+      "manpower": 400,
+      "inputs": {
+        "metals": 5000,
+        "rare_materials": 100,
+        "parts": 350
+      },
+      "source": "workbook",
+      "note": "Guns and prime movers."
+    },
+    {
+      "id": "spg-battalion",
+      "label": "SPG Battalion",
+      "group": "land",
+      "issue": "1 battalion",
+      "icDays": 615,
+      "manpower": 450,
+      "inputs": {
+        "metals": 7500,
+        "rare_materials": 200,
+        "parts": 500
+      },
+      "source": "workbook",
+      "note": "~24 self-propelled guns."
+    },
+    {
+      "id": "fpv-battalion",
+      "label": "FPV/UAS Battalion",
+      "group": "land",
+      "issue": "1 battalion",
+      "icDays": 350,
+      "manpower": 250,
+      "inputs": {
+        "metals": 750,
+        "rare_materials": 60,
+        "parts": 300
+      },
+      "source": "workbook",
+      "note": "Small airframes, lots of electronics."
+    },
+    {
+      "id": "logistics-battalion",
+      "label": "Logistics Battalion",
+      "group": "land",
+      "issue": "1 battalion",
+      "icDays": 2240,
+      "manpower": 500,
+      "inputs": {
+        "metals": 10000,
+        "rare_materials": 150,
+        "parts": 500
+      },
+      "source": "workbook",
+      "note": "Trucks, trailers, handling equipment; carries 12 supply."
+    },
+    {
+      "id": "mbt-battalion",
+      "label": "MBT (Western) Battalion",
+      "group": "land",
+      "issue": "1 battalion",
+      "icDays": 815,
+      "manpower": 450,
+      "inputs": {
+        "metals": 22000,
+        "rare_materials": 500,
+        "parts": 1200
+      },
+      "source": "workbook",
+      "note": "~58 tanks at ~65 t plus support; combat power 3."
+    },
+    {
+      "id": "ifv-battalion",
+      "label": "IFV Battalion",
+      "group": "land",
+      "issue": "1 battalion",
+      "icDays": 640,
+      "manpower": 550,
+      "inputs": {
+        "metals": 11000,
+        "rare_materials": 350,
+        "parts": 800
+      },
+      "source": "workbook",
+      "note": "~60 IFVs at ~30 t plus support; organic IFVs included; fights mounted; combat power 2."
+    },
+    {
+      "id": "light-infantry-battalion",
+      "label": "Light Infantry Battalion (motorized)",
+      "group": "land",
+      "issue": "1 battalion",
+      "icDays": 330,
+      "manpower": 680,
+      "inputs": {
+        "metals": 6600,
+        "rare_materials": 90,
+        "parts": 400
+      },
+      "source": "workbook",
+      "note": "Organic trucks (~60) and light utility vehicles included: 600 rifle troops + ~80 drivers/mechanics; 'light' = soft-skinned and limited protection/payload, not vehicle-less. Combat power 1."
+    },
+    {
+      "id": "marines-battalion",
+      "label": "Marines Battalion",
+      "group": "land",
+      "issue": "1 battalion",
+      "icDays": 762,
+      "manpower": 650,
+      "inputs": {
+        "metals": 4500,
+        "rare_materials": 120,
+        "parts": 350
+      },
+      "source": "workbook",
+      "note": "Organic amphibious/expeditionary kit and light vehicles included; sealifted; the marine brigade fields amphibious IFVs. Combat power 2."
+    },
+    {
+      "id": "airborne-battalion",
+      "label": "Airborne Battalion",
+      "group": "land",
+      "issue": "1 battalion",
+      "icDays": 450,
+      "manpower": 600,
+      "inputs": {
+        "metals": 3500,
+        "rare_materials": 80,
+        "parts": 280
+      },
+      "source": "workbook",
+      "note": "Organic air-droppable light utility vehicles (GMV/Humvee/ATV class), light support weapons and airlanding kit included; no heavy truck fleet; airlift-dependent for strategic deployment (1 transport squadron per battalion/arty, 3 for para logistics). Combat power 1."
+    },
+    {
+      "id": "special-forces-company",
+      "label": "Special Forces Company",
+      "group": "land",
+      "issue": "1 company",
+      "icDays": 110,
+      "manpower": 120,
+      "inputs": {
+        "metals": 400,
+        "rare_materials": 15,
+        "parts": 60
+      },
+      "source": "workbook",
+      "note": "Best of the best; small establishment."
+    },
+    {
+      "id": "irregular-infantry",
+      "label": "Irregular Infantry Battalion (Militia / Guerrilla)",
+      "group": "land",
+      "issue": "1 battalion",
+      "icDays": 32,
+      "manpower": 400,
+      "inputs": {
+        "metals": 1200,
+        "rare_materials": 15,
+        "parts": 80
+      },
+      "source": "workbook",
+      "note": "Untrained/hastily trained irregulars: old/light weapons and light gear; transport deliberately vague — civilian vehicles/technicals assumed when available, no standard organic truck fleet or logistics. Combat power 0.33 vs 1 for light infantry. Raised politically/from old stockpiles rather than a normal production line; scenario may tag militia vs guerrilla.",
+      "trainingTier": "untrained/hastily trained",
+      "transport": "ad hoc: civilian vehicles/technicals assumed when available; no standard organic truck fleet or logistics",
+      "combatPower": 0.33,
+      "roles": [
+        "militia",
+        "guerrilla"
+      ],
+      "raising": "political/from population and old stockpiles; not a standard factory line by default"
+    },
+    {
+      "id": "gen6-fighter",
+      "label": "6th-generation Fighter Squadron",
+      "group": "air",
+      "issue": "12 aircraft",
+      "icDays": 8600,
+      "manpower": 200,
+      "inputs": {
+        "metals": 1300,
+        "rare_materials": 250,
+        "parts": 600
+      },
+      "source": "workbook",
+      "note": "Stealth, advanced sensors."
+    },
+    {
+      "id": "gen5-fighter",
+      "label": "5th-generation Fighter Squadron",
+      "group": "air",
+      "issue": "12 aircraft",
+      "icDays": 3820,
+      "manpower": 180,
+      "inputs": {
+        "metals": 1200,
+        "rare_materials": 200,
+        "parts": 500
+      },
+      "source": "workbook"
+    },
+    {
+      "id": "gen45-fighter",
+      "label": "4.5-generation Fighter Squadron",
+      "group": "air",
+      "issue": "12 aircraft",
+      "icDays": 2870,
+      "manpower": 170,
+      "inputs": {
+        "metals": 1000,
+        "rare_materials": 120,
+        "parts": 350
+      },
+      "source": "workbook"
+    },
+    {
+      "id": "gen4-fighter",
+      "label": "4th-generation Fighter Squadron",
+      "group": "air",
+      "issue": "12 aircraft",
+      "icDays": 1970,
+      "manpower": 160,
+      "inputs": {
+        "metals": 1000,
+        "rare_materials": 80,
+        "parts": 280
+      },
+      "source": "workbook"
+    },
+    {
+      "id": "gen3-fighter",
+      "label": "3rd-generation Fighter Squadron",
+      "group": "air",
+      "issue": "12 aircraft",
+      "icDays": 1590,
+      "manpower": 140,
+      "inputs": {
+        "metals": 850,
+        "rare_materials": 40,
+        "parts": 180
+      },
+      "source": "workbook",
+      "note": "Obsolete but cheap."
+    },
+    {
+      "id": "stealth-bomber",
+      "label": "Stealth Bomber Squadron",
+      "group": "air",
+      "issue": "12 aircraft",
+      "icDays": 11500,
+      "manpower": 300,
+      "inputs": {
+        "metals": 9600,
+        "rare_materials": 1400,
+        "parts": 3600
+      },
+      "source": "workbook",
+      "note": "~160 t per aircraft."
+    },
+    {
+      "id": "supersonic-bomber",
+      "label": "Supersonic Bomber Squadron",
+      "group": "air",
+      "issue": "12 aircraft",
+      "icDays": 6850,
+      "manpower": 260,
+      "inputs": {
+        "metals": 7800,
+        "rare_materials": 900,
+        "parts": 2600
+      },
+      "source": "workbook",
+      "note": "~130 t per aircraft."
+    },
+    {
+      "id": "legacy-bomber",
+      "label": "Legacy Strategic Bomber Squadron",
+      "group": "air",
+      "issue": "12 aircraft",
+      "icDays": 5095,
+      "manpower": 250,
+      "inputs": {
+        "metals": 9600,
+        "rare_materials": 300,
+        "parts": 2000
+      },
+      "source": "workbook",
+      "note": "~160 t per aircraft."
+    },
+    {
+      "id": "awacs",
+      "label": "Large AWACS (3 aircraft)",
+      "group": "air",
+      "issue": "3 aircraft",
+      "icDays": 2175,
+      "manpower": 180,
+      "inputs": {
+        "metals": 2300,
+        "rare_materials": 600,
+        "parts": 1600
+      },
+      "source": "workbook",
+      "note": "Airborne early warning and control."
+    },
+    {
+      "id": "bm-warning-aircraft",
+      "label": "Ballistic-missile Warning Aircraft (3)",
+      "group": "air",
+      "issue": "3 aircraft",
+      "icDays": 2775,
+      "manpower": 180,
+      "inputs": {
+        "metals": 2300,
+        "rare_materials": 650,
+        "parts": 1700
+      },
+      "source": "workbook"
+    },
+    {
+      "id": "ew-aircraft",
+      "label": "Large Electronic-warfare Aircraft (3)",
+      "group": "air",
+      "issue": "3 aircraft",
+      "icDays": 1487.5,
+      "manpower": 180,
+      "inputs": {
+        "metals": 2000,
+        "rare_materials": 550,
+        "parts": 1400
+      },
+      "source": "workbook"
+    },
+    {
+      "id": "tanker",
+      "label": "Aerial-refuelling Tanker Squadron",
+      "group": "air",
+      "issue": "12 aircraft",
+      "icDays": 2570,
+      "manpower": 240,
+      "inputs": {
+        "metals": 6600,
+        "rare_materials": 500,
+        "parts": 1800
+      },
+      "source": "workbook",
+      "note": "~110 t per aircraft."
+    },
+    {
+      "id": "transport",
+      "label": "Transport Aircraft Squadron",
+      "group": "air",
+      "issue": "12 aircraft",
+      "icDays": 2370,
+      "manpower": 240,
+      "inputs": {
+        "metals": 4500,
+        "rare_materials": 300,
+        "parts": 1100
+      },
+      "source": "workbook",
+      "note": "~75 t per aircraft."
+    },
+    {
+      "id": "attack-helicopter",
+      "label": "Attack Helicopter Squadron",
+      "group": "air",
+      "issue": "12 aircraft",
+      "icDays": 1256,
+      "manpower": 120,
+      "inputs": {
+        "metals": 500,
+        "rare_materials": 110,
+        "parts": 320
+      },
+      "source": "workbook"
+    },
+    {
+      "id": "utility-helicopter",
+      "label": "Light Utility Helicopter Squadron",
+      "group": "air",
+      "issue": "12 aircraft",
+      "icDays": 836,
+      "manpower": 100,
+      "inputs": {
+        "metals": 220,
+        "rare_materials": 40,
+        "parts": 120
+      },
+      "source": "workbook"
+    },
+    {
+      "id": "male-uav",
+      "label": "MALE Armed Reconnaissance UAV Squadron",
+      "group": "air",
+      "issue": "12 aircraft",
+      "icDays": 1236,
+      "manpower": 150,
+      "inputs": {
+        "metals": 240,
+        "rare_materials": 80,
+        "parts": 200
+      },
+      "source": "workbook",
+      "note": "Predator-class."
+    },
+    {
+      "id": "jet-trainer",
+      "label": "Jet Trainer Squadron",
+      "group": "air",
+      "issue": "12 aircraft",
+      "icDays": 1895,
+      "manpower": 120,
+      "inputs": {
+        "metals": 380,
+        "rare_materials": 45,
+        "parts": 140
+      },
+      "source": "workbook"
+    },
+    {
+      "id": "carrier",
+      "label": "Aircraft Carrier (no aircraft)",
+      "group": "naval",
+      "issue": "1 ship",
+      "icDays": 13135.825,
+      "manpower": 1800,
+      "inputs": {
+        "metals": 375000,
+        "rare_materials": 5000,
+        "parts": 20000
+      },
+      "source": "workbook",
+      "note": "~75,000 t; aircraft bought separately."
+    },
+    {
+      "id": "arsenal-cruiser",
+      "label": "Guided-missile Battleship / Arsenal Cruiser",
+      "group": "naval",
+      "issue": "1 ship",
+      "icDays": 11100,
+      "manpower": 600,
+      "inputs": {
+        "metals": 150000,
+        "rare_materials": 3500,
+        "parts": 10000
+      },
+      "source": "workbook",
+      "note": "~30,000 t; diesel, lasers/railguns, VLS."
+    },
+    {
+      "id": "cruiser",
+      "label": "Ticonderoga-style Cruiser",
+      "group": "naval",
+      "issue": "1 ship",
+      "icDays": 4600,
+      "manpower": 400,
+      "inputs": {
+        "metals": 50000,
+        "rare_materials": 1200,
+        "parts": 3500
+      },
+      "source": "workbook",
+      "note": "~10,000 t."
+    },
+    {
+      "id": "destroyer",
+      "label": "Air-defense / ASW Destroyer",
+      "group": "naval",
+      "issue": "1 ship",
+      "icDays": 3600,
+      "manpower": 330,
+      "inputs": {
+        "metals": 45000,
+        "rare_materials": 1000,
+        "parts": 3000
+      },
+      "source": "workbook",
+      "note": "~9,000 t; the worked example."
+    },
+    {
+      "id": "frigate",
+      "label": "ASW Frigate / Limited Area Air Defense",
+      "group": "naval",
+      "issue": "1 ship",
+      "icDays": 1700,
+      "manpower": 200,
+      "inputs": {
+        "metals": 23000,
+        "rare_materials": 500,
+        "parts": 1500
+      },
+      "source": "workbook",
+      "note": "~4,500 t."
+    },
+    {
+      "id": "attack-submarine",
+      "label": "Diesel-electric Attack Submarine",
+      "group": "naval",
+      "issue": "1 ship",
+      "icDays": 1650,
+      "manpower": 90,
+      "inputs": {
+        "metals": 14000,
+        "rare_materials": 700,
+        "parts": 2800
+      },
+      "source": "workbook",
+      "note": "~2,800 t; parts-heavy."
+    },
+    {
+      "id": "cruise-submarine",
+      "label": "Diesel-electric Cruise-missile Submarine",
+      "group": "naval",
+      "issue": "1 ship",
+      "icDays": 2020,
+      "manpower": 100,
+      "inputs": {
+        "metals": 17000,
+        "rare_materials": 850,
+        "parts": 3200
+      },
+      "source": "workbook",
+      "note": "~3,300 t."
+    },
+    {
+      "id": "ballistic-submarine",
+      "label": "Conventional Ballistic-missile Submarine",
+      "group": "naval",
+      "issue": "1 ship",
+      "icDays": 2900,
+      "manpower": 120,
+      "inputs": {
+        "metals": 23000,
+        "rare_materials": 1100,
+        "parts": 4000
+      },
+      "source": "workbook",
+      "note": "~4,500 t."
+    },
+    {
+      "id": "replenishment-ship",
+      "label": "Fleet Replenishment Ship",
+      "group": "naval",
+      "issue": "1 ship",
+      "icDays": 1225,
+      "manpower": 200,
+      "inputs": {
+        "metals": 110000,
+        "rare_materials": 600,
+        "parts": 3500
+      },
+      "source": "workbook",
+      "note": "~22,000 t; carries 50 supply."
+    },
+    {
+      "id": "uav-carrier",
+      "label": "UAV Carrier / Amphibious Assault Ship",
+      "group": "naval",
+      "issue": "1 ship",
+      "icDays": 3450,
+      "manpower": 500,
+      "inputs": {
+        "metals": 80000,
+        "rare_materials": 1200,
+        "parts": 4500
+      },
+      "source": "workbook",
+      "note": "~16,000 t; aircraft bought separately."
+    },
+    {
+      "id": "helicopter-carrier",
+      "label": "Helicopter Carrier / Amphibious Assault Ship",
+      "group": "naval",
+      "issue": "1 ship",
+      "icDays": 4600,
+      "manpower": 800,
+      "inputs": {
+        "metals": 110000,
+        "rare_materials": 1500,
+        "parts": 5000
+      },
+      "source": "workbook",
+      "note": "~22,000 t; aircraft bought separately."
+    },
+    {
+      "id": "lst",
+      "label": "Landing Ship Medium / LST",
+      "group": "naval",
+      "issue": "1 ship",
+      "icDays": 420,
+      "manpower": 120,
+      "inputs": {
+        "metals": 25000,
+        "rare_materials": 250,
+        "parts": 1200
+      },
+      "source": "workbook",
+      "note": "~5,000 t."
+    },
+    {
+      "id": "optical-recon",
+      "label": "Optical Reconnaissance Constellation",
+      "group": "space",
+      "issue": "1 constellation",
+      "icDays": 1425,
+      "manpower": 0,
+      "inputs": {
+        "metals": 150,
+        "rare_materials": 80,
+        "parts": 300
+      },
+      "source": "workbook"
+    },
+    {
+      "id": "missile-warning",
+      "label": "Missile Launch-warning Constellation",
+      "group": "space",
+      "issue": "1 constellation",
+      "icDays": 5700,
+      "manpower": 0,
+      "inputs": {
+        "metals": 300,
+        "rare_materials": 180,
+        "parts": 600
+      },
+      "source": "workbook"
+    },
+    {
+      "id": "geo-comms",
+      "label": "GEO Military Communications Constellation",
+      "group": "space",
+      "issue": "1 constellation",
+      "icDays": 3475,
+      "manpower": 0,
+      "inputs": {
+        "metals": 350,
+        "rare_materials": 200,
+        "parts": 650
+      },
+      "source": "workbook"
+    },
+    {
+      "id": "orbital-kinetic",
+      "label": "Orbital Kinetic Bombardment Constellation",
+      "group": "space",
+      "issue": "1 constellation",
+      "icDays": 39500,
+      "manpower": 0,
+      "inputs": {
+        "metals": 4000,
+        "rare_materials": 2500,
+        "parts": 2500
+      },
+      "source": "workbook",
+      "note": "48 tungsten rods; very expensive."
+    },
+    {
+      "id": "hunter-killer",
+      "label": "Co-orbital Hunter-killer Constellation",
+      "group": "space",
+      "issue": "1 constellation",
+      "icDays": 7625,
+      "manpower": 0,
+      "inputs": {
+        "metals": 250,
+        "rare_materials": 150,
+        "parts": 500
+      },
+      "source": "workbook"
+    },
+    {
+      "id": "rf-jamming",
+      "label": "Orbital RF Jamming Constellation",
+      "group": "space",
+      "issue": "1 constellation",
+      "icDays": 2150,
+      "manpower": 0,
+      "inputs": {
+        "metals": 220,
+        "rare_materials": 130,
+        "parts": 450
+      },
+      "source": "workbook"
+    },
+    {
+      "id": "shahed",
+      "label": "Shahed-class One-way Attack Drone",
+      "group": "munitions",
+      "issue": "1 drone",
+      "icDays": 0.0678,
+      "manpower": 0,
+      "inputs": {
+        "metals": 1,
+        "rare_materials": 0.05,
+        "parts": 0.1
+      },
+      "source": "workbook",
+      "note": "Workbook: 18 for 1.22 IC-days ($1.22M).",
+      "pack": {
+        "size": 18,
+        "icDays": 1.22
+      }
+    },
+    {
+      "id": "cruise-1",
+      "label": "Cruise Missile Gen 1",
+      "group": "munitions",
+      "issue": "1 missile",
+      "icDays": 0.875,
+      "manpower": 0,
+      "inputs": {
+        "metals": 6,
+        "rare_materials": 0.2,
+        "parts": 0.5
+      },
+      "source": "workbook",
+      "note": "Workbook: 18 for 15.75 IC-days.",
+      "pack": {
+        "size": 18,
+        "icDays": 15.75
+      }
+    },
+    {
+      "id": "cruise-2",
+      "label": "Cruise Missile Gen 2",
+      "group": "munitions",
+      "issue": "1 missile",
+      "icDays": 1.6306,
+      "manpower": 0,
+      "inputs": {
+        "metals": 7,
+        "rare_materials": 0.25,
+        "parts": 0.6
+      },
+      "source": "workbook",
+      "note": "Workbook: 18 for 29.35 IC-days.",
+      "pack": {
+        "size": 18,
+        "icDays": 29.35
+      }
+    },
+    {
+      "id": "cruise-3",
+      "label": "Cruise Missile Gen 3",
+      "group": "munitions",
+      "issue": "1 missile",
+      "icDays": 3.8139,
+      "manpower": 0,
+      "inputs": {
+        "metals": 9,
+        "rare_materials": 0.4,
+        "parts": 0.9
+      },
+      "source": "workbook",
+      "note": "Workbook: 18 for 68.65 IC-days.",
+      "pack": {
+        "size": 18,
+        "icDays": 68.65
+      }
+    },
+    {
+      "id": "cruise-4",
+      "label": "Cruise Missile Gen 4",
+      "group": "munitions",
+      "issue": "1 missile",
+      "icDays": 5.8139,
+      "manpower": 0,
+      "inputs": {
+        "metals": 11,
+        "rare_materials": 0.6,
+        "parts": 1.2
+      },
+      "source": "workbook",
+      "note": "Workbook: 18 for 104.65 IC-days.",
+      "pack": {
+        "size": 18,
+        "icDays": 104.65
+      }
+    },
+    {
+      "id": "ballistic-mrbm",
+      "label": "Ballistic Missile — MRBM, Gen 3, hypersonic manoeuvre",
+      "group": "munitions",
+      "issue": "1 missile",
+      "icDays": 43.2,
+      "manpower": 0,
+      "inputs": {
+        "metals": 100,
+        "rare_materials": 4,
+        "parts": 12
+      },
+      "source": "workbook",
+      "note": "Workbook builder Missile 1: 54 x 9 x 1.6 = 777.6 IC-days per 18.",
+      "pack": {
+        "size": 18,
+        "icDays": 777.6
+      }
+    },
+    {
+      "id": "ballistic-tbm",
+      "label": "Ballistic Missile — TBM, Gen 1, no manoeuvre",
+      "group": "munitions",
+      "issue": "1 missile",
+      "icDays": 1.6667,
+      "manpower": 0,
+      "inputs": {
+        "metals": 10,
+        "rare_materials": 0.3,
+        "parts": 1
+      },
+      "source": "workbook",
+      "note": "Workbook builder Missile 2: 30 x 1 x 1 = 30 IC-days per 18.",
+      "pack": {
+        "size": 18,
+        "icDays": 30
+      }
+    },
+    {
+      "id": "ballistic-irbm",
+      "label": "Ballistic Missile — IRBM, Gen 4, hypersonic cruise",
+      "group": "munitions",
+      "issue": "1 missile",
+      "icDays": 208.0,
+      "manpower": 0,
+      "inputs": {
+        "metals": 200,
+        "rare_materials": 10,
+        "parts": 25
+      },
+      "source": "workbook",
+      "note": "Workbook builder Missile 3: 104 x 12 x 3 = 3,744 IC-days per 18.",
+      "pack": {
+        "size": 18,
+        "icDays": 3744
+      }
+    },
+    {
+      "id": "sam-interceptor",
+      "label": "SAM Interceptor",
+      "group": "munitions",
+      "issue": "1 missile",
+      "icDays": 4.0,
+      "manpower": 0,
+      "inputs": {
+        "metals": 7,
+        "rare_materials": 0.4,
+        "parts": 0.8
+      },
+      "source": "workbook",
+      "note": "Workbook: battery reload of 48 for 192 IC-days.",
+      "pack": {
+        "size": 48,
+        "icDays": 192
+      }
+    },
+    {
+      "id": "hit-to-kill-low",
+      "label": "Low-altitude Hit-to-kill Interceptor",
+      "group": "munitions",
+      "issue": "1 missile",
+      "icDays": 6.4,
+      "manpower": 0,
+      "inputs": {
+        "metals": 8,
+        "rare_materials": 0.6,
+        "parts": 1.2
+      },
+      "source": "workbook",
+      "note": "Workbook: battery reload of 48 for 307.2 IC-days.",
+      "pack": {
+        "size": 48,
+        "icDays": 307.2
+      }
+    },
+    {
+      "id": "hit-to-kill-high",
+      "label": "High-altitude Hit-to-kill Interceptor",
+      "group": "munitions",
+      "issue": "1 missile",
+      "icDays": 16.8,
+      "manpower": 0,
+      "inputs": {
+        "metals": 10,
+        "rare_materials": 1,
+        "parts": 2
+      },
+      "source": "workbook",
+      "note": "Workbook: battery reload of 48 for 806.4 IC-days.",
+      "pack": {
+        "size": 48,
+        "icDays": 806.4
+      }
+    },
+    {
+      "id": "anti-sat",
+      "label": "Anti-satellite Interceptor",
+      "group": "munitions",
+      "issue": "1 missile",
+      "icDays": 34.9,
+      "manpower": 0,
+      "inputs": {
+        "metals": 12,
+        "rare_materials": 1.5,
+        "parts": 3
+      },
+      "source": "workbook",
+      "note": "Workbook: battery reload of 48 for 1,675.2 IC-days.",
+      "pack": {
+        "size": 48,
+        "icDays": 1675.2
+      }
+    },
+    {
+      "id": "bomb-500",
+      "label": "Guided Bomb, 500 lb",
+      "group": "munitions",
+      "issue": "1 bomb",
+      "icDays": 0.1,
+      "manpower": 0,
+      "inputs": {
+        "metals": 0.5,
+        "rare_materials": 0.02,
+        "parts": 0.1
+      },
+      "source": "scenario_estimate",
+      "note": "Scenario estimate (not in workbook)."
+    },
+    {
+      "id": "bomb-2000",
+      "label": "Guided Bomb, 2,000 lb",
+      "group": "munitions",
+      "issue": "1 bomb",
+      "icDays": 0.3,
+      "manpower": 0,
+      "inputs": {
+        "metals": 1.5,
+        "rare_materials": 0.06,
+        "parts": 0.25
+      },
+      "source": "scenario_estimate",
+      "note": "Scenario estimate (not in workbook)."
+    },
+    {
+      "id": "shell-155",
+      "label": "155 mm Artillery Shell",
+      "group": "ammunition",
+      "issue": "1 round",
+      "icDays": 0.01,
+      "manpower": 0,
+      "inputs": {
+        "metals": 0.2,
+        "rare_materials": 0.01,
+        "parts": 0.02
+      },
+      "source": "scenario_estimate",
+      "note": "10 IC/day -> 1,000 rounds/day."
+    },
+    {
+      "id": "shell-120",
+      "label": "120 mm Tank Round",
+      "group": "ammunition",
+      "issue": "1 round",
+      "icDays": 0.008,
+      "manpower": 0,
+      "inputs": {
+        "metals": 0.15,
+        "rare_materials": 0.006,
+        "parts": 0.02
+      },
+      "source": "scenario_estimate"
+    },
+    {
+      "id": "shell-30",
+      "label": "30 mm Autocannon Round",
+      "group": "ammunition",
+      "issue": "1 round",
+      "icDays": 0.001,
+      "manpower": 0,
+      "inputs": {
+        "metals": 0.01,
+        "rare_materials": 0.0005,
+        "parts": 0.002
+      },
+      "source": "scenario_estimate"
+    },
+    {
+      "id": "rocket-122",
+      "label": "122 mm MLRS Rocket",
+      "group": "ammunition",
+      "issue": "1 rocket",
+      "icDays": 0.03,
+      "manpower": 0,
+      "inputs": {
+        "metals": 0.4,
+        "rare_materials": 0.02,
+        "parts": 0.05
+      },
+      "source": "scenario_estimate"
+    },
+    {
+      "id": "large-airbase",
+      "label": "Large Military Airbase",
+      "group": "facilities",
+      "issue": "1 facility",
+      "icDays": 6350,
+      "manpower": 600,
+      "inputs": {
+        "metals": 120000,
+        "rare_materials": 500,
+        "parts": 3000
+      },
+      "source": "workbook",
+      "note": "Platforms 20 squadrons; resilient to attack."
+    },
+    {
+      "id": "medium-airbase",
+      "label": "Medium Military Airbase",
+      "group": "facilities",
+      "issue": "1 facility",
+      "icDays": 3900,
+      "manpower": 350,
+      "inputs": {
+        "metals": 70000,
+        "rare_materials": 300,
+        "parts": 1800
+      },
+      "source": "workbook",
+      "note": "Platforms 8 squadrons."
+    },
+    {
+      "id": "dirt-airstrip",
+      "label": "Expedient Dirt Airstrip",
+      "group": "facilities",
+      "issue": "1 facility",
+      "icDays": 95,
+      "manpower": 60,
+      "inputs": {
+        "metals": 2000,
+        "rare_materials": 20,
+        "parts": 100
+      },
+      "source": "workbook",
+      "note": "Platforms 2 squadrons; high readiness penalty."
+    },
+    {
+      "id": "hardened-shelters",
+      "label": "Hardened Aircraft Shelters (12)",
+      "group": "facilities",
+      "issue": "12 shelters",
+      "icDays": 245,
+      "manpower": 20,
+      "inputs": {
+        "metals": 6000,
+        "rare_materials": 30,
+        "parts": 150
+      },
+      "source": "workbook",
+      "note": "Protects one squadron; attached to an airbase."
+    },
+    {
+      "id": "generic-warehouse",
+      "label": "Generic Warehouse",
+      "group": "facilities",
+      "issue": "1 facility",
+      "icDays": 57,
+      "manpower": 30,
+      "inputs": {
+        "metals": 600,
+        "rare_materials": 10,
+        "parts": 60
+      },
+      "source": "workbook",
+      "note": "Stores 50 supply; explodes when hit."
+    },
+    {
+      "id": "hardened-storage",
+      "label": "Hardened Storage Facility",
+      "group": "facilities",
+      "issue": "1 facility",
+      "icDays": 330,
+      "manpower": 40,
+      "inputs": {
+        "metals": 4000,
+        "rare_materials": 20,
+        "parts": 200
+      },
+      "source": "workbook",
+      "note": "Stores 50 supply; hardened."
+    },
+    {
+      "id": "surface-launch-site",
+      "label": "Surface Launch Site",
+      "group": "facilities",
+      "issue": "1 facility",
+      "icDays": 300,
+      "manpower": 100,
+      "inputs": {
+        "metals": 2000,
+        "rare_materials": 20,
+        "parts": 100
+      },
+      "source": "workbook",
+      "note": "18 max salvo; unlimited storage; vulnerable."
+    },
+    {
+      "id": "mountain-complex",
+      "label": "Mountainside Missile Launch Complex",
+      "group": "facilities",
+      "issue": "1 facility",
+      "icDays": 2125,
+      "manpower": 300,
+      "inputs": {
+        "metals": 20000,
+        "rare_materials": 150,
+        "parts": 600
+      },
+      "source": "workbook",
+      "note": "18 max salvo; unlimited magazine; hides 2 launcher units."
+    },
+    {
+      "id": "sam-battery",
+      "label": "SAM Battery (6 launchers)",
+      "group": "facilities",
+      "issue": "1 battery",
+      "icDays": 1600,
+      "manpower": 80,
+      "inputs": {
+        "metals": 8000,
+        "rare_materials": 400,
+        "parts": 2000
+      },
+      "source": "workbook",
+      "note": "Radar sold separately; workbook row says 8 launchers, package 6-launcher battery."
+    },
+    {
+      "id": "hit-to-kill-low-battery",
+      "label": "Low-altitude Hit-to-kill Battery (6 launchers)",
+      "group": "facilities",
+      "issue": "1 battery",
+      "icDays": 2150,
+      "manpower": 80,
+      "inputs": {
+        "metals": 9000,
+        "rare_materials": 600,
+        "parts": 2500
+      },
+      "source": "workbook",
+      "note": "Radar sold separately."
+    },
+    {
+      "id": "hit-to-kill-high-battery",
+      "label": "High-altitude Hit-to-kill Battery (6 launchers)",
+      "group": "facilities",
+      "issue": "1 battery",
+      "icDays": 2700,
+      "manpower": 80,
+      "inputs": {
+        "metals": 10000,
+        "rare_materials": 800,
+        "parts": 3000
+      },
+      "source": "workbook",
+      "note": "Radar sold separately."
+    },
+    {
+      "id": "anti-sat-battery",
+      "label": "Anti-satellite Interceptor Battery (6 launchers)",
+      "group": "facilities",
+      "issue": "1 battery",
+      "icDays": 2700,
+      "manpower": 80,
+      "inputs": {
+        "metals": 10000,
+        "rare_materials": 900,
+        "parts": 3200
+      },
+      "source": "workbook",
+      "note": "Radar sold separately."
+    },
+    {
+      "id": "air-defense-radar",
+      "label": "Air-defense Radar Station",
+      "group": "facilities",
+      "issue": "1 radar",
+      "icDays": 125,
+      "manpower": 80,
+      "inputs": {
+        "metals": 300,
+        "rare_materials": 60,
+        "parts": 180
+      },
+      "source": "workbook",
+      "note": "Required for SAM and cruise-missile defence to fire."
+    },
+    {
+      "id": "abm-radar",
+      "label": "Terminal ABM Fire-control Radar",
+      "group": "facilities",
+      "issue": "1 radar",
+      "icDays": 505,
+      "manpower": 120,
+      "inputs": {
+        "metals": 500,
+        "rare_materials": 150,
+        "parts": 400
+      },
+      "source": "workbook",
+      "note": "Required for terminal ballistic-missile defence."
+    },
+    {
+      "id": "space-radar",
+      "label": "Long-range Space / Midcourse Radar",
+      "group": "facilities",
+      "issue": "1 radar",
+      "icDays": 1110,
+      "manpower": 200,
+      "inputs": {
+        "metals": 1500,
+        "rare_materials": 300,
+        "parts": 900
+      },
+      "source": "workbook",
+      "note": "Required to target satellites or ballistic missiles."
+    },
+    {
+      "id": "mobile-launcher-cruise",
+      "label": "Mobile Missile Launcher Battalion (Cruise)",
+      "group": "facilities",
+      "issue": "1 battalion (18 launchers)",
+      "icDays": 630,
+      "manpower": 350,
+      "inputs": {
+        "metals": 3000,
+        "rare_materials": 150,
+        "parts": 500
+      },
+      "source": "workbook",
+      "note": "Launchers only; missiles counted separately."
+    },
+    {
+      "id": "mobile-launcher-ballistic",
+      "label": "Mobile Missile Launcher Battalion (Ballistic)",
+      "group": "facilities",
+      "issue": "1 battalion (18 launchers)",
+      "icDays": 630,
+      "manpower": 350,
+      "inputs": {
+        "metals": 3000,
+        "rare_materials": 150,
+        "parts": 500
+      },
+      "source": "workbook",
+      "note": "Launchers only; missiles counted separately."
+    },
+    {
+      "id": "office",
+      "label": "Office / City Capacity",
+      "group": "economic",
+      "issue": "1 capacity = 50,000 people",
+      "icDays": 1000,
+      "manpower": 0,
+      "inputs": {
+        "metals": 30000,
+        "rare_materials": 400,
+        "parts": 2500
+      },
+      "source": "workbook",
+      "note": "Housing + 50,000 office jobs. Office workers are private tax base (not state payroll). Matches the 1,000 IC / $1B work-value idea."
+    },
+    {
+      "id": "welfare",
+      "label": "Welfare / Services",
+      "group": "economic",
+      "issue": "1 token = up to 250,000 covered people",
+      "icDays": 1000,
+      "manpower": 500,
+      "inputs": {
+        "metals": 12000,
+        "rare_materials": 700,
+        "parts": 3000
+      },
+      "source": "workbook",
+      "note": "Hospital/school network; staff are cost-centre payroll; coverage drives population growth."
+    },
+    {
+      "id": "factory",
+      "label": "Factory Capacity",
+      "group": "economic",
+      "issue": "1 IC/day of capacity",
+      "icDays": 100,
+      "manpower": 50,
+      "inputs": {
+        "metals": 1200,
+        "rare_materials": 40,
+        "parts": 100
+      },
+      "source": "workbook",
+      "note": "Construction IC-days per IC/day; staff column is the 50 line workers per IC/day once operating. A 10 IC/day plant = 1,000 IC-days, 12,000 t metals, 400 t rare, 1,000 t parts."
+    },
+    {
+      "id": "power-plant",
+      "label": "Power Plant Capacity",
+      "group": "economic",
+      "issue": "1 capacity",
+      "icDays": 500,
+      "manpower": 150,
+      "inputs": {
+        "metals": 20000,
+        "rare_materials": 600,
+        "parts": 3000
+      },
+      "source": "workbook",
+      "note": "Burns fuel to produce electricity flow; capacity/output rates to tune."
+    },
+    {
+      "id": "metal-mine",
+      "label": "Metal Mine Capacity",
+      "group": "economic",
+      "issue": "1 capacity",
+      "icDays": 600,
+      "manpower": 200,
+      "inputs": {
+        "metals": 10000,
+        "rare_materials": 200,
+        "parts": 1500
+      },
+      "source": "workbook",
+      "note": "Produces 5,000 t metals/month at capacity 1 (first-pass rate)."
+    },
+    {
+      "id": "rare-mine",
+      "label": "Rare-materials Mine Capacity",
+      "group": "economic",
+      "issue": "1 capacity",
+      "icDays": 800,
+      "manpower": 200,
+      "inputs": {
+        "metals": 8000,
+        "rare_materials": 300,
+        "parts": 2000
+      },
+      "source": "workbook",
+      "note": "Produces 500 t rare_materials/month at capacity 1 (first-pass rate)."
+    },
+    {
+      "id": "oilfield",
+      "label": "Oil / Gas Field Capacity",
+      "group": "economic",
+      "issue": "1 capacity",
+      "icDays": 500,
+      "manpower": 150,
+      "inputs": {
+        "metals": 8000,
+        "rare_materials": 150,
+        "parts": 1500
+      },
+      "source": "workbook",
+      "note": "Produces 5,000 t fuel/month at capacity 1 (first-pass rate)."
+    },
+    {
+      "id": "port",
+      "label": "Port Capacity",
+      "group": "economic",
+      "issue": "1 capacity",
+      "icDays": 400,
+      "manpower": 150,
+      "inputs": {
+        "metals": 15000,
+        "rare_materials": 100,
+        "parts": 1500
+      },
+      "source": "workbook",
+      "note": "Logistics site; trade/imports are disabled in this scenario pass."
+    }
+  ]
+}

@@ -14,5 +14,8 @@ These documents are fork-specific planning material, not upstream Open Historia 
 - [M1 vertical slice](m1-vertical-slice.md) — MapFacts v1, the pure economy ledger engine, engine-only time skip, and the read-only Ledger workspace with desktop/phone screenshots and reports.
 - [OpenAI Compatible default setup](openai-compatible-default.md) — why Gemini was the first-run default, the endpoint-first onboarding that replaced it, and desktop/phone evidence.
 - [Map-bound tokens v0](map-token-layer.md) — resource nodes and production buildings on MapFacts regions, token-scoped tracked variables, reserves, ownership transfer, build/expand/retool commands with cost and time, the Ledger Sites section, and a real-map demo.
+- [Modern economy model](modern-economy-model.md) — the scenario-level modern industrial ruleset design (offices → GDP, mines/electricity/manufacturing, production lines, payroll, welfare, equipment table) developed from the Emutopia vs Kiwiland tabletop ruleset and procurement workbook.
+- [Modern equipment table](modern-equipment-table.md) — the 97-row first-pass bill of materials (IC-days, metals, rare materials, parts, manpower) and the 90-entry catalog the engine ships (`modern-equipment.json` is the machine-readable copy).
+- [Modern industrial economy + economy map sites](modern-industry.md) — the engine (`definition.modern`, production lines, payroll/workforce, welfare/population, equipment stockpiles), the Workshop Economy panel and MarkerPopup binding, map icons for economy sites, the Ledger's new sections, and real-UI evidence in [modern-industry-ui/](modern-industry-ui/).
 
 Full local test/build logs were retained in the working workspace during M0 and M1 and are deliberately not committed.

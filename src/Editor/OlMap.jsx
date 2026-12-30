@@ -2752,6 +2752,13 @@ const OlMap = ({
         const f = regionSource.getFeatureById(id);
         return f ? summarize(f) : null;
       },
+      // Region id/name rows for editor pickers (the marker popup's economy site
+      // region). Reads the attributes only; serializeRegions writes every
+      // region's geometry and is far too heavy to run just to fill a picker.
+      listRegions: () => regionSource.getFeatures()
+        .map((f) => ({ id: String(f.getId() ?? ""), name: String(f.get("name") || "") }))
+        .filter((row) => row.id)
+        .sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id) || a.id.localeCompare(b.id)),
       // Every country currently on the map, sorted. Backs the Country field's
       // suggestions, so re-owning a region offers the names that already exist
       // rather than inviting a near-miss that forks a second country.

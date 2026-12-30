@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_TYPES, openStoredDocument } from "./useMapDocument.js";
+import { DEFAULT_TYPES, createDocument, openStoredDocument } from "./useMapDocument.js";
 import { OWNER_SCHEMA } from "./documentMigration.js";
 
 const region = (id, owner) => ({
@@ -52,7 +52,15 @@ test("a map saved before the newer fields existed opens with them defaulted", ()
   assert.deepEqual(opened.doc.fortifications, []);
   assert.deepEqual(opened.doc.climateZones, []);
   assert.deepEqual(opened.doc.freezingRegions, []);
+  assert.equal(opened.doc.economyDefinition, null);
   assert.equal(opened.regions, null);
+});
+
+test("a document carries its economy definition through create and open, and a map without one opens with null", () => {
+  assert.equal(createDocument().economyDefinition, null);
+  const definition = { id: "demo", resources: [{ id: "metals" }], tokens: { types: [], instances: [] } };
+  const opened = openStoredDocument({ id: "econ", ownerSchema: OWNER_SCHEMA, economyDefinition: definition });
+  assert.deepEqual(opened.doc.economyDefinition, definition);
 });
 
 test("a stored map's war geography opens cleaned the way the game cleans it", () => {

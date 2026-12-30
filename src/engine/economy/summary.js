@@ -70,6 +70,245 @@ const flattenBottlenecks = (polities) => {
   return rows.sort((left, right) => bottleneckRank(left) - bottleneckRank(right));
 };
 
+// Modern industrial economy projection. Everything below reads the optional
+// normalized `definition.modern` / `state.modern` blocks; definitions without
+// a modern block never enter these helpers, so their projection and brief stay
+// byte-for-byte legacy. The state is treated as untrusted: missing, partial or
+// malformed values fall back to zero/empty lists instead of throwing.
+const MODERN_LINE_STATUSES = new Set(["active", "retooling", "paused"]);
+const MODERN_BRIEF_LINE_LIMIT = 4;
+const MODERN_BRIEF_STOCKPILE_LIMIT = 4;
+const MODERN_RATE_KEYS = Object.freeze([
+  "peoplePerOfficeCapacity",
+  "gdpPerPerson",
+  "wageShare",
+  "workersPerIC",
+  "workDaysPerTick",
+  "efficiencyStart",
+  "efficiencyGainPerTick",
+  "retoolTicks",
+  "welfareCoveragePerToken",
+  "baseGrowthRate",
+  "welfareGrowthBonus",
+]);
+
+const finiteNumber = (value) => {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+};
+const nonNegative = (value) => Math.max(0, finiteNumber(value));
+const ratioNumber = (value) => Math.min(1, nonNegative(value));
+const wholeNumber = (value) => Math.max(0, Math.trunc(finiteNumber(value)));
+
+const modernEquipmentList = (modernDefinition) => {
+  const equipment = Array.isArray(modernDefinition?.equipment) ? modernDefinition.equipment : [];
+  return equipment.filter((entry) => isRecord(entry) && cleanText(entry.id));
+};
+
+const modernResourcesList = (definition) => {
+  const resources = Array.isArray(definition?.resources) ? definition.resources : [];
+  return resources.filter((resource) => isRecord(resource) && cleanText(resource.id));
+};
+
+const buildModernContext = (definition, modernDefinition, modernState) => {
+  const equipment = modernEquipmentList(modernDefinition);
+  const resources = modernResourcesList(definition);
+  return {
+    modernDefinition,
+    modernState: isRecord(modernState) ? modernState : null,
+    equipment,
+    equipmentById: new Map(equipment.map((entry) => [cleanText(entry.id), entry])),
+    resources,
+    resourcesById: new Map(resources.map((resource) => [cleanText(resource.id), resource])),
+  };
+};
+
+// Compact `projection.definition.modern` for the UI: the scenario rates, the
+// per-polity GDP overrides, and the equipment catalog the rows refer to.
+const projectModernDefinition = (context) => {
+  const modern = context.modernDefinition;
+  const rates = {};
+  for (const key of MODERN_RATE_KEYS) rates[key] = nonNegative(modern?.[key]);
+  const gdpSource = isRecord(modern?.gdpPerPersonByPolity) ? modern.gdpPerPersonByPolity : {};
+  const gdpPerPersonByPolity = {};
+  for (const rawPolity of Object.keys(gdpSource).sort()) {
+    const polity = cleanText(rawPolity);
+    if (polity) gdpPerPersonByPolity[polity] = nonNegative(gdpSource[rawPolity]);
+  }
+  return {
+    ...rates,
+    gdpPerPersonByPolity,
+    equipmentCount: context.equipment.length,
+    equipment: context.equipment.map((entry) => ({
+      id: cleanText(entry.id),
+      label: cleanText(entry.label) || cleanText(entry.id),
+      category: cleanText(entry.category),
+      issue: cleanText(entry.issue),
+      icDays: nonNegative(entry.icDays),
+    })),
+  };
+};
+
+const projectModernLines = ({ context, polityName }) => {
+  const rawLines = context.modernState?.lines;
+  const entries = [];
+  if (Array.isArray(rawLines)) {
+    rawLines.forEach((line, index) => {
+      if (isRecord(line)) entries.push({ key: cleanText(line.id) || `line-${index + 1}`, line });
+    });
+  } else if (isRecord(rawLines)) {
+    for (const [key, line] of Object.entries(rawLines)) {
+      if (isRecord(line)) entries.push({ key: cleanText(key), line });
+    }
+  }
+  const rows = [];
+  for (const { key, line } of entries) {
+    if (cleanText(line.polity) !== polityName) continue;
+    const product = cleanText(line.product);
+    const equipment = context.equipmentById.get(product) ?? null;
+    const icDays = nonNegative(equipment?.icDays);
+    const progressICDays = nonNegative(line.progressICDays);
+    const retoolTicksRemaining = wholeNumber(line.retoolTicksRemaining);
+    const pendingProduct = cleanText(line.pendingProduct);
+    const rawStatus = cleanText(line.status).toLowerCase();
+    const status = MODERN_LINE_STATUSES.has(rawStatus)
+      ? rawStatus
+      : retoolTicksRemaining > 0 ? "retooling" : "paused";
+    const lastRaw = isRecord(line.last) ? line.last : {};
+    // `last.inputs` is normally `{ [resourceId]: amount }`; accept an array of
+    // `{ resourceId, amount }` too, and keep only resources actually consumed.
+    const inputAmounts = new Map();
+    const addInput = (rawId, rawAmount) => {
+      const resourceId = cleanText(rawId);
+      const amount = nonNegative(rawAmount);
+      if (!resourceId || amount <= 0) return;
+      inputAmounts.set(resourceId, (inputAmounts.get(resourceId) ?? 0) + amount);
+    };
+    if (isRecord(lastRaw.inputs)) {
+      for (const [resourceId, amount] of Object.entries(lastRaw.inputs)) addInput(resourceId, amount);
+    } else if (Array.isArray(lastRaw.inputs)) {
+      for (const input of lastRaw.inputs) {
+        if (isRecord(input)) addInput(input.resourceId, input.amount);
+      }
+    }
+    const inputs = [];
+    const seenResources = new Set();
+    for (const resource of context.resources) {
+      const resourceId = cleanText(resource.id);
+      if (seenResources.has(resourceId) || !inputAmounts.has(resourceId)) continue;
+      seenResources.add(resourceId);
+      inputs.push({
+        resourceId,
+        label: cleanText(resource.label) || resourceId,
+        unit: cleanText(resource.unit) || "units",
+        amount: inputAmounts.get(resourceId),
+      });
+    }
+    for (const resourceId of [...inputAmounts.keys()].filter((id) => !seenResources.has(id)).sort()) {
+      inputs.push({ resourceId, label: resourceId, unit: "units", amount: inputAmounts.get(resourceId) });
+    }
+    const outputResource = cleanText(lastRaw.outputResource);
+    const outputMeta = outputResource
+      ? (context.resourcesById.get(outputResource) ?? context.equipmentById.get(outputResource) ?? null)
+      : null;
+    rows.push({
+      id: cleanText(line.id) || key,
+      polity: polityName,
+      product,
+      productLabel: cleanText(equipment?.label) || product || "Unknown",
+      category: cleanText(equipment?.category),
+      issue: cleanText(equipment?.issue),
+      icDays,
+      icAllocated: nonNegative(line.icAllocated),
+      progressICDays,
+      // IC-days banked toward the next unit of work. A tick cashes completed
+      // units out immediately and subtracts them from progress, so this is
+      // normally 0 between ticks; a progress bar should use progressICDays / icDays.
+      queuedUnits: icDays > 0 ? Math.floor((progressICDays + 1e-9) / icDays) : 0,
+      efficiency: ratioNumber(line.efficiency),
+      retoolTicksRemaining,
+      pendingProduct,
+      pendingProductLabel: pendingProduct ? (cleanText(context.equipmentById.get(pendingProduct)?.label) || pendingProduct) : "",
+      status,
+      last: {
+        workICDays: nonNegative(lastRaw.workICDays),
+        inputs,
+        outputUnits: nonNegative(lastRaw.outputUnits),
+        outputResource,
+        outputLabel: outputResource ? (cleanText(outputMeta?.label) || outputResource) : "",
+        workers: nonNegative(lastRaw.workers),
+        payroll: nonNegative(lastRaw.payroll),
+      },
+    });
+  }
+  rows.sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
+  return rows;
+};
+
+const projectModernStockpile = ({ context, polityName }) => {
+  const rawPolities = isRecord(context.modernState?.polities) ? context.modernState.polities : {};
+  const rawStockpile = isRecord(rawPolities[polityName]?.stockpile) ? rawPolities[polityName].stockpile : {};
+  const counts = new Map();
+  for (const [rawId, rawCount] of Object.entries(rawStockpile)) {
+    const equipmentId = cleanText(rawId);
+    const count = nonNegative(rawCount);
+    if (equipmentId && count > 0) counts.set(equipmentId, count);
+  }
+  const rows = [];
+  const seen = new Set();
+  for (const entry of context.equipment) {
+    const equipmentId = cleanText(entry.id);
+    if (seen.has(equipmentId) || !counts.has(equipmentId)) continue;
+    seen.add(equipmentId);
+    rows.push({
+      equipmentId,
+      label: cleanText(entry.label) || equipmentId,
+      category: cleanText(entry.category),
+      issue: cleanText(entry.issue),
+      count: counts.get(equipmentId),
+    });
+  }
+  for (const equipmentId of [...counts.keys()].filter((id) => !seen.has(id)).sort()) {
+    rows.push({ equipmentId, label: equipmentId, category: "", issue: "", count: counts.get(equipmentId) });
+  }
+  return rows;
+};
+
+const projectModernPolity = ({ context, polityName }) => {
+  const rawPolities = isRecord(context.modernState?.polities) ? context.modernState.polities : {};
+  const rawPolity = isRecord(rawPolities[polityName]) ? rawPolities[polityName] : {};
+  const welfare = isRecord(rawPolity.welfare) ? rawPolity.welfare : {};
+  const factory = isRecord(rawPolity.factory) ? rawPolity.factory : {};
+  return {
+    officeWorkers: nonNegative(rawPolity.officeWorkers),
+    costCentreWorkers: nonNegative(rawPolity.costCentreWorkers),
+    unemployed: nonNegative(rawPolity.unemployed),
+    gdpMonthly: nonNegative(rawPolity.gdpMonthly),
+    taxRevenue: nonNegative(rawPolity.taxRevenue),
+    payroll: nonNegative(rawPolity.payroll),
+    interest: nonNegative(rawPolity.interest),
+    borrowing: nonNegative(rawPolity.borrowing),
+    financingGap: nonNegative(rawPolity.financingGap),
+    fundedRatio: ratioNumber(rawPolity.fundedRatio),
+    welfare: {
+      coverage: ratioNumber(welfare.coverage),
+      coveredPeople: nonNegative(welfare.coveredPeople),
+      housingCapacity: nonNegative(welfare.housingCapacity),
+      growthRate: nonNegative(welfare.growthRate),
+      populationBefore: nonNegative(welfare.populationBefore),
+      populationAfter: nonNegative(welfare.populationAfter),
+    },
+    factory: {
+      capacityIC: nonNegative(factory.capacityIC),
+      allocatedIC: nonNegative(factory.allocatedIC),
+      usedIC: nonNegative(factory.usedIC),
+      workers: nonNegative(factory.workers),
+    },
+    lines: projectModernLines({ context, polityName }),
+    stockpile: projectModernStockpile({ context, polityName }),
+  };
+};
+
 // Read-only view model for the Ledger workspace and any inspector. Never
 // throws on malformed game data: returns an installed/pending/error shape the
 // UI can explain instead of breaking the game screen.
@@ -121,6 +360,10 @@ export const projectLedger = ({ definition: definitionInput = null, state = null
     ordered.unshift(focus);
   }
   const tokenTypes = new Map((definition.tokens?.types ?? []).map((type) => [type.id, type]));
+  const modernContext = isRecord(definition.modern)
+    ? buildModernContext(definition, definition.modern, ledger?.modern)
+    : null;
+  const modernDefinitionSummary = modernContext ? projectModernDefinition(modernContext) : null;
   const polities = ordered.map((name) => {
     const initial = initialPolityFor(definition, definition.polities.find((polity) => polity.polity === name));
     const current = ledger?.polities?.[name] ?? initial;
@@ -241,6 +484,7 @@ export const projectLedger = ({ definition: definitionInput = null, state = null
         })),
       };
     });
+    const modern = modernContext ? projectModernPolity({ context: modernContext, polityName: name }) : null;
     return {
       polity: name,
       isPlayer: Boolean(player && name === player),
@@ -267,6 +511,7 @@ export const projectLedger = ({ definition: definitionInput = null, state = null
         provenance: variable.provenance ?? "scenario",
       })),
       bottlenecks: (current.bottlenecks ?? []).map((entry) => ({ ...entry, advisory: profile.advisory || entry.advisory === true })),
+      ...(modern ? { modern } : {}),
     };
   });
   const topBottlenecks = flattenBottlenecks(polities);
@@ -287,6 +532,7 @@ export const projectLedger = ({ definition: definitionInput = null, state = null
         instanceCount: definition.tokens?.instances?.length ?? 0,
       },
       variables: (definition.variables ?? []).map((variable) => ({ id: variable.id, label: variable.label, kind: variable.kind, unit: variable.unit })),
+      ...(modernDefinitionSummary ? { modern: modernDefinitionSummary } : {}),
     },
     mode: narrative ? "narrative" : profile.mode,
     modeLabel: LEDGER_MODE_LABELS[narrative ? "narrative" : profile.mode] ?? profile.mode,
@@ -322,6 +568,63 @@ export const buildLedgerBrief = ({
   const unit = projection.unit?.symbol || projection.unit?.label || "";
   const focus = cleanText(focusPolity || player);
   const lines = [];
+
+  // Bounded modern block for a detailed polity: one line for money/workforce/
+  // factory, one for welfare, at most a few production lines and the top
+  // equipment stockpile items. Returns [] for legacy rows so the legacy brief
+  // is unchanged when no modern block is present.
+  const modernBriefLines = (polity) => {
+    const modern = polity?.modern;
+    if (!isRecord(modern)) return [];
+    const fmt = formatLedgerNumber;
+    const percent = (value) => `${fmt(ratioNumber(value) * 100, 0)}%`;
+    const money = (value) => `${fmt(value, 2)}${unit ? ` ${unit}` : ""}`;
+    const out = [];
+    const economy = [
+      `GDP ${money(modern.gdpMonthly)}/mo`,
+      `tax ${money(modern.taxRevenue)}`,
+      `payroll ${money(modern.payroll)}`,
+    ];
+    if (modern.interest > 0) economy.push(`interest ${money(modern.interest)}`);
+    if (modern.borrowing > 0) economy.push(`borrowing ${money(modern.borrowing)}`);
+    if (modern.financingGap > 0) economy.push(`financing gap ${money(modern.financingGap)}`);
+    economy.push(`funded ${percent(modern.fundedRatio)}`);
+    const factory = modern.factory;
+    out.push(`  Modern economy: ${economy.join(", ")}; workforce office ${fmt(modern.officeWorkers, 0)}, cost-centre ${fmt(modern.costCentreWorkers, 0)}, unemployed ${fmt(modern.unemployed, 0)}; factory IC ${fmt(factory.usedIC)}/${fmt(factory.capacityIC)} used (${fmt(factory.allocatedIC)} allocated), ${fmt(factory.workers, 0)} workers.`);
+    const welfare = modern.welfare;
+    out.push(`  Welfare: coverage ${percent(welfare.coverage)} (${fmt(welfare.coveredPeople, 0)} covered), housing ${fmt(welfare.housingCapacity, 0)}, growth ${fmt(welfare.growthRate * 100, 2)}%/mo, population ${fmt(welfare.populationBefore, 0)} → ${fmt(welfare.populationAfter, 0)}.`);
+    if (!modern.lines.length) {
+      out.push("  Production lines: none.");
+    } else {
+      const shown = modern.lines.slice(0, MODERN_BRIEF_LINE_LIMIT);
+      const parts = shown.map((line) => {
+        let status = line.status;
+        if (line.status === "retooling") {
+          const pending = line.pendingProductLabel || line.pendingProduct;
+          const ticks = line.retoolTicksRemaining > 0 ? ` (${line.retoolTicksRemaining} tick${line.retoolTicksRemaining === 1 ? "" : "s"})` : "";
+          status = `retooling${pending ? ` → ${pending}` : ""}${ticks}`;
+        }
+        const progress = line.icDays > 0
+          ? `${fmt((line.progressICDays / line.icDays) * 100, 1)}%`
+          : `${fmt(line.progressICDays)} IC-days`;
+        const output = `${fmt(line.last.outputUnits)}${line.last.outputLabel ? ` ${line.last.outputLabel}` : ""}`;
+        return `${line.productLabel} ${status}, IC ${fmt(line.icAllocated)}/day, eff ${percent(line.efficiency)}, progress ${progress}, out ${output}`;
+      });
+      const more = modern.lines.length > shown.length ? ` (+${modern.lines.length - shown.length} more)` : "";
+      out.push(`  Production lines: ${parts.join("; ")}${more}.`);
+    }
+    if (!modern.stockpile.length) {
+      out.push("  Equipment stockpile: none.");
+    } else {
+      const top = [...modern.stockpile]
+        .sort((left, right) => right.count - left.count)
+        .slice(0, MODERN_BRIEF_STOCKPILE_LIMIT);
+      const more = modern.stockpile.length > top.length ? ` (+${modern.stockpile.length - top.length} more)` : "";
+      out.push(`  Equipment stockpile: ${top.map((item) => `${item.label} ×${fmt(item.count, 0)}`).join(", ")}${more}.`);
+    }
+    return out;
+  };
+
   let used = 0;
   const omitted = [];
   const add = (line, { optional = false } = {}) => {
@@ -374,6 +677,7 @@ export const buildLedgerBrief = ({
     if (fiscal.sandboxSubsidy > 0) fiscalBits.push(`sandbox subsidy ${formatLedgerNumber(fiscal.sandboxSubsidy)} ${unit}`);
     if (polity.debt > 0) fiscalBits.push(`debt ${formatLedgerNumber(polity.debt)} ${unit}`);
     out.push(`  Fiscal: ${fiscalBits.join(", ")}.`);
+    for (const line of modernBriefLines(polity)) out.push(line);
     if (polity.variablesList.length) {
       out.push(`  Tracked: ${polity.variablesList.map((variable) => `${variable.label} ${formatLedgerNumber(variable.value)} ${variable.unit}`).join("; ")}.`);
     }

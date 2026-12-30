@@ -1095,6 +1095,14 @@ const WorldMap = ({ isGlobe = false }) => {
           kind: props.kind,
           ownerCode: props.ownerCode || hostCountry,
           note: props.note || "",
+          // Economy sites (MarkersLayer's synthetic markers and authored
+          // markers with a Workshop binding) carry these extra primitives out
+          // of the GeoJSON properties; the feature card shows the binding.
+          status: props.status || "",
+          ...(props.synthetic === true ? { synthetic: true } : {}),
+          ...(props.economySiteTokenId || props.economySiteType
+            ? { economySite: { tokenId: String(props.economySiteTokenId || ""), type: String(props.economySiteType || "") } }
+            : {}),
           hostRegionId: host?.regionId || "",
           hostRegionName: host?.regionName || "",
           hostRegion,

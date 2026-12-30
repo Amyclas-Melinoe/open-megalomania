@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-modern-industry",
+    kind: "minor",
+    date: "2026-12-30",
+    channel: "beta",
+    banners: [
+      {
+        title: "Factories, payroll and welfare",
+        items: [
+          "Scenarios can now include a modern economy: factories and production lines make equipment, while offices, mines, power plants and welfare sites put people to work.",
+          "Workers are paid from tax revenue and borrowing; when the money runs short, sites and factories are funded only in part.",
+          "The Ledger now shows workforce and payroll, welfare coverage and population growth, each production line's progress and efficiency, and the equipment in stock.",
+          "Workshop authors can attach a modern economy to a scenario and bind places on the map as economy sites, with a map icon that matches each site's kind.",
+          "Economy sites your country owns now appear on the map with icons for offices, factories, welfare sites, mines, oil fields and power plants.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-map-sites",
     kind: "minor",
     date: "2026-12-30",

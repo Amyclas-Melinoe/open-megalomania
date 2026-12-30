@@ -43,6 +43,8 @@ import DocumentsMenu from "./DocumentsMenu.jsx";
 import CityPopup from "./CityPopup.jsx";
 import MarkerPopup from "./MarkerPopup.jsx";
 import { isMapFeature, markerToFeature, newMapFeature } from "./mapFeatures.js";
+import { tokenTypesForEditor } from "./economySites.js";
+import EconomyPanel from "./EconomyPanel.jsx";
 import { addRowStep, membershipStep, patchRowStep, removeRowStep } from "./documentUndo.js";
 import WarMapPanel from "./WarMapPanel.jsx";
 import { WAR_LISTS, isWarTool, newClimateZone, newFortification, newTerrainArea, warGeographyOf } from "./warGeographyDoc.js";
@@ -165,7 +167,7 @@ const MapEditor = ({ onClose, scenarioName, onApplyToScenario, initialMap, revie
   // loaded once it arrives, so never auto-seed the default world underneath it.
   const scenarioMode = Boolean(onApplyToScenario);
   const [api, setApi] = useState(null);
-  const [openPanel, setOpenPanel] = useState(null); // 'types' | 'regions' | 'polities' | 'province-import' | 'layers' | 'features' | 'reference' | null
+  const [openPanel, setOpenPanel] = useState(null); // 'types' | 'regions' | 'polities' | 'province-import' | 'layers' | 'features' | 'economy' | 'reference' | null
   const [paintOwner, setPaintOwner] = useState(""); // stable polity key assigned by the paint tool
   const [paintOnlyOwner, setPaintOnlyOwner] = useState("*"); // "*" | "__unowned__" | stable polity key
   const [docId, setDocId] = useState(null); // server document id (null until first save)
@@ -790,6 +792,9 @@ const MapEditor = ({ onClose, scenarioName, onApplyToScenario, initialMap, revie
     units: d.units,
     groups: d.groups,
     puppets: d.puppets,
+    // The scenario's own economy definition (Economy panel, economySites.js);
+    // buildGameSeed folds map features' economy sites into it on export.
+    economyDefinition: d.economyDefinition ?? null,
     // What the scenario draws on its map for war (warGeographyDoc.js).
     terrainAreas: d.terrainAreas,
     fortifications: d.fortifications,
@@ -1277,6 +1282,9 @@ const MapEditor = ({ onClose, scenarioName, onApplyToScenario, initialMap, revie
     base.groups = normalizeGroups(initialMap.groups);
     // The scenario's puppet states, as its world has them (scenarioPuppets.js).
     base.puppets = Array.isArray(initialMap.puppets) ? structuredClone(initialMap.puppets) : [];
+    // Its economy definition, so a round trip keeps it and the features bound
+    // to its token types stay bound (Economy panel, economySites.js).
+    base.economyDefinition = initialMap.economyDefinition ?? null;
     // What it draws on its map for war, as its world has it, so a round trip
     // keeps every shape and every frozen lake (warGeographyDoc.js).
     Object.assign(base, warGeographyOf(initialMap));
@@ -1411,6 +1419,24 @@ const MapEditor = ({ onClose, scenarioName, onApplyToScenario, initialMap, revie
       .sort((a, b) => a.name.localeCompare(b.name) || a.key.localeCompare(b.key));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, d.polities, d.regionCount, regionEpoch, paintOwner]);
+
+  // Token types from the map's attached economy definition, for the marker
+  // popup's Economy site picker (economySites.js). Empty until one is attached.
+  const economyTokenTypes = useMemo(() => tokenTypesForEditor(d.economyDefinition).types, [d.economyDefinition]);
+  // The map's regions for the marker popup's region field, read from the map
+  // source (attributes only, no geometry) while a popup is open.
+  const markerRegions = useMemo(() => {
+    if (!cityPopup) return [];
+    return api?.listRegions ? api.listRegions() : [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cityPopup?.id, api, regionEpoch]);
+  const markerRegionLabel = useMemo(() => {
+    if (!cityPopup) return "";
+    const feature = d.features.find((entry) => entry.id === cityPopup.id);
+    const id = String(feature?.regionId || "");
+    if (!id) return "";
+    return markerRegions.find((entry) => entry.id === id)?.name || id;
+  }, [cityPopup, d.features, markerRegions]);
 
   const scenarioButton = (primary, dim = Boolean(scenarioAction) || !hydrated) => ({
     alignItems: "center",
@@ -1862,6 +1888,14 @@ const MapEditor = ({ onClose, scenarioName, onApplyToScenario, initialMap, revie
           }}
         />
       )}
+      {openPanel === "economy" && (
+        <EconomyPanel
+          economyDefinition={d.economyDefinition}
+          onEconomyDefinitionChange={d.setEconomyDefinition}
+          features={d.features}
+          onClose={() => setOpenPanel(null)}
+        />
+      )}
       {openPanel === "units" && (
         <UnitsPanel
           units={d.units}
@@ -1945,6 +1979,10 @@ const MapEditor = ({ onClose, scenarioName, onApplyToScenario, initialMap, revie
           y={cityPopup.y}
           isNew={cityPopup.isNew}
           polities={polityChoices}
+          tokenTypes={economyTokenTypes}
+          hasEconomyDefinition={Boolean(d.economyDefinition)}
+          regionLabel={markerRegionLabel}
+          regions={markerRegions}
           onChange={(patch) =>
             d.setFeatures((list) => list.map((f) => (f.id === cityPopup.id ? { ...f, ...patch } : f)))
           }
@@ -2043,6 +2081,7 @@ const MapEditor = ({ onClose, scenarioName, onApplyToScenario, initialMap, revie
         counts={d.counts}
         polityCount={polityCount}
         groupCount={groupCount}
+        economyLabel={d.economyDefinition?.label || d.economyDefinition?.id || ""}
         clipboardCount={clipboardCount}
         suggestionCount={review.active ? review.pendingCount : null}
         openPanel={openPanel}

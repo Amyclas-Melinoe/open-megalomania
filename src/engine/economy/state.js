@@ -19,6 +19,7 @@ import {
 } from "./schema.js";
 import { normalizeEconomyDefinition } from "./definitions.js";
 import { computePolityVariables, computeTokenVariables } from "./context.js";
+import { createModernState, normalizeModernState } from "./modernState.js";
 
 const emptyFlowMap = (resources) => Object.fromEntries(resources.map((resource) => [resource.id, 0]));
 
@@ -164,6 +165,7 @@ export const createEconomyState = (definitionInput, { startDate = "" } = {}) => 
   for (const polity of definition.polities) state.polities[polity.polity] = initialPolityState(definition, polity);
   state.tokens = {};
   for (const instance of definition.tokens?.instances ?? []) state.tokens[instance.id] = emptyTokenState(definition, instance);
+  if (definition.modern) state.modern = createModernState(definition);
   return state;
 };
 
@@ -240,6 +242,7 @@ const normalizeBottlenecks = (raw) => {
       ...(item.resource ? { resource: cleanText(item.resource).slice(0, 48) } : {}),
       ...(item.sector ? { sector: cleanText(item.sector).slice(0, 48) } : {}),
       ...(item.token ? { token: cleanText(item.token).slice(0, 48) } : {}),
+      ...(item.line ? { line: cleanText(item.line).slice(0, 48) } : {}),
     };
   });
 };
@@ -256,6 +259,9 @@ const normalizeHistory = (raw, definition) => {
         treasury: roundMoney(numberIn(row.treasury, 0, LIMITS.maxMoney)),
         debt: roundMoney(numberIn(row.debt, 0, LIMITS.maxMoney)),
         variables: Object.fromEntries(definition.variables.filter((variable) => isFiniteNumber(Number(row.variables?.[variable.id]))).map((variable) => [variable.id, numberIn(row.variables[variable.id], -LIMITS.maxAmount, LIMITS.maxAmount)])),
+        // Modern welfare growth changes population; keep it in the history
+        // sample when present so legacy snapshots stay byte-compatible.
+        ...(isFiniteNumber(Number(row.population)) ? { population: roundQty(numberIn(row.population, 0, LIMITS.maxPopulation)) } : {}),
       };
     }
     return {
@@ -301,7 +307,11 @@ export const normalizeEconomyState = (raw, definitionInput, { startDate = "" } =
     const rawPolity = isRecord(raw.polities?.[polity.polity]) ? raw.polities[polity.polity] : {};
     const initial = initialPolityState(definition, polity);
     const merged = {
-      population: polity.population,
+      // The modern economy grows population through welfare coverage, so the
+      // saved value wins (clamped); legacy states keep the definition value.
+      population: definition.modern
+        ? roundQty(numberIn(rawPolity.population, 1, LIMITS.maxPopulation, polity.population))
+        : polity.population,
       stocks: {},
       treasury: roundMoney(numberIn(rawPolity.treasury, 0, LIMITS.maxMoney, initial.treasury)),
       debt: roundMoney(numberIn(rawPolity.debt, 0, LIMITS.maxMoney, initial.debt)),
@@ -404,6 +414,7 @@ export const normalizeEconomyState = (raw, definitionInput, { startDate = "" } =
     }
     state.tokens[tokenId] = merged;
   }
+  if (definition.modern) state.modern = normalizeModernState(raw.modern, definition);
   return state;
 };
 

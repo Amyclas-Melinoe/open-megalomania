@@ -16,6 +16,7 @@ import COUNTRY_NAMES from "../runtime/generated/countryNames.js";
 import { OWNER_SCHEMA } from "./documentMigration.js";
 import { findGroupKey, normalizeGroupAreas, normalizeGroups } from "../runtime/groups.js";
 import { buildMarkersForGame, isMapFeature } from "./mapFeatures.js";
+import { applyEconomySitesToDefinition } from "./economySites.js";
 import { buildPuppetsForGame } from "./scenarioPuppets.js";
 import { buildOwnBasemapsForGame } from "./ownBasemaps.js";
 import { populationByYearField } from "../runtime/cityPopulation.js";
@@ -408,6 +409,11 @@ export const buildGameSeed = (doc, regionsFC, palette = {}, { playerCountry } = 
 
   const author = (doc.metadata?.author || "").trim();
   const gameCities = buildCitiesForGame(doc.features);
+  // The scenario's economy definition with every map feature that is bound to
+  // an economy site folded in as a token instance (economySites.js). null when
+  // the scenario has no definition; the merged definition is normalised by the
+  // game on load.
+  const economyDefinition = applyEconomySitesToDefinition(doc.economyDefinition, doc.features);
   const { background, backgroundData } = buildBackgroundForGame(doc.metadata?.customBackground, doc.metadata?.tiledBasemap, { name: doc.metadata?.startingMapName });
   const { ownBasemaps, ownBasemapsData } = buildOwnBasemapsForGame(doc.metadata?.ownBasemaps);
   const world = {
@@ -426,6 +432,9 @@ export const buildGameSeed = (doc, regionsFC, palette = {}, { playerCountry } = 
     // The structures the author placed with the Map feature tool, and any the
     // scenario already had (the Workshop opened with them).
     markers: buildMarkersForGame(doc.features),
+    // The scenario's own economy definition (Economy panel), with the map's
+    // economy sites merged into tokens.instances; null when the map has none.
+    economyDefinition,
     // The puppet states the scenario starts with (Countries panel).
     puppets: buildPuppetsForGame(doc.puppets, { startDate: doc.metadata?.startDate || "" }),
     // The map's region types (Region Types panel). Each region names its type

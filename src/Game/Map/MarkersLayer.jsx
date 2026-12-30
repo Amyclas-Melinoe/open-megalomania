@@ -1,11 +1,14 @@
 /*! Open Historia — built-structure map layer © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useEffect, useMemo, useState } from "react";
 import { Source, Layer } from "react-map-gl/maplibre";
-import { getNationColors } from "../../runtime/assets.js";
+import { getNationColors, loadScenarioRegionCatalog } from "../../runtime/assets.js";
 import { useWorldState } from "./useWorldState.js";
 import { createOwnerRgbResolver, ownerDisplayCss } from "./ownerColors.js";
 import { MARKER_VISIBILITY_TIER } from "./vnext/presentationPolicy.js";
 import { buildMarkerFeatureCollection, UNOWNED_MARKER_COLOR } from "./markerFeatures.js";
+import { buildEconomySiteMarkers, indexRegionCentroids } from "./economySites.js";
+
+const EMPTY_MARKERS = Object.freeze([]);
 
 // World.markers — structures founded during play (cities, military bases,
 // bunkers, missile silos, embassies…). Rendered in the visual language of the
@@ -36,8 +39,10 @@ const V_NEXT_TIER_LAYERS = [
 ];
 
 const MarkersLayer = () => {
-  const { markers, polityOverrides } = useWorldState();
+  const { markers, polityOverrides, economy, economyDefinition } = useWorldState();
   const [colorMap, setColorMap] = useState({});
+  const [regionCentroids, setRegionCentroids] = useState(() => new Map());
+  const hasEconomy = Boolean(economy && economyDefinition);
 
   // Re-read the palette whenever colors.json is written (a polity founded or
   // recoloured mid-game; assets.js drops its cached palette first) or another
@@ -63,21 +68,68 @@ const MarkersLayer = () => {
       window.removeEventListener("oh:active-game-changed", refreshColors);
     };
   }, []);
+
+  // Economy sites are drawn at the centroid of the region their token names
+  // (world.economy.tokens[].region). The map already parses regions.geojson
+  // once; loadScenarioRegionCatalog hands over that primed catalog, or reads it
+  // on a cold start, and re-reads it when another save becomes active. Only
+  // asked for when the scenario carries an economy, so a world without one
+  // never pays for the read and draws exactly as it did before. A failed read
+  // is ignored: the authored markers stay as they were.
+  useEffect(() => {
+    if (!hasEconomy) return undefined;
+    let cancelled = false;
+    let generation = 0;
+    const refreshCentroids = () => {
+      const current = ++generation;
+      loadScenarioRegionCatalog({ force: false })
+        .then((catalog) => {
+          if (!cancelled && current === generation) setRegionCentroids(indexRegionCentroids(catalog));
+        })
+        .catch(() => {});
+    };
+    refreshCentroids();
+    window.addEventListener("oh:active-game-changed", refreshCentroids);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("oh:active-game-changed", refreshCentroids);
+    };
+  }, [hasEconomy]);
+
   const resolveOwnerRgb = useMemo(
     () => createOwnerRgbResolver(colorMap, polityOverrides),
     [colorMap, polityOverrides],
+  );
+
+  // Economy sites the ledger owns that no world marker already stands for
+  // (economySites.js). Merged into the same source and layers as the authored
+  // markers, so they take the owner colour, glyph, zoom tiers and click handler.
+  const economySites = useMemo(
+    () => (hasEconomy && regionCentroids.size > 0
+      ? buildEconomySiteMarkers({
+        economy,
+        definition: economyDefinition,
+        regionCentroids,
+        existingMarkers: markers,
+      })
+      : EMPTY_MARKERS),
+    [hasEconomy, economy, economyDefinition, regionCentroids, markers],
+  );
+  const drawnMarkers = useMemo(
+    () => (economySites.length ? [...markers, ...economySites] : markers),
+    [markers, economySites],
   );
 
   // Unowned structures read as neutral parchment, not an error. An owned one
   // takes its owner's colour exactly as the territory shows it (ownerColors.js),
   // painted over the features markerFeatures.js builds.
   const data = useMemo(() => {
-    const collection = buildMarkerFeatureCollection(markers, { colorMap, polityOverrides });
+    const collection = buildMarkerFeatureCollection(drawnMarkers, { colorMap, polityOverrides });
     for (const feature of collection.features) {
       feature.properties.rgb = ownerDisplayCss(resolveOwnerRgb, feature.properties.ownerCode, UNOWNED_MARKER_COLOR);
     }
     return collection;
-  }, [markers, colorMap, polityOverrides, resolveOwnerRgb]);
+  }, [drawnMarkers, colorMap, polityOverrides, resolveOwnerRgb]);
 
   return (
     <Source id="markers-source" type="geojson" data={data}>

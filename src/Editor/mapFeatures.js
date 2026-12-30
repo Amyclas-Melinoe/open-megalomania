@@ -12,9 +12,10 @@
 //     createdAt, markerId?, markerExtra? }
 // markerId / markerExtra carry a marker that came from the scenario's world:
 // its id, and every field the Workshop does not edit, so a save hands it back
-// as it was. Import-free, so the export and the tests share it.
+// as it was. No React or DOM imports, so the export and the tests share it.
 
 import { isCityFeature } from "./cityMarkers.js";
+import { economySiteTokenId } from "./economySites.js";
 
 // What the Map feature tool offers. The game draws each family with its own
 // glyph from the kind's words (Game/Map/vnext/presentationPolicy.js), and any
@@ -30,6 +31,11 @@ export const MAP_FEATURE_KINDS = Object.freeze([
   { id: "oil field", label: "Oil field" },
   { id: "industrial plant", label: "Industrial plant" },
   { id: "power plant", label: "Power plant" },
+  { id: "factory", label: "Factory" },
+  { id: "shipyard", label: "Shipyard" },
+  { id: "warehouse", label: "Warehouse" },
+  { id: "office district", label: "Office district" },
+  { id: "welfare site", label: "Welfare site" },
   { id: "research facility", label: "Research facility" },
   { id: "embassy", label: "Embassy" },
 ]);
@@ -69,11 +75,12 @@ export const newMapFeature = ({ id, coord, owner = null, regionId = null, countr
 // be placed.
 export const markerToFeature = (marker, id) => {
   if (!marker || typeof marker !== "object") return null;
-  const { name, kind, ownerCode, lng, lat, note, status, id: markerId, ...rest } = marker;
+  const { name, kind, ownerCode, lng, lat, note, status, id: markerId, regionId, economySite, ...rest } = marker;
   const lon = Number(lng);
   const la = Number(lat);
   const label = clean(name);
   if (!label || !Number.isFinite(lon) || !Number.isFinite(la)) return null;
+  const site = economySite && typeof economySite === "object" && !Array.isArray(economySite) ? { ...economySite } : null;
   return {
     id,
     name: label,
@@ -82,13 +89,17 @@ export const markerToFeature = (marker, id) => {
     coord: [lon, la],
     country: "",
     owner: clean(ownerCode) || null,
-    regionId: null,
+    // A scenario's structures keep the region they were placed on and the
+    // economy site binding an author gave them, so reopening and re-saving the
+    // scenario does not quietly unbind them.
+    regionId: clean(regionId) || null,
     tags: ["feature"],
     kind: clean(kind).toLowerCase() || "landmark",
     status: MAP_FEATURE_STATUSES.includes(clean(status)) ? clean(status) : "active",
     note: String(note ?? ""),
     createdAt: clean(rest.createdAt) || new Date().toISOString(),
     ...(clean(markerId) ? { markerId: clean(markerId) } : {}),
+    ...(site ? { economySite: site } : {}),
     ...(Object.keys(rest).length ? { markerExtra: rest } : {}),
   };
 };
@@ -104,6 +115,14 @@ export const buildMarkersForGame = (features) => (Array.isArray(features) ? feat
     if (!name || coord.length < 2 || !coord.slice(0, 2).every(Number.isFinite)) return null;
     const extra = feature.markerExtra && typeof feature.markerExtra === "object" ? feature.markerExtra : {};
     const status = clean(feature.status);
+    const regionId = clean(feature.regionId);
+    const site = feature.economySite && typeof feature.economySite === "object" && !Array.isArray(feature.economySite)
+      ? { ...feature.economySite }
+      : null;
+    // Carry the token id the site exports as (site-<feature id> unless the
+    // binding names one), so reopening the scenario keeps the same token id and
+    // the game's economy-site markers can tell an authored site from a token.
+    if (site && !site.tokenId) site.tokenId = economySiteTokenId(feature);
     return {
       ...extra,
       id: clean(feature.markerId) || `marker-${clean(feature.id) || name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
@@ -114,6 +133,8 @@ export const buildMarkersForGame = (features) => (Array.isArray(features) ? feat
       lat: Number(coord[1].toFixed(5)),
       note: String(feature.note ?? "").trim(),
       status: MAP_FEATURE_STATUSES.includes(status) ? status : "active",
+      ...(regionId ? { regionId } : {}),
+      ...(site ? { economySite: site } : {}),
       createdAt: clean(extra.createdAt) || clean(feature.createdAt) || "1970-01-01T00:00:00.000Z",
     };
   })

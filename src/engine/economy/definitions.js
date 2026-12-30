@@ -17,6 +17,7 @@ import {
   clamp,
 } from "./schema.js";
 import { builtInFormulaContext, compileFormula } from "./formula.js";
+import { MODERN_TOKEN_ROLES, normalizeModernBlock } from "./modernDefinition.js";
 
 export const ECONOMY_TOP_LEVEL_KEYS = Object.freeze([
   "version",
@@ -35,6 +36,7 @@ export const ECONOMY_TOP_LEVEL_KEYS = Object.freeze([
   "profiles",
   "variables",
   "tokens",
+  "modern",
 ]);
 
 const RESERVED_VARIABLE_KEYS = new Set(["treasury", "debt", "population", "value", "tick"]);
@@ -421,10 +423,12 @@ const normalizeVariables = (value, definitionBase, mapFacts) => {
 };
 
 // Token types are data-defined recipes for map-bound things: a resource node
-// (role "source") or a processing/production building (role "transform"). A
-// type carries the recipe and optional tracked variables; instances carry
-// identity, location, capacity, an optional finite reserve and links. Nothing
-// here hard-codes a factory, farm, mine or route.
+// (role "source") or a processing/production building (role "transform"). The
+// modern economy adds capacity roles: "office" (housing + GDP/tax base),
+// "welfare" (coverage + growth) and "factory" (industrial capacity pooled into
+// production lines). A type carries the recipe and optional tracked variables;
+// instances carry identity, location, capacity, an optional finite reserve and
+// links. Nothing here hard-codes a factory, farm, mine or route.
 const TOKEN_FORMULA_KEYS = Object.freeze(["capacity", "reserve", "output", "tick", "value"]);
 
 const normalizeTokenVariables = (value, label) => {
@@ -504,9 +508,17 @@ const normalizeTokens = (value, { resources, polities, mapFacts }) => {
     if (seenTypes.has(id.toLowerCase())) fail(`tokens.types has a duplicate id "${id}".`);
     seenTypes.add(id.toLowerCase());
     const role = cleanText(item.role).toLowerCase() || "transform";
-    if (role !== "source" && role !== "transform") fail(`tokens.types[${index}] (${id}) role must be "source" or "transform".`);
-    const output = requireId(item.output, `tokens.types[${index}].output`);
-    if (!resourceIds.has(output)) fail(`tokens.types[${index}] (${id}) outputs unknown resource "${output}".`);
+    if (!MODERN_TOKEN_ROLES.includes(role)) {
+      fail(`tokens.types[${index}] (${id}) role must be "source", "transform", "office", "welfare" or "factory".`);
+    }
+    // source/transform produce a tracked resource; office/welfare/factory are
+    // capacity roles and normalize to no resource output.
+    const producesResource = role === "source" || role === "transform";
+    let output = "";
+    if (producesResource) {
+      output = requireId(item.output, `tokens.types[${index}].output`);
+      if (!resourceIds.has(output)) fail(`tokens.types[${index}] (${id}) outputs unknown resource "${output}".`);
+    }
     const inputs = [];
     const inputSeen = new Set();
     for (const [inputIndex, rawInput] of (Array.isArray(item.inputs) ? item.inputs : []).entries()) {
@@ -523,10 +535,15 @@ const normalizeTokens = (value, { resources, polities, mapFacts }) => {
       label: cleanText(item.label).slice(0, LIMITS.labelChars) || id,
       role,
       output,
-      outputPerCapacity: requireFinite(item.outputPerCapacity, `tokens.types[${index}].outputPerCapacity`, { min: 0, max: LIMITS.maxAmount }),
+      outputPerCapacity: producesResource
+        ? requireFinite(item.outputPerCapacity, `tokens.types[${index}].outputPerCapacity`, { min: 0, max: LIMITS.maxAmount })
+        : 0,
       inputs,
       laborPerCapacity: requireFinite(item.laborPerCapacity, `tokens.types[${index}].laborPerCapacity`, { min: 0, max: LIMITS.maxAmount, fallback: 0 }),
       priority: requireFinite(item.priority, `tokens.types[${index}].priority`, { min: -1e6, max: 1e6, fallback: (index + 1) * 10 }),
+      // Optional map/editor icon hint, preserved so map markers and the editor
+      // can present a scenario's own site kinds; empty by default.
+      markerKind: cleanText(item.markerKind).slice(0, 48),
       // Construction economics: costs in the ledger's money unit, durations in
       // whole monthly ticks. Zero ticks completes at command time.
       buildCost: requireFinite(item.buildCost, `tokens.types[${index}].buildCost`, { min: 0, max: LIMITS.maxMoney, fallback: 0 }),
@@ -652,6 +669,12 @@ export const normalizeEconomyDefinition = (input, { mapFacts = null } = {}) => {
   const fiscal = normalizeFiscal(raw.fiscal);
   const polities = normalizePolities(raw.polities, resources, fiscal);
   const tokens = normalizeTokens(raw.tokens, { resources, polities, mapFacts });
+  // Optional modern industrial block. Absent -> key omitted so legacy
+  // definitions and their JSON stay byte-for-byte unchanged; an explicit null
+  // is preserved as null. A malformed block is a load error.
+  const modern = raw.modern === undefined
+    ? undefined
+    : (raw.modern === null ? null : normalizeModernBlock(raw.modern, { resources, polities }));
   const base = {
     version: ECONOMY_SCHEMA_VERSION,
     id,
@@ -670,6 +693,7 @@ export const normalizeEconomyDefinition = (input, { mapFacts = null } = {}) => {
     trade: normalizeTrade(raw.trade, resources),
     profiles: normalizeProfiles(raw.profiles),
     tokens,
+    ...(modern === undefined ? {} : { modern }),
   };
   const variables = raw.variables === undefined
     ? []
@@ -695,7 +719,8 @@ export const isNormalizedEconomyDefinition = (value) =>
   && isRecord(value.labor)
   && isRecord(value.profiles)
   && isRecord(value.demand)
-  && isRecord(value.unit);
+  && isRecord(value.unit)
+  && (value.modern === undefined || value.modern === null || isRecord(value.modern));
 
 export const describeEconomyDefinition = (definition) => {
   const d = normalizeEconomyDefinition(definition);

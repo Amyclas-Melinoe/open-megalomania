@@ -65,6 +65,10 @@ const workshopFields = (props) => {
     ...(text(props.createdAt) ? { createdAt: text(props.createdAt) } : {}),
     ...(text(props.markerId) ? { markerId: text(props.markerId) } : {}),
     ...(isRecord(props.markerExtra) ? { markerExtra: props.markerExtra } : {}),
+    // A feature bound to an economy site keeps the region it sits on and the
+    // binding when a Workshop document is imported (economySites.js).
+    ...(text(props.regionId) ? { regionId: text(props.regionId) } : {}),
+    ...(isRecord(props.economySite) ? { economySite: { ...props.economySite } } : {}),
   };
 };
 

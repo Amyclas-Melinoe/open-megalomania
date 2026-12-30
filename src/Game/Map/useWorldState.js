@@ -172,7 +172,7 @@ export const capitalNamesOf = (state) => {
     .filter(Boolean))].sort().join("\n");
 };
 
-const deriveMapState = (state) => ({
+export const deriveMapState = (state) => ({
   worldState: state,
   worldKnown: Boolean(state && Object.keys(state).length > 0),
   fictionalWorld: isFictionalWorld(state ?? {}),
@@ -211,6 +211,18 @@ const deriveMapState = (state) => ({
     return { groups, groupAreas: normalizeGroupAreas(state.groupAreas, groups) };
   })(),
   markers: Array.isArray(state?.markers) ? state.markers : EMPTY_MARKERS,
+  // The ledger's live state and scenario definition, as the map store sees
+  // them: MarkersLayer reads both to draw a marker for every map-bound economy
+  // site that is not already an authored world marker (economySites.js). The
+  // definition is a plain object or absent; the state is the engine's
+  // `tokens`/`polities` record. A malformed or missing economy stays null so
+  // every existing consumer sees the world exactly as it did before.
+  economy: state?.economy && typeof state.economy === "object" ? state.economy : null,
+  economyDefinition: state?.economyDefinition
+    && typeof state.economyDefinition === "object"
+    && !Array.isArray(state.economyDefinition)
+    ? state.economyDefinition
+    : null,
   puppets: Array.isArray(state?.puppets) ? state.puppets : EMPTY_ARRAY,
   wars: Array.isArray(state?.wars) ? state.wars : EMPTY_ARRAY,
   relations: Array.isArray(state?.relations) ? state.relations : EMPTY_ARRAY,
@@ -251,6 +263,8 @@ const sameMapState = (prev, next) =>
   prev.regionOwnershipOverrides === next.regionOwnershipOverrides &&
   prev.regionClaimants === next.regionClaimants &&
   prev.markers === next.markers &&
+  prev.economy === next.economy &&
+  prev.economyDefinition === next.economyDefinition &&
   prev.puppets === next.puppets &&
   prev.wars === next.wars &&
   prev.relations === next.relations &&
@@ -285,6 +299,14 @@ const stabilizeMapStateReferences = (prev, next) => {
     markers: areEqualStructured(prev.markers, next.markers)
       ? prev.markers
       : next.markers,
+    // A tick rewrites the economy record; keep the same reference while its
+    // contents are unchanged so the map does not repaint for an equal ledger.
+    economy: areEqualStructured(prev.economy, next.economy)
+      ? prev.economy
+      : next.economy,
+    economyDefinition: areEqualStructured(prev.economyDefinition, next.economyDefinition)
+      ? prev.economyDefinition
+      : next.economyDefinition,
     puppets: areEqualStructured(prev.puppets, next.puppets)
       ? prev.puppets
       : next.puppets,

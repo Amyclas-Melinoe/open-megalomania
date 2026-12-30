@@ -4109,6 +4109,10 @@ const LibraryTopBar = ({ onOpenSettings }) => {
         units: Array.isArray(world.units) ? world.units : [],
         // Its structures, edited as map features that are not cities.
         markers: Array.isArray(world.markers) ? world.markers : [],
+        // Open Megalomania fork: the scenario's economy definition travels with
+        // the map so the Workshop can bind map features to its token types and
+        // hand the definition back on Apply. null when the scenario has none.
+        economyDefinition: world.economyDefinition ?? null,
         // Its puppet states, for the Countries panel.
         puppets: Array.isArray(world.puppets) ? world.puppets : [],
         // Its region types, for the Region Types panel; null for a scenario
@@ -4293,6 +4297,10 @@ const LibraryTopBar = ({ onOpenSettings }) => {
         // The structures (world.markers): the Workshop opened with the scenario's
         // and edits them as map features, so it hands back the whole list.
         ...(Array.isArray(seed.world?.markers) ? { markers: seed.world.markers } : {}),
+        // Open Megalomania fork: the scenario's economy definition as the
+        // Workshop left it (map features bound to sites are merged into its token
+        // instances before export), or null when it has none.
+        economyDefinition: seed.world?.economyDefinition ?? null,
         // The puppet states, likewise opened with the scenario's own rows.
         ...(Array.isArray(seed.world?.puppets) ? { puppets: seed.world.puppets } : {}),
         // The region types, which the game draws and the AI's placement reads.

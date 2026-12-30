@@ -94,7 +94,9 @@ export const politicalFillOpacityAtZoom = (zoom) => {
 const FAMILY_RULES = [
   {
     family: MARKER_FAMILY.settlement,
-    pattern: /\b(capital|city|town|settlement|metropolis|municipality)\b/,
+    // "office district" is the economy's office token type (markerKind), drawn
+    // as a settlement rather than falling into administration or a landmark.
+    pattern: /\b(capital|city|town|settlement|metropolis|municipality|office|district)\b/,
     glyph: "●",
     priority: 92,
   },
@@ -114,19 +116,21 @@ const FAMILY_RULES = [
   },
   {
     family: MARKER_FAMILY.infrastructure,
-    pattern: /\b(port|harbou?r|terminal|logistics|rail|railway|station|airport|bridge|canal|corridor|transit|pipeline|grid|storage|hub)\b/,
+    pattern: /\b(port|harbou?r|terminal|logistics|rail|railway|station|airport|bridge|canal|corridor|transit|pipeline|grid|storage|hub|warehouse|depot)\b/,
     glyph: "■",
     priority: 68,
   },
   {
     family: MARKER_FAMILY.industryScience,
-    pattern: /\b(factory|plant|works|industrial|manufactur|laborator|laboratory|research|science|scientific|technology|institute|university|energy|power|reactor)\b/,
+    pattern: /\b(factory|plant|works|industrial|manufactur|shipyard|laborator|laboratory|research|science|scientific|technology|institute|university|energy|power|reactor)\b/,
     glyph: "✦",
     priority: 64,
   },
   {
     family: MARKER_FAMILY.diplomatic,
-    pattern: /\b(embassy|consulate|mission|secretariat|liaison|administration|diplomatic)\b/,
+    // Welfare sites are civic/diplomatic rather than industrial: the economy's
+    // welfare token type, and the public services a Workshop author may name.
+    pattern: /\b(embassy|consulate|mission|secretariat|liaison|administration|diplomatic|welfare|hospital|clinic|school)\b/,
     glyph: "◇",
     priority: 58,
   },

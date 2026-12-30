@@ -1,0 +1,79 @@
+{
+  "ok": true,
+  "steps": [
+    {
+      "name": "editor-workshop.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\modern-industry-ui\\editor-workshop.png"
+    },
+    {
+      "name": "editor-economy-panel.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\modern-industry-ui\\editor-economy-panel.png"
+    },
+    {
+      "name": "editor-located-debug.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\modern-industry-ui\\editor-located-debug.png"
+    },
+    {
+      "name": "editor-located-debug-panel-closed.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\modern-industry-ui\\editor-located-debug-panel-closed.png"
+    },
+    {
+      "name": "editor-marker-popup.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\modern-industry-ui\\editor-marker-popup.png"
+    },
+    {
+      "name": "editor-marker-popup-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\analysis\\modern-industry-ui\\editor-marker-popup-phone.png"
+    }
+  ],
+  "consoleErrors": [],
+  "workshop": {
+    "excerpt": "+ | – | MAP NAME | TOOLS | Select | Edit | On the map | War map | Select | Click a region to select it, Shift-click to add more, and double-click to select its whole country. | PANELS | Map | Regions | 3662 | Countries | 202 | Groups | 0 | Region Types | 2 | Map features | 2563 | Units | 0 | Economy | Australia–New Zealand industrial economy | War map | View | Basemap | Ocean | Detailed map | Layers | Reference | Projection | Import | Import Map | Clipboard | 0 | All saved | 💾 Save | Exit | ▶ Apply & Play | 🗺 GENERATE ◂ | Open Historia | Games | Scenarios | Community | Settings | Scenarios | Refresh | Import Scenario | 🕐 | Recently Used | The scenarios behind your latest games and edits. | SCENARIO | BUILT-IN | 1 game | Modern Day | Lead any nation from 1 January 2016 on the built-in world map. | Base te",
+    "hasEconomyButton": true
+  },
+  "economyPanel": {
+    "attached": true,
+    "bound": "36",
+    "hasOffice": true,
+    "hasFactory": true,
+    "hasMine": true,
+    "hasPower": true,
+    "hasWelfare": true,
+    "tokenTypesShown": "",
+    "excerpt": "+ | – | Economy | Australia–New Zealand industrial economy · australia-new-zealand-modern-demo | Bound economy sites: 36 | TOKEN TYPES | Office / City | OFFICE | — | Welfare / Services | WELFARE | — · electricity 30 | Factory | FACTORY | — · electricity 25 | Power Plant | TRANSFORM | → electricity · fuel 20 | Metal Mine | SOURCE | → metals · electricity 50 | Rare-materials Mine | SOURCE | → rare_materials · electricity 60 | Oil / Gas Field | SOURCE | → fuel · electricity 30 | REPLACE ECONOMY DEFINITION | Attach economy | Checked against the game's economy rules before it is kept on this map. | Economy definitions are scenario-specific: these token types are the ones this scenario's definition declares, and every map feature bound to a site becomes a token on export. | Economy definition attached | Remove | MAP NAME | TOOLS | Select | Edit | On the map | War map | Select | Click a region to select it, Shift-click to add more, and double-click to select its whole coun"
+  },
+  "locateClicked": true,
+  "clickPoint": {
+    "x": 578,
+    "y": 453
+  },
+  "popupOpened": "new",
+  "pickedType": true,
+  "markerPopup": {
+    "nameValue": "New Shipyard Site",
+    "siteValue": "factory",
+    "siteLabel": "Factory",
+    "capacityValue": "5",
+    "regionValue": "AUS.5_1",
+    "hasEconomySite": true,
+    "hasFactorySelected": true,
+    "hasCapacity": true,
+    "hasRegion": false,
+    "hasLandNote": true
+  },
+  "editorPhone": {
+    "innerWidth": 390,
+    "bodyOverflowX": 0,
+    "popup": {
+      "x": 92,
+      "y": 344,
+      "w": 280,
+      "h": 492,
+      "bottom": 836,
+      "viewportHeight": 844
+    },
+    "nameValue": "Mobile Shipyard Site",
+    "siteLabel": "Factory",
+    "fits": true
+  }
+}

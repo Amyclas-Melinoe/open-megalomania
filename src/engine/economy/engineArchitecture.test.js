@@ -16,15 +16,28 @@ const ENGINE_FILES = [
   "./summary.js",
   "./integrate.js",
   "./m1Fixture.js",
+  // Open Megalomania fork: modern industrial economy (2026-12-30). These stay
+  // name-agnostic like the rest of the engine; the equipment catalog and the
+  // modern scenario preset below carry scenario data (resource names).
+  "./modernDefinition.js",
+  "./modernState.js",
+  "./modernTick.js",
   "../map/mapFacts.js",
   "../map/syntheticMap.js",
+];
+// Scenario data shipped with the engine: the modern equipment catalog and the
+// preset builder legitimately name scenario resources. They are still held to
+// the purity guard (no AI, network, storage, clock or randomness).
+const SCENARIO_DATA_FILES = [
+  "./modernEquipment.js",
+  "./modernPreset.js",
 ];
 // The fixture files are allowed to name the fictional polities/resources; the
 // engine modules themselves must stay name-agnostic.
 const NON_FIXTURE_FILES = ENGINE_FILES.filter((file) => !/m1Fixture|syntheticMap/.test(file));
 
 test("the ledger engine is pure: no AI, network, browser storage, wall clock or randomness", () => {
-  for (const file of ENGINE_FILES) {
+  for (const file of [...ENGINE_FILES, ...SCENARIO_DATA_FILES]) {
     const source = read(file);
     const label = file;
     assert.doesNotMatch(source, /from\s+["'][^"']*(Game\/AI|main\.jsx|React|react|express|node:http|node:https)/, `${label} must not import AI/UI/server code`);

@@ -35,6 +35,7 @@ import { assertEconomyDefinitionMatchesMap, normalizeEconomyDefinition } from ".
 import { emptyFlows, emptyTokenFlows, normalizeEconomyState } from "./state.js";
 import { applyLedgerCommands, validateLedgerCommands } from "./commands.js";
 import { computePolityVariables, computeTokenVariables } from "./context.js";
+import { tickModernEconomy } from "./modernTick.js";
 
 const clampMoney = (value) => roundMoney(Math.max(0, Math.min(LIMITS.maxMoney, value)));
 const clampQty = (value) => roundQty(Math.max(0, Math.min(LIMITS.maxAmount, value)));
@@ -77,6 +78,11 @@ export const tickEconomy = ({
 } = {}) => {
   const definition = normalizeEconomyDefinition(definitionInput);
   assertEconomyDefinitionMatchesMap(definition, mapFacts);
+  // Modern industrial definitions run the modern tick; definitions without a
+  // `modern` block keep the legacy path below byte-for-byte.
+  if (definition.modern) {
+    return tickModernEconomy({ definition, state: stateInput, mapFacts, mode, date, commands, round });
+  }
   const state = normalizeEconomyState(stateInput, definition);
   const profile = resolveLedgerProfile(mode, definition);
   const tickDate = cleanText(date) || state.lastTickDate || state.startedAt;

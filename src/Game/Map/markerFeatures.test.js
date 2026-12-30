@@ -86,6 +86,46 @@ test("a marker feature carries only what the layers and the click handler read",
   assert.equal(feature.properties.statusOpacity, 0.95);
 });
 
+test("a ledger economy site carries its binding primitives for the feature card", () => {
+  const [feature] = buildMarkerFeatureCollection([
+    base({
+      id: "economy-site-1",
+      name: "Moscow Ministry",
+      kind: "office district",
+      status: "under_construction",
+      note: "Economy site · Office district",
+      ownerCode: "Russia",
+      economySite: { tokenId: "site-1", type: "office" },
+      synthetic: true,
+    }),
+  ]).features;
+  assert.equal(feature.properties.id, "economy-site-1");
+  assert.equal(feature.properties.glyph, "●");
+  assert.equal(feature.properties.kind, "office district");
+  assert.equal(feature.properties.statusOpacity, 0.86);
+  assert.equal(feature.properties.synthetic, true);
+  assert.equal(feature.properties.note, "Economy site · Office district");
+  assert.equal(feature.properties.status, "under_construction");
+  assert.equal(feature.properties.economySiteTokenId, "site-1");
+  assert.equal(feature.properties.economySiteType, "office");
+});
+
+test("an authored marker with an economy binding carries it without the synthetic flag", () => {
+  const [feature] = buildMarkerFeatureCollection([
+    base({
+      id: "marker-feat-1",
+      kind: "factory",
+      status: "active",
+      economySite: { type: "factory", capacity: 3, tokenId: "site-feat-1" },
+    }),
+  ]).features;
+  assert.equal(feature.properties.synthetic, undefined);
+  assert.equal(feature.properties.economySiteTokenId, "site-feat-1");
+  assert.equal(feature.properties.economySiteType, "factory");
+  assert.equal(feature.properties.status, "active");
+  assert.equal(feature.properties.note, "");
+});
+
 test("the status sets the opacity, and an unknown status reads as active", () => {
   assert.equal(markerStatusOpacity("destroyed"), 0.62);
   assert.equal(markerStatusOpacity(" Under_Construction "), 0.86);

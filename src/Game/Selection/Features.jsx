@@ -77,6 +77,12 @@ const titleCase = (value) =>
     .map((word) => (word ? word[0].toUpperCase() + word.slice(1) : word))
     .join(" ");
 
+const finiteNumber = (value) => {
+  if (value === null || value === undefined || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+};
+
 const TIER_LABEL = { 1: "Town", 2: "City", 3: "Major city", 4: "Capital" };
 
 const MARKER_STATUS_META = {
@@ -166,7 +172,7 @@ const FeaturePopup = () => {
   const [animKey, setAnimKey] = useState(0);
   const [dismissing, setDismissing] = useState(false);
   const { current: map } = useMap();
-  const { markers } = useWorldState();
+  const { markers, economy, economyDefinition } = useWorldState();
 
   _setSelection = (value) => {
     _currentSelection = value;
@@ -180,8 +186,10 @@ const FeaturePopup = () => {
   // A selected structure tracks live world state: identity-preserving updates
   // refresh the popup, while only true canonical removal closes it. Lifecycle
   // states such as damaged/abandoned/destroyed remain inspectable historical canon.
+  // A ledger economy site (MarkersLayer's synthetic marker) is not in
+  // world.markers, so its click payload stands in for the live record.
   const liveMarker = selection?.source === "marker"
-    ? markers.find((marker) => marker.id === selection.id) ?? null
+    ? markers.find((marker) => marker.id === selection.id) ?? (selection.synthetic ? selection : null)
     : null;
 
   useEffect(() => {
@@ -259,6 +267,30 @@ const FeaturePopup = () => {
     : titleCase(feature.kind || "Landmark");
   const population = Number(feature.population);
   const statusMeta = markerStatusMeta(feature.status);
+
+  // An economy site's binding: the type label comes from the scenario's
+  // definition (or the binding's own label), and capacity/reserve from the live
+  // ledger token for a runtime site, else from the authored Workshop binding.
+  // Absent for every other feature, so those cards render unchanged.
+  const economyBinding = feature.economySite && typeof feature.economySite === "object" ? feature.economySite : null;
+  const economyTypes = Array.isArray(economyDefinition?.tokens?.types) ? economyDefinition.tokens.types : [];
+  const economyType = economyBinding
+    ? economyTypes.find((entry) => entry && entry.id === economyBinding.type) ?? null
+    : null;
+  const economyToken = economyBinding?.tokenId && economy?.tokens && typeof economy.tokens === "object"
+    ? (Array.isArray(economy.tokens)
+      ? economy.tokens.find((entry) => entry && (entry.id === economyBinding.tokenId || entry.tokenId === economyBinding.tokenId))
+      : economy.tokens[economyBinding.tokenId])
+    : null;
+  const bindingType = economyBinding
+    ? (economyBinding.label || economyType?.label || economyBinding.type || "")
+    : "";
+  const bindingCapacity = economyBinding
+    ? finiteNumber(economyToken?.capacity ?? economyBinding.capacity)
+    : null;
+  const bindingReserve = economyBinding
+    ? finiteNumber(economyToken?.reserve ?? economyBinding.reserve)
+    : null;
 
   const POPUP_WIDTH = 220;
 
@@ -356,6 +388,9 @@ const FeaturePopup = () => {
             <DetailRow label="Population" value={population.toLocaleString()} />
           ) : null}
           {!isCity ? <DetailRow label="Status" value={statusMeta.label} /> : null}
+          {economyBinding && bindingType ? <DetailRow label="Type" value={bindingType} /> : null}
+          {bindingCapacity !== null ? <DetailRow label="Capacity" value={bindingCapacity.toLocaleString()} /> : null}
+          {bindingReserve !== null ? <DetailRow label="Reserve" value={bindingReserve.toLocaleString()} /> : null}
           {feature.foundedAt ? <DetailRow label="Founded" value={feature.foundedAt} /> : null}
           {!isCity && feature.updatedDate && feature.updatedDate !== feature.foundedAt ? (
             <DetailRow label="Last changed" value={feature.updatedDate} />

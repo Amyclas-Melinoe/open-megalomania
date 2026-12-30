@@ -117,6 +117,11 @@ export const createDocument = ({ name = "Untitled Map", kind = "import-world" } 
     // Puppet states the scenario starts with, as world.puppets rows
     // (scenarioPuppets.js); set in the Countries panel.
     puppets: [],
+    // The scenario's own economy definition (src/engine/economy/definitions.js),
+    // attached in the Economy panel and exported as world.economyDefinition
+    // with map features' economy sites merged into its tokens.instances
+    // (economySites.js). null when the scenario has none.
+    economyDefinition: null,
     // What the scenario draws on its map for war, in the world's own form
     // (warGeographyDoc.js): the Terrain, Fortified line and Climate zone tools'
     // shapes, and the water regions marked Can freeze.
@@ -157,6 +162,9 @@ export const openStoredDocument = (stored) => {
       units: Array.isArray(doc.units) ? doc.units : [],
       groups: doc.groups && typeof doc.groups === "object" ? doc.groups : {},
       puppets: Array.isArray(doc.puppets) ? doc.puppets : [],
+      // The scenario's economy definition (Economy panel, economySites.js); a
+      // map saved before it existed opens with none.
+      economyDefinition: doc.economyDefinition ?? null,
       // Cleaned as the game cleans them; empty for a map saved before them.
       ...warGeographyOf(doc),
     },
@@ -405,6 +413,15 @@ export const useMapDocument = (initial) => {
     setDoc((d) => ({ ...d, puppets: typeof updater === "function" ? updater(d.puppets || []) : (updater || []) }));
     setSaveStatus("dirty");
   }, [setSaveStatus]);
+  // The scenario's economy definition (Economy panel, economySites.js). null
+  // removes it; the panel passes an already-normalised definition.
+  const setEconomyDefinition = useCallback((updater) => {
+    setDoc((d) => {
+      const next = typeof updater === "function" ? updater(d.economyDefinition ?? null) : updater;
+      return { ...d, economyDefinition: next && typeof next === "object" && !Array.isArray(next) ? next : null };
+    });
+    setSaveStatus("dirty");
+  }, [setSaveStatus]);
   const setUnits = useCallback((updater) => {
     setDoc((d) => ({ ...d, units: typeof updater === "function" ? updater(d.units || []) : (updater || []) }));
     setSaveStatus("dirty");
@@ -467,6 +484,8 @@ export const useMapDocument = (initial) => {
     setGroups,
     puppets: doc.puppets || [],
     setPuppets,
+    economyDefinition: doc.economyDefinition ?? null,
+    setEconomyDefinition,
     terrainAreas: doc.terrainAreas || NO_ROWS,
     setTerrainAreas,
     fortifications: doc.fortifications || NO_ROWS,

@@ -42,6 +42,22 @@ export const markerOwnerColor = (code, { colorMap = {}, polityOverrides = {} } =
   return UNOWNED_MARKER_COLOR;
 };
 
+// Economy sites (the pseudo-markers economySites.js builds from the ledger and
+// any authored marker carrying a Workshop binding) hand the click handler
+// (Nations.jsx) what the feature card needs to show the binding. Plain
+// primitives only: MapLibre's tile pipeline drops object-valued properties.
+const economyMarkerProperties = (marker) => {
+  const binding = marker.economySite && typeof marker.economySite === "object" ? marker.economySite : null;
+  if (!binding && !marker.synthetic) return {};
+  return {
+    note: String(marker.note ?? ""),
+    status: String(marker.status ?? "active"),
+    ...(marker.synthetic ? { synthetic: true } : {}),
+    ...(binding?.tokenId ? { economySiteTokenId: String(binding.tokenId) } : {}),
+    ...(binding?.type ? { economySiteType: String(binding.type) } : {}),
+  };
+};
+
 export const buildMarkerFeatureCollection = (markers, { colorMap = {}, polityOverrides = {} } = {}) => {
   if (!markers?.length) return EMPTY_FEATURE_COLLECTION;
   return {
@@ -69,6 +85,7 @@ export const buildMarkerFeatureCollection = (markers, { colorMap = {}, polityOve
             visibilityTier: presentation.visibilityTier,
             glyph: presentation.glyph,
             rgb: markerOwnerColor(marker.ownerCode, { colorMap, polityOverrides }),
+            ...economyMarkerProperties(marker),
           },
         };
       }),

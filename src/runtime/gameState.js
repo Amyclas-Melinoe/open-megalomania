@@ -1656,6 +1656,20 @@ export const normalizeMarkerEntry = (entry, index = 0) => {
   const status = normalizeOptionalString(entry.status).toLowerCase();
   const foundedAt = normalizeOptionalString(entry.foundedAt || entry.date);
   const approximate = normalizeApproximateMark(entry.approximate);
+  // Open Megalomania fork: a map feature may carry the region it sits on and
+  // the scenario economy site it is bound to. Keep both through normalization
+  // so in-game marker/economy-token matching and the Workshop round-trip work.
+  const regionId = normalizeOptionalString(entry.regionId);
+  const rawEconomySite = entry.economySite && typeof entry.economySite === "object" && !Array.isArray(entry.economySite)
+    ? entry.economySite
+    : null;
+  const economySite = rawEconomySite ? {
+    ...(normalizeOptionalString(rawEconomySite.tokenId) ? { tokenId: normalizeOptionalString(rawEconomySite.tokenId) } : {}),
+    ...(normalizeOptionalString(rawEconomySite.type) ? { type: normalizeOptionalString(rawEconomySite.type) } : {}),
+    ...(Number.isFinite(Number(rawEconomySite.capacity)) ? { capacity: Number(rawEconomySite.capacity) } : {}),
+    ...(Number.isFinite(Number(rawEconomySite.reserve)) ? { reserve: Number(rawEconomySite.reserve) } : {}),
+    ...(normalizeOptionalString(rawEconomySite.label) ? { label: normalizeOptionalString(rawEconomySite.label) } : {}),
+  } : null;
 
   return {
     id: normalizeOptionalString(entry.id) || generateId(`marker-${index}`),
@@ -1673,6 +1687,8 @@ export const normalizeMarkerEntry = (entry, index = 0) => {
     updatedDate: normalizeOptionalString(entry.updatedDate || entry.lastUpdatedDate) || foundedAt,
     sourceEventIds: normalizeMarkerSourceEventIds(entry.sourceEventIds),
     ...(approximate ? { approximate } : {}),
+    ...(regionId ? { regionId } : {}),
+    ...(economySite ? { economySite } : {}),
   };
 };
 
