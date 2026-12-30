@@ -129,7 +129,10 @@ const summarizeUnit = (unit, standingOrder = null) => ({
   ...(standingOrder ? {
     standingOrder: {
       kind: standingOrder.kind,
-      target: standingOrder.targetLabel || `lat ${standingOrder.toLat.toFixed(2)}, lng ${standingOrder.toLng.toFixed(2)}`,
+      target: standingOrder.targetLabel
+        || (Number.isFinite(Number(standingOrder.toLat)) && Number.isFinite(Number(standingOrder.toLng))
+          ? `lat ${Number(standingOrder.toLat).toFixed(2)}, lng ${Number(standingOrder.toLng).toFixed(2)}`
+          : standingOrder.kind === "withdraw" ? "breaking contact" : standingOrder.kind === "attack" ? "enemy formation" : ""),
       ...(standingOrder.untilRound > 0 ? { untilRound: standingOrder.untilRound } : {}),
     },
   } : {}),

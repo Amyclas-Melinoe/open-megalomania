@@ -3,8 +3,9 @@
 //
 // Builds, from code, a self-contained Open Historia scenario bundle
 // (schema open-historia-scenario-bundle/2) for the modern industrial economy,
-// then verifies it in an isolated data directory (analysis/emutopia-data,
-// own server on :3022). Never touches the live save, port 3000 or port 3021.
+// then verifies it in an isolated data directory (analysis/emutopia-verify-data,
+// own server on :3030). Never touches the live save, port 3000, port 3021, the
+// live server on :3022 or its data directory analysis/emutopia-data.
 //
 // The map is real Australia (Emutopia), New Zealand (Kiwiland) and New
 // Caledonia (Kaguland): 15 regions are unions of the stock region polygons in
@@ -36,13 +37,13 @@ const WORKSPACE = path.dirname(REPO);
 const OUT_DIR = path.join(REPO, "scenarios", "emutopia-kiwiland");
 const BUNDLE_PATH = path.join(OUT_DIR, "emutopia-kiwiland.bundle.json");
 const VERIFICATION_PATH = path.join(OUT_DIR, "verification.json");
-const DATA_DIR = path.join(WORKSPACE, "analysis", "emutopia-data");
+const DATA_DIR = path.join(WORKSPACE, "analysis", "emutopia-verify-data");
 const UI_SHOTS_DIR = path.join(OUT_DIR, "ui");
 const STOCK_REGIONS_CANDIDATES = [
   path.join(REPO, "server", "data", "scenarios", "default", "regions.geojson"),
   path.join(REPO, "server", "seed", "default", "regions.geojson"),
 ];
-const PORT = 3022;
+const PORT = 3030;
 const BASE = `http://127.0.0.1:${PORT}`;
 const ARGS = new Set(process.argv.slice(2));
 const BUILD_ONLY = ARGS.has("--build-only") || ARGS.has("--no-verify");
@@ -57,6 +58,7 @@ const round6 = (value) => {
 };
 const round4 = (value) => Math.round(Number(value) * 1e4) / 1e4;
 const nearly = (actual, expected, tolerance = 0.01) => Math.abs(Number(actual) - Number(expected)) <= tolerance;
+const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const START_DATE = "2016-01-01";
 const FIRST_TICK_DATE = "2016-01-31";
 const START_ISO = "2016-01-01T00:00:00.000Z";
@@ -616,25 +618,25 @@ const SITE_DEFS = [
 // Capitals are tagged capital and drawn with a star: Canberra, Wellington,
 // Driftwood Landing and Cairns (capital of the Cassowary Rebels).
 const CITY_DEFS = [
-  { id: "perth", name: "Perth", region: "EMU-WA", population: 2100000, tier: 3, coord: [115.86, -31.95] },
-  { id: "darwin", name: "Darwin", region: "EMU-NT", population: 150000, tier: 2, coord: [130.84, -12.46] },
-  { id: "adelaide", name: "Adelaide", region: "EMU-SA", population: 1350000, tier: 3, coord: [138.60, -34.93] },
-  { id: "brisbane", name: "Brisbane", region: "EMU-QLD", population: 2500000, tier: 3, coord: [153.03, -27.47] },
-  { id: "cairns", name: "Cairns", region: "CSW-NE", population: 170000, tier: 2, capital: true, coord: [145.77, -16.92] },
+  { id: "perth", name: "Perth", region: "EMU-WA", population: 2100000, tier: 3, administrative: true, coord: [115.86, -31.95] },
+  { id: "darwin", name: "Darwin", region: "EMU-NT", population: 150000, tier: 2, administrative: true, coord: [130.84, -12.46] },
+  { id: "adelaide", name: "Adelaide", region: "EMU-SA", population: 1350000, tier: 3, administrative: true, coord: [138.60, -34.93] },
+  { id: "brisbane", name: "Brisbane", region: "EMU-QLD", population: 2500000, tier: 3, administrative: true, coord: [153.03, -27.47] },
+  { id: "cairns", name: "Cairns", region: "CSW-NE", population: 170000, tier: 2, capital: true, administrative: true, coord: [145.77, -16.92] },
   { id: "townsville", name: "Townsville", region: "CSW-NE", population: 195000, tier: 2, coord: [146.82, -19.26] },
   { id: "sydney", name: "Sydney", region: "EMU-NSW", population: 5300000, tier: 3, coord: [151.21, -33.87] },
-  { id: "canberra", name: "Canberra", region: "EMU-NSW", population: 450000, tier: 3, capital: true, coord: [149.13, -35.28] },
+  { id: "canberra", name: "Canberra", region: "EMU-NSW", population: 450000, tier: 3, capital: true, administrative: true, coord: [149.13, -35.28] },
   { id: "melbourne", name: "Melbourne", region: "EMU-VIC", population: 5000000, tier: 3, coord: [144.96, -37.81] },
   { id: "hobart", name: "Hobart", region: "EMU-TAS", population: 250000, tier: 2, coord: [147.33, -42.88] },
-  { id: "auckland", name: "Auckland", region: "KIW-NA", population: 1650000, tier: 3, coord: [174.76, -36.85] },
-  { id: "hamilton", name: "Hamilton", region: "KIW-WB", population: 180000, tier: 2, coord: [175.28, -37.79] },
+  { id: "auckland", name: "Auckland", region: "KIW-NA", population: 1650000, tier: 3, administrative: true, coord: [174.76, -36.85] },
+  { id: "hamilton", name: "Hamilton", region: "KIW-WB", population: 180000, tier: 2, administrative: true, coord: [175.28, -37.79] },
   { id: "tauranga", name: "Tauranga", region: "KIW-WB", population: 160000, tier: 2, coord: [176.17, -37.69] },
-  { id: "wellington", name: "Wellington", region: "KIW-LN", population: 420000, tier: 3, capital: true, coord: [174.78, -41.29] },
-  { id: "christchurch", name: "Christchurch", region: "KIW-CS", population: 400000, tier: 3, coord: [172.64, -43.53] },
+  { id: "wellington", name: "Wellington", region: "KIW-LN", population: 420000, tier: 3, capital: true, administrative: true, coord: [174.78, -41.29] },
+  { id: "christchurch", name: "Christchurch", region: "KIW-CS", population: 400000, tier: 3, administrative: true, coord: [172.64, -43.53] },
   { id: "dunedin", name: "Dunedin", region: "KIW-SL", population: 130000, tier: 2, coord: [170.50, -45.87] },
-  { id: "driftwood-landing", name: "Driftwood Landing", region: "KAG-N", population: 160000, tier: 2, capital: true, coord: [164.60, -20.70] },
-  { id: "reefwatch", name: "Reefwatch", region: "KAG-S", population: 60000, tier: 1, coord: [166.10, -21.85] },
-  { id: "port-kagu", name: "Port Kagu", region: "KAG-I", population: 40000, tier: 1, coord: [167.15, -20.85] },
+  { id: "driftwood-landing", name: "Driftwood Landing", region: "KAG-N", population: 160000, tier: 2, capital: true, administrative: true, coord: [164.60, -20.70] },
+  { id: "reefwatch", name: "Reefwatch", region: "KAG-S", population: 60000, tier: 1, administrative: true, coord: [166.10, -21.85] },
+  { id: "port-kagu", name: "Port Kagu", region: "KAG-I", population: 40000, tier: 1, administrative: true, coord: [167.15, -20.85] },
 ];
 
 // Authored landmarks / features (world.markers without economySite): ports
@@ -677,6 +679,216 @@ const UNIT_DEFS = [
   { id: "kag-driftwood-volunteers", name: "Driftwood Volunteers", type: "infantry", owner: "Kaguland", at: "Driftwood Landing", offset: [0.05, -0.12], echelon: "battalion", maneuverClass: "infantry", composition: "1 light infantry battalion", note: "Kaguland's small home force." },
   { id: "kag-kagu-home-guard", name: "Kagu Home Guard", type: "garrison", owner: "Kaguland", at: "Port Kagu", offset: [-0.10, 0.10], echelon: "battalion", maneuverClass: "garrison", composition: "500 artillery shells", note: "A token garrison in the Kagu Isles." },
 ];
+
+// ---------------------------------------------------------------------------
+// Stage 2 supply registry: key settlements + supply rules
+// (analysis/stage12-contracts.md, "Scenario data schema").
+//
+// Every authored city is a key settlement in its region. The expected tables
+// below are written out independently of CITY_DEFS, SITE_DEFS and UNIT_DEFS so
+// build assertions and verification compare two derivations: the contract
+// figures (yields 752/304/125/87, upkeep 88/55/15/8, manpower
+// 171,000/29,400/2,600/3,650, starting stocks 3x) against numbers recomputed
+// from the generated bundle world.
+// ---------------------------------------------------------------------------
+const SUPPLY_RULES = Object.freeze({ version: 1, startingStockMultiplier: 3 });
+const EXPECTED_KEYS = [
+  { id: "key-perth", name: "Perth", regionId: "EMU-WA", kind: "city", city: "Perth", population: 2100000, administrative: true, ownerCode: "Emutopia" },
+  { id: "key-darwin", name: "Darwin", regionId: "EMU-NT", kind: "city", city: "Darwin", population: 150000, administrative: true, ownerCode: "Emutopia" },
+  { id: "key-adelaide", name: "Adelaide", regionId: "EMU-SA", kind: "city", city: "Adelaide", population: 1350000, administrative: true, ownerCode: "Emutopia" },
+  { id: "key-brisbane", name: "Brisbane", regionId: "EMU-QLD", kind: "city", city: "Brisbane", population: 2500000, administrative: true, ownerCode: "Emutopia" },
+  { id: "key-sydney", name: "Sydney", regionId: "EMU-NSW", kind: "city", city: "Sydney", population: 5300000, administrative: false, ownerCode: "Emutopia" },
+  { id: "key-canberra", name: "Canberra", regionId: "EMU-NSW", kind: "city", city: "Canberra", population: 450000, administrative: true, ownerCode: "Emutopia" },
+  { id: "key-melbourne", name: "Melbourne", regionId: "EMU-VIC", kind: "city", city: "Melbourne", population: 5000000, administrative: false, ownerCode: "Emutopia" },
+  { id: "key-hobart", name: "Hobart", regionId: "EMU-TAS", kind: "city", city: "Hobart", population: 250000, administrative: false, ownerCode: "Emutopia" },
+  { id: "key-auckland", name: "Auckland", regionId: "KIW-NA", kind: "city", city: "Auckland", population: 1650000, administrative: true, ownerCode: "Kiwiland" },
+  { id: "key-hamilton", name: "Hamilton", regionId: "KIW-WB", kind: "city", city: "Hamilton", population: 180000, administrative: true, ownerCode: "Kiwiland" },
+  { id: "key-tauranga", name: "Tauranga", regionId: "KIW-WB", kind: "city", city: "Tauranga", population: 160000, administrative: false, ownerCode: "Kiwiland" },
+  { id: "key-wellington", name: "Wellington", regionId: "KIW-LN", kind: "city", city: "Wellington", population: 420000, administrative: true, ownerCode: "Kiwiland" },
+  { id: "key-christchurch", name: "Christchurch", regionId: "KIW-CS", kind: "city", city: "Christchurch", population: 400000, administrative: true, ownerCode: "Kiwiland" },
+  { id: "key-dunedin", name: "Dunedin", regionId: "KIW-SL", kind: "city", city: "Dunedin", population: 130000, administrative: false, ownerCode: "Kiwiland" },
+  { id: "key-driftwood-landing", name: "Driftwood Landing", regionId: "KAG-N", kind: "city", city: "Driftwood Landing", population: 160000, administrative: true, ownerCode: "Kaguland" },
+  { id: "key-reefwatch", name: "Reefwatch", regionId: "KAG-S", kind: "city", city: "Reefwatch", population: 60000, administrative: true, ownerCode: "Kaguland" },
+  { id: "key-port-kagu", name: "Port Kagu", regionId: "KAG-I", kind: "city", city: "Port Kagu", population: 40000, administrative: true, ownerCode: "Kaguland" },
+  { id: "key-cairns", name: "Cairns", regionId: "CSW-NE", kind: "city", city: "Cairns", population: 170000, administrative: true, ownerCode: "Cassowary Rebels" },
+  { id: "key-townsville", name: "Townsville", regionId: "CSW-NE", kind: "city", city: "Townsville", population: 195000, administrative: false, ownerCode: "Cassowary Rebels" },
+];
+const EXPECTED_SUPPLY = Object.freeze({
+  Emutopia: { cityCount: 8, cityYield: 542, facilityCount: 19, facilityYield: 210, dailyYield: 752, upkeep: 88, manpower: 171000, stock: 2256, cap: 2256 },
+  Kiwiland: { cityCount: 6, cityYield: 209, facilityCount: 8, facilityYield: 95, dailyYield: 304, upkeep: 55, manpower: 29400, stock: 912, cap: 912 },
+  Kaguland: { cityCount: 3, cityYield: 80, facilityCount: 3, facilityYield: 45, dailyYield: 125, upkeep: 15, manpower: 2600, stock: 375, cap: 375 },
+  "Cassowary Rebels": { cityCount: 2, cityYield: 57, facilityCount: 2, facilityYield: 30, dailyYield: 87, upkeep: 8, manpower: 3650, stock: 261, cap: 261 },
+});
+const SUPPLY_FACILITY_YIELD = Object.freeze({ factory: 20, power: 10, onshore_rig: 15, offshore_rig: 15, metal_mine: 5, rare_mine: 5 });
+const ECHELON_WEIGHT = Object.freeze({ battalion: 1, brigade: 3, division: 9 });
+const CLASS_UPKEEP = Object.freeze({ infantry: 1.0, irregular: 0.8, armour: 1.6, mechanized: 1.5, artillery: 1.2, garrison: 0.5 });
+const sameOwner = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+
+const buildKeySettlements = (cities, coords, regions) => {
+  const out = {};
+  for (const region of regions) {
+    const rows = cities.filter((city) => city.region === region.id).map((city) => ({
+      id: `key-${city.id}`,
+      name: city.name,
+      regionId: city.region,
+      kind: "city",
+      city: city.name,
+      lng: coords[city.name][0],
+      lat: coords[city.name][1],
+      population: city.population,
+      administrative: city.administrative === true,
+      ownerCode: region.owner,
+    }));
+    if (rows.length) out[region.id] = rows;
+  }
+  return out;
+};
+
+const flattenKeySettlements = (world) => {
+  const out = [];
+  for (const [regionId, rows] of Object.entries(world?.keySettlements ?? {})) {
+    for (const row of Array.isArray(rows) ? rows : []) {
+      out.push({
+        id: row?.id ?? "",
+        name: row?.name ?? "",
+        regionId: row?.regionId ?? regionId,
+        kind: row?.kind ?? "city",
+        city: row?.city ?? row?.name ?? "",
+        lng: Number(row?.lng),
+        lat: Number(row?.lat),
+        population: Number(row?.population ?? 0),
+        administrative: row?.administrative === true,
+        ownerCode: row?.ownerCode ?? "",
+      });
+    }
+  }
+  return out;
+};
+
+const keySignature = (rows) => JSON.stringify([...rows].map((row) => ({
+  id: row.id,
+  name: row.name,
+  regionId: row.regionId,
+  kind: row.kind ?? "city",
+  city: row.city ?? row.name,
+  population: Number(row.population ?? 0),
+  administrative: row.administrative === true,
+  ownerCode: row.ownerCode ?? "",
+})).sort((a, b) => a.id.localeCompare(b.id)));
+const expectedKeySignature = keySignature(EXPECTED_KEYS);
+
+// Independent implementation of the contract's Stage 2 numbers: 25 + pop/50,000
+// per city (or flatCityYield), +20 factory / +10 power / +15 rig / +5 mine per
+// token instance in a controlled region, manpower pop/100, starting stock
+// override ?? round(yield x multiplier), cap max(round(yield x multiplier),
+// override) and upkeep naval 0 / air 10 / 10 x echelon x class-upkeep x strength.
+const unitUpkeepPerDay = (unit) => {
+  if (sameOwner(unit?.type, "naval")) return 0;
+  if (sameOwner(unit?.type, "air")) return 10;
+  const weight = ECHELON_WEIGHT[String(unit?.echelon ?? "battalion")] ?? 1;
+  const classUpkeep = CLASS_UPKEEP[String(unit?.maneuverClass ?? "infantry")] ?? 1;
+  const strength = Number.isFinite(Number(unit?.strength)) ? Number(unit.strength) : 100;
+  return Math.round(10 * weight * classUpkeep * (strength / 100) * 100) / 100;
+};
+
+const supplyReportFor = (world) => {
+  const rawRules = world?.supplyRules && typeof world.supplyRules === "object" ? world.supplyRules : {};
+  const rules = {
+    version: Number(rawRules.version ?? 1),
+    startingStockMultiplier: Number(rawRules.startingStockMultiplier ?? 3),
+    flatCityYield: rawRules.flatCityYield ?? null,
+    startingStockOverrides: rawRules.startingStockOverrides ?? {},
+    startingManpowerOverrides: rawRules.startingManpowerOverrides ?? {},
+  };
+  const keys = flattenKeySettlements(world);
+  const overrides = world?.regionOwnershipOverrides ?? {};
+  const control = {};
+  for (const [regionId, rows] of Object.entries(world?.keySettlements ?? {})) {
+    const list = Array.isArray(rows) ? rows : [];
+    const controllers = [...new Set(list.map((row) => String(row?.controller || overrides[regionId] || row?.ownerCode || "")).filter(Boolean))];
+    control[regionId] = controllers.length === 1
+      ? { controller: controllers[0], contested: false }
+      : { controller: "", contested: true };
+  }
+  const instances = Array.isArray(world?.economyDefinition?.tokens?.instances) ? world.economyDefinition.tokens.instances : [];
+  const facilityRows = [];
+  for (const row of instances) {
+    const yieldValue = SUPPLY_FACILITY_YIELD[row.type] ?? 0;
+    if (yieldValue <= 0) continue;
+    const owner = String(row.owner || overrides[row.region] || "");
+    const regionControl = control[row.region];
+    if (regionControl?.contested) continue;
+    if (regionControl?.controller && owner && !sameOwner(regionControl.controller, owner)) continue;
+    facilityRows.push({ tokenId: row.id, type: row.type, regionId: row.region, owner, yield: yieldValue });
+  }
+  const overrideFor = (map, polity) => {
+    for (const [key, value] of Object.entries(map ?? {})) {
+      if (sameOwner(key, polity)) return Number(value);
+    }
+    return undefined;
+  };
+  const polities = {};
+  for (const polity of POLITY_ORDER) {
+    const cities = keys
+      .filter((row) => !control[row.regionId]?.contested && sameOwner(control[row.regionId]?.controller, polity))
+      .map((row) => ({
+        id: row.id,
+        name: row.name,
+        regionId: row.regionId,
+        population: row.population,
+        yield: rules.flatCityYield !== null && rules.flatCityYield !== undefined
+          ? Number(rules.flatCityYield)
+          : 25 + Number(row.population) / 50000,
+      }));
+    const cityYield = Math.round(cities.reduce((sum, row) => sum + row.yield, 0));
+    const ownedFacilities = facilityRows.filter((row) => sameOwner(row.owner, polity));
+    const facilityYield = ownedFacilities.reduce((sum, row) => sum + row.yield, 0);
+    const facilityByType = {};
+    for (const row of ownedFacilities) facilityByType[row.type] = (facilityByType[row.type] ?? 0) + 1;
+    const dailyYield = cityYield + facilityYield;
+    const units = (Array.isArray(world?.units) ? world.units : [])
+      .filter((unit) => sameOwner(unit.ownerCode, polity))
+      .map((unit) => ({
+        id: unit.id,
+        name: unit.name,
+        type: unit.type,
+        echelon: unit.echelon ?? null,
+        maneuverClass: unit.maneuverClass ?? null,
+        strength: Number.isFinite(Number(unit.strength)) ? Number(unit.strength) : 100,
+        upkeep: unitUpkeepPerDay(unit),
+      }));
+    const upkeep = Math.round(units.reduce((sum, row) => sum + row.upkeep, 0) * 100) / 100;
+    const population = cities.reduce((sum, row) => sum + row.population, 0);
+    const manpowerContribution = Math.round(population / 100);
+    const manpowerOverride = overrideFor(rules.startingManpowerOverrides, polity);
+    const stockOverride = overrideFor(rules.startingStockOverrides, polity);
+    const stockDerived = Math.round(dailyYield * rules.startingStockMultiplier);
+    const stock = stockOverride ?? stockDerived;
+    const cap = Math.max(stockDerived, stockOverride ?? 0);
+    polities[polity] = {
+      cityCount: cities.length,
+      cities,
+      cityYield,
+      facilityCount: ownedFacilities.length,
+      facilities: ownedFacilities,
+      facilityByType,
+      facilityYield,
+      dailyYield,
+      units,
+      upkeep,
+      population,
+      manpowerContribution,
+      manpowerOverride: manpowerOverride ?? null,
+      manpower: manpowerOverride ?? manpowerContribution,
+      stockDerived,
+      stockOverride: stockOverride ?? null,
+      stock,
+      cap,
+      net: dailyYield - upkeep,
+    };
+  }
+  return { rules, control, keys, polities };
+};
 
 // ---------------------------------------------------------------------------
 // Build
@@ -866,6 +1078,10 @@ const buildScenario = async () => {
   // adds it), so a bundle built from code would otherwise fall back to every
   // stock country in the picker.
   seed.world.ownerCodes = [...new Set(Object.values(seed.world.regionOwnershipOverrides ?? {}))].sort();
+  // Stage 2 supply registry: all 19 cities as key settlements (one array per
+  // region, in REGION_DEFS order) and the shared supply rules.
+  seed.world.keySettlements = buildKeySettlements(CITY_DEFS, cityCoords, REGION_DEFS);
+  seed.world.supplyRules = JSON.parse(JSON.stringify(SUPPLY_RULES));
 
   // Normalize the definition buildGameSeed merged from the feature bindings and
   // confirm it is exactly the scenario definition (all sites, same order).
@@ -979,6 +1195,27 @@ const buildScenario = async () => {
       if (km < MIN_SEPARATION_KM) throw new Error(`${allPlaced[i].label} and ${allPlaced[j].label} are only ${km.toFixed(2)} km apart`);
     }
   }
+  // ---- Stage 2 supply registry assertions -----------------------------------
+  const keyRowsBuilt = flattenKeySettlements(seed.world);
+  if (keyRowsBuilt.length !== 19) throw new Error(`expected 19 key settlements, got ${keyRowsBuilt.length}`);
+  if (keySignature(keyRowsBuilt) !== expectedKeySignature) {
+    throw new Error(`key settlements differ from the contract table: ${keySignature(keyRowsBuilt)}`);
+  }
+  for (const city of CITY_DEFS) {
+    const key = keyRowsBuilt.find((row) => row.id === `key-${city.id}`);
+    if (!key) throw new Error(`missing key settlement for ${city.id}`);
+    if (key.ownerCode !== REGION_BY_ID[city.region].owner) throw new Error(`key ${key.id} owner ${key.ownerCode} != ${REGION_BY_ID[city.region].owner}`);
+    if (key.lng !== cityCoords[city.name][0] || key.lat !== cityCoords[city.name][1]) throw new Error(`key ${key.id} coordinates do not match its city feature`);
+  }
+  if (!sameJson(seed.world.supplyRules, SUPPLY_RULES)) throw new Error(`world.supplyRules ${JSON.stringify(seed.world.supplyRules)} != ${JSON.stringify(SUPPLY_RULES)}`);
+  const builtSupply = supplyReportFor(seed.world);
+  for (const polity of POLITY_ORDER) {
+    const expected = EXPECTED_SUPPLY[polity];
+    const actual = builtSupply.polities[polity];
+    for (const field of ["cityCount", "cityYield", "facilityCount", "facilityYield", "dailyYield", "upkeep", "manpower", "stock", "cap"]) {
+      if (actual[field] !== expected[field]) throw new Error(`supply ${polity}.${field} = ${actual[field]} != expected ${expected[field]}`);
+    }
+  }
   // Per-region site capacities must match the §1 table exactly.
   for (const id of regionIds) {
     const rows = mergedDefinition.tokens.instances.filter((row) => row.region === id);
@@ -1070,7 +1307,7 @@ const writeBuild = async (built) => {
 };
 
 // ---------------------------------------------------------------------------
-// Verification (isolated data dir + server :3022)
+// Verification (isolated data dir analysis/emutopia-verify-data + server :3030)
 // ---------------------------------------------------------------------------
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -1207,6 +1444,7 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
   const { buildMapFacts } = await load("src/engine/map/mapFacts.js");
   const { advanceWorldLedger } = await load("src/engine/economy/integrate.js");
   const { projectLedger } = await load("src/engine/economy/summary.js");
+  const { normalizeWorldState } = await load("src/runtime/gameState.js");
 
   const bundleBytes = fs.statSync(BUNDLE_PATH).size;
   const bundle = VERIFY_ONLY ? JSON.parse(fs.readFileSync(BUNDLE_PATH, "utf8")) : built.bundle;
@@ -1216,6 +1454,7 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
   const worldMarkers = bundle.data.world.markers ?? [];
   const worldUnits = bundle.data.world.units ?? [];
   const cityFeatures = bundle.assets.citiesGeojson.data.features ?? [];
+  const bundleSupply = supplyReportFor(bundle.data.world);
 
   const placedCoords = [
     ...worldMarkers.map((marker) => ({ label: `marker:${marker.id}`, lng: Number(marker.lng), lat: Number(marker.lat) })),
@@ -1415,6 +1654,16 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
       noMarkerIdDuplicates: new Set(worldMarkers.map((marker) => marker.id)).size === worldMarkers.length,
       sample: worldMarkers.slice(0, 3).map((marker) => ({ id: marker.id, name: marker.name, kind: marker.kind, regionId: marker.regionId, ownerCode: marker.ownerCode, lng: marker.lng, lat: marker.lat })),
     },
+    supply: {
+      expected: EXPECTED_SUPPLY,
+      expectedKeys: EXPECTED_KEYS,
+      rules: bundle.data.world.supplyRules ?? null,
+      keySettlements: bundle.data.world.keySettlements ?? null,
+      keys: flattenKeySettlements(bundle.data.world),
+      bundle: bundleSupply,
+      served: null,
+      normalized: null,
+    },
     isolated: {},
     tick: {},
     ui: null,
@@ -1476,6 +1725,17 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
     const gameData = gameResponse.json.data;
     const gameWorld = gameData.world;
     const gameFile = gameData.game;
+    const normalizedGameWorld = normalizeWorldState(gameWorld);
+    verification.supply.served = {
+      keySettlements: gameWorld.keySettlements ?? null,
+      supplyRules: gameWorld.supplyRules ?? null,
+      report: supplyReportFor(gameWorld),
+    };
+    verification.supply.normalized = {
+      keySettlements: normalizedGameWorld.keySettlements ?? null,
+      supplyRules: normalizedGameWorld.supplyRules ?? null,
+      report: supplyReportFor(normalizedGameWorld),
+    };
 
     // The served scenario assets, as the game would read them from the API.
     const servedRegionsResponse = await api("GET", `/api/scenarios/${scenarioId}/assets/regionsGeojson`);
@@ -1668,7 +1928,8 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
       "Coastal cities whose exact centre falls in the water of the coarse stock polygons (Darwin, Port Kagu, Cairns) and a few coastal ports were moved a few kilometres inland to the nearest interior point; all other cities use their real coordinates. Every site, landmark, city and unit coordinate is distinct and at least 1.5 km apart. The two offshore rigs (QLD Cassowary Shelf Gas, KAG-I Reefwatch Offshore Rig) sit just offshore (about 27 km and 9 km from their bound coast) but are bound to their coastal region id on the marker and token. Every Australian city has at least one starting building within 150 km; the NSW office/welfare/power capacities are split between Sydney and Canberra so the regional totals and first-tick figures stay unchanged.",
       "The two offshore rig markers are intentionally outside all region polygons (just offshore) while carrying regionId EMU-QLD / KAG-I; every other marker, city and unit is inside its region. Port markers (8) all sit inside their regions so MapFacts detects those regions as hasPort. The only cross-country land border is the Cassowary Rebels' front with Emutopia along the North-East Australia–Northern Territory and North-East Australia–Queensland borders.",
       "UI evidence was captured against the dist/ build present at verification time. Re-run `node analysis/emutopia-scenario-build.mjs --ui` after the final UI build to refresh the UI evidence.",
-      "The isolated verification starts from a fresh data dir copied from server/data minus ai-secrets.json, logs, agent and games; it never touches the live save or ports 3000/3021. The offline first-tick check and the headless UI skip are independent: the offline check runs on a copy of the game world, while the UI skip commits to the isolated game (games/emutopia-session) through the real runtime APIs.",
+      "The isolated verification starts from a fresh data dir copied from server/data minus ai-secrets.json, logs, agent and games; it never touches the live save, the live server on port 3022, analysis/emutopia-data or ports 3000/3021. The offline first-tick check and the headless UI skip are independent: the offline check runs on a copy of the game world, while the UI skip commits to the isolated game (games/emutopia-session) through the real runtime APIs.",
+      "Stage 2 supply registry: all 19 cities are key settlements (one array per region, key-<cityId>, ownerCode from the region owner, administrative flag only for the cities the contract marks admin), and world.supplyRules is { version: 1, startingStockMultiplier: 3 }. Yields (cities 25 + pop/50,000; factory +20, power +10, rig +15, metal/rare mine +5 per controlled token instance), upkeep (naval 0, air 10, land 10 x echelon weight x class upkeep), manpower (pop/100) and starting stock (round(yield x 3)) are recomputed independently by the build script and checked against the contract figures in verification.json under supply; the served game world and the client's normalizeWorldState are checked to carry the same registry.",
     ];
   } finally {
     if (!KEEP_SERVER) await stopServer(server);
@@ -2008,6 +2269,118 @@ const runChecks = (verification, buildFacts, definition) => {
     JSON.stringify({ Emutopia: emuStock, Kiwiland: kiwStock, Kaguland: kagStock, CassowaryRebels: cswStock }));
   add("ending stocks/demand flows are shortage-free (unmet=0 for every polity/resource)",
     POLITY_ORDER.every((name) => Object.values(tick.polities[name].flowsUnmet).every((amount) => Number(amount) === 0)));
+
+  // ---- Stage 2 supply registry: key settlements, rules, yields, upkeep -------
+  const supply = verification.supply;
+  const expectedRules = { version: 1, startingStockMultiplier: 3 };
+  const servedSupply = supply.served ?? {};
+  const normalizedSupply = supply.normalized ?? {};
+  const bundleKeys = supply.keys;
+  const servedKeys = flattenKeySettlements({ keySettlements: servedSupply.keySettlements ?? {} });
+  const normalizedKeys = flattenKeySettlements({ keySettlements: normalizedSupply.keySettlements ?? {} });
+  const bundleKeyMap = supply.keySettlements ?? {};
+  const servedKeyMap = servedSupply.keySettlements ?? {};
+  const keyMapShapeOk = (keyMap) => Object.keys(keyMap).length === 16
+    && Object.entries(keyMap).every(([regionId, rows]) => Array.isArray(rows) && rows.length > 0 && rows.every((row) => row.regionId === regionId && row.kind === "city" && row.city === row.name));
+  const coordsById = (rows) => Object.fromEntries(rows.map((row) => [row.id, [row.lng, row.lat]]));
+  const keyCoordsMatchCities = bundleKeys.every((row) => {
+    const city = markers.cityDetails.find((entry) => entry.city === row.city);
+    return Boolean(city) && city.lng === row.lng && city.lat === row.lat;
+  });
+  const keyOwnerMatchesRegion = bundleKeys.every((row) => buildFacts.regions[row.regionId]?.owner === row.ownerCode);
+
+  add("key settlements: all 19 cities (8 Emutopia, 6 Kiwiland, 3 Kaguland, 2 Cassowary Rebels) in 16 region arrays; exact ids key-<cityId>, names, populations, regions, ownerCodes, admin flags (13 admin) and city coordinates; identical in bundle, served game world and normalizeWorldState",
+    bundleKeys.length === 19 && EXPECTED_KEYS.length === 19
+      && keySignature(bundleKeys) === expectedKeySignature
+      && keySignature(servedKeys) === expectedKeySignature
+      && keySignature(normalizedKeys) === expectedKeySignature
+      && keyMapShapeOk(bundleKeyMap) && keyMapShapeOk(servedKeyMap)
+      && keyCoordsMatchCities && keyOwnerMatchesRegion
+      && sameJson(coordsById(servedKeys), coordsById(bundleKeys))
+      && sameJson(coordsById(normalizedKeys), coordsById(bundleKeys))
+      && bundleKeys.filter((row) => row.administrative).length === 13
+      && POLITY_ORDER.every((name) => bundleKeys.filter((row) => row.ownerCode === name).length === EXPECTED_SUPPLY[name].cityCount),
+    JSON.stringify({
+      count: bundleKeys.length,
+      regions: Object.keys(bundleKeyMap).length,
+      perPolity: Object.fromEntries(POLITY_ORDER.map((name) => [name, bundleKeys.filter((row) => row.ownerCode === name).map((row) => `${row.id}@${row.regionId}${row.administrative ? "*" : ""}(${row.population})`)])),
+      servedMatchesBundle: keySignature(servedKeys) === keySignature(bundleKeys),
+      normalizedMatchesBundle: keySignature(normalizedKeys) === keySignature(bundleKeys),
+      coordsMatchCityFeatures: keyCoordsMatchCities,
+      ownerMatchesRegion: keyOwnerMatchesRegion,
+      adminCount: bundleKeys.filter((row) => row.administrative).length,
+    }));
+
+  const rulesExact = (rules) => sameJson(rules, expectedRules) && sameJson(Object.keys(rules ?? {}), ["version", "startingStockMultiplier"]);
+  // normalizeWorldState merges the rules onto canonical defaults (flatCityYield
+  // null, empty overrides, facility defaults), so the normalized world is
+  // checked for meaning rather than for the raw two-key shape.
+  const rulesSemantic = (rules) => Boolean(rules) && typeof rules === "object"
+    && Number(rules.version ?? 1) === 1 && Number(rules.startingStockMultiplier ?? 3) === 3
+    && (rules.flatCityYield === null || rules.flatCityYield === undefined)
+    && Object.keys(rules.startingStockOverrides ?? {}).length === 0
+    && Object.keys(rules.startingManpowerOverrides ?? {}).length === 0
+    && Object.entries(rules.facilityYields ?? {}).every(([type, value]) => SUPPLY_FACILITY_YIELD[type] === undefined || Number(value) === SUPPLY_FACILITY_YIELD[type]);
+  const stockMatches = (report) => POLITY_ORDER.every((name) => {
+    const actual = report?.polities?.[name];
+    const expected = EXPECTED_SUPPLY[name];
+    return Boolean(actual) && actual.stock === expected.stock && actual.cap === expected.cap
+      && actual.stockDerived === Math.round(expected.dailyYield * 3) && actual.stockOverride === null
+      && actual.stock === expected.dailyYield * 3;
+  });
+  add("supply rules: world.supplyRules is exactly { version: 1, startingStockMultiplier: 3 } in the bundle and the served game world (the normalized world keeps version 1, multiplier 3, no flat yield and no overrides); starting stocks are 3x daily yield (Emutopia 2256, Kiwiland 912, Kaguland 375, Cassowary Rebels 261), caps equal stocks",
+    rulesExact(supply.rules) && rulesExact(servedSupply.supplyRules) && rulesSemantic(normalizedSupply.supplyRules)
+      && stockMatches(supply.bundle) && stockMatches(servedSupply.report) && stockMatches(normalizedSupply.report),
+    JSON.stringify({
+      bundle: supply.rules,
+      served: servedSupply.supplyRules,
+      normalized: normalizedSupply.supplyRules,
+      stock: Object.fromEntries(POLITY_ORDER.map((name) => [name, { yield: supply.bundle.polities[name]?.dailyYield, stock: supply.bundle.polities[name]?.stock, cap: supply.bundle.polities[name]?.cap, expectedStock: EXPECTED_SUPPLY[name].stock }])),
+    }));
+
+  const supplyNumbersMatch = (report) => POLITY_ORDER.every((name) => {
+    const actual = report?.polities?.[name];
+    const expected = EXPECTED_SUPPLY[name];
+    if (!actual) return false;
+    return actual.cityCount === expected.cityCount && actual.cityYield === expected.cityYield
+      && actual.facilityCount === expected.facilityCount && actual.facilityYield === expected.facilityYield
+      && actual.dailyYield === expected.dailyYield && actual.dailyYield === actual.cityYield + actual.facilityYield
+      && actual.manpower === expected.manpower && actual.manpowerContribution === expected.manpower
+      && actual.manpowerOverride === null;
+  });
+  add("computed daily yields and manpower match the contract from the registry and economy definition (and identically on the served + normalized worlds): Emutopia 752 = 542 cities + 210 facilities, Kiwiland 304 = 209 + 95, Kaguland 125 = 80 + 45, Cassowary Rebels 87 = 57 + 30; manpower 171,000 / 29,400 / 2,600 / 3,650",
+    supplyNumbersMatch(supply.bundle) && supplyNumbersMatch(servedSupply.report) && supplyNumbersMatch(normalizedSupply.report),
+    JSON.stringify(Object.fromEntries(POLITY_ORDER.map((name) => {
+      const actual = supply.bundle.polities[name];
+      return [name, {
+        cities: actual?.cityCount,
+        cityYield: actual?.cityYield,
+        facilities: actual?.facilityCount,
+        facilityByType: actual?.facilityByType,
+        facilityYield: actual?.facilityYield,
+        dailyYield: actual?.dailyYield,
+        upkeep: actual?.upkeep,
+        manpower: actual?.manpower,
+        expected: EXPECTED_SUPPLY[name],
+        servedYieldsEqual: servedSupply.report?.polities?.[name]?.dailyYield === actual?.dailyYield && servedSupply.report?.polities?.[name]?.manpower === actual?.manpower,
+        normalizedYieldsEqual: normalizedSupply.report?.polities?.[name]?.dailyYield === actual?.dailyYield && normalizedSupply.report?.polities?.[name]?.manpower === actual?.manpower,
+      }];
+    }))));
+
+  const upkeepMatches = (report) => {
+    if (!report) return false;
+    const byPolity = POLITY_ORDER.every((name) => report.polities?.[name]?.upkeep === EXPECTED_SUPPLY[name].upkeep);
+    const airWing = report.polities?.Kiwiland?.units?.find((unit) => unit.id === "kiw-southern-air-wing")?.upkeep === 10;
+    const fleetFree = report.polities?.Emutopia?.units?.find((unit) => unit.id === "emu-coral-sea-fleet")?.upkeep === 0;
+    const garrisons = [report.polities?.Kiwiland, report.polities?.Kaguland].every((polity) => polity?.units?.some((unit) => unit.maneuverClass === "garrison" && unit.upkeep === 5));
+    return byPolity && airWing && fleetFree && garrisons;
+  };
+  add("computed daily upkeep matches the contract on the bundle, served and normalized worlds: Emutopia 88, Kiwiland 55 (incl. air wing 10, city rifles 10, Auckland brigade 30, garrison 5), Kaguland 15, Cassowary Rebels 8 (irregular battalion); naval fleets cost 0",
+    upkeepMatches(supply.bundle) && upkeepMatches(servedSupply.report) && upkeepMatches(normalizedSupply.report),
+    JSON.stringify(Object.fromEntries(POLITY_ORDER.map((name) => {
+      const actual = supply.bundle.polities[name];
+      return [name, { upkeep: actual?.upkeep, expected: EXPECTED_SUPPLY[name].upkeep, units: actual?.units.map((unit) => `${unit.id}:${unit.upkeep}`) }];
+    }))));
   return checks;
 };
 

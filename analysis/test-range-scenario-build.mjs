@@ -369,11 +369,208 @@ const assertMapContract = (facts, label, { portRegions = [] } = {}) => {
 // Authored content: cities, port markers, land formations, ships
 // ---------------------------------------------------------------------------
 const CITY_DEFS = [
-  { id: "redport", name: "Redport", regionId: "RED-W", owner: "Redland", population: 540000, tier: 2, capital: true, coord: [-17.5, 0] },
+  { id: "redport", name: "Redport", regionId: "RED-W", owner: "Redland", population: 540000, tier: 2, capital: true, administrative: true, coord: [-17.5, 0] },
   { id: "redford", name: "Redford", regionId: "RED-E", owner: "Redland", population: 310000, tier: 2, capital: false, coord: [-5, -0.25] },
-  { id: "bluehaven", name: "Bluehaven", regionId: "BLU-W", owner: "Blueland", population: 470000, tier: 2, capital: true, coord: [5, 0.25] },
+  { id: "bluehaven", name: "Bluehaven", regionId: "BLU-W", owner: "Blueland", population: 470000, tier: 2, capital: true, administrative: true, coord: [5, 0.25] },
   { id: "bluestone", name: "Bluestone", regionId: "BLU-E", owner: "Blueland", population: 280000, tier: 2, capital: false, coord: [17.5, -0.25] },
 ];
+
+// ---------------------------------------------------------------------------
+// Stage 2 supply registry: key settlements + supply rules
+// (analysis/stage12-contracts.md, "Scenario data schema").
+//
+// All 4 cities are key settlements (one per region). Tiny Planet has no
+// economyDefinition, so facility yield is 0; each city yields a flat 120,
+// starting stock is overridden to 720 and manpower is overridden to
+// 8,500 (Redland) / 7,500 (Blueland). The expected tables are written out
+// independently of CITY_DEFS and LAND_DEFS so build assertions and
+// verification compare two derivations.
+// ---------------------------------------------------------------------------
+const SUPPLY_RULES = {
+  version: 1,
+  flatCityYield: 120,
+  startingStockOverrides: { Redland: 720, Blueland: 720 },
+  startingManpowerOverrides: { Redland: 8500, Blueland: 7500 },
+};
+const EXPECTED_KEYS = [
+  { id: "key-redport", name: "Redport", regionId: "RED-W", kind: "city", city: "Redport", population: 540000, administrative: true, ownerCode: "Redland" },
+  { id: "key-redford", name: "Redford", regionId: "RED-E", kind: "city", city: "Redford", population: 310000, administrative: false, ownerCode: "Redland" },
+  { id: "key-bluehaven", name: "Bluehaven", regionId: "BLU-W", kind: "city", city: "Bluehaven", population: 470000, administrative: true, ownerCode: "Blueland" },
+  { id: "key-bluestone", name: "Bluestone", regionId: "BLU-E", kind: "city", city: "Bluestone", population: 280000, administrative: false, ownerCode: "Blueland" },
+];
+const EXPECTED_SUPPLY = Object.freeze({
+  Redland: { cityCount: 2, cityYield: 240, facilityCount: 0, facilityYield: 0, dailyYield: 240, upkeep: 240, manpower: 8500, stock: 720, cap: 720 },
+  Blueland: { cityCount: 2, cityYield: 240, facilityCount: 0, facilityYield: 0, dailyYield: 240, upkeep: 240, manpower: 7500, stock: 720, cap: 720 },
+});
+const SUPPLY_FACILITY_YIELD = Object.freeze({ factory: 20, power: 10, onshore_rig: 15, offshore_rig: 15, metal_mine: 5, rare_mine: 5 });
+const ECHELON_WEIGHT = Object.freeze({ battalion: 1, brigade: 3, division: 9 });
+const CLASS_UPKEEP = Object.freeze({ infantry: 1.0, irregular: 0.8, armour: 1.6, mechanized: 1.5, artillery: 1.2, garrison: 0.5 });
+const sameOwner = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+
+const buildKeySettlements = (cities, coords, regions) => {
+  const out = {};
+  for (const region of regions) {
+    const rows = cities.filter((city) => city.regionId === region.id).map((city) => ({
+      id: `key-${city.id}`,
+      name: city.name,
+      regionId: city.regionId,
+      kind: "city",
+      city: city.name,
+      lng: coords[city.name][0],
+      lat: coords[city.name][1],
+      population: city.population,
+      administrative: city.administrative === true,
+      ownerCode: region.owner,
+    }));
+    if (rows.length) out[region.id] = rows;
+  }
+  return out;
+};
+
+const flattenKeySettlements = (world) => {
+  const out = [];
+  for (const [regionId, rows] of Object.entries(world?.keySettlements ?? {})) {
+    for (const row of Array.isArray(rows) ? rows : []) {
+      out.push({
+        id: row?.id ?? "",
+        name: row?.name ?? "",
+        regionId: row?.regionId ?? regionId,
+        kind: row?.kind ?? "city",
+        city: row?.city ?? row?.name ?? "",
+        lng: Number(row?.lng),
+        lat: Number(row?.lat),
+        population: Number(row?.population ?? 0),
+        administrative: row?.administrative === true,
+        ownerCode: row?.ownerCode ?? "",
+      });
+    }
+  }
+  return out;
+};
+
+const keySignature = (rows) => JSON.stringify([...rows].map((row) => ({
+  id: row.id,
+  name: row.name,
+  regionId: row.regionId,
+  kind: row.kind ?? "city",
+  city: row.city ?? row.name,
+  population: Number(row.population ?? 0),
+  administrative: row.administrative === true,
+  ownerCode: row.ownerCode ?? "",
+})).sort((a, b) => a.id.localeCompare(b.id)));
+const expectedKeySignature = keySignature(EXPECTED_KEYS);
+
+// Independent implementation of the contract's Stage 2 numbers: flat 120 per
+// city, manpower pop/100, starting stock override ?? round(yield x multiplier),
+// cap max(round(yield x multiplier), override), upkeep naval 0 / air 10 /
+// 10 x echelon x class-upkeep x strength.
+const unitUpkeepPerDay = (unit) => {
+  if (sameOwner(unit?.type, "naval")) return 0;
+  if (sameOwner(unit?.type, "air")) return 10;
+  const weight = ECHELON_WEIGHT[String(unit?.echelon ?? "battalion")] ?? 1;
+  const classUpkeep = CLASS_UPKEEP[String(unit?.maneuverClass ?? "infantry")] ?? 1;
+  const strength = Number.isFinite(Number(unit?.strength)) ? Number(unit.strength) : 100;
+  return Math.round(10 * weight * classUpkeep * (strength / 100) * 100) / 100;
+};
+
+const supplyReportFor = (world) => {
+  const rawRules = world?.supplyRules && typeof world.supplyRules === "object" ? world.supplyRules : {};
+  const rules = {
+    version: Number(rawRules.version ?? 1),
+    startingStockMultiplier: Number(rawRules.startingStockMultiplier ?? 3),
+    flatCityYield: rawRules.flatCityYield ?? null,
+    startingStockOverrides: rawRules.startingStockOverrides ?? {},
+    startingManpowerOverrides: rawRules.startingManpowerOverrides ?? {},
+  };
+  const keys = flattenKeySettlements(world);
+  const overrides = world?.regionOwnershipOverrides ?? {};
+  const control = {};
+  for (const [regionId, rows] of Object.entries(world?.keySettlements ?? {})) {
+    const list = Array.isArray(rows) ? rows : [];
+    const controllers = [...new Set(list.map((row) => String(row?.controller || overrides[regionId] || row?.ownerCode || "")).filter(Boolean))];
+    control[regionId] = controllers.length === 1
+      ? { controller: controllers[0], contested: false }
+      : { controller: "", contested: true };
+  }
+  const instances = Array.isArray(world?.economyDefinition?.tokens?.instances) ? world.economyDefinition.tokens.instances : [];
+  const facilityRows = [];
+  for (const row of instances) {
+    const yieldValue = SUPPLY_FACILITY_YIELD[row.type] ?? 0;
+    if (yieldValue <= 0) continue;
+    const owner = String(row.owner || overrides[row.region] || "");
+    const regionControl = control[row.region];
+    if (regionControl?.contested) continue;
+    if (regionControl?.controller && owner && !sameOwner(regionControl.controller, owner)) continue;
+    facilityRows.push({ tokenId: row.id, type: row.type, regionId: row.region, owner, yield: yieldValue });
+  }
+  const overrideFor = (map, polity) => {
+    for (const [key, value] of Object.entries(map ?? {})) {
+      if (sameOwner(key, polity)) return Number(value);
+    }
+    return undefined;
+  };
+  const polities = {};
+  for (const polity of POLITY_ORDER) {
+    const cities = keys
+      .filter((row) => !control[row.regionId]?.contested && sameOwner(control[row.regionId]?.controller, polity))
+      .map((row) => ({
+        id: row.id,
+        name: row.name,
+        regionId: row.regionId,
+        population: row.population,
+        yield: rules.flatCityYield !== null && rules.flatCityYield !== undefined
+          ? Number(rules.flatCityYield)
+          : 25 + Number(row.population) / 50000,
+      }));
+    const cityYield = Math.round(cities.reduce((sum, row) => sum + row.yield, 0));
+    const ownedFacilities = facilityRows.filter((row) => sameOwner(row.owner, polity));
+    const facilityYield = ownedFacilities.reduce((sum, row) => sum + row.yield, 0);
+    const facilityByType = {};
+    for (const row of ownedFacilities) facilityByType[row.type] = (facilityByType[row.type] ?? 0) + 1;
+    const dailyYield = cityYield + facilityYield;
+    const units = (Array.isArray(world?.units) ? world.units : [])
+      .filter((unit) => sameOwner(unit.ownerCode, polity))
+      .map((unit) => ({
+        id: unit.id,
+        name: unit.name,
+        type: unit.type,
+        echelon: unit.echelon ?? null,
+        maneuverClass: unit.maneuverClass ?? null,
+        strength: Number.isFinite(Number(unit.strength)) ? Number(unit.strength) : 100,
+        upkeep: unitUpkeepPerDay(unit),
+      }));
+    const upkeep = Math.round(units.reduce((sum, row) => sum + row.upkeep, 0) * 100) / 100;
+    const population = cities.reduce((sum, row) => sum + row.population, 0);
+    const manpowerContribution = Math.round(population / 100);
+    const manpowerOverride = overrideFor(rules.startingManpowerOverrides, polity);
+    const stockOverride = overrideFor(rules.startingStockOverrides, polity);
+    const stockDerived = Math.round(dailyYield * rules.startingStockMultiplier);
+    const stock = stockOverride ?? stockDerived;
+    const cap = Math.max(stockDerived, stockOverride ?? 0);
+    polities[polity] = {
+      cityCount: cities.length,
+      cities,
+      cityYield,
+      facilityCount: ownedFacilities.length,
+      facilities: ownedFacilities,
+      facilityByType,
+      facilityYield,
+      dailyYield,
+      units,
+      upkeep,
+      population,
+      manpowerContribution,
+      manpowerOverride: manpowerOverride ?? null,
+      manpower: manpowerOverride ?? manpowerContribution,
+      stockDerived,
+      stockOverride: stockOverride ?? null,
+      stock,
+      cap,
+      net: dailyYield - upkeep,
+    };
+  }
+  return { rules, control, keys, polities };
+};
 
 const MARKER_DEFS = [
   { id: "redport-harbour", name: "Redport Harbour", kind: "port", regionId: "RED-W", owner: "Redland", coord: [-16.75, -1.475], note: "Redland's small southern anchorage below Redport." },
@@ -748,6 +945,10 @@ const buildScenario = async () => {
   // preserves regionId; buildUnitsForGame does not forward it, so fold it in here
   // (idempotent if a later export starts emitting it).
   seed.world.units = seed.world.units.map((unit) => ({ ...unit, regionId: UNIT_BY_ID[unit.id]?.regionId ?? unit.regionId }));
+  // Stage 2 supply registry: the four cities as key settlements (one per
+  // region, in REGION_DEFS order) and the Tiny Planet supply rules.
+  seed.world.keySettlements = buildKeySettlements(CITY_DEFS, cityCoords, REGION_DEFS);
+  seed.world.supplyRules = JSON.parse(JSON.stringify(SUPPLY_RULES));
 
   // ---- world contract assertions -------------------------------------------
   assert(sameJson(seed.world.projection, WORLD_PROJECTION), `world.projection ${JSON.stringify(seed.world.projection)} != ${JSON.stringify(WORLD_PROJECTION)}`);
@@ -757,6 +958,24 @@ const buildScenario = async () => {
   assert(sameJson(seed.world.regionOwnershipOverrides, { "RED-W": "Redland", "RED-E": "Redland", "BLU-W": "Blueland", "BLU-E": "Blueland" }), `regionOwnershipOverrides ${JSON.stringify(seed.world.regionOwnershipOverrides)}`);
   assert(sameJson(seed.world.worldRules, { schemaVersion: 1, economy: { mode: "off", plan: "engine-only" } }), `world.worldRules ${JSON.stringify(seed.world.worldRules)}`);
   assert(seed.world.economyDefinition === null && !Object.hasOwn(seed.world, "economy"), "test range world must carry no economy definition or runtime economy state");
+  const keyRowsBuilt = flattenKeySettlements(seed.world);
+  assert(keyRowsBuilt.length === 4, `expected 4 key settlements, got ${keyRowsBuilt.length}`);
+  assert(keySignature(keyRowsBuilt) === expectedKeySignature, `key settlements differ from the contract table: ${keySignature(keyRowsBuilt)}`);
+  for (const city of CITY_DEFS) {
+    const key = keyRowsBuilt.find((row) => row.id === `key-${city.id}`);
+    assert(key, `missing key settlement for ${city.id}`);
+    assert(key.ownerCode === REGION_DEFS.find((region) => region.id === city.regionId)?.owner, `key ${key.id} owner ${key.ownerCode} does not match its region owner`);
+    assert(key.lng === cityCoords[city.name][0] && key.lat === cityCoords[city.name][1], `key ${key.id} coordinates do not match its city feature`);
+  }
+  assert(sameJson(seed.world.supplyRules, SUPPLY_RULES), `world.supplyRules ${JSON.stringify(seed.world.supplyRules)} != ${JSON.stringify(SUPPLY_RULES)}`);
+  const builtSupply = supplyReportFor(seed.world);
+  for (const polity of POLITY_ORDER) {
+    const expected = EXPECTED_SUPPLY[polity];
+    const actual = builtSupply.polities[polity];
+    for (const field of ["cityCount", "cityYield", "facilityCount", "facilityYield", "dailyYield", "upkeep", "manpower", "stock", "cap"]) {
+      assert(actual[field] === expected[field], `supply ${polity}.${field} = ${actual[field]} != expected ${expected[field]}`);
+    }
+  }
   assert(seed.world.markers.length === 2, `expected 2 port markers, got ${seed.world.markers.length}`);
   assert(seed.cities.features.length === 4, `expected 4 cities, got ${seed.cities.features.length}`);
   assert(seed.world.units.length === 40, `expected 40 units, got ${seed.world.units.length}`);
@@ -1015,6 +1234,7 @@ const verifyIsolated = async (built) => {
   const regionsForVerify = bundle.assets.regionsGeojson.data;
   const citiesForVerify = bundle.assets.citiesGeojson.data;
   const worldForVerify = bundle.data.world;
+  const bundleSupply = supplyReportFor(worldForVerify);
   const buildFacts = buildMapFacts({ regions: regionsForVerify, world: worldForVerify });
   const measure = mapMeasureOf(bundle.data.world.projection);
 
@@ -1163,6 +1383,16 @@ const verifyIsolated = async (built) => {
       uniqueNames: new Set(bundleUnits.map((unit) => unit.name)).size === bundleUnits.length,
       authored: bundleUnits,
     },
+    supply: {
+      expected: EXPECTED_SUPPLY,
+      expectedKeys: EXPECTED_KEYS,
+      rules: worldForVerify.supplyRules ?? null,
+      keySettlements: worldForVerify.keySettlements ?? null,
+      keys: flattenKeySettlements(worldForVerify),
+      bundle: bundleSupply,
+      served: null,
+      normalized: null,
+    },
     isolated: {},
     checks: [],
     passed: false,
@@ -1172,6 +1402,7 @@ const verifyIsolated = async (built) => {
       "The isolated server and its temp data dir (analysis/test-range-verify-data under the workspace root, port 3031) are stopped and removed by this script; port 3022 and analysis/emutopia-data are never touched.",
       "No live server, live save or scenario outside scenarios/tiny-planet-test-range is modified. Importing into a live server is a separate manual step: POST the bundle JSON to /api/scenarios/import, or use the library's Import Scenario control.",
       "world.worldRules carries economy mode 'off' exactly as specified. The engine's normalizeWorldRules (src/engine/economy/schema.js) knows the inactive mode as 'narrative' and coerces an unknown 'off' to its default 'constrained' on read; because the scenario also ships no economyDefinition and no runtime economy state, the ledger still never runs. The raw served world keeps mode 'off'.",
+      "Stage 2 supply registry: all 4 cities are key settlements (one per region, key-<cityId>, ownerCode from the region owner, administrative flag on Redport and Bluehaven), and world.supplyRules is { version: 1, flatCityYield: 120, startingStockOverrides: { Redland: 720, Blueland: 720 }, startingManpowerOverrides: { Redland: 8500, Blueland: 7500 } }. Yields (240 each: 2 cities x 120, no facilities because the scenario has no economyDefinition), upkeep (240 each: 10 x echelon weight x class upkeep for the 16 land formations; 24 ships at 0), manpower (8,500 / 7,500 from population/100) and starting stock (720 override, also 3 x 240) are recomputed independently by the build script and checked against the contract figures in verification.json under supply; the served game world and the client's normalizeWorldState are checked to carry the same registry.",
     ],
   };
 
@@ -1241,6 +1472,16 @@ const verifyIsolated = async (built) => {
     const servedColors = servedColorsResponse.json;
     const servedFacts = buildMapFacts({ regions: servedRegions, world: gameWorld });
     const normalizedWorld = normalizeWorldState(gameWorld);
+    verification.supply.served = {
+      keySettlements: gameWorld.keySettlements ?? null,
+      supplyRules: gameWorld.supplyRules ?? null,
+      report: supplyReportFor(gameWorld),
+    };
+    verification.supply.normalized = {
+      keySettlements: normalizedWorld.keySettlements ?? null,
+      supplyRules: normalizedWorld.supplyRules ?? null,
+      report: supplyReportFor(normalizedWorld),
+    };
 
     const regionSummary = (facts) => Object.fromEntries(facts.regionIds.map((id) => [id, {
       name: facts.regions[id].name, owner: facts.regions[id].owner, typeId: facts.regions[id].typeId, isWater: facts.regions[id].isWater,
@@ -1613,6 +1854,131 @@ const runChecks = (verification, buildFacts, servedFacts, servedRegions, servedC
       && sameJson(runtime.background, { kind: "plain" }) && runtime.customRegions === true && runtime.customCities === true
       && sameJson(runtime.ownerCodes, ["Blueland", "Redland"]) && runtime.hasEconomyDefinition === false && runtime.runtimeEconomyPresent === false,
     JSON.stringify({ worldRules: runtime.worldRules, normalizedWorldRules: runtime.normalizedWorld.worldRules, projection: runtime.projection, background: runtime.background, ownerCodes: runtime.ownerCodes }));
+
+  // ---- Stage 2 supply registry: key settlements, rules, yields, upkeep -------
+  const supply = verification.supply;
+  const expectedRules = { version: 1, flatCityYield: 120, startingStockOverrides: { Redland: 720, Blueland: 720 }, startingManpowerOverrides: { Redland: 8500, Blueland: 7500 } };
+  const servedSupply = supply.served ?? {};
+  const normalizedSupply = supply.normalized ?? {};
+  const bundleKeys = supply.keys;
+  const servedKeys = flattenKeySettlements({ keySettlements: servedSupply.keySettlements ?? {} });
+  const normalizedKeys = flattenKeySettlements({ keySettlements: normalizedSupply.keySettlements ?? {} });
+  const bundleKeyMap = supply.keySettlements ?? {};
+  const servedKeyMap = servedSupply.keySettlements ?? {};
+  const keyMapShapeOk = (keyMap) => Object.keys(keyMap).length === 4
+    && Object.entries(keyMap).every(([regionId, rows]) => Array.isArray(rows) && rows.length === 1 && rows.every((row) => row.regionId === regionId && row.kind === "city" && row.city === row.name));
+  const coordsById = (rows) => Object.fromEntries(rows.map((row) => [row.id, [row.lng, row.lat]]));
+  const keyCoordsMatchCities = bundleKeys.every((row) => {
+    const city = cityRows.find((entry) => entry.city === row.city);
+    return Boolean(city) && city.lng === row.lng && city.lat === row.lat && city.regionId === row.regionId;
+  });
+  const keyOwnerMatchesRegion = bundleKeys.every((row) => servedFacts.regions[row.regionId]?.owner === row.ownerCode);
+
+  add("key settlements: all 4 cities as one key per region — Redport (RED-W, admin, 540,000), Redford (RED-E, 310,000), Bluehaven (BLU-W, admin, 470,000), Bluestone (BLU-E, 280,000); ids key-<cityId>, ownerCode Redland/Blueland, city coordinates; identical in bundle, served game world and normalizeWorldState",
+    bundleKeys.length === 4 && EXPECTED_KEYS.length === 4
+      && keySignature(bundleKeys) === expectedKeySignature
+      && keySignature(servedKeys) === expectedKeySignature
+      && keySignature(normalizedKeys) === expectedKeySignature
+      && keyMapShapeOk(bundleKeyMap) && keyMapShapeOk(servedKeyMap)
+      && keyCoordsMatchCities && keyOwnerMatchesRegion
+      && sameJson(coordsById(servedKeys), coordsById(bundleKeys))
+      && sameJson(coordsById(normalizedKeys), coordsById(bundleKeys))
+      && bundleKeys.filter((row) => row.administrative).length === 2
+      && POLITY_ORDER.every((name) => bundleKeys.filter((row) => row.ownerCode === name).length === 2),
+    JSON.stringify({
+      count: bundleKeys.length,
+      regions: Object.keys(bundleKeyMap).length,
+      keys: bundleKeys.map((row) => `${row.id}:${row.name}@${row.regionId}${row.administrative ? "*" : ""}(${row.population},${row.ownerCode})`),
+      servedMatchesBundle: keySignature(servedKeys) === keySignature(bundleKeys),
+      normalizedMatchesBundle: keySignature(normalizedKeys) === keySignature(bundleKeys),
+      coordsMatchCities: keyCoordsMatchCities,
+      ownerMatchesRegion: keyOwnerMatchesRegion,
+      adminCount: bundleKeys.filter((row) => row.administrative).length,
+    }));
+
+  const rulesExact = (rules) => sameJson(rules, expectedRules);
+  // normalizeWorldState merges the rules onto canonical defaults, so the
+  // normalized world is checked for meaning rather than for the raw shape.
+  const sameMap = (a, b) => sameJson(
+    Object.entries(a ?? {}).sort(([left], [right]) => left.localeCompare(right)),
+    Object.entries(b ?? {}).sort(([left], [right]) => left.localeCompare(right)),
+  );
+  const rulesSemantic = (rules) => Boolean(rules) && typeof rules === "object"
+    && Number(rules.version ?? 1) === 1 && Number(rules.flatCityYield) === 120
+    && sameMap(rules.startingStockOverrides, { Redland: 720, Blueland: 720 })
+    && sameMap(rules.startingManpowerOverrides, { Redland: 8500, Blueland: 7500 });
+  const stockMatches = (report) => POLITY_ORDER.every((name) => {
+    const actual = report?.polities?.[name];
+    const expected = EXPECTED_SUPPLY[name];
+    return Boolean(actual) && actual.stock === expected.stock && actual.cap === expected.cap
+      && actual.stockDerived === Math.round(expected.dailyYield * 3) && actual.stockOverride === 720
+      && actual.stock === 720 && actual.manpowerOverride === expected.manpower
+      && actual.manpower === expected.manpower;
+  });
+  add("supply rules: world.supplyRules is exactly { version: 1, flatCityYield: 120, startingStockOverrides: { Redland: 720, Blueland: 720 }, startingManpowerOverrides: { Redland: 8500, Blueland: 7500 } } in the bundle and served world (the normalized world keeps flat yield 120 and both overrides); starting stock 720 each (override, also 3 x 240), cap 720, manpower pools 8,500 / 7,500",
+    rulesExact(supply.rules) && rulesExact(servedSupply.supplyRules) && rulesSemantic(normalizedSupply.supplyRules)
+      && stockMatches(supply.bundle) && stockMatches(servedSupply.report) && stockMatches(normalizedSupply.report),
+    JSON.stringify({
+      bundle: supply.rules,
+      served: servedSupply.supplyRules,
+      normalized: normalizedSupply.supplyRules,
+      stock: Object.fromEntries(POLITY_ORDER.map((name) => [name, { yield: supply.bundle.polities[name]?.dailyYield, stockDerived: supply.bundle.polities[name]?.stockDerived, stockOverride: supply.bundle.polities[name]?.stockOverride, stock: supply.bundle.polities[name]?.stock, cap: supply.bundle.polities[name]?.cap, manpower: supply.bundle.polities[name]?.manpower }])),
+    }));
+
+  const supplyNumbersMatch = (report) => POLITY_ORDER.every((name) => {
+    const actual = report?.polities?.[name];
+    const expected = EXPECTED_SUPPLY[name];
+    if (!actual) return false;
+    return actual.cityCount === expected.cityCount && actual.cityYield === expected.cityYield
+      && actual.facilityCount === expected.facilityCount && actual.facilityYield === expected.facilityYield
+      && actual.dailyYield === expected.dailyYield && actual.dailyYield === actual.cityYield + actual.facilityYield
+      && actual.manpower === expected.manpower && actual.manpowerContribution === expected.manpower;
+  });
+  add("computed daily yield and manpower match the contract on the bundle, served and normalized worlds: 240 each side (2 cities x flat 120, no facilities, no economy definition) against upkeep 240; manpower 8,500 (Redland, pop 850,000) and 7,500 (Blueland, pop 750,000)",
+    supplyNumbersMatch(supply.bundle) && supplyNumbersMatch(servedSupply.report) && supplyNumbersMatch(normalizedSupply.report),
+    JSON.stringify(Object.fromEntries(POLITY_ORDER.map((name) => {
+      const actual = supply.bundle.polities[name];
+      return [name, {
+        cities: actual?.cityCount,
+        cityYield: actual?.cityYield,
+        facilityYield: actual?.facilityYield,
+        facilityByType: actual?.facilityByType,
+        dailyYield: actual?.dailyYield,
+        upkeep: actual?.upkeep,
+        net: actual?.net,
+        population: actual?.population,
+        manpower: actual?.manpower,
+        expected: EXPECTED_SUPPLY[name],
+        servedEqual: servedSupply.report?.polities?.[name]?.dailyYield === actual?.dailyYield && servedSupply.report?.polities?.[name]?.manpower === actual?.manpower,
+        normalizedEqual: normalizedSupply.report?.polities?.[name]?.dailyYield === actual?.dailyYield && normalizedSupply.report?.polities?.[name]?.manpower === actual?.manpower,
+      }];
+    }))));
+
+  const upkeepMatches = (report) => {
+    if (!report) return false;
+    const expectedUnitUpkeep = {
+      "red-1st-rifles": 10, "red-border-irregulars": 8, "red-1st-armoured": 16, "red-2nd-mechanised": 15,
+      "red-3rd-brigade": 30, "red-1st-armoured-division": 144, "red-7th-artillery": 12, "red-capital-garrison": 5,
+    };
+    return POLITY_ORDER.every((name) => {
+      const polity = report.polities?.[name];
+      if (!polity || polity.upkeep !== 240) return false;
+      const landUnits = polity.units.filter((unit) => unit.type !== "naval");
+      const navalUnits = polity.units.filter((unit) => unit.type === "naval");
+      if (landUnits.length !== 8 || navalUnits.length !== 12) return false;
+      if (!landUnits.every((unit) => unit.upkeep > 0) || !navalUnits.every((unit) => unit.upkeep === 0)) return false;
+      if (name === "Redland") {
+        return Object.entries(expectedUnitUpkeep).every(([id, upkeep]) => polity.units.find((unit) => unit.id === id)?.upkeep === upkeep);
+      }
+      return true;
+    });
+  };
+  add("computed daily upkeep matches the contract on the bundle, served and normalized worlds: 240 per side (battalions 10/8/16/15, brigade 30, armoured division 144, artillery 12, garrison 5 = 240; all 12 ships per side cost 0); net 0",
+    upkeepMatches(supply.bundle) && upkeepMatches(servedSupply.report) && upkeepMatches(normalizedSupply.report),
+    JSON.stringify(Object.fromEntries(POLITY_ORDER.map((name) => {
+      const actual = supply.bundle.polities[name];
+      return [name, { upkeep: actual?.upkeep, net: actual?.net, expected: EXPECTED_SUPPLY[name].upkeep, units: actual?.units.filter((unit) => unit.type !== "naval").map((unit) => `${unit.id}:${unit.upkeep}`), navalUpkeep: actual?.units.filter((unit) => unit.type === "naval").reduce((sum, unit) => sum + unit.upkeep, 0) }];
+    }))));
 
   function cityRow(name) {
     return cityRows.find((row) => row.city === name) ?? null;

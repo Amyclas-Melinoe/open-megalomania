@@ -116,6 +116,17 @@ export const MAP_LAYER_ORDER = [
   // Draped standing-order lines belong above map cartography but below symbols.
   "units-heading",
   "units-station",
+  // Operational land layer (OperationalLayers.jsx, fronts-off games): zones of
+  // control, engagement zones/contact marks and key settlements sit over the
+  // map fills and cities, under polity labels and unit counters.
+  "operational-zoc-fill",
+  "operational-zoc-line",
+  "operational-engagement-fill",
+  "operational-engagement-zone",
+  "operational-contact-points",
+  "operational-contact-labels",
+  "operational-settlements",
+  "operational-settlement-labels",
 
   // Political labels.
   "country-curved-labels",

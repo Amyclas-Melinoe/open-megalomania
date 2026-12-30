@@ -1,0 +1,520 @@
+{
+  "ok": true,
+  "error": null,
+  "noticeId": "2026-12-operations-and-supply",
+  "steps": [
+    {
+      "name": "notice-desktop-1.png",
+      "file": "analysis\\stage12-ui\\notice-desktop-1.png"
+    },
+    {
+      "name": "notice-desktop-2.png",
+      "file": "analysis\\stage12-ui\\notice-desktop-2.png"
+    },
+    {
+      "name": "notice-desktop-3.png",
+      "file": "analysis\\stage12-ui\\notice-desktop-3.png"
+    },
+    {
+      "name": "notice-phone-1.png",
+      "file": "analysis\\stage12-ui\\notice-phone-1.png"
+    },
+    {
+      "name": "notice-phone-2.png",
+      "file": "analysis\\stage12-ui\\notice-phone-2.png"
+    },
+    {
+      "name": "notice-phone-3.png",
+      "file": "analysis\\stage12-ui\\notice-phone-3.png"
+    },
+    {
+      "name": "notice-phone-reduced-motion.png",
+      "file": "analysis\\stage12-ui\\notice-phone-reduced-motion.png"
+    },
+    {
+      "name": "notice-phone-reduced-motion-supply.png",
+      "file": "analysis\\stage12-ui\\notice-phone-reduced-motion-supply.png"
+    }
+  ],
+  "consoleErrors": [],
+  "desktop": [
+    {
+      "ariaLabel": "The Front Line Comes Alive",
+      "text": "MAJOR UPDATE · DECEMBER 30, 2026 The Front Line Comes Alive YOUR FORMATIONS NOW FIGHT WHERE YOU SEND THEM Land battles are no longer settled somewhere off the map. Order your formations to attack, and they meet the enemy, hold a line and wear each other down on the map itself. CONTACT ON THE MAP Infantry, irregular, armour and mechanized formations each hold a zone of control, and enemy formations that meet on the map start a fight. Order a formation to Attack an enemy unit and it marches to the fight; a formation on the Move stops when it meets the enemy. Formations that clash form one battle: a front line holds up to nine battalions' worth, the rest wait in reserve, and nearby friends add support. THE COST OF BATTLE Battles wear both sides down over days; the weaker side gives ground, can be pushed back and may break and rout. Order a formation to Withdraw: it pulls back beyond the enemy's reach, takes heavier losses and cannot move or attack for twelve hours. A formation caught in a battle is engaged: it cannot march away until the fight ends or it withdraws. ‹ › SKIP NEXT",
+      "lines": [
+        "Infantry, irregular, armour and mechanized formations each hold a zone of control, and enemy formations that meet on the map start a fight.",
+        "Order a formation to Attack an enemy unit and it marches to the fight; a formation on the Move stops when it meets the enemy.",
+        "Formations that clash form one battle: a front line holds up to nine battalions' worth, the rest wait in reserve, and nearby friends add support.",
+        "Battles wear both sides down over days; the weaker side gives ground, can be pushed back and may break and rout.",
+        "Order a formation to Withdraw: it pulls back beyond the enemy's reach, takes heavier losses and cannot move or attack for twelve hours.",
+        "A formation caught in a battle is engaged: it cannot march away until the fight ends or it withdraws."
+      ],
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Previous",
+          "disabled": true
+        },
+        {
+          "text": "",
+          "aria": "The Front Line Comes Alive",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "A War You Choose to Start",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Supply Wins Wars",
+          "disabled": false
+        },
+        {
+          "text": "›",
+          "aria": "Next",
+          "disabled": false
+        },
+        {
+          "text": "Skip",
+          "aria": "",
+          "disabled": false
+        },
+        {
+          "text": "Next",
+          "aria": "",
+          "disabled": false
+        }
+      ],
+      "plate": {
+        "width": 992,
+        "height": 641,
+        "left": 216,
+        "right": 1208,
+        "top": 107,
+        "bottom": 748
+      },
+      "scene": {
+        "width": 927,
+        "height": 209
+      },
+      "titleFont": "\"Segoe UI\", \"Helvetica Neue\", Arial, system-ui, sans-serif",
+      "innerWidth": 1424,
+      "innerHeight": 905,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "pageScrollHeight": 641,
+      "pageClientHeight": 641,
+      "banner": 1,
+      "expectedTitle": "The Front Line Comes Alive",
+      "titleOk": true,
+      "sections": 6
+    },
+    {
+      "ariaLabel": "A War You Choose to Start",
+      "text": "MAJOR UPDATE · DECEMBER 30, 2026 A War You Choose to Start ATTACK, HOLD, MOVE — AND NO WAR BEHIND YOUR BACK Emutopia vs Kiwiland and Tiny Planet both start at peace. War now begins only when you order an attack on another country's formation, and the game asks you first. DECLARING WAR Select one of your land formations, choose Attack, then click an enemy land formation on the map to send it in. If the two countries are at peace, a confirmation asks whether to open war; cancel and your formation stays where it is. Confirm and war begins between the two countries, with your formation committed to the attack. HOLDING THE LINE Hold position keeps a formation in place; in a battle it stays on the line and fights on the defensive. Move still marches a formation across the map; if it meets the enemy it stops at the contact line and fights. A routed formation falls back and sits out the rest of that time skip. ‹ › SKIP NEXT",
+      "lines": [
+        "Select one of your land formations, choose Attack, then click an enemy land formation on the map to send it in.",
+        "If the two countries are at peace, a confirmation asks whether to open war; cancel and your formation stays where it is.",
+        "Confirm and war begins between the two countries, with your formation committed to the attack.",
+        "Hold position keeps a formation in place; in a battle it stays on the line and fights on the defensive.",
+        "Move still marches a formation across the map; if it meets the enemy it stops at the contact line and fights.",
+        "A routed formation falls back and sits out the rest of that time skip."
+      ],
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Previous",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "The Front Line Comes Alive",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "A War You Choose to Start",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Supply Wins Wars",
+          "disabled": false
+        },
+        {
+          "text": "›",
+          "aria": "Next",
+          "disabled": false
+        },
+        {
+          "text": "Skip",
+          "aria": "",
+          "disabled": false
+        },
+        {
+          "text": "Next",
+          "aria": "",
+          "disabled": false
+        }
+      ],
+      "plate": {
+        "width": 992,
+        "height": 641,
+        "left": 216,
+        "right": 1208,
+        "top": 107,
+        "bottom": 748
+      },
+      "scene": {
+        "width": 927,
+        "height": 209
+      },
+      "titleFont": "\"Segoe UI\", \"Helvetica Neue\", Arial, system-ui, sans-serif",
+      "innerWidth": 1424,
+      "innerHeight": 905,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "pageScrollHeight": 641,
+      "pageClientHeight": 641,
+      "banner": 2,
+      "expectedTitle": "A War You Choose to Start",
+      "titleOk": true,
+      "sections": 6
+    },
+    {
+      "ariaLabel": "Supply Wins Wars",
+      "text": "MAJOR UPDATE · DECEMBER 30, 2026 Supply Wins Wars STOCK, UPKEEP, READINESS AND THE PEOPLE WHO FILL THE RANKS Every formation eats, and every replacement is a person. The new Supply & Manpower panel shows what you have, what you owe, and how close each formation is to breaking. SUPPLY AND READINESS A new Supply & Manpower button opens your stock, daily supply from key settlements and facilities, daily upkeep for every formation, and your manpower pool. If upkeep outruns supply, stock falls and formations lose readiness; formations resting out of contact recover it day by day. A formation at 60% readiness or below is marked combat ineffective: it cannot attack and fights weaker, but it can still hold, move or withdraw. A formation whose readiness reaches zero loses strength every day until it recovers. RAISING AND REINFORCING Raise a new formation at one of your own key settlements: infantry, irregular, armour, mechanized, artillery or garrison, as a battalion, brigade or division. Each new formation costs manpower — a thousand per battalion, three thousand per brigade, nine thousand per division — from your pool. Reinforce an under-strength land formation to restore its strength, paying in manpower for the replacements it needs. Your manpower pool reflects the people of the key settlements you control; what you spend is not replaced until that pool grows. SEEING IT ON THE MAP Zones of control, battle zones and contact points are drawn on the map; the Supply overlay adds key settlements coloured by who holds them. Select a formation to see its readiness, daily upkeep and supply state on its card. The Supply & Manpower panel lists your sources and every formation's readiness, and lets you raise new formations on the spot. ‹ › TAKE COMMAND",
+      "lines": [
+        "A new Supply & Manpower button opens your stock, daily supply from key settlements and facilities, daily upkeep for every formation, and your manpower pool.",
+        "If upkeep outruns supply, stock falls and formations lose readiness; formations resting out of contact recover it day by day.",
+        "A formation at 60% readiness or below is marked combat ineffective: it cannot attack and fights weaker, but it can still hold, move or withdraw.",
+        "A formation whose readiness reaches zero loses strength every day until it recovers.",
+        "Raise a new formation at one of your own key settlements: infantry, irregular, armour, mechanized, artillery or garrison, as a battalion, brigade or division.",
+        "Each new formation costs manpower — a thousand per battalion, three thousand per brigade, nine thousand per division — from your pool.",
+        "Reinforce an under-strength land formation to restore its strength, paying in manpower for the replacements it needs.",
+        "Your manpower pool reflects the people of the key settlements you control; what you spend is not replaced until that pool grows.",
+        "Zones of control, battle zones and contact points are drawn on the map; the Supply overlay adds key settlements coloured by who holds them.",
+        "Select a formation to see its readiness, daily upkeep and supply state on its card.",
+        "The Supply & Manpower panel lists your sources and every formation's readiness, and lets you raise new formations on the spot."
+      ],
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Previous",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "The Front Line Comes Alive",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "A War You Choose to Start",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Supply Wins Wars",
+          "disabled": false
+        },
+        {
+          "text": "›",
+          "aria": "Next",
+          "disabled": true
+        },
+        {
+          "text": "Take command",
+          "aria": "",
+          "disabled": false
+        }
+      ],
+      "plate": {
+        "width": 992,
+        "height": 795,
+        "left": 216,
+        "right": 1208,
+        "top": 30,
+        "bottom": 825
+      },
+      "scene": {
+        "width": 927,
+        "height": 209
+      },
+      "titleFont": "\"Segoe UI\", \"Helvetica Neue\", Arial, system-ui, sans-serif",
+      "innerWidth": 1424,
+      "innerHeight": 905,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "pageScrollHeight": 795,
+      "pageClientHeight": 795,
+      "banner": 3,
+      "expectedTitle": "Supply Wins Wars",
+      "titleOk": true,
+      "sections": 11
+    }
+  ],
+  "phone": [
+    {
+      "ariaLabel": "The Front Line Comes Alive",
+      "text": "MAJOR UPDATE · DECEMBER 30, 2026 The Front Line Comes Alive YOUR FORMATIONS NOW FIGHT WHERE YOU SEND THEM Land battles are no longer settled somewhere off the map. Order your formations to attack, and they meet the enemy, hold a line and wear each other down on the map itself. CONTACT ON THE MAP Infantry, irregular, armour and mechanized formations each hold a zone of control, and enemy formations that meet on the map start a fight. Order a formation to Attack an enemy unit and it marches to the fight; a formation on the Move stops when it meets the enemy. Formations that clash form one battle: a front line holds up to nine battalions' worth, the rest wait in reserve, and nearby friends add support. THE COST OF BATTLE Battles wear both sides down over days; the weaker side gives ground, can be pushed back and may break and rout. Order a formation to Withdraw: it pulls back beyond the enemy's reach, takes heavier losses and cannot move or attack for twelve hours. A formation caught in a battle is engaged: it cannot march away until the fight ends or it withdraws. ‹ › SKIP NEXT",
+      "lines": [
+        "Infantry, irregular, armour and mechanized formations each hold a zone of control, and enemy formations that meet on the map start a fight.",
+        "Order a formation to Attack an enemy unit and it marches to the fight; a formation on the Move stops when it meets the enemy.",
+        "Formations that clash form one battle: a front line holds up to nine battalions' worth, the rest wait in reserve, and nearby friends add support.",
+        "Battles wear both sides down over days; the weaker side gives ground, can be pushed back and may break and rout.",
+        "Order a formation to Withdraw: it pulls back beyond the enemy's reach, takes heavier losses and cannot move or attack for twelve hours.",
+        "A formation caught in a battle is engaged: it cannot march away until the fight ends or it withdraws."
+      ],
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Previous",
+          "disabled": true
+        },
+        {
+          "text": "",
+          "aria": "The Front Line Comes Alive",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "A War You Choose to Start",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Supply Wins Wars",
+          "disabled": false
+        },
+        {
+          "text": "›",
+          "aria": "Next",
+          "disabled": false
+        },
+        {
+          "text": "Skip",
+          "aria": "",
+          "disabled": false
+        },
+        {
+          "text": "Next",
+          "aria": "",
+          "disabled": false
+        }
+      ],
+      "plate": {
+        "width": 343,
+        "height": 1007,
+        "left": 16,
+        "right": 359,
+        "top": 16,
+        "bottom": 1023
+      },
+      "scene": {
+        "width": 302,
+        "height": 148
+      },
+      "titleFont": "\"Segoe UI\", \"Helvetica Neue\", Arial, system-ui, sans-serif",
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "pageScrollHeight": 1007,
+      "pageClientHeight": 730,
+      "banner": 1,
+      "expectedTitle": "The Front Line Comes Alive",
+      "titleOk": true
+    },
+    {
+      "ariaLabel": "A War You Choose to Start",
+      "text": "MAJOR UPDATE · DECEMBER 30, 2026 A War You Choose to Start ATTACK, HOLD, MOVE — AND NO WAR BEHIND YOUR BACK Emutopia vs Kiwiland and Tiny Planet both start at peace. War now begins only when you order an attack on another country's formation, and the game asks you first. DECLARING WAR Select one of your land formations, choose Attack, then click an enemy land formation on the map to send it in. If the two countries are at peace, a confirmation asks whether to open war; cancel and your formation stays where it is. Confirm and war begins between the two countries, with your formation committed to the attack. HOLDING THE LINE Hold position keeps a formation in place; in a battle it stays on the line and fights on the defensive. Move still marches a formation across the map; if it meets the enemy it stops at the contact line and fights. A routed formation falls back and sits out the rest of that time skip. ‹ › SKIP NEXT",
+      "lines": [
+        "Select one of your land formations, choose Attack, then click an enemy land formation on the map to send it in.",
+        "If the two countries are at peace, a confirmation asks whether to open war; cancel and your formation stays where it is.",
+        "Confirm and war begins between the two countries, with your formation committed to the attack.",
+        "Hold position keeps a formation in place; in a battle it stays on the line and fights on the defensive.",
+        "Move still marches a formation across the map; if it meets the enemy it stops at the contact line and fights.",
+        "A routed formation falls back and sits out the rest of that time skip."
+      ],
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Previous",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "The Front Line Comes Alive",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "A War You Choose to Start",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Supply Wins Wars",
+          "disabled": false
+        },
+        {
+          "text": "›",
+          "aria": "Next",
+          "disabled": false
+        },
+        {
+          "text": "Skip",
+          "aria": "",
+          "disabled": false
+        },
+        {
+          "text": "Next",
+          "aria": "",
+          "disabled": false
+        }
+      ],
+      "plate": {
+        "width": 343,
+        "height": 932,
+        "left": 16,
+        "right": 359,
+        "top": 16,
+        "bottom": 948
+      },
+      "scene": {
+        "width": 302,
+        "height": 148
+      },
+      "titleFont": "\"Segoe UI\", \"Helvetica Neue\", Arial, system-ui, sans-serif",
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "pageScrollHeight": 932,
+      "pageClientHeight": 730,
+      "banner": 2,
+      "expectedTitle": "A War You Choose to Start",
+      "titleOk": true
+    },
+    {
+      "ariaLabel": "Supply Wins Wars",
+      "text": "MAJOR UPDATE · DECEMBER 30, 2026 Supply Wins Wars STOCK, UPKEEP, READINESS AND THE PEOPLE WHO FILL THE RANKS Every formation eats, and every replacement is a person. The new Supply & Manpower panel shows what you have, what you owe, and how close each formation is to breaking. SUPPLY AND READINESS A new Supply & Manpower button opens your stock, daily supply from key settlements and facilities, daily upkeep for every formation, and your manpower pool. If upkeep outruns supply, stock falls and formations lose readiness; formations resting out of contact recover it day by day. A formation at 60% readiness or below is marked combat ineffective: it cannot attack and fights weaker, but it can still hold, move or withdraw. A formation whose readiness reaches zero loses strength every day until it recovers. RAISING AND REINFORCING Raise a new formation at one of your own key settlements: infantry, irregular, armour, mechanized, artillery or garrison, as a battalion, brigade or division. Each new formation costs manpower — a thousand per battalion, three thousand per brigade, nine thousand per division — from your pool. Reinforce an under-strength land formation to restore its strength, paying in manpower for the replacements it needs. Your manpower pool reflects the people of the key settlements you control; what you spend is not replaced until that pool grows. SEEING IT ON THE MAP Zones of control, battle zones and contact points are drawn on the map; the Supply overlay adds key settlements coloured by who holds them. Select a formation to see its readiness, daily upkeep and supply state on its card. The Supply & Manpower panel lists your sources and every formation's readiness, and lets you raise new formations on the spot. ‹ › TAKE COMMAND",
+      "lines": [
+        "A new Supply & Manpower button opens your stock, daily supply from key settlements and facilities, daily upkeep for every formation, and your manpower pool.",
+        "If upkeep outruns supply, stock falls and formations lose readiness; formations resting out of contact recover it day by day.",
+        "A formation at 60% readiness or below is marked combat ineffective: it cannot attack and fights weaker, but it can still hold, move or withdraw.",
+        "A formation whose readiness reaches zero loses strength every day until it recovers.",
+        "Raise a new formation at one of your own key settlements: infantry, irregular, armour, mechanized, artillery or garrison, as a battalion, brigade or division.",
+        "Each new formation costs manpower — a thousand per battalion, three thousand per brigade, nine thousand per division — from your pool.",
+        "Reinforce an under-strength land formation to restore its strength, paying in manpower for the replacements it needs.",
+        "Your manpower pool reflects the people of the key settlements you control; what you spend is not replaced until that pool grows.",
+        "Zones of control, battle zones and contact points are drawn on the map; the Supply overlay adds key settlements coloured by who holds them.",
+        "Select a formation to see its readiness, daily upkeep and supply state on its card.",
+        "The Supply & Manpower panel lists your sources and every formation's readiness, and lets you raise new formations on the spot."
+      ],
+      "buttons": [
+        {
+          "text": "‹",
+          "aria": "Previous",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "The Front Line Comes Alive",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "A War You Choose to Start",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "aria": "Supply Wins Wars",
+          "disabled": false
+        },
+        {
+          "text": "›",
+          "aria": "Next",
+          "disabled": true
+        },
+        {
+          "text": "Take command",
+          "aria": "",
+          "disabled": false
+        }
+      ],
+      "plate": {
+        "width": 343,
+        "height": 1345,
+        "left": 16,
+        "right": 359,
+        "top": 16,
+        "bottom": 1361
+      },
+      "scene": {
+        "width": 302,
+        "height": 148
+      },
+      "titleFont": "\"Segoe UI\", \"Helvetica Neue\", Arial, system-ui, sans-serif",
+      "innerWidth": 375,
+      "innerHeight": 812,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "pageScrollHeight": 1345,
+      "pageClientHeight": 730,
+      "banner": 3,
+      "expectedTitle": "Supply Wins Wars",
+      "titleOk": true
+    }
+  ],
+  "reducedMotion": {
+    "reducedMotionMatches": true,
+    "dialogStill": true,
+    "animatedCount": 0,
+    "animationNames": [],
+    "svgShapes": 127,
+    "cratesLeft": [],
+    "firstHoldText": "display: block; height: 100%; width: 100%;|MAJOR UPDATE · DECEMBER 30, 2026\nThe Front Line Comes Alive\nYOUR FORMATIONS NOW "
+  },
+  "palette": {
+    "badGradients": 0,
+    "svgGradients": 0,
+    "elementsWithSvg": 6
+  },
+  "desktopClose": {
+    "clicked": true,
+    "dialogGone": true
+  },
+  "reducedMotionSupply": {
+    "animatedCount": 0,
+    "crates": [
+      {
+        "left": 124,
+        "top": 185,
+        "width": 10
+      },
+      {
+        "left": 162,
+        "top": 185,
+        "width": 10
+      },
+      {
+        "left": 200,
+        "top": 185,
+        "width": 10
+      }
+    ],
+    "svgShapes": 130
+  },
+  "summary": {
+    "desktopOk": true,
+    "phoneOk": true,
+    "motionOk": true,
+    "paletteOk": true,
+    "noErrors": true,
+    "closedByLastButton": true
+  }
+}

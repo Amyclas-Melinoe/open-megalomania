@@ -1,6 +1,6 @@
 {
   "schema": "open-megalomania-tiny-planet-test-range-verification/1",
-  "generatedAt": "2026-12-30T14:29:53.956Z",
+  "generatedAt": "2026-12-30T15:49:30.095Z",
   "scenario": {
     "id": "tiny-planet-test-range",
     "name": "Tiny Planet Test Range",
@@ -38,7 +38,7 @@
   },
   "bundle": {
     "path": "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\tiny-planet-test-range\\tiny-planet-test-range.bundle.json",
-    "bytes": 63618,
+    "bytes": 65409,
     "schema": "open-historia-scenario-bundle/2",
     "version": 2,
     "mode": "full",
@@ -1555,6 +1555,1927 @@
         "hasPayload": true
       }
     ]
+  },
+  "supply": {
+    "expected": {
+      "Redland": {
+        "cityCount": 2,
+        "cityYield": 240,
+        "facilityCount": 0,
+        "facilityYield": 0,
+        "dailyYield": 240,
+        "upkeep": 240,
+        "manpower": 8500,
+        "stock": 720,
+        "cap": 720
+      },
+      "Blueland": {
+        "cityCount": 2,
+        "cityYield": 240,
+        "facilityCount": 0,
+        "facilityYield": 0,
+        "dailyYield": 240,
+        "upkeep": 240,
+        "manpower": 7500,
+        "stock": 720,
+        "cap": 720
+      }
+    },
+    "expectedKeys": [
+      {
+        "id": "key-redport",
+        "name": "Redport",
+        "regionId": "RED-W",
+        "kind": "city",
+        "city": "Redport",
+        "population": 540000,
+        "administrative": true,
+        "ownerCode": "Redland"
+      },
+      {
+        "id": "key-redford",
+        "name": "Redford",
+        "regionId": "RED-E",
+        "kind": "city",
+        "city": "Redford",
+        "population": 310000,
+        "administrative": false,
+        "ownerCode": "Redland"
+      },
+      {
+        "id": "key-bluehaven",
+        "name": "Bluehaven",
+        "regionId": "BLU-W",
+        "kind": "city",
+        "city": "Bluehaven",
+        "population": 470000,
+        "administrative": true,
+        "ownerCode": "Blueland"
+      },
+      {
+        "id": "key-bluestone",
+        "name": "Bluestone",
+        "regionId": "BLU-E",
+        "kind": "city",
+        "city": "Bluestone",
+        "population": 280000,
+        "administrative": false,
+        "ownerCode": "Blueland"
+      }
+    ],
+    "rules": {
+      "version": 1,
+      "flatCityYield": 120,
+      "startingStockOverrides": {
+        "Redland": 720,
+        "Blueland": 720
+      },
+      "startingManpowerOverrides": {
+        "Redland": 8500,
+        "Blueland": 7500
+      }
+    },
+    "keySettlements": {
+      "RED-W": [
+        {
+          "id": "key-redport",
+          "name": "Redport",
+          "regionId": "RED-W",
+          "kind": "city",
+          "city": "Redport",
+          "lng": -17.5,
+          "lat": 0,
+          "population": 540000,
+          "administrative": true,
+          "ownerCode": "Redland"
+        }
+      ],
+      "RED-E": [
+        {
+          "id": "key-redford",
+          "name": "Redford",
+          "regionId": "RED-E",
+          "kind": "city",
+          "city": "Redford",
+          "lng": -5,
+          "lat": -0.25,
+          "population": 310000,
+          "administrative": false,
+          "ownerCode": "Redland"
+        }
+      ],
+      "BLU-W": [
+        {
+          "id": "key-bluehaven",
+          "name": "Bluehaven",
+          "regionId": "BLU-W",
+          "kind": "city",
+          "city": "Bluehaven",
+          "lng": 5,
+          "lat": 0.25,
+          "population": 470000,
+          "administrative": true,
+          "ownerCode": "Blueland"
+        }
+      ],
+      "BLU-E": [
+        {
+          "id": "key-bluestone",
+          "name": "Bluestone",
+          "regionId": "BLU-E",
+          "kind": "city",
+          "city": "Bluestone",
+          "lng": 17.5,
+          "lat": -0.25,
+          "population": 280000,
+          "administrative": false,
+          "ownerCode": "Blueland"
+        }
+      ]
+    },
+    "keys": [
+      {
+        "id": "key-redport",
+        "name": "Redport",
+        "regionId": "RED-W",
+        "kind": "city",
+        "city": "Redport",
+        "lng": -17.5,
+        "lat": 0,
+        "population": 540000,
+        "administrative": true,
+        "ownerCode": "Redland"
+      },
+      {
+        "id": "key-redford",
+        "name": "Redford",
+        "regionId": "RED-E",
+        "kind": "city",
+        "city": "Redford",
+        "lng": -5,
+        "lat": -0.25,
+        "population": 310000,
+        "administrative": false,
+        "ownerCode": "Redland"
+      },
+      {
+        "id": "key-bluehaven",
+        "name": "Bluehaven",
+        "regionId": "BLU-W",
+        "kind": "city",
+        "city": "Bluehaven",
+        "lng": 5,
+        "lat": 0.25,
+        "population": 470000,
+        "administrative": true,
+        "ownerCode": "Blueland"
+      },
+      {
+        "id": "key-bluestone",
+        "name": "Bluestone",
+        "regionId": "BLU-E",
+        "kind": "city",
+        "city": "Bluestone",
+        "lng": 17.5,
+        "lat": -0.25,
+        "population": 280000,
+        "administrative": false,
+        "ownerCode": "Blueland"
+      }
+    ],
+    "bundle": {
+      "rules": {
+        "version": 1,
+        "startingStockMultiplier": 3,
+        "flatCityYield": 120,
+        "startingStockOverrides": {
+          "Redland": 720,
+          "Blueland": 720
+        },
+        "startingManpowerOverrides": {
+          "Redland": 8500,
+          "Blueland": 7500
+        }
+      },
+      "control": {
+        "RED-W": {
+          "controller": "Redland",
+          "contested": false
+        },
+        "RED-E": {
+          "controller": "Redland",
+          "contested": false
+        },
+        "BLU-W": {
+          "controller": "Blueland",
+          "contested": false
+        },
+        "BLU-E": {
+          "controller": "Blueland",
+          "contested": false
+        }
+      },
+      "keys": [
+        {
+          "id": "key-redport",
+          "name": "Redport",
+          "regionId": "RED-W",
+          "kind": "city",
+          "city": "Redport",
+          "lng": -17.5,
+          "lat": 0,
+          "population": 540000,
+          "administrative": true,
+          "ownerCode": "Redland"
+        },
+        {
+          "id": "key-redford",
+          "name": "Redford",
+          "regionId": "RED-E",
+          "kind": "city",
+          "city": "Redford",
+          "lng": -5,
+          "lat": -0.25,
+          "population": 310000,
+          "administrative": false,
+          "ownerCode": "Redland"
+        },
+        {
+          "id": "key-bluehaven",
+          "name": "Bluehaven",
+          "regionId": "BLU-W",
+          "kind": "city",
+          "city": "Bluehaven",
+          "lng": 5,
+          "lat": 0.25,
+          "population": 470000,
+          "administrative": true,
+          "ownerCode": "Blueland"
+        },
+        {
+          "id": "key-bluestone",
+          "name": "Bluestone",
+          "regionId": "BLU-E",
+          "kind": "city",
+          "city": "Bluestone",
+          "lng": 17.5,
+          "lat": -0.25,
+          "population": 280000,
+          "administrative": false,
+          "ownerCode": "Blueland"
+        }
+      ],
+      "polities": {
+        "Redland": {
+          "cityCount": 2,
+          "cities": [
+            {
+              "id": "key-redport",
+              "name": "Redport",
+              "regionId": "RED-W",
+              "population": 540000,
+              "yield": 120
+            },
+            {
+              "id": "key-redford",
+              "name": "Redford",
+              "regionId": "RED-E",
+              "population": 310000,
+              "yield": 120
+            }
+          ],
+          "cityYield": 240,
+          "facilityCount": 0,
+          "facilities": [],
+          "facilityByType": {},
+          "facilityYield": 0,
+          "dailyYield": 240,
+          "units": [
+            {
+              "id": "red-1st-rifles",
+              "name": "1st Redland Rifles",
+              "type": "infantry",
+              "echelon": "battalion",
+              "maneuverClass": "infantry",
+              "strength": 100,
+              "upkeep": 10
+            },
+            {
+              "id": "red-border-irregulars",
+              "name": "Redland Frontier Irregulars",
+              "type": "infantry",
+              "echelon": "battalion",
+              "maneuverClass": "irregular",
+              "strength": 100,
+              "upkeep": 8
+            },
+            {
+              "id": "red-1st-armoured",
+              "name": "1st Redland Armoured",
+              "type": "armor",
+              "echelon": "battalion",
+              "maneuverClass": "armour",
+              "strength": 100,
+              "upkeep": 16
+            },
+            {
+              "id": "red-2nd-mechanised",
+              "name": "2nd Redland Mechanised",
+              "type": "armor",
+              "echelon": "battalion",
+              "maneuverClass": "mechanized",
+              "strength": 100,
+              "upkeep": 15
+            },
+            {
+              "id": "red-3rd-brigade",
+              "name": "3rd Redland Infantry Brigade",
+              "type": "infantry",
+              "echelon": "brigade",
+              "maneuverClass": "infantry",
+              "strength": 100,
+              "upkeep": 30
+            },
+            {
+              "id": "red-1st-armoured-division",
+              "name": "1st Redland Armoured Division",
+              "type": "armor",
+              "echelon": "division",
+              "maneuverClass": "armour",
+              "strength": 100,
+              "upkeep": 144
+            },
+            {
+              "id": "red-7th-artillery",
+              "name": "7th Redland Field Artillery",
+              "type": "artillery",
+              "echelon": "battalion",
+              "maneuverClass": "artillery",
+              "strength": 100,
+              "upkeep": 12
+            },
+            {
+              "id": "red-capital-garrison",
+              "name": "Redport Capital Garrison",
+              "type": "garrison",
+              "echelon": "battalion",
+              "maneuverClass": "garrison",
+              "strength": 100,
+              "upkeep": 5
+            },
+            {
+              "id": "red-carrier",
+              "name": "RNS Redoubt",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "red-arsenal-cruiser",
+              "name": "RNS Anvil",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "red-cruiser",
+              "name": "RNS Vigil",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "red-destroyer",
+              "name": "RNS Dart",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "red-frigate",
+              "name": "RNS Kestrel",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "red-attack-submarine",
+              "name": "RNS Pike",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "red-cruise-submarine",
+              "name": "RNS Harrier",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "red-ballistic-submarine",
+              "name": "RNS Sentinel",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "red-replenishment-ship",
+              "name": "RNS Provision",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "red-uav-carrier",
+              "name": "RNS Dronecrest",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "red-helicopter-carrier",
+              "name": "RNS Osprey",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "red-lst",
+              "name": "RNS Beachhead",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            }
+          ],
+          "upkeep": 240,
+          "population": 850000,
+          "manpowerContribution": 8500,
+          "manpowerOverride": 8500,
+          "manpower": 8500,
+          "stockDerived": 720,
+          "stockOverride": 720,
+          "stock": 720,
+          "cap": 720,
+          "net": 0
+        },
+        "Blueland": {
+          "cityCount": 2,
+          "cities": [
+            {
+              "id": "key-bluehaven",
+              "name": "Bluehaven",
+              "regionId": "BLU-W",
+              "population": 470000,
+              "yield": 120
+            },
+            {
+              "id": "key-bluestone",
+              "name": "Bluestone",
+              "regionId": "BLU-E",
+              "population": 280000,
+              "yield": 120
+            }
+          ],
+          "cityYield": 240,
+          "facilityCount": 0,
+          "facilities": [],
+          "facilityByType": {},
+          "facilityYield": 0,
+          "dailyYield": 240,
+          "units": [
+            {
+              "id": "blue-1st-infantry",
+              "name": "1st Blueland Infantry",
+              "type": "infantry",
+              "echelon": "battalion",
+              "maneuverClass": "infantry",
+              "strength": 100,
+              "upkeep": 10
+            },
+            {
+              "id": "blue-frontier-irregulars",
+              "name": "Blueland Frontier Irregulars",
+              "type": "infantry",
+              "echelon": "battalion",
+              "maneuverClass": "irregular",
+              "strength": 100,
+              "upkeep": 8
+            },
+            {
+              "id": "blue-1st-armoured",
+              "name": "1st Blueland Armoured",
+              "type": "armor",
+              "echelon": "battalion",
+              "maneuverClass": "armour",
+              "strength": 100,
+              "upkeep": 16
+            },
+            {
+              "id": "blue-2nd-mechanised",
+              "name": "2nd Blueland Mechanised",
+              "type": "armor",
+              "echelon": "battalion",
+              "maneuverClass": "mechanized",
+              "strength": 100,
+              "upkeep": 15
+            },
+            {
+              "id": "blue-4th-brigade",
+              "name": "4th Blueland Infantry Brigade",
+              "type": "infantry",
+              "echelon": "brigade",
+              "maneuverClass": "infantry",
+              "strength": 100,
+              "upkeep": 30
+            },
+            {
+              "id": "blue-1st-armoured-division",
+              "name": "1st Blueland Armoured Division",
+              "type": "armor",
+              "echelon": "division",
+              "maneuverClass": "armour",
+              "strength": 100,
+              "upkeep": 144
+            },
+            {
+              "id": "blue-8th-artillery",
+              "name": "8th Blueland Field Artillery",
+              "type": "artillery",
+              "echelon": "battalion",
+              "maneuverClass": "artillery",
+              "strength": 100,
+              "upkeep": 12
+            },
+            {
+              "id": "blue-capital-garrison",
+              "name": "Bluestone Capital Garrison",
+              "type": "garrison",
+              "echelon": "battalion",
+              "maneuverClass": "garrison",
+              "strength": 100,
+              "upkeep": 5
+            },
+            {
+              "id": "blue-carrier",
+              "name": "BNS Blue Horizon",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "blue-arsenal-cruiser",
+              "name": "BNS Hammer",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "blue-cruiser",
+              "name": "BNS Tempest",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "blue-destroyer",
+              "name": "BNS Sabre",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "blue-frigate",
+              "name": "BNS Petrel",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "blue-attack-submarine",
+              "name": "BNS Barracuda",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "blue-cruise-submarine",
+              "name": "BNS Marlin",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "blue-ballistic-submarine",
+              "name": "BNS Providence",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "blue-replenishment-ship",
+              "name": "BNS Sustainer",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "blue-uav-carrier",
+              "name": "BNS Skyward",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "blue-helicopter-carrier",
+              "name": "BNS Albatross",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            },
+            {
+              "id": "blue-lst",
+              "name": "BNS Landing",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": "naval",
+              "strength": 100,
+              "upkeep": 0
+            }
+          ],
+          "upkeep": 240,
+          "population": 750000,
+          "manpowerContribution": 7500,
+          "manpowerOverride": 7500,
+          "manpower": 7500,
+          "stockDerived": 720,
+          "stockOverride": 720,
+          "stock": 720,
+          "cap": 720,
+          "net": 0
+        }
+      }
+    },
+    "served": {
+      "keySettlements": {
+        "RED-W": [
+          {
+            "id": "key-redport",
+            "name": "Redport",
+            "regionId": "RED-W",
+            "kind": "city",
+            "city": "Redport",
+            "lng": -17.5,
+            "lat": 0,
+            "population": 540000,
+            "administrative": true,
+            "ownerCode": "Redland"
+          }
+        ],
+        "RED-E": [
+          {
+            "id": "key-redford",
+            "name": "Redford",
+            "regionId": "RED-E",
+            "kind": "city",
+            "city": "Redford",
+            "lng": -5,
+            "lat": -0.25,
+            "population": 310000,
+            "administrative": false,
+            "ownerCode": "Redland"
+          }
+        ],
+        "BLU-W": [
+          {
+            "id": "key-bluehaven",
+            "name": "Bluehaven",
+            "regionId": "BLU-W",
+            "kind": "city",
+            "city": "Bluehaven",
+            "lng": 5,
+            "lat": 0.25,
+            "population": 470000,
+            "administrative": true,
+            "ownerCode": "Blueland"
+          }
+        ],
+        "BLU-E": [
+          {
+            "id": "key-bluestone",
+            "name": "Bluestone",
+            "regionId": "BLU-E",
+            "kind": "city",
+            "city": "Bluestone",
+            "lng": 17.5,
+            "lat": -0.25,
+            "population": 280000,
+            "administrative": false,
+            "ownerCode": "Blueland"
+          }
+        ]
+      },
+      "supplyRules": {
+        "version": 1,
+        "flatCityYield": 120,
+        "startingStockOverrides": {
+          "Redland": 720,
+          "Blueland": 720
+        },
+        "startingManpowerOverrides": {
+          "Redland": 8500,
+          "Blueland": 7500
+        }
+      },
+      "report": {
+        "rules": {
+          "version": 1,
+          "startingStockMultiplier": 3,
+          "flatCityYield": 120,
+          "startingStockOverrides": {
+            "Redland": 720,
+            "Blueland": 720
+          },
+          "startingManpowerOverrides": {
+            "Redland": 8500,
+            "Blueland": 7500
+          }
+        },
+        "control": {
+          "RED-W": {
+            "controller": "Redland",
+            "contested": false
+          },
+          "RED-E": {
+            "controller": "Redland",
+            "contested": false
+          },
+          "BLU-W": {
+            "controller": "Blueland",
+            "contested": false
+          },
+          "BLU-E": {
+            "controller": "Blueland",
+            "contested": false
+          }
+        },
+        "keys": [
+          {
+            "id": "key-redport",
+            "name": "Redport",
+            "regionId": "RED-W",
+            "kind": "city",
+            "city": "Redport",
+            "lng": -17.5,
+            "lat": 0,
+            "population": 540000,
+            "administrative": true,
+            "ownerCode": "Redland"
+          },
+          {
+            "id": "key-redford",
+            "name": "Redford",
+            "regionId": "RED-E",
+            "kind": "city",
+            "city": "Redford",
+            "lng": -5,
+            "lat": -0.25,
+            "population": 310000,
+            "administrative": false,
+            "ownerCode": "Redland"
+          },
+          {
+            "id": "key-bluehaven",
+            "name": "Bluehaven",
+            "regionId": "BLU-W",
+            "kind": "city",
+            "city": "Bluehaven",
+            "lng": 5,
+            "lat": 0.25,
+            "population": 470000,
+            "administrative": true,
+            "ownerCode": "Blueland"
+          },
+          {
+            "id": "key-bluestone",
+            "name": "Bluestone",
+            "regionId": "BLU-E",
+            "kind": "city",
+            "city": "Bluestone",
+            "lng": 17.5,
+            "lat": -0.25,
+            "population": 280000,
+            "administrative": false,
+            "ownerCode": "Blueland"
+          }
+        ],
+        "polities": {
+          "Redland": {
+            "cityCount": 2,
+            "cities": [
+              {
+                "id": "key-redport",
+                "name": "Redport",
+                "regionId": "RED-W",
+                "population": 540000,
+                "yield": 120
+              },
+              {
+                "id": "key-redford",
+                "name": "Redford",
+                "regionId": "RED-E",
+                "population": 310000,
+                "yield": 120
+              }
+            ],
+            "cityYield": 240,
+            "facilityCount": 0,
+            "facilities": [],
+            "facilityByType": {},
+            "facilityYield": 0,
+            "dailyYield": 240,
+            "units": [
+              {
+                "id": "red-1st-rifles",
+                "name": "1st Redland Rifles",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 10
+              },
+              {
+                "id": "red-border-irregulars",
+                "name": "Redland Frontier Irregulars",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "irregular",
+                "strength": 100,
+                "upkeep": 8
+              },
+              {
+                "id": "red-1st-armoured",
+                "name": "1st Redland Armoured",
+                "type": "armor",
+                "echelon": "battalion",
+                "maneuverClass": "armour",
+                "strength": 100,
+                "upkeep": 16
+              },
+              {
+                "id": "red-2nd-mechanised",
+                "name": "2nd Redland Mechanised",
+                "type": "armor",
+                "echelon": "battalion",
+                "maneuverClass": "mechanized",
+                "strength": 100,
+                "upkeep": 15
+              },
+              {
+                "id": "red-3rd-brigade",
+                "name": "3rd Redland Infantry Brigade",
+                "type": "infantry",
+                "echelon": "brigade",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 30
+              },
+              {
+                "id": "red-1st-armoured-division",
+                "name": "1st Redland Armoured Division",
+                "type": "armor",
+                "echelon": "division",
+                "maneuverClass": "armour",
+                "strength": 100,
+                "upkeep": 144
+              },
+              {
+                "id": "red-7th-artillery",
+                "name": "7th Redland Field Artillery",
+                "type": "artillery",
+                "echelon": "battalion",
+                "maneuverClass": "artillery",
+                "strength": 100,
+                "upkeep": 12
+              },
+              {
+                "id": "red-capital-garrison",
+                "name": "Redport Capital Garrison",
+                "type": "garrison",
+                "echelon": "battalion",
+                "maneuverClass": "garrison",
+                "strength": 100,
+                "upkeep": 5
+              },
+              {
+                "id": "red-carrier",
+                "name": "RNS Redoubt",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-arsenal-cruiser",
+                "name": "RNS Anvil",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-cruiser",
+                "name": "RNS Vigil",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-destroyer",
+                "name": "RNS Dart",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-frigate",
+                "name": "RNS Kestrel",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-attack-submarine",
+                "name": "RNS Pike",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-cruise-submarine",
+                "name": "RNS Harrier",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-ballistic-submarine",
+                "name": "RNS Sentinel",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-replenishment-ship",
+                "name": "RNS Provision",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-uav-carrier",
+                "name": "RNS Dronecrest",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-helicopter-carrier",
+                "name": "RNS Osprey",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-lst",
+                "name": "RNS Beachhead",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              }
+            ],
+            "upkeep": 240,
+            "population": 850000,
+            "manpowerContribution": 8500,
+            "manpowerOverride": 8500,
+            "manpower": 8500,
+            "stockDerived": 720,
+            "stockOverride": 720,
+            "stock": 720,
+            "cap": 720,
+            "net": 0
+          },
+          "Blueland": {
+            "cityCount": 2,
+            "cities": [
+              {
+                "id": "key-bluehaven",
+                "name": "Bluehaven",
+                "regionId": "BLU-W",
+                "population": 470000,
+                "yield": 120
+              },
+              {
+                "id": "key-bluestone",
+                "name": "Bluestone",
+                "regionId": "BLU-E",
+                "population": 280000,
+                "yield": 120
+              }
+            ],
+            "cityYield": 240,
+            "facilityCount": 0,
+            "facilities": [],
+            "facilityByType": {},
+            "facilityYield": 0,
+            "dailyYield": 240,
+            "units": [
+              {
+                "id": "blue-1st-infantry",
+                "name": "1st Blueland Infantry",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 10
+              },
+              {
+                "id": "blue-frontier-irregulars",
+                "name": "Blueland Frontier Irregulars",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "irregular",
+                "strength": 100,
+                "upkeep": 8
+              },
+              {
+                "id": "blue-1st-armoured",
+                "name": "1st Blueland Armoured",
+                "type": "armor",
+                "echelon": "battalion",
+                "maneuverClass": "armour",
+                "strength": 100,
+                "upkeep": 16
+              },
+              {
+                "id": "blue-2nd-mechanised",
+                "name": "2nd Blueland Mechanised",
+                "type": "armor",
+                "echelon": "battalion",
+                "maneuverClass": "mechanized",
+                "strength": 100,
+                "upkeep": 15
+              },
+              {
+                "id": "blue-4th-brigade",
+                "name": "4th Blueland Infantry Brigade",
+                "type": "infantry",
+                "echelon": "brigade",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 30
+              },
+              {
+                "id": "blue-1st-armoured-division",
+                "name": "1st Blueland Armoured Division",
+                "type": "armor",
+                "echelon": "division",
+                "maneuverClass": "armour",
+                "strength": 100,
+                "upkeep": 144
+              },
+              {
+                "id": "blue-8th-artillery",
+                "name": "8th Blueland Field Artillery",
+                "type": "artillery",
+                "echelon": "battalion",
+                "maneuverClass": "artillery",
+                "strength": 100,
+                "upkeep": 12
+              },
+              {
+                "id": "blue-capital-garrison",
+                "name": "Bluestone Capital Garrison",
+                "type": "garrison",
+                "echelon": "battalion",
+                "maneuverClass": "garrison",
+                "strength": 100,
+                "upkeep": 5
+              },
+              {
+                "id": "blue-carrier",
+                "name": "BNS Blue Horizon",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-arsenal-cruiser",
+                "name": "BNS Hammer",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-cruiser",
+                "name": "BNS Tempest",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-destroyer",
+                "name": "BNS Sabre",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-frigate",
+                "name": "BNS Petrel",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-attack-submarine",
+                "name": "BNS Barracuda",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-cruise-submarine",
+                "name": "BNS Marlin",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-ballistic-submarine",
+                "name": "BNS Providence",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-replenishment-ship",
+                "name": "BNS Sustainer",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-uav-carrier",
+                "name": "BNS Skyward",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-helicopter-carrier",
+                "name": "BNS Albatross",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-lst",
+                "name": "BNS Landing",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              }
+            ],
+            "upkeep": 240,
+            "population": 750000,
+            "manpowerContribution": 7500,
+            "manpowerOverride": 7500,
+            "manpower": 7500,
+            "stockDerived": 720,
+            "stockOverride": 720,
+            "stock": 720,
+            "cap": 720,
+            "net": 0
+          }
+        }
+      }
+    },
+    "normalized": {
+      "keySettlements": {
+        "RED-W": [
+          {
+            "id": "key-redport",
+            "name": "Redport",
+            "regionId": "RED-W",
+            "kind": "city",
+            "city": "Redport",
+            "lng": -17.5,
+            "lat": 0,
+            "population": 540000,
+            "administrative": true,
+            "ownerCode": "Redland",
+            "controller": ""
+          }
+        ],
+        "RED-E": [
+          {
+            "id": "key-redford",
+            "name": "Redford",
+            "regionId": "RED-E",
+            "kind": "city",
+            "city": "Redford",
+            "lng": -5,
+            "lat": -0.25,
+            "population": 310000,
+            "administrative": false,
+            "ownerCode": "Redland",
+            "controller": ""
+          }
+        ],
+        "BLU-W": [
+          {
+            "id": "key-bluehaven",
+            "name": "Bluehaven",
+            "regionId": "BLU-W",
+            "kind": "city",
+            "city": "Bluehaven",
+            "lng": 5,
+            "lat": 0.25,
+            "population": 470000,
+            "administrative": true,
+            "ownerCode": "Blueland",
+            "controller": ""
+          }
+        ],
+        "BLU-E": [
+          {
+            "id": "key-bluestone",
+            "name": "Bluestone",
+            "regionId": "BLU-E",
+            "kind": "city",
+            "city": "Bluestone",
+            "lng": 17.5,
+            "lat": -0.25,
+            "population": 280000,
+            "administrative": false,
+            "ownerCode": "Blueland",
+            "controller": ""
+          }
+        ]
+      },
+      "supplyRules": {
+        "baseUpkeepPerBattalion": 10,
+        "classUpkeep": {
+          "infantry": 1,
+          "irregular": 0.8,
+          "armour": 1.6,
+          "mechanized": 1.5,
+          "artillery": 1.2,
+          "garrison": 0.5
+        },
+        "airWingUpkeepPerDay": 10,
+        "cityYieldBase": 25,
+        "cityYieldPopulationDivisor": 50000,
+        "flatCityYield": 120,
+        "facilityYields": {
+          "factory": 20,
+          "power": 10,
+          "onshore_rig": 15,
+          "offshore_rig": 15,
+          "metal_mine": 5,
+          "rare_mine": 5
+        },
+        "startingStockMultiplier": 3,
+        "readinessStart": 100,
+        "readinessRecoveryPerDay": 10,
+        "readinessShortfallPerDay": 40,
+        "combatIneffectiveAtOrBelow": 60,
+        "zeroReadinessAttritionPerDay": 1,
+        "manpowerPopulationDivisor": 100,
+        "raisingCostPerBattalion": 1000,
+        "version": 1,
+        "startingStockOverrides": {
+          "Redland": 720,
+          "Blueland": 720
+        },
+        "startingManpowerOverrides": {
+          "Redland": 8500,
+          "Blueland": 7500
+        }
+      },
+      "report": {
+        "rules": {
+          "version": 1,
+          "startingStockMultiplier": 3,
+          "flatCityYield": 120,
+          "startingStockOverrides": {
+            "Redland": 720,
+            "Blueland": 720
+          },
+          "startingManpowerOverrides": {
+            "Redland": 8500,
+            "Blueland": 7500
+          }
+        },
+        "control": {
+          "RED-W": {
+            "controller": "Redland",
+            "contested": false
+          },
+          "RED-E": {
+            "controller": "Redland",
+            "contested": false
+          },
+          "BLU-W": {
+            "controller": "Blueland",
+            "contested": false
+          },
+          "BLU-E": {
+            "controller": "Blueland",
+            "contested": false
+          }
+        },
+        "keys": [
+          {
+            "id": "key-redport",
+            "name": "Redport",
+            "regionId": "RED-W",
+            "kind": "city",
+            "city": "Redport",
+            "lng": -17.5,
+            "lat": 0,
+            "population": 540000,
+            "administrative": true,
+            "ownerCode": "Redland"
+          },
+          {
+            "id": "key-redford",
+            "name": "Redford",
+            "regionId": "RED-E",
+            "kind": "city",
+            "city": "Redford",
+            "lng": -5,
+            "lat": -0.25,
+            "population": 310000,
+            "administrative": false,
+            "ownerCode": "Redland"
+          },
+          {
+            "id": "key-bluehaven",
+            "name": "Bluehaven",
+            "regionId": "BLU-W",
+            "kind": "city",
+            "city": "Bluehaven",
+            "lng": 5,
+            "lat": 0.25,
+            "population": 470000,
+            "administrative": true,
+            "ownerCode": "Blueland"
+          },
+          {
+            "id": "key-bluestone",
+            "name": "Bluestone",
+            "regionId": "BLU-E",
+            "kind": "city",
+            "city": "Bluestone",
+            "lng": 17.5,
+            "lat": -0.25,
+            "population": 280000,
+            "administrative": false,
+            "ownerCode": "Blueland"
+          }
+        ],
+        "polities": {
+          "Redland": {
+            "cityCount": 2,
+            "cities": [
+              {
+                "id": "key-redport",
+                "name": "Redport",
+                "regionId": "RED-W",
+                "population": 540000,
+                "yield": 120
+              },
+              {
+                "id": "key-redford",
+                "name": "Redford",
+                "regionId": "RED-E",
+                "population": 310000,
+                "yield": 120
+              }
+            ],
+            "cityYield": 240,
+            "facilityCount": 0,
+            "facilities": [],
+            "facilityByType": {},
+            "facilityYield": 0,
+            "dailyYield": 240,
+            "units": [
+              {
+                "id": "red-1st-rifles",
+                "name": "1st Redland Rifles",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 10
+              },
+              {
+                "id": "red-border-irregulars",
+                "name": "Redland Frontier Irregulars",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "irregular",
+                "strength": 100,
+                "upkeep": 8
+              },
+              {
+                "id": "red-1st-armoured",
+                "name": "1st Redland Armoured",
+                "type": "armor",
+                "echelon": "battalion",
+                "maneuverClass": "armour",
+                "strength": 100,
+                "upkeep": 16
+              },
+              {
+                "id": "red-2nd-mechanised",
+                "name": "2nd Redland Mechanised",
+                "type": "armor",
+                "echelon": "battalion",
+                "maneuverClass": "mechanized",
+                "strength": 100,
+                "upkeep": 15
+              },
+              {
+                "id": "red-3rd-brigade",
+                "name": "3rd Redland Infantry Brigade",
+                "type": "infantry",
+                "echelon": "brigade",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 30
+              },
+              {
+                "id": "red-1st-armoured-division",
+                "name": "1st Redland Armoured Division",
+                "type": "armor",
+                "echelon": "division",
+                "maneuverClass": "armour",
+                "strength": 100,
+                "upkeep": 144
+              },
+              {
+                "id": "red-7th-artillery",
+                "name": "7th Redland Field Artillery",
+                "type": "artillery",
+                "echelon": "battalion",
+                "maneuverClass": "artillery",
+                "strength": 100,
+                "upkeep": 12
+              },
+              {
+                "id": "red-capital-garrison",
+                "name": "Redport Capital Garrison",
+                "type": "garrison",
+                "echelon": "battalion",
+                "maneuverClass": "garrison",
+                "strength": 100,
+                "upkeep": 5
+              },
+              {
+                "id": "red-carrier",
+                "name": "RNS Redoubt",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-arsenal-cruiser",
+                "name": "RNS Anvil",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-cruiser",
+                "name": "RNS Vigil",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-destroyer",
+                "name": "RNS Dart",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-frigate",
+                "name": "RNS Kestrel",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-attack-submarine",
+                "name": "RNS Pike",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-cruise-submarine",
+                "name": "RNS Harrier",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-ballistic-submarine",
+                "name": "RNS Sentinel",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-replenishment-ship",
+                "name": "RNS Provision",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-uav-carrier",
+                "name": "RNS Dronecrest",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-helicopter-carrier",
+                "name": "RNS Osprey",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "red-lst",
+                "name": "RNS Beachhead",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              }
+            ],
+            "upkeep": 240,
+            "population": 850000,
+            "manpowerContribution": 8500,
+            "manpowerOverride": 8500,
+            "manpower": 8500,
+            "stockDerived": 720,
+            "stockOverride": 720,
+            "stock": 720,
+            "cap": 720,
+            "net": 0
+          },
+          "Blueland": {
+            "cityCount": 2,
+            "cities": [
+              {
+                "id": "key-bluehaven",
+                "name": "Bluehaven",
+                "regionId": "BLU-W",
+                "population": 470000,
+                "yield": 120
+              },
+              {
+                "id": "key-bluestone",
+                "name": "Bluestone",
+                "regionId": "BLU-E",
+                "population": 280000,
+                "yield": 120
+              }
+            ],
+            "cityYield": 240,
+            "facilityCount": 0,
+            "facilities": [],
+            "facilityByType": {},
+            "facilityYield": 0,
+            "dailyYield": 240,
+            "units": [
+              {
+                "id": "blue-1st-infantry",
+                "name": "1st Blueland Infantry",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 10
+              },
+              {
+                "id": "blue-frontier-irregulars",
+                "name": "Blueland Frontier Irregulars",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "irregular",
+                "strength": 100,
+                "upkeep": 8
+              },
+              {
+                "id": "blue-1st-armoured",
+                "name": "1st Blueland Armoured",
+                "type": "armor",
+                "echelon": "battalion",
+                "maneuverClass": "armour",
+                "strength": 100,
+                "upkeep": 16
+              },
+              {
+                "id": "blue-2nd-mechanised",
+                "name": "2nd Blueland Mechanised",
+                "type": "armor",
+                "echelon": "battalion",
+                "maneuverClass": "mechanized",
+                "strength": 100,
+                "upkeep": 15
+              },
+              {
+                "id": "blue-4th-brigade",
+                "name": "4th Blueland Infantry Brigade",
+                "type": "infantry",
+                "echelon": "brigade",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 30
+              },
+              {
+                "id": "blue-1st-armoured-division",
+                "name": "1st Blueland Armoured Division",
+                "type": "armor",
+                "echelon": "division",
+                "maneuverClass": "armour",
+                "strength": 100,
+                "upkeep": 144
+              },
+              {
+                "id": "blue-8th-artillery",
+                "name": "8th Blueland Field Artillery",
+                "type": "artillery",
+                "echelon": "battalion",
+                "maneuverClass": "artillery",
+                "strength": 100,
+                "upkeep": 12
+              },
+              {
+                "id": "blue-capital-garrison",
+                "name": "Bluestone Capital Garrison",
+                "type": "garrison",
+                "echelon": "battalion",
+                "maneuverClass": "garrison",
+                "strength": 100,
+                "upkeep": 5
+              },
+              {
+                "id": "blue-carrier",
+                "name": "BNS Blue Horizon",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-arsenal-cruiser",
+                "name": "BNS Hammer",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-cruiser",
+                "name": "BNS Tempest",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-destroyer",
+                "name": "BNS Sabre",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-frigate",
+                "name": "BNS Petrel",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-attack-submarine",
+                "name": "BNS Barracuda",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-cruise-submarine",
+                "name": "BNS Marlin",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-ballistic-submarine",
+                "name": "BNS Providence",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-replenishment-ship",
+                "name": "BNS Sustainer",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-uav-carrier",
+                "name": "BNS Skyward",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-helicopter-carrier",
+                "name": "BNS Albatross",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              },
+              {
+                "id": "blue-lst",
+                "name": "BNS Landing",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": "naval",
+                "strength": 100,
+                "upkeep": 0
+              }
+            ],
+            "upkeep": 240,
+            "population": 750000,
+            "manpowerContribution": 7500,
+            "manpowerOverride": 7500,
+            "manpower": 7500,
+            "stockDerived": 720,
+            "stockOverride": 720,
+            "stock": 720,
+            "cap": 720,
+            "net": 0
+          }
+        }
+      }
+    }
   },
   "isolated": {
     "dataDir": "C:\\Python\\Open Megalomania\\analysis\\test-range-verify-data",
@@ -4029,6 +5950,26 @@
       "detail": "{\"worldRules\":{\"schemaVersion\":1,\"economy\":{\"mode\":\"off\",\"plan\":\"engine-only\"}},\"normalizedWorldRules\":{\"schemaVersion\":1,\"economy\":{\"mode\":\"constrained\",\"plan\":\"engine-only\"}},\"projection\":{\"type\":\"freeform\",\"aspect\":2,\"scale\":{\"from\":[0,0],\"to\":[1,0],\"km\":10},\"laidOut\":true},\"background\":{\"kind\":\"plain\"},\"ownerCodes\":[\"Blueland\",\"Redland\"]}"
     },
     {
+      "name": "key settlements: all 4 cities as one key per region — Redport (RED-W, admin, 540,000), Redford (RED-E, 310,000), Bluehaven (BLU-W, admin, 470,000), Bluestone (BLU-E, 280,000); ids key-<cityId>, ownerCode Redland/Blueland, city coordinates; identical in bundle, served game world and normalizeWorldState",
+      "pass": true,
+      "detail": "{\"count\":4,\"regions\":4,\"keys\":[\"key-redport:Redport@RED-W*(540000,Redland)\",\"key-redford:Redford@RED-E(310000,Redland)\",\"key-bluehaven:Bluehaven@BLU-W*(470000,Blueland)\",\"key-bluestone:Bluestone@BLU-E(280000,Blueland)\"],\"servedMatchesBundle\":true,\"normalizedMatchesBundle\":true,\"coordsMatchCities\":true,\"ownerMatchesRegion\":true,\"adminCount\":2}"
+    },
+    {
+      "name": "supply rules: world.supplyRules is exactly { version: 1, flatCityYield: 120, startingStockOverrides: { Redland: 720, Blueland: 720 }, startingManpowerOverrides: { Redland: 8500, Blueland: 7500 } } in the bundle and served world (the normalized world keeps flat yield 120 and both overrides); starting stock 720 each (override, also 3 x 240), cap 720, manpower pools 8,500 / 7,500",
+      "pass": true,
+      "detail": "{\"bundle\":{\"version\":1,\"flatCityYield\":120,\"startingStockOverrides\":{\"Redland\":720,\"Blueland\":720},\"startingManpowerOverrides\":{\"Redland\":8500,\"Blueland\":7500}},\"served\":{\"version\":1,\"flatCityYield\":120,\"startingStockOverrides\":{\"Redland\":720,\"Blueland\":720},\"startingManpowerOverrides\":{\"Redland\":8500,\"Blueland\":7500}},\"normalized\":{\"baseUpkeepPerBattalion\":10,\"classUpkeep\":{\"infantry\":1,\"irregular\":0.8,\"armour\":1.6,\"mechanized\":1.5,\"artillery\":1.2,\"garrison\":0.5},\"airWingUpkeepPerDay\":10,\"cityYieldBase\":25,\"cityYieldPopulationDivisor\":50000,\"flatCityYield\":120,\"facilityYields\":{\"factory\":20,\"power\":10,\"onshore_rig\":15,\"offshore_rig\":15,\"metal_mine\":5,\"rare_mine\":5},\"startingStockMultiplier\":3,\"readinessStart\":100,\"readinessRecoveryPerDay\":10,\"readinessShortfallPerDay\":40,\"combatIneffectiveAtOrBelow\":60,\"zeroReadinessAttritionPerDay\":1,\"manpowerPopulationDivisor\":100,\"raisingCostPerBattalion\":1000,\"version\":1,\"startingStockOverrides\":{\"Redland\":720,\"Blueland\":720},\"startingManpowerOverrides\":{\"Redland\":8500,\"Blueland\":7500}},\"stock\":{\"Redland\":{\"yield\":240,\"stockDerived\":720,\"stockOverride\":720,\"stock\":720,\"cap\":720,\"manpower\":8500},\"Blueland\":{\"yield\":240,\"stockDerived\":720,\"stockOverride\":720,\"stock\":720,\"cap\":720,\"manpower\":7500}}}"
+    },
+    {
+      "name": "computed daily yield and manpower match the contract on the bundle, served and normalized worlds: 240 each side (2 cities x flat 120, no facilities, no economy definition) against upkeep 240; manpower 8,500 (Redland, pop 850,000) and 7,500 (Blueland, pop 750,000)",
+      "pass": true,
+      "detail": "{\"Redland\":{\"cities\":2,\"cityYield\":240,\"facilityYield\":0,\"facilityByType\":{},\"dailyYield\":240,\"upkeep\":240,\"net\":0,\"population\":850000,\"manpower\":8500,\"expected\":{\"cityCount\":2,\"cityYield\":240,\"facilityCount\":0,\"facilityYield\":0,\"dailyYield\":240,\"upkeep\":240,\"manpower\":8500,\"stock\":720,\"cap\":720},\"servedEqual\":true,\"normalizedEqual\":true},\"Blueland\":{\"cities\":2,\"cityYield\":240,\"facilityYield\":0,\"facilityByType\":{},\"dailyYield\":240,\"upkeep\":240,\"net\":0,\"population\":750000,\"manpower\":7500,\"expected\":{\"cityCount\":2,\"cityYield\":240,\"facilityCount\":0,\"facilityYield\":0,\"dailyYield\":240,\"upkeep\":240,\"manpower\":7500,\"stock\":720,\"cap\":720},\"servedEqual\":true,\"normalizedEqual\":true}}"
+    },
+    {
+      "name": "computed daily upkeep matches the contract on the bundle, served and normalized worlds: 240 per side (battalions 10/8/16/15, brigade 30, armoured division 144, artillery 12, garrison 5 = 240; all 12 ships per side cost 0); net 0",
+      "pass": true,
+      "detail": "{\"Redland\":{\"upkeep\":240,\"net\":0,\"expected\":240,\"units\":[\"red-1st-rifles:10\",\"red-border-irregulars:8\",\"red-1st-armoured:16\",\"red-2nd-mechanised:15\",\"red-3rd-brigade:30\",\"red-1st-armoured-division:144\",\"red-7th-artillery:12\",\"red-capital-garrison:5\"],\"navalUpkeep\":0},\"Blueland\":{\"upkeep\":240,\"net\":0,\"expected\":240,\"units\":[\"blue-1st-infantry:10\",\"blue-frontier-irregulars:8\",\"blue-1st-armoured:16\",\"blue-2nd-mechanised:15\",\"blue-4th-brigade:30\",\"blue-1st-armoured-division:144\",\"blue-8th-artillery:12\",\"blue-capital-garrison:5\"],\"navalUpkeep\":0}}"
+    },
+    {
       "name": "isolated verification used only port 3031 and the workspace temp data dir analysis/test-range-verify-data, then stopped the server and removed the temp dir (port 3022 and analysis/emutopia-data untouched)",
       "pass": true,
       "detail": "{\"port\":3031,\"dataDir\":\"C:\\\\Python\\\\Open Megalomania\\\\analysis\\\\test-range-verify-data\",\"serverStopped\":true,\"dataDirRemoved\":true}"
@@ -4040,6 +5981,7 @@
     "The build is done against src/Editor/exportPreset.js buildUnitsForGame and src/runtime/gameState.js normalizeUnitEntry as extended by naval-echelon (task-27). If those changes are reverted, the build fails explicitly and the bundle's optional unit fields would be dropped by the server read path.",
     "The isolated server and its temp data dir (analysis/test-range-verify-data under the workspace root, port 3031) are stopped and removed by this script; port 3022 and analysis/emutopia-data are never touched.",
     "No live server, live save or scenario outside scenarios/tiny-planet-test-range is modified. Importing into a live server is a separate manual step: POST the bundle JSON to /api/scenarios/import, or use the library's Import Scenario control.",
-    "world.worldRules carries economy mode 'off' exactly as specified. The engine's normalizeWorldRules (src/engine/economy/schema.js) knows the inactive mode as 'narrative' and coerces an unknown 'off' to its default 'constrained' on read; because the scenario also ships no economyDefinition and no runtime economy state, the ledger still never runs. The raw served world keeps mode 'off'."
+    "world.worldRules carries economy mode 'off' exactly as specified. The engine's normalizeWorldRules (src/engine/economy/schema.js) knows the inactive mode as 'narrative' and coerces an unknown 'off' to its default 'constrained' on read; because the scenario also ships no economyDefinition and no runtime economy state, the ledger still never runs. The raw served world keeps mode 'off'.",
+    "Stage 2 supply registry: all 4 cities are key settlements (one per region, key-<cityId>, ownerCode from the region owner, administrative flag on Redport and Bluehaven), and world.supplyRules is { version: 1, flatCityYield: 120, startingStockOverrides: { Redland: 720, Blueland: 720 }, startingManpowerOverrides: { Redland: 8500, Blueland: 7500 } }. Yields (240 each: 2 cities x 120, no facilities because the scenario has no economyDefinition), upkeep (240 each: 10 x echelon weight x class upkeep for the 16 land formations; 24 ships at 0), manpower (8,500 / 7,500 from population/100) and starting stock (720 override, also 3 x 240) are recomputed independently by the build script and checked against the contract figures in verification.json under supply; the served game world and the client's normalizeWorldState are checked to carry the same registry."
   ]
 }

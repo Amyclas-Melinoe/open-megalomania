@@ -16,9 +16,16 @@ import assert from "node:assert/strict";
 import {
   UNIT_MAP_MOVE_ARRIVAL_KM,
   UNIT_MAP_ORDER_MESSAGES,
+  applyUnitAttackOrder,
   applyUnitHoldOrder,
   applyUnitMoveOrder,
+  applyUnitWithdrawOrder,
+  areFriendly,
+  openWarAtOrderIssue,
+  unitMapAttackBlockReason,
   unitMapMoveBlockReason,
+  unitMapWithdrawBlockReason,
+  warBetween,
 } from "./unitMapOrders.js";
 import { advanceStandingOrders } from "./gameState.js";
 import { kmOnMap } from "./unitMotion.js";
@@ -155,7 +162,14 @@ test("Hold cancels only that formation's order and leaves it on station", () => 
   assert.equal(applyUnitHoldOrder(moved, { unitId: "missing", player: "Emutopia" }).error, UNIT_MAP_ORDER_MESSAGES.unknownUnit);
   assert.equal(applyUnitHoldOrder(moved, { unitId: "kiw-inf", player: "Emutopia" }).error, UNIT_MAP_ORDER_MESSAGES.notMine);
   assert.equal(applyUnitHoldOrder(moved, { unitId: "emu-inf", player: "" }).error, UNIT_MAP_ORDER_MESSAGES.noPlayer);
-  assert.equal(applyUnitHoldOrder(moved, { unitId: "emu-committed", player: "Emutopia" }).error, UNIT_MAP_ORDER_MESSAGES.noOrder);
+  // Fork: a committed formation may now Hold — it stays engaged and defends
+  // in place (clearing an attack/withdraw order), rather than reporting that
+  // there is nothing to call off.
+  const committedHeld = applyUnitHoldOrder(moved, { unitId: "emu-committed", player: "Emutopia" });
+  assert.equal(committedHeld.ok, true);
+  assert.equal(committedHeld.unit.status, "engaged");
+  assert.equal(committedHeld.unit.posture, "holding");
+  assert.equal(committedHeld.unit.committedTo, "battle-1");
   // Holding a second time has nothing left to call off.
   assert.equal(applyUnitHoldOrder(held.world, { unitId: "emu-inf", player: "Emutopia" }).error, UNIT_MAP_ORDER_MESSAGES.noOrder);
   // A stale moving flag with no order is still cleared by Hold.
@@ -219,4 +233,123 @@ test("a sub-day skip marches a standing order by the elapsed fraction of a day, 
   const afterTwelve = twelveHours.units.find((entry) => entry.id === "emu-inf");
   const movedTwelve = kmOnMap(start.lat, start.lng, afterTwelve.lat, afterTwelve.lng);
   assert.ok(Math.abs(movedTwelve - dayMoved / 2) < 1, `twelve hours moves half a day's march (${dayMoved / 2}), got ${movedTwelve}`);
+});
+
+// ---- Attack, war opening and Withdraw -------------------------------------
+
+test("an Attack at peace asks for war confirmation first, then opens exactly one war at order issue", () => {
+  const before = snapshot();
+  const frozen = JSON.stringify(before);
+  const ask = applyUnitAttackOrder(before, {
+    unitId: "emu-inf", targetUnitId: "kiw-inf", player: "Emutopia", gameDate: "2016-01-01", round: 2,
+  });
+  assert.equal(ask.ok, false);
+  assert.equal(ask.needsWarConfirmation, true);
+  assert.equal(ask.targetOwner, "Kiwiland");
+  assert.equal(ask.targetName, "Auckland Rifles");
+  assert.equal(ask.error, UNIT_MAP_ORDER_MESSAGES.needsWar);
+  assert.equal(JSON.stringify(before), frozen, "asking first changes nothing");
+  assert.equal(before.wars, undefined);
+
+  const made = applyUnitAttackOrder(before, {
+    unitId: "emu-inf", targetUnitId: "kiw-inf", player: "Emutopia", gameDate: "2016-01-01", round: 2, confirmWar: true,
+  });
+  assert.equal(made.ok, true);
+  assert.equal(made.warOpened.status, "active");
+  assert.deepEqual(made.warOpened.sideA, ["Emutopia"]);
+  assert.deepEqual(made.warOpened.sideB, ["Kiwiland"]);
+  assert.equal(made.warOpened.startedDate, "2016-01-01");
+  assert.equal(made.warOpened.title, "Emutopia–Kiwiland War");
+  assert.equal(made.world.wars.length, 1);
+  assert.equal(made.world.warOpenings.length, 1);
+  assert.equal(made.world.warOpenings[0].warId, made.warOpened.id);
+  assert.equal(made.world.warOpenings[0].aggressor, "Emutopia");
+  assert.equal(made.world.warOpenings[0].target, "Kiwiland");
+  assert.equal(made.order.kind, "attack");
+  assert.equal(made.order.targetUnitId, "kiw-inf");
+  assert.equal(made.order.targetLabel, "Auckland Rifles");
+  assert.equal(made.world.pendingUnitOrders.filter((order) => order.unitId === "emu-inf").length, 1);
+  assert.equal(JSON.stringify(before), frozen, "the input world is not mutated");
+  assert.equal(warBetween(made.world, "Emutopia", "Kiwiland").id, made.warOpened.id);
+  assert.equal(areFriendly(made.world, "Emutopia", "Kiwiland"), false);
+
+  // Already at war: no confirmation and no second war record.
+  const again = applyUnitAttackOrder(made.world, {
+    unitId: "emu-inf", targetUnitId: "kiw-inf", player: "Emutopia", gameDate: "2016-01-01", round: 2,
+  });
+  assert.equal(again.ok, true);
+  assert.equal(again.warOpened, null);
+  assert.equal(again.world.wars.length, 1);
+  assert.equal(again.world.warOpenings.length, 1);
+  const direct = openWarAtOrderIssue(made.world, { aggressor: "Emutopia", target: "Kiwiland", date: "2016-01-02" });
+  assert.equal(direct.ok, true);
+  assert.equal(direct.opened, false);
+  assert.equal(direct.world.wars.length, 1);
+});
+
+test("Attack refusals: friendly allies, combat-ineffective, cooldown, non-maneuver and garrison targets", () => {
+  const base = snapshot();
+  const world = {
+    ...base,
+    agreements: [{ id: "ally-1", type: "alliance", status: "active", parties: ["Emutopia", "Kiwiland"] }],
+  };
+  assert.equal(areFriendly(world, "Emutopia", "Kiwiland"), true);
+  assert.equal(unitMapAttackBlockReason(world.units[0], "Emutopia", world.units[5], world), "friendly");
+  const allyAttack = applyUnitAttackOrder(world, { unitId: "emu-inf", targetUnitId: "kiw-inf", player: "Emutopia", confirmWar: true });
+  assert.equal(allyAttack.ok, false);
+  assert.equal(allyAttack.error, UNIT_MAP_ORDER_MESSAGES.friendly);
+  assert.equal(allyAttack.world, undefined);
+
+  const weak = { ...base, units: base.units.map((unit) => (unit.id === "emu-inf" ? { ...unit, readiness: 60 } : unit)) };
+  assert.equal(unitMapAttackBlockReason(weak.units[0], "Emutopia", weak.units[5], weak), "combatIneffective");
+  assert.equal(applyUnitAttackOrder(weak, { unitId: "emu-inf", targetUnitId: "kiw-inf", player: "Emutopia", confirmWar: true }).error, UNIT_MAP_ORDER_MESSAGES.combatIneffective);
+
+  const cooling = { ...base, units: base.units.map((unit) => (unit.id === "emu-inf" ? { ...unit, withdrawCooldownHours: 6 } : unit)) };
+  assert.equal(unitMapAttackBlockReason(cooling.units[0], "Emutopia", cooling.units[5], cooling), "cooldown");
+  assert.equal(unitMapAttackBlockReason(base.units[1], "Emutopia", base.units[5], base), "notManeuver", "naval is not a land attacker");
+  assert.equal(unitMapAttackBlockReason(base.units[2], "Emutopia", base.units[5], base), "notManeuver", "a garrison is not an attacker");
+  // With a regular 100 readiness, a garrison attacker is still refused as a non-maneuver formation.
+  const garr = { ...base, units: base.units.map((unit) => (unit.id === "emu-garr" ? { ...unit, strength: 100, readiness: 100 } : unit)) };
+  assert.equal(unitMapAttackBlockReason(garr.units[2], "Emutopia", garr.units[5], garr), "notManeuver");
+  // A garrison is not an Attack target.
+  const armed = { ...base, units: base.units.map((unit) => (unit.id === "emu-inf" ? { ...unit, readiness: 100 } : unit)) };
+  assert.equal(unitMapAttackBlockReason(armed.units[0], "Emutopia", { id: "g", type: "garrison", ownerCode: "Kiwiland", lng: 1, lat: 1, strength: 100 }, armed), "targetGarrison");
+  assert.equal(applyUnitAttackOrder(armed, { unitId: "emu-inf", targetUnitId: "emu-inf", player: "Emutopia", confirmWar: true }).error, UNIT_MAP_ORDER_MESSAGES.self);
+});
+
+test("Withdraw is only for a formation in contact; Hold cancels it and keeps the formation engaged", () => {
+  const base = snapshot();
+  assert.equal(unitMapWithdrawBlockReason(base.units[0], "Emutopia"), "notInContact");
+  assert.equal(applyUnitWithdrawOrder(base, { unitId: "emu-inf", player: "Emutopia" }).error, UNIT_MAP_ORDER_MESSAGES.notInContact);
+
+  const inContact = {
+    ...base,
+    units: base.units.map((unit) => (unit.id === "emu-committed"
+      ? { ...unit, committedTo: "eng-1", status: "engaged", posture: "" }
+      : unit)),
+    pendingUnitOrders: [{ id: "atk", unitId: "emu-committed", kind: "attack", targetUnitId: "kiw-inf" }],
+  };
+  assert.equal(unitMapWithdrawBlockReason(inContact.units[4], "Emutopia"), "");
+  const withdrawing = applyUnitWithdrawOrder(inContact, { unitId: "emu-committed", player: "Emutopia", gameDate: "2016-01-02", round: 3 });
+  assert.equal(withdrawing.ok, true);
+  assert.equal(withdrawing.order.kind, "withdraw");
+  assert.equal(withdrawing.unit.status, "withdrawing");
+  assert.equal(withdrawing.unit.posture, "withdrawing");
+  assert.equal(withdrawing.unit.committedTo, "eng-1");
+  assert.equal(withdrawing.world.pendingUnitOrders.filter((order) => order.unitId === "emu-committed").length, 1);
+  assert.equal(unitMapWithdrawBlockReason(withdrawing.unit, "Emutopia"), "alreadyWithdrawing");
+
+  const held = applyUnitHoldOrder(withdrawing.world, { unitId: "emu-committed", player: "Emutopia" });
+  assert.equal(held.ok, true);
+  assert.equal(held.unit.status, "engaged");
+  assert.equal(held.unit.posture, "holding");
+  assert.equal(held.unit.committedTo, "eng-1");
+  assert.equal(held.world.pendingUnitOrders.some((order) => order.unitId === "emu-committed"), false);
+
+  // While engaged, Attack may only designate the same engagement.
+  const same = applyUnitAttackOrder(inContact, {
+    unitId: "emu-committed", targetUnitId: "kiw-inf", player: "Emutopia", gameDate: "2016-01-02", round: 3, confirmWar: true,
+  });
+  assert.equal(same.ok, false, "target is not in the same engagement");
+  assert.equal(same.error, UNIT_MAP_ORDER_MESSAGES.engaged);
 });

@@ -28,7 +28,17 @@ import {
   placeUnitAdmin,
   updateUnitAdmin,
   isDeployableType,
+  moveUnit,
+  holdUnit,
+  attackUnit,
+  withdrawUnit,
+  reinforceUnit,
+  raiseUnit,
+  getWorldSnapshot,
+  getUnitOrder,
 } from "./unitsController.js";
+import { UNIT_MAP_ORDER_MESSAGES } from "../../runtime/unitMapOrders.js";
+import { SUPPLY_MESSAGES } from "../../runtime/supply.js";
 
 // The local server's JSON routes, in memory, with a switch to fail a write.
 const store = new Map();
@@ -75,6 +85,297 @@ const reset = async () => {
 };
 
 const deployment = { type: "infantry", strength: 80, name: "1st Division", composition: "", lng: 1, lat: 50 };
+
+// ---- Stage 1+2 orders: Attack / Withdraw / Hold / Reinforce / Raise ----------
+// The controller wraps the pure helpers in runtime/unitMapOrders.js and
+// runtime/supply.js inside the canonical world write (mutateWorldState). These
+// tests drive the real helpers through the same mock runtime JSON routes the
+// other controller tests use, so a refusal that writes nothing and a war that
+// opens exactly once are checked on the stored world, not just on the return.
+
+const ownInfantry = {
+  id: "uk-1",
+  name: "1st Infantry",
+  type: "infantry",
+  ownerCode: "United Kingdom",
+  strength: 100,
+  lng: 0.1,
+  lat: 51.5,
+  status: "idle",
+  echelon: "battalion",
+  maneuverClass: "infantry",
+  readiness: 100,
+};
+const enemyInfantry = {
+  id: "fr-1",
+  name: "1er Régiment",
+  type: "infantry",
+  ownerCode: "France",
+  strength: 100,
+  lng: 2.3,
+  lat: 48.85,
+  status: "idle",
+  echelon: "battalion",
+  maneuverClass: "infantry",
+  readiness: 100,
+};
+const activeWar = { id: "war-uk-fr", title: "United Kingdom–France War", status: "active", sideA: ["United Kingdom"], sideB: ["France"] };
+const savedWorld = () => read("world") ?? {};
+const setStoredWorld = (world) => {
+  store.set("world", JSON.stringify(world));
+};
+const supplyWorld = (overrides = {}) => ({
+  units: [
+    { ...ownInfantry, id: "uk-1", name: "1st Infantry", strength: 50, readiness: 90 },
+    enemyInfantry,
+  ],
+  keySettlements: {
+    "UK-LDN": [{
+      id: "key-london",
+      name: "London",
+      regionId: "UK-LDN",
+      kind: "city",
+      city: "London",
+      lng: -0.12,
+      lat: 51.5,
+      population: 500000,
+      administrative: true,
+      ownerCode: "United Kingdom",
+      controller: "United Kingdom",
+    }],
+  },
+  regionOwnershipOverrides: { "UK-LDN": "United Kingdom" },
+  supplyRules: { version: 1 },
+  wars: [],
+  agreements: [],
+  ...overrides,
+});
+
+test("attackUnit asks before opening war, writes nothing on the ask, and opens exactly one war when confirmed", async () => {
+  await reset();
+  setStoredWorld({ units: [ownInfantry, enemyInfantry], wars: [], agreements: [] });
+
+  const ask = await attackUnit("uk-1", "fr-1");
+  assert.equal(ask.ok, false);
+  assert.equal(ask.needsWarConfirmation, true);
+  assert.equal(ask.targetOwner, "France");
+  assert.equal(ask.targetName, "1er Régiment");
+  assert.equal(ask.targetUnitId, "fr-1");
+  assert.equal(ask.error, UNIT_MAP_ORDER_MESSAGES.needsWar);
+  assert.equal(savedWorld().wars.length, 0, "no war is written before the player confirms");
+  assert.equal(savedWorld().pendingUnitOrders ?? undefined, undefined, "no attack order is written before the player confirms");
+  assert.equal(savedWorld().units.find((unit) => unit.id === "uk-1").status, "idle", "the attacker is untouched");
+
+  const confirmed = await attackUnit("uk-1", "fr-1", { confirm: true });
+  assert.equal(confirmed.ok, true);
+  assert.ok(confirmed.warOpened, "warOpened reports the war that was opened");
+  assert.ok(confirmed.warOpened.id.startsWith("war-united-kingdom-france-"), `deterministic war id, got ${confirmed.warOpened.id}`);
+  assert.equal(savedWorld().wars[0].id, confirmed.warOpened.id);
+  assert.equal(confirmed.order.kind, "attack");
+  assert.equal(confirmed.order.targetUnitId, "fr-1");
+  assert.equal(confirmed.order.targetId, "fr-1");
+  assert.equal(confirmed.order.targetLabel, "1er Régiment");
+  assert.equal(confirmed.unit.id, "uk-1");
+  const after = savedWorld();
+  assert.equal(after.wars.length, 1, "exactly one war is recorded");
+  assert.equal(after.wars[0].status, "active");
+  assert.deepEqual(after.wars[0].sideA, ["United Kingdom"]);
+  assert.deepEqual(after.wars[0].sideB, ["France"]);
+  assert.equal(after.warOpenings.length, 1, "the engine is told to announce the war once");
+  assert.equal(after.pendingUnitOrders.length, 1);
+  assert.equal(after.pendingUnitOrders[0].kind, "attack");
+  assert.equal(after.pendingUnitOrders[0].targetUnitId, "fr-1");
+
+  // The controller adopts the whole returned world, not only units/orders.
+  const snapshot = getWorldSnapshot();
+  assert.equal(snapshot.wars.length, 1, "the snapshot carries the new war");
+  assert.equal(snapshot.warOpenings.length, 1, "the snapshot carries the war opening");
+  assert.equal(snapshot.pendingUnitOrders[0].kind, "attack");
+  assert.equal(snapshot.units.find((unit) => unit.id === "fr-1").ownerCode, "France");
+  assert.equal(snapshot.units.find((unit) => unit.id === "uk-1").id, "uk-1");
+
+  // Attacking the same power again is already at war: no duplicate war, one order.
+  const again = await attackUnit("uk-1", "fr-1", { confirm: true });
+  assert.equal(again.ok, true);
+  assert.equal(again.warOpened, null, "an existing war is reused");
+  assert.equal(savedWorld().wars.length, 1, "still exactly one war");
+  assert.equal(savedWorld().pendingUnitOrders.length, 1);
+});
+
+test("attackUnit refuses friendly, own, combat-ineffective and cooling-down attackers with plain messages and writes nothing", async () => {
+  await reset();
+  // Friendly power: an active alliance means the target can never be attacked,
+  // and confirming must not open a war against an ally either.
+  setStoredWorld({
+    units: [ownInfantry, enemyInfantry],
+    wars: [],
+    agreements: [{ id: "ally-uk-fr", type: "alliance", status: "active", parties: ["United Kingdom", "France"] }],
+  });
+  const friendly = await attackUnit("uk-1", "fr-1", { confirm: true });
+  assert.deepEqual(friendly, { ok: false, error: UNIT_MAP_ORDER_MESSAGES.friendly });
+  assert.equal(savedWorld().wars.length, 0, "no war is opened against an ally");
+  assert.equal(savedWorld().pendingUnitOrders ?? undefined, undefined);
+
+  // A formation cannot attack itself.
+  setStoredWorld({
+    units: [ownInfantry, { ...ownInfantry, id: "uk-2", name: "2nd Infantry" }],
+    wars: [],
+    agreements: [],
+  });
+  const self = await attackUnit("uk-1", "uk-2", { confirm: true });
+  assert.deepEqual(self, { ok: false, error: UNIT_MAP_ORDER_MESSAGES.self });
+
+  // Readiness 60 or lower is combat ineffective: no attack even at war.
+  setStoredWorld({ units: [{ ...ownInfantry, id: "uk-weak", readiness: 50 }, enemyInfantry], wars: [activeWar], agreements: [] });
+  const weak = await attackUnit("uk-weak", "fr-1");
+  assert.deepEqual(weak, { ok: false, error: UNIT_MAP_ORDER_MESSAGES.combatIneffective });
+  assert.equal(savedWorld().pendingUnitOrders ?? undefined, undefined);
+
+  // A formation cooling down after a withdrawal cannot re-enter contact yet.
+  setStoredWorld({ units: [{ ...ownInfantry, id: "uk-cool", withdrawCooldownHours: 6 }, enemyInfantry], wars: [activeWar], agreements: [] });
+  const cooling = await attackUnit("uk-cool", "fr-1");
+  assert.deepEqual(cooling, { ok: false, error: UNIT_MAP_ORDER_MESSAGES.cooldown });
+
+  // An engaged formation cannot be sent to attack a different battle.
+  setStoredWorld({
+    units: [
+      { ...ownInfantry, id: "uk-1", status: "engaged", posture: "holding", committedTo: "eng-1", readiness: 85 },
+      { ...enemyInfantry, status: "engaged", committedTo: "eng-1" },
+      { ...enemyInfantry, id: "fr-2", name: "2e Régiment", ownerCode: "France" },
+    ],
+    wars: [activeWar],
+    agreements: [],
+  });
+  const elsewhere = await attackUnit("uk-1", "fr-2", { confirm: true });
+  assert.deepEqual(elsewhere, { ok: false, error: UNIT_MAP_ORDER_MESSAGES.engaged });
+  assert.equal(savedWorld().pendingUnitOrders ?? undefined, undefined);
+});
+
+test("withdrawUnit breaks contact directly, holdUnit keeps an engaged formation in the line, and Move is refused while engaged", async () => {
+  await reset();
+  const engagedOwn = { ...ownInfantry, status: "engaged", posture: "holding", committedTo: "eng-1", readiness: 85, strength: 90 };
+  const engagedEnemy = { ...enemyInfantry, status: "engaged", posture: "holding", committedTo: "eng-1", readiness: 85, strength: 90 };
+  const idleOwn = { ...ownInfantry, id: "uk-idle", name: "2nd Infantry", posture: "", committedTo: "" };
+  const attackOrder = {
+    id: "player-attack-uk-1",
+    unitId: "uk-1",
+    kind: "attack",
+    targetUnitId: "fr-1",
+    targetId: "fr-1",
+    targetLabel: "1er Régiment",
+    toLng: 2.3,
+    toLat: 48.85,
+  };
+  setStoredWorld({
+    units: [engagedOwn, engagedEnemy, idleOwn],
+    pendingUnitOrders: [attackOrder],
+    wars: [activeWar],
+    agreements: [],
+    engagements: [{ id: "eng-1", warId: "war-uk-fr", status: "active", members: [] }],
+  });
+
+  // Not in contact: Withdraw is refused and says what to use instead.
+  const notInContact = await withdrawUnit("uk-idle");
+  assert.deepEqual(notInContact, { ok: false, error: UNIT_MAP_ORDER_MESSAGES.notInContact });
+  assert.equal(savedWorld().pendingUnitOrders.length, 1, "the refused Withdraw replaced nothing");
+
+  // Engaged: Withdraw replaces the attack order with a withdraw order and the
+  // formation starts falling back, still committed to the engagement.
+  const withdrawn = await withdrawUnit("uk-1");
+  assert.equal(withdrawn.ok, true);
+  assert.equal(withdrawn.unit.status, "withdrawing");
+  assert.equal(withdrawn.unit.posture, "withdrawing");
+  assert.equal(withdrawn.unit.committedTo, "eng-1");
+  assert.equal(withdrawn.order.kind, "withdraw");
+  assert.equal(withdrawn.order.unitId, "uk-1");
+  assert.equal(getUnitOrder("uk-1")?.kind, "withdraw");
+  const afterWithdraw = savedWorld();
+  assert.equal(afterWithdraw.units.find((unit) => unit.id === "uk-1").status, "withdrawing");
+  assert.equal(afterWithdraw.pendingUnitOrders.length, 1);
+  assert.equal(afterWithdraw.pendingUnitOrders[0].kind, "withdraw");
+  const withdrawSnapshot = getWorldSnapshot();
+  assert.equal(withdrawSnapshot.engagements[0].id, "eng-1", "the snapshot keeps engagements");
+  assert.equal(withdrawSnapshot.pendingUnitOrders.find((order) => order.unitId === "uk-1").kind, "withdraw");
+
+  // Hold cancels the withdrawal and leaves the formation holding in the line.
+  const held = await holdUnit("uk-1");
+  assert.equal(held.ok, true);
+  assert.equal(held.unit.status, "engaged");
+  assert.equal(held.unit.posture, "holding");
+  assert.equal(held.unit.committedTo, "eng-1");
+  assert.equal(getUnitOrder("uk-1"), null, "the withdraw order is called off");
+  assert.equal(savedWorld().pendingUnitOrders.some((order) => order.unitId === "uk-1"), false);
+
+  // Engaged formations cannot be moved: the refusal points at Withdraw, and
+  // nothing is written by the refused Move.
+  const moved = await moveUnit("uk-1", { lng: 10, lat: 55 });
+  assert.equal(moved.ok, false);
+  assert.equal(moved.error, UNIT_MAP_ORDER_MESSAGES.committed);
+  assert.equal(savedWorld().pendingUnitOrders.some((order) => order.unitId === "uk-1"), false);
+});
+
+test("reinforceUnit restores strength, charges manpower and adopts supply/key settlements into the snapshot", async () => {
+  await reset();
+  setStoredWorld(supplyWorld());
+
+  const reinforced = await reinforceUnit("uk-1");
+  assert.equal(reinforced.ok, true);
+  assert.equal(reinforced.restored, 50, "a half-strength battalion is brought back to 100");
+  assert.equal(reinforced.cost, 500, "50% of a battalion establishment (1000 manpower)");
+  assert.equal(reinforced.unit.id, "uk-1");
+  assert.equal(reinforced.unit.strength, 100);
+  const saved = savedWorld();
+  assert.equal(saved.units.find((unit) => unit.id === "uk-1").strength, 100);
+  assert.equal(saved.supply["United Kingdom"].manpowerPool, 4500, "500 manpower left the pool");
+  const snapshot = getWorldSnapshot();
+  assert.equal(snapshot.supply["United Kingdom"].manpowerPool, 4500, "the snapshot carries supply");
+  assert.equal(snapshot.keySettlements["UK-LDN"][0].name, "London", "the snapshot carries key settlements");
+  assert.equal(snapshot.units.find((unit) => unit.id === "uk-1").strength, 100);
+
+  // A full-strength formation has nothing to restore: plain refusal, no write.
+  const full = await reinforceUnit("uk-1");
+  assert.equal(full.ok, false);
+  assert.equal(full.error, SUPPLY_MESSAGES.alreadyFull);
+  assert.equal(savedWorld().supply["United Kingdom"].manpowerPool, 4500, "the refusal charged nothing");
+});
+
+test("raiseUnit creates a full-strength formation at an own key settlement, charges manpower and returns cost", async () => {
+  await reset();
+  setStoredWorld(supplyWorld());
+
+  const raised = await raiseUnit({ cityId: "key-london", echelon: "battalion", maneuverClass: "infantry", name: "1st London Guards" });
+  assert.equal(raised.ok, true);
+  assert.equal(raised.cost, 1000, "a battalion costs 1000 manpower");
+  assert.equal(raised.unit.ownerCode, "United Kingdom");
+  assert.equal(raised.unit.name, "1st London Guards");
+  assert.equal(raised.unit.strength, 100);
+  assert.equal(raised.unit.readiness, 100);
+  assert.equal(raised.unit.source, "player");
+  assert.equal(raised.unit.status, "idle");
+  assert.equal(raised.unit.posture, "holding");
+  assert.equal(raised.unit.echelon, "battalion");
+  assert.equal(raised.unit.maneuverClass, "infantry");
+  assert.ok(raised.unit.id.startsWith("unit-united-kingdom-"), `deterministic id, got ${raised.unit.id}`);
+  const saved = savedWorld();
+  assert.ok(saved.units.some((unit) => unit.id === raised.unit.id), "the new formation is saved on the map");
+  assert.equal(saved.supply["United Kingdom"].manpowerPool, 4000, "1000 manpower left the pool");
+  assert.ok(getWorldSnapshot().units.some((unit) => unit.id === raised.unit.id), "the snapshot adopts the raised unit");
+
+  // Nothing left in the pool: refused with a plain sentence and no unit added.
+  setStoredWorld(supplyWorld({ supplyRules: { version: 1, startingManpowerOverrides: { "United Kingdom": 100 } } }));
+  const poor = await raiseUnit({ cityId: "key-london", echelon: "battalion", maneuverClass: "infantry", name: "Too Many" });
+  assert.equal(poor.ok, false);
+  assert.equal(poor.error, SUPPLY_MESSAGES.insufficientManpower, "the refusal is a readable sentence, never a bare key");
+  if (poor.code) assert.equal(poor.code, "insufficientManpower");
+  assert.equal(savedUnits().some((unit) => unit.name === "Too Many"), false);
+
+  // A settlement that is not there is refused too, again with a plain sentence.
+  setStoredWorld(supplyWorld());
+  const nowhere = await raiseUnit({ cityId: "nowhere", echelon: "battalion", maneuverClass: "infantry", name: "Ghost" });
+  assert.equal(nowhere.ok, false);
+  assert.equal(nowhere.error, SUPPLY_MESSAGES.noCity);
+  assert.equal(savedUnits().some((unit) => unit.name === "Ghost"), false);
+});
 
 test("a deploy puts a pending unit on the map and its request in the queue", async () => {
   await reset();

@@ -1448,6 +1448,15 @@ export const buildPendingUnitOrdersText = (world) => {
   return orders.map((order) => {
     const unit = unitById.get(order.unitId);
     if (!unit) return null;
+    if (order.kind === "withdraw") {
+      return `- ${handles.get(unit.id) || unit.name} (${unit.type}, owner ${unit.ownerCode}) has a Withdraw order and is breaking contact` +
+        `${unit.committedTo ? ` from engagement ${unit.committedTo}` : ""}; the land engine moves it to safety.`;
+    }
+    if (order.kind === "attack") {
+      return `- ${handles.get(unit.id) || unit.name} (${unit.type}, owner ${unit.ownerCode}) has an Attack order against ` +
+        `${order.targetLabel || order.targetUnitId || order.targetId || "an enemy formation"}; the land engine advances it to contact and fights it.`;
+    }
+    if (!Number.isFinite(Number(order.toLat)) || !Number.isFinite(Number(order.toLng))) return null;
     const remaining = Math.round(kmOnMap(unit.lat, unit.lng, order.toLat, order.toLng));
     if (order.kind === "patrol") {
       return `- ${handles.get(unit.id) || unit.name} (${unit.type}, owner ${unit.ownerCode}) is working a ` +

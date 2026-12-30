@@ -100,6 +100,8 @@ const MODE_HINT = {
   "admin-place": "Click the map to move this unit",
   "structure-place": "Click the map where this structure really is",
   "unit-move": "Click the map to set the destination",
+  "unit-attack": "Click an enemy land formation to attack",
+  "unit-attack-confirm": "Confirm or cancel the attack",
 };
 // The same instruction where there is no mouse to click with.
 const TOUCH_MODE_HINT = {
@@ -107,12 +109,16 @@ const TOUCH_MODE_HINT = {
   "admin-place": "Tap the map to move this unit",
   "structure-place": "Tap the map where this structure really is",
   "unit-move": "Tap the map to set the destination",
+  "unit-attack": "Tap an enemy land formation to attack",
+  "unit-attack-confirm": "Confirm or cancel the attack",
 };
 
 const STATUS_LABEL = {
   idle: "Idle",
   moving: "Moving",
   engaged: "Engaged",
+  withdrawing: "Withdrawing",
+  routed: "Routing",
   defeated: "Defeated",
   pending: "Pending",
 };
@@ -450,6 +456,7 @@ export const ForcesPanel = ({ mapRef, topOffset = "0px", open = false, onToggle 
       {/* Mode banner — global instruction while deploying / moving / attacking. */}
       {mode.kind !== "idle" && (
         <div
+          data-unit-mode-banner={mode.kind}
           style={{
             ...surface,
             position: "fixed",
@@ -471,7 +478,7 @@ export const ForcesPanel = ({ mapRef, topOffset = "0px", open = false, onToggle 
           }}
         >
           {/* A placement that could not be saved stays armed and says why. */}
-          <span role={mode.error ? "alert" : undefined} style={mode.error ? { color: "#fca5a5" } : undefined}>
+          <span role={mode.error ? "alert" : undefined} data-unit-mode-error={mode.error ? "" : undefined} style={mode.error ? { color: "#fca5a5" } : undefined}>
             {mode.error || ((isTouch ? TOUCH_MODE_HINT : MODE_HINT)[mode.kind] ?? "Select a target")}
           </span>
           <button

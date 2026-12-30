@@ -31,14 +31,15 @@ test("with every part on nothing changes: all three on, no [Wars] block", () => 
   assert.deepEqual(spawned([spawn("a", "air"), spawn("n", "naval"), spawn("i", "infantry")]), ["air", "infantry", "naval"]);
 });
 
-test("fronts off: the skip is told no battlefield opens and to write no battlefield lines or land battle outcomes", () => {
+test("fronts off: the skip is told no battlefield opens, land combat is engine-owned, and to write no battlefield lines or land battle outcomes", () => {
   try {
     setActiveFeatures({ fronts: { battlefields: false } }, null);
     assert.deepEqual([frontsOn(), airOn(), naviesOn()], [false, true, true]);
     const block = warPartsOffBlock();
-    assert.match(block, /^\[Wars\]\nThis scenario's wars are not fought on battlefields: no front opens, no front orders are requested, and the game resolves no land battle by itself\./);
+    assert.match(block, /^\[Wars\]\nThis scenario's wars are not fought on battlefields: no front opens and no front orders are requested\./);
     assert.match(block, /Do not write battlefields, fronts, front orders, troop plans or land battle outcomes/);
-    assert.match(block, /Land forces are the formations on the map and the orders they are given\./);
+    assert.match(block, /resolved by the game's operational land engine from the formations on the map and the orders they are given/);
+    assert.match(block, /Do not move land formations under orders, rewrite their losses, or invent supply or readiness figures/);
     assert.doesNotMatch(block, /Raise, move or fight no|Tell its wars on land/);
     // Air and navies can still be raised and moved, so nothing says otherwise.
     assert.deepEqual(spawned([spawn("a", "air"), spawn("n", "naval"), spawn("i", "infantry")]), ["air", "infantry", "naval"]);

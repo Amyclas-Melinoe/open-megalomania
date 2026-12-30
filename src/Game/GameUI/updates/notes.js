@@ -54,6 +54,114 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Stage 1 + Stage 2: land operational combat (zone of control, contact,
+    // engagements, Attack / Hold / Withdraw / Move, war declared when an
+    // attack is confirmed) and supply / upkeep / readiness / manpower with the
+    // Supply & Manpower panel and the map overlay. The theme is a field map
+    // (themes/FieldLines.jsx); the rest of the operational spec (site capture
+    // and control rights, shared fog, naval combat, theater command) is not in
+    // this build. Copy for players: analysis/stage12-update.md.
+    id: "2026-12-operations-and-supply",
+    kind: "major",
+    date: "2026-12-30",
+    channel: "beta",
+    banners: [
+      {
+        theme: "fieldLines",
+        scene: "contact",
+        title: "The Front Line Comes Alive",
+        subtitle: "Your formations now fight where you send them",
+        lead: "Land battles are no longer settled somewhere off the map. Order your formations to attack, and they meet the enemy, hold a line and wear each other down on the map itself.",
+        sections: [
+          {
+            heading: "Contact on the map",
+            icon: "map",
+            items: [
+              "Infantry, irregular, armour and mechanized formations each hold a zone of control, and enemy formations that meet on the map start a fight.",
+              "Order a formation to Attack an enemy unit and it marches to the fight; a formation on the Move stops when it meets the enemy.",
+              "Formations that clash form one battle: a front line holds up to nine battalions' worth, the rest wait in reserve, and nearby friends add support.",
+            ],
+          },
+          {
+            heading: "The cost of battle",
+            icon: "swords",
+            items: [
+              "Battles wear both sides down over days; the weaker side gives ground, can be pushed back and may break and rout.",
+              "Order a formation to Withdraw: it pulls back beyond the enemy's reach, takes heavier losses and cannot move or attack for twelve hours.",
+              "A formation caught in a battle is engaged: it cannot march away until the fight ends or it withdraws.",
+            ],
+          },
+        ],
+      },
+      {
+        theme: "fieldLines",
+        scene: "orders",
+        title: "A War You Choose to Start",
+        subtitle: "Attack, hold, move — and no war behind your back",
+        lead: "Emutopia vs Kiwiland and Tiny Planet both start at peace. War now begins only when you order an attack on another country's formation, and the game asks you first.",
+        sections: [
+          {
+            heading: "Declaring war",
+            icon: "flag",
+            items: [
+              "Select one of your land formations, choose Attack, then click an enemy land formation on the map to send it in.",
+              "If the two countries are at peace, a confirmation asks whether to open war; cancel and your formation stays where it is.",
+              "Confirm and war begins between the two countries, with your formation committed to the attack.",
+            ],
+          },
+          {
+            heading: "Holding the line",
+            icon: "wall",
+            items: [
+              "Hold position keeps a formation in place; in a battle it stays on the line and fights on the defensive.",
+              "Move still marches a formation across the map; if it meets the enemy it stops at the contact line and fights.",
+              "A routed formation falls back and sits out the rest of that time skip.",
+            ],
+          },
+        ],
+      },
+      {
+        theme: "fieldLines",
+        scene: "supply",
+        title: "Supply Wins Wars",
+        subtitle: "Stock, upkeep, readiness and the people who fill the ranks",
+        lead: "Every formation eats, and every replacement is a person. The new Supply & Manpower panel shows what you have, what you owe, and how close each formation is to breaking.",
+        sections: [
+          {
+            heading: "Supply and readiness",
+            icon: "gear",
+            items: [
+              "A new Supply & Manpower button opens your stock, daily supply from key settlements and facilities, daily upkeep for every formation, and your manpower pool.",
+              "If upkeep outruns supply, stock falls and formations lose readiness; formations resting out of contact recover it day by day.",
+              "A formation at 60% readiness or below is marked combat ineffective: it cannot attack and fights weaker, but it can still hold, move or withdraw.",
+              "A formation whose readiness reaches zero loses strength every day until it recovers.",
+            ],
+          },
+          {
+            heading: "Raising and reinforcing",
+            icon: "people",
+            items: [
+              "Raise a new formation at one of your own key settlements: infantry, irregular, armour, mechanized, artillery or garrison, as a battalion, brigade or division.",
+              "Each new formation costs manpower — a thousand per battalion, three thousand per brigade, nine thousand per division — from your pool.",
+              "Reinforce an under-strength land formation to restore its strength, paying in manpower for the replacements it needs.",
+              "Your manpower pool reflects the people of the key settlements you control; what you spend is not replaced until that pool grows.",
+            ],
+          },
+          {
+            heading: "Seeing it on the map",
+            icon: "eye",
+            items: [
+              "Zones of control, battle zones and contact points are drawn on the map; the Supply overlay adds key settlements coloured by who holds them.",
+              "Select a formation to see its readiness, daily upkeep and supply state on its card.",
+              "The Supply & Manpower panel lists your sources and every formation's readiness, and lets you raise new formations on the spot.",
+            ],
+          },
+        ],
+        button: "Take command",
+      },
+    ],
+  },
+  {
     // Fronts switched off in Emutopia vs Kiwiland, naval ship classes and
     // echelons on formations, and the Tiny Planet Test Range scenario.
     id: "2026-12-fronts-off-and-fleets",

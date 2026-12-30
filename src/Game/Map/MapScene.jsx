@@ -11,6 +11,7 @@ import WarRoomMarks from "./WarRoomMarks.jsx";
 import WarRoomTools from "./WarRoomTools.jsx";
 import TransportLayers from "./TransportLayers.jsx";
 import AirLayers from "./AirLayers.jsx";
+import OperationalLayers from "./OperationalLayers.jsx";
 import StrikeLayers from "./StrikeLayers.jsx";
 import FrostLayer from "./FrostLayer.jsx";
 import SeaBattleLayers from "./SeaBattleLayers.jsx";
@@ -173,6 +174,7 @@ const MapScene = ({ isGlobe = false }) => {
       <SeaBattleLayers />
       <FrontWeatherLayers />
       <AirLayers />
+      <OperationalLayers />
       <Units />
       <FrostLayer />
       <GlobeEffects active={isGlobe} />

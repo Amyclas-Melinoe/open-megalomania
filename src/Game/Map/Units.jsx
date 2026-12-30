@@ -452,6 +452,9 @@ const Units = () => {
     for (const order of orders) {
       const unit = units.get(order.unitId);
       if (!unit || !Number.isFinite(unit.lng) || !Number.isFinite(unit.lat)) continue;
+      // A Withdraw order has no destination point: its mover is drawn by the
+      // counter itself and the engagement marker, not by a march heading.
+      if (order.kind === "withdraw" || !Number.isFinite(Number(order.toLng)) || !Number.isFinite(Number(order.toLat))) continue;
       const rgb = ownerDisplayCss(resolveOwnerRgb, unit.ownerCode, UNOWNED_UNIT_COLOR);
 
       if (order.kind === "patrol" && order.radiusKm > 0) {

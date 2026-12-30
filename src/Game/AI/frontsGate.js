@@ -41,7 +41,7 @@ export const warPartsOffBlock = () => {
     const also = off.length
       ? ` It is also fought without ${off.join(" and ")}: raise, move or fight no ${[airOn() ? "" : "aircraft", naviesOn() ? "" : "fleets"].filter(Boolean).join(" or ")}.`
       : "";
-    return "[Wars]\nThis scenario's wars are not fought on battlefields: no front opens, no front orders are requested, and the game resolves no land battle by itself. Do not write battlefields, fronts, front orders, troop plans or land battle outcomes, and ignore any rule above that speaks of battlefields or of troops fighting on them. Land forces are the formations on the map and the orders they are given." + also;
+    return "[Wars]\nThis scenario's wars are not fought on battlefields: no front opens and no front orders are requested. Land fighting and supply are resolved by the game's operational land engine from the formations on the map and the orders they are given. Do not write battlefields, fronts, front orders, troop plans or land battle outcomes, and ignore any rule above that speaks of battlefields or of troops fighting on them. Do not move land formations under orders, rewrite their losses, or invent supply or readiness figures; narrate what the engine's report says happened." + also;
   }
   if (off.length === 0) return "";
   const raise = [airOn() ? "" : "aircraft", naviesOn() ? "" : "fleets"].filter(Boolean).join(" or ");

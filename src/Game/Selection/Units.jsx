@@ -21,7 +21,21 @@ import {
   setInteractionMode,
   holdUnit,
 } from "../Map/unitsController.js";
+import {
+  getWorldSnapshot,
+  getInteractionMode,
+  clearInteractionMode,
+  attackUnit,
+  withdrawUnit,
+  reinforceUnit,
+} from "../Map/unitsController.js";
 import { UNIT_MAP_ORDER_MESSAGES, unitMapMoveBlockReason } from "../../runtime/unitMapOrders.js";
+import {
+  unitMapAttackBlockReason,
+  unitMapWithdrawBlockReason,
+  unitCanHold,
+} from "../../runtime/unitMapOrders.js";
+import { reinforceManpowerCost, supplyActive, unitUpkeepPerDay } from "../../runtime/supply.js";
 import { useEventsById } from "./eventLookup.js";
 // One posture vocabulary and one set of strength bands for the popup and the
 // Forces panel — duplicates of either would drift and describe the same formation
@@ -82,6 +96,25 @@ const TYPE_GLYPH = {
   naval: "⚓",
   artillery: "💥",
   garrison: "🏰",
+};
+
+// Lifecycle words for the card's Status row. The schema tokens are not player
+// words ("routed" reads "Routing", "withdrawing" reads "Withdrawing").
+const STATUS_LABEL = {
+  idle: "Idle",
+  moving: "Moving",
+  engaged: "Engaged",
+  withdrawing: "Withdrawing",
+  routed: "Routing",
+  defeated: "Defeated",
+  pending: "Pending",
+};
+
+// What the supply engine's state token reads as on the card.
+const SUPPLY_STATE_LABEL = {
+  supplied: "Supplied",
+  shortfall: "Short supply",
+  ineffective: "Combat ineffective",
 };
 
 const ANIM_ID = "unit-popup-anims";
@@ -149,6 +182,7 @@ const ActionButton = ({ label, onClick, tone = "neutral", disabled = false, acti
       onMouseLeave={() => setHovered(false)}
       style={{
         flex: 1,
+        minWidth: "58px",
         background: hovered && canHover && !disabled ? "rgba(255,255,255,0.18)" : tones[tone],
         border: "1px solid rgba(255,255,255,0.15)",
         borderRadius: "6px",
@@ -167,8 +201,9 @@ const ActionButton = ({ label, onClick, tone = "neutral", disabled = false, acti
 
 // One label/value row. Values wrap rather than truncate — "en route to ..., about
 // 340 km to go" is the whole point of the row.
-const InfoRow = ({ label, children }) => (
+const InfoRow = ({ label, children, style, ...rest }) => (
   <div
+    {...rest}
     style={{
       display: "flex",
       justifyContent: "space-between",
@@ -176,6 +211,7 @@ const InfoRow = ({ label, children }) => (
       fontSize: "11px",
       color: "rgba(255,255,255,0.6)",
       marginTop: "4px",
+      ...style,
     }}
   >
     <span style={{ flexShrink: 0 }}>{label}</span>
@@ -191,10 +227,151 @@ const describeOrder = (unit, order) => {
   if (order.kind === "patrol") {
     return `Patrolling · ${Math.round(order.radiusKm)} km station`;
   }
+  if (order.kind === "withdraw") return "Withdrawing from contact";
+  if (order.kind === "attack") {
+    const remaining = Math.round(kmOnMap(unit.lat, unit.lng, order.toLat, order.toLng));
+    const destination = order.targetLabel || "the target";
+    return `Advancing to attack ${destination} — about ${remaining} km to go`;
+  }
   const remaining = Math.round(kmOnMap(unit.lat, unit.lng, order.toLat, order.toLng));
   const destination =
     order.targetLabel || `${order.toLat.toFixed(1)}, ${order.toLng.toFixed(1)}`;
   return `En route to ${destination} — about ${remaining} km to go`;
+};
+
+// The war declaration dialog ("This will open war with <owner>."), shown when
+// an attack click lands on a power the player is at peace with. It is a portal
+// of its own because the card closes when Attack is armed and this dialog
+// stands in its place. Yes opens the war and issues the attack order; No
+// cancels the armed attack.
+const WarConfirmDialog = ({ mode, ownerName }) => {
+  const [confirming, setConfirming] = useState(false);
+  const { current: cardMap } = useMap();
+  const owner = ownerName || mode.targetOwner || "";
+
+  const confirm = async () => {
+    if (confirming) return;
+    setConfirming(true);
+    let result = null;
+    try {
+      result = await attackUnit(mode.unitId, mode.targetUnitId, { confirm: true });
+    } catch (error) {
+      console.error("Failed to confirm the attack:", error);
+    }
+    setConfirming(false);
+    if (result?.ok) {
+      clearInteractionMode();
+      const attacker = getUnitById(mode.unitId);
+      if (attacker) {
+        // The player may have zoomed in on the target to click it; bring the
+        // attacker back into view so its card has a screen position to open at.
+        try { cardMap?.jumpTo?.({ center: [attacker.lng, attacker.lat] }); } catch { /* map is gone */ }
+        focusUnit({ id: mode.unitId, lngLat: { lng: attacker.lng, lat: attacker.lat } });
+      }
+      return;
+    }
+    setInteractionMode({ ...mode, error: result?.error || ORDER_NOT_SAVED });
+  };
+
+  const cancel = () => {
+    if (confirming) return;
+    clearInteractionMode();
+  };
+
+  return createPortal(
+    <div
+      data-war-confirm=""
+      role="dialog"
+      aria-modal="true"
+      aria-label="Declare war?"
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 10050,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "rgba(0,0,0,0.55)",
+        padding: "16px",
+        fontFamily: "sans-serif",
+      }}
+    >
+      <div
+        style={{
+          width: "min(22rem, calc(100vw - 2rem))",
+          boxSizing: "border-box",
+          background: "rgba(24,24,27,0.98)",
+          border: "1px solid rgba(255,255,255,0.16)",
+          borderRadius: "12px",
+          boxShadow: "0 12px 40px rgba(0,0,0,0.55)",
+          color: "white",
+          padding: "14px 16px",
+        }}
+      >
+        <div style={{ fontSize: "14px", fontWeight: 700, marginBottom: "6px" }}>Declare war?</div>
+        <div style={{ fontSize: "12px", lineHeight: 1.45, color: "rgba(255,255,255,0.85)" }}>
+          {`This will open war with ${owner}.`}
+        </div>
+        {mode.targetLabel && (
+          <div style={{ fontSize: "11px", lineHeight: 1.4, color: "rgba(255,255,255,0.55)", marginTop: "5px" }}>
+            {`Target: ${mode.targetLabel}`}
+          </div>
+        )}
+        {mode.error && (
+          <div
+            data-war-confirm-error=""
+            role="alert"
+            style={{ marginTop: "8px", fontSize: "11px", lineHeight: 1.4, color: "#fca5a5" }}
+          >
+            {mode.error}
+          </div>
+        )}
+        <div style={{ display: "flex", gap: "6px", marginTop: "12px" }}>
+          <button
+            className="oh-tap-row"
+            data-war-confirm-yes=""
+            disabled={confirming}
+            onClick={confirm}
+            style={{
+              flex: 1,
+              background: "rgba(220,70,70,0.35)",
+              border: "1px solid rgba(255,255,255,0.18)",
+              borderRadius: "6px",
+              color: "white",
+              cursor: confirming ? "default" : "pointer",
+              fontSize: "12px",
+              fontWeight: 600,
+              padding: "7px 8px",
+              opacity: confirming ? 0.6 : 1,
+            }}
+          >
+            {confirming ? "Opening war…" : "Open war and attack"}
+          </button>
+          <button
+            className="oh-tap-row"
+            data-war-confirm-no=""
+            disabled={confirming}
+            onClick={cancel}
+            style={{
+              flex: 1,
+              background: "rgba(255,255,255,0.1)",
+              border: "1px solid rgba(255,255,255,0.18)",
+              borderRadius: "6px",
+              color: "white",
+              cursor: confirming ? "default" : "pointer",
+              fontSize: "12px",
+              fontWeight: 600,
+              padding: "7px 8px",
+              opacity: confirming ? 0.6 : 1,
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
 };
 
 const UnitPopup = () => {
@@ -213,6 +390,13 @@ const UnitPopup = () => {
   const [orderError, setOrderError] = useState("");
   const [disbanding, setDisbanding] = useState(false);
   const [holding, setHolding] = useState(false);
+  // The armed map interaction (unit-move / unit-attack / unit-attack-confirm):
+  // the card listens so the war dialog can appear even with the card closed.
+  const [mode, setMode] = useState(getInteractionMode());
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [reinforcing, setReinforcing] = useState(false);
+  // A short success line after reinforcing (the strength bar alone is easy to miss).
+  const [orderNotice, setOrderNotice] = useState("");
   const { current: map } = useMap();
   // On a touch screen Disband sits a thumb's width from Request orders, and on
   // a phone just above the toolbar; one stray tap would stand the formation
@@ -239,6 +423,9 @@ const UnitPopup = () => {
     setRequestState("idle");
     setConfirmingDisband(false);
     setHolding(false);
+    setWithdrawing(false);
+    setReinforcing(false);
+    setOrderNotice("");
     setOrderError("");
     if (value !== null) setAnimKey((key) => key + 1);
   };
@@ -248,6 +435,7 @@ const UnitPopup = () => {
   // Keep the shown unit in sync with controller state; auto-dismiss if it dies.
   useEffect(() => {
     const unsubscribe = subscribeUnits(() => {
+      setMode(getInteractionMode());
       if (!_currentSelection) return;
       const fresh = getUnitById(_currentSelection.id);
       if (!fresh) {
@@ -300,6 +488,8 @@ const UnitPopup = () => {
   // Full owner name, never the code (called before the early return —
   // hook order must not depend on the selection).
   const ownerName = useCountryDisplayName(unit?.ownerCode || "");
+  // The power the pending attack would open war with ("" when none is pending).
+  const warTargetOwner = useCountryDisplayName(mode?.kind === "unit-attack-confirm" ? mode.targetOwner || "" : "");
 
   // On a phone the card and a bottom panel would share one spot at the
   // bottom of the screen, the card underneath: it tells the HUD it opened,
@@ -311,14 +501,78 @@ const UnitPopup = () => {
   // Back on a phone closes the card (runtime/backToClose.js).
   useBackToClose(Boolean(selection && unit) && !dismissing, () => setDismissing(true));
 
-  if (!selection || !unit || (!asSheet && !screenPos)) return null;
+  if (!selection || !unit || (!asSheet && !screenPos)) {
+    return mode.kind === "unit-attack-confirm" ? <WarConfirmDialog mode={mode} ownerName={warTargetOwner} /> : null;
+  }
 
   const POPUP_WIDTH = 240;
-  const isOwn = unit.ownerCode === getPlayerCode();
-  // What stops this formation being given a map Move (garrison, pending
-  // confirmation, committed to a battle) — "" when it can be moved.
+  const player = getPlayerCode();
+  const isOwn = String(unit.ownerCode ?? "").toLowerCase() === String(player ?? "").toLowerCase() && Boolean(player);
+  const world = getWorldSnapshot();
+  // What stops this formation being given a map Move (garrison, artillery,
+  // pending confirmation, engaged, withdrawing, routed, defeated) — "" when it
+  // can be moved.
   const moveBlocked = isOwn ? unitMapMoveBlockReason(unit, getPlayerCode()) : "notMine";
   const canMove = isOwn && moveBlocked === "";
+  // Attack: an own land manoeuvre formation that is ready, not withdrawing, not
+  // cooling down and not below the combat-effective readiness line. With no
+  // target yet the probe reports "targetUnknown" (there is no target to check);
+  // the real target's friendliness/garrison/engagement checks happen in
+  // unitMapAttackBlockReason via attackUnit when the enemy is clicked.
+  const attackProbe = isOwn ? unitMapAttackBlockReason(unit, player, null, world) : "notMine";
+  const attackBlocked = attackProbe === "targetUnknown" ? "" : attackProbe;
+  const canAttack = isOwn && attackBlocked === "";
+  const landType = unit.type !== "naval" && unit.type !== "air" && unit.type !== "garrison";
+  const statusToken = String(unit.status ?? "").toLowerCase();
+  const showAttack = isOwn && landType && attackBlocked !== "notManeuver" && !["defeated", "routed", "pending"].includes(statusToken);
+  // Withdraw: an own land manoeuvre formation in contact (engaged/committed) or
+  // already breaking away; artillery/garrison are refused with a note.
+  const withdrawBlocked = isOwn ? unitMapWithdrawBlockReason(unit, player) : "notMine";
+  const engaged = Boolean(unit.committedTo) || statusToken === "engaged";
+  const withdrawingState = statusToken === "withdrawing" || String(unit.posture ?? "").toLowerCase() === "withdrawing";
+  const inLine = engaged || withdrawingState || statusToken === "routed";
+  const showWithdraw = isOwn && landType && inLine && !["pending", "defeated"].includes(statusToken);
+  const canHold = isOwn && unitCanHold(unit, player);
+  // Reinforce: an own land formation below establishment. Naval and air are not
+  // in the supply rules; pending/defeated formations cannot be rebuilt.
+  const strengthValue = Number.isFinite(Number(unit.strength)) ? Math.max(0, Math.min(100, Number(unit.strength))) : 0;
+  const restoreAmount = Math.max(0, Math.round(100 - strengthValue));
+  const showReinforce = isOwn && unit.type !== "naval" && unit.type !== "air" && restoreAmount > 0
+    && !["pending", "defeated"].includes(statusToken);
+  const reinforceCost = showReinforce ? reinforceManpowerCost(unit, restoreAmount) : 0;
+  // Supply engine values: old saves without supply read as ready/supplied.
+  const readinessRaw = Number(unit.readiness);
+  const readinessValue = Number.isFinite(readinessRaw) ? Math.max(0, Math.min(100, readinessRaw)) : 100;
+  const readinessPct = Math.max(2, readinessValue);
+  const combatIneffective = readinessValue <= 60;
+  const cooldownHours = Math.max(0, Number(unit.withdrawCooldownHours) || 0);
+  // Before the first supply tick the formation has no stored upkeep yet; derive
+  // it from the same rule the supply engine uses whenever this world runs
+  // supply, so the card is informative from the moment the game opens.
+  const supplyWorld = supplyActive(getWorldSnapshot()) ? getWorldSnapshot() : null;
+  const upkeepValue = Number.isFinite(Number(unit.upkeepPerDay))
+    ? Number(unit.upkeepPerDay)
+    : (supplyWorld && isOwn ? unitUpkeepPerDay(unit) : null);
+  const rawSupplyState = String(unit.supplyState || "").toLowerCase();
+  const supplyState = SUPPLY_STATE_LABEL[rawSupplyState]
+    ? rawSupplyState
+    : (upkeepValue !== null ? (combatIneffective ? "ineffective" : "supplied") : "");
+  const supplyStateLabel = SUPPLY_STATE_LABEL[supplyState] || "";
+  // Attack/Withdraw/Move block notes, deduped by wording (a withdrawing unit
+  // would otherwise be told twice).
+  const blockerNotes = [];
+  const seenNoteTexts = new Set();
+  const addBlockerNote = (key) => {
+    const text = UNIT_MAP_ORDER_MESSAGES[key];
+    if (!text || seenNoteTexts.has(text)) return;
+    seenNoteTexts.add(text);
+    blockerNotes.push({ key, text });
+  };
+  if (isOwn) {
+    if (moveBlocked && moveBlocked !== "notMine") addBlockerNote(moveBlocked);
+    if (showAttack && attackBlocked) addBlockerNote(attackBlocked);
+    if (showWithdraw && withdrawBlocked && withdrawBlocked !== "alreadyWithdrawing") addBlockerNote(withdrawBlocked);
+  }
   // Strength is a percentage of established strength, so the bar is the value.
   const strengthPct = Math.max(2, Math.min(100, unit.strength));
   const orderText = describeOrder(unit, order);
@@ -408,6 +662,59 @@ const UnitPopup = () => {
     if (!result?.ok) setOrderError(result?.error || ORDER_NOT_SAVED);
   };
 
+  // Attack: close the card and arm the map's targeting banner; the next click
+  // on an enemy land formation issues the attack order (Nations.jsx →
+  // unitsController.attackUnit). If the two powers are at peace, that click
+  // comes back needing confirmation and the war dialog asks first.
+  const beginAttack = () => {
+    if (!canAttack || turnRunning || holding) return;
+    setOrderError("");
+    setOrderNotice("");
+    setInteractionMode({ kind: "unit-attack", unitId: unit.id });
+    _dismiss?.();
+  };
+
+  // Withdraw: direct — breaks contact on the following skips, at 1.5× losses
+  // while falling back. No destination is clicked.
+  const withdraw = async () => {
+    if (turnRunning || withdrawing || withdrawBlocked !== "") return;
+    setOrderError("");
+    setOrderNotice("");
+    setWithdrawing(true);
+    let result = null;
+    try {
+      result = await withdrawUnit(unit.id);
+    } catch (error) {
+      console.error("Failed to withdraw the unit:", error);
+    }
+    setWithdrawing(false);
+    if (!result?.ok) setOrderError(result?.error || ORDER_NOT_SAVED);
+  };
+
+  // Reinforce: restore strength from the player's manpower pool. The cost was
+  // shown above the button; success updates the strength bar and says what it
+  // cost, refusal (e.g. not enough manpower) is shown under the buttons.
+  const reinforce = async () => {
+    if (turnRunning || reinforcing) return;
+    setOrderError("");
+    setOrderNotice("");
+    setReinforcing(true);
+    let result = null;
+    try {
+      result = await reinforceUnit(unit.id);
+    } catch (error) {
+      console.error("Failed to reinforce the unit:", error);
+    }
+    setReinforcing(false);
+    if (!result?.ok) {
+      setOrderError(result?.error || ORDER_NOT_SAVED);
+      return;
+    }
+    const restored = result.restored ?? restoreAmount;
+    const cost = result.cost ?? 0;
+    setOrderNotice(`Reinforced by ${restored}% for ${cost} manpower.`);
+  };
+
   // A request that could not be saved keeps its text in the box, to try again.
   const sendRequest = async () => {
     if (!request.trim() || requestState === "sending") return;
@@ -424,7 +731,17 @@ const UnitPopup = () => {
     else setOrderError(ORDER_NOT_SAVED);
   };
 
-  return createPortal(
+  // The card grew taller with readiness/upkeep/order rows. Keep its top on
+  // screen when the formation is near the top edge: cap its height to the room
+  // above the anchor and let the inside scroll instead of clipping the header.
+  const cardMaxHeight = asSheet
+    ? (isMobile ? SHEET_MAX_HEIGHT : SIDEWAYS_SHEET_MAX_HEIGHT)
+    : Math.max(140, Math.min(760, screenPos.y - 24));
+
+  return (
+    <>
+      {mode.kind === "unit-attack-confirm" && <WarConfirmDialog mode={mode} ownerName={warTargetOwner} />}
+      {createPortal(
     <div
       key={animKey}
       onAnimationEnd={handleAnimationEnd}
@@ -447,13 +764,15 @@ const UnitPopup = () => {
       }}
     >
       <div
+        data-unit-card={unit.id}
         style={{
           backgroundColor: "rgba(24, 24, 27, 0.96)",
           backdropFilter: "blur(4px)",
           WebkitBackdropFilter: "blur(4px)",
           borderRadius: "12px",
-          overflow: asSheet ? "auto" : "hidden",
-          maxHeight: asSheet ? (isMobile ? SHEET_MAX_HEIGHT : SIDEWAYS_SHEET_MAX_HEIGHT) : undefined,
+          overflowX: "hidden",
+          overflowY: "auto",
+          maxHeight: cardMaxHeight,
           boxShadow: "0 8px 32px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.3)",
           border: "1px solid rgba(255,255,255,0.12)",
           color: "white",
@@ -538,6 +857,64 @@ const UnitPopup = () => {
               {maneuver && <span>{MANEUVER_CLASSES[maneuver].label}</span>}
             </div>
           )}
+          {/* What the supply and combat rules say about this formation right
+              now. Each badge has its own data attribute so a player (and the
+              browser checks) can find it without reading the wording. */}
+          {(engaged || withdrawingState || combatIneffective) && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", marginBottom: "7px" }}>
+              {engaged && (
+                <span
+                  data-unit-badge="engaged"
+                  style={{
+                    background: "rgba(220,70,70,0.25)",
+                    border: "1px solid rgba(248,113,113,0.5)",
+                    borderRadius: "5px",
+                    color: "#fecaca",
+                    fontSize: "9.5px",
+                    fontWeight: 700,
+                    letterSpacing: "0.02em",
+                    padding: "2px 6px",
+                  }}
+                >
+                  Engaged
+                </span>
+              )}
+              {withdrawingState && (
+                <span
+                  data-unit-badge="withdrawing"
+                  style={{
+                    background: "rgba(251,191,36,0.16)",
+                    border: "1px solid rgba(251,191,36,0.45)",
+                    borderRadius: "5px",
+                    color: "#fde68a",
+                    fontSize: "9.5px",
+                    fontWeight: 700,
+                    letterSpacing: "0.02em",
+                    padding: "2px 6px",
+                  }}
+                >
+                  Withdrawing
+                </span>
+              )}
+              {combatIneffective && (
+                <span
+                  data-unit-badge="combat-ineffective"
+                  style={{
+                    background: "rgba(220,70,70,0.2)",
+                    border: "1px solid rgba(248,113,113,0.45)",
+                    borderRadius: "5px",
+                    color: "#fecaca",
+                    fontSize: "9.5px",
+                    fontWeight: 700,
+                    letterSpacing: "0.02em",
+                    padding: "2px 6px",
+                  }}
+                >
+                  Combat ineffective
+                </span>
+              )}
+            </div>
+          )}
           {/* What it is doing, then what it is made of. A counter that says only
               "Naval · 78%" tells the player nothing they can act on. */}
           {unit.note && (
@@ -598,7 +975,10 @@ const UnitPopup = () => {
             </div>
           )}
 
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "rgba(255,255,255,0.7)", marginBottom: "3px" }}>
+          <div
+            data-unit-strength={unit.strength}
+            style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "rgba(255,255,255,0.7)", marginBottom: "3px" }}
+          >
             <span>Strength</span>
             <span style={{ fontWeight: 600, color: "white" }}>{unit.strength}%</span>
           </div>
@@ -612,9 +992,40 @@ const UnitPopup = () => {
             />
           </div>
 
+          {/* Readiness: how hard this formation can still fight. At 60% or
+              lower it is combat ineffective and cannot attack. */}
+          <div data-unit-readiness={readinessValue} style={{ marginTop: "8px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "8px", fontSize: "11px", color: "rgba(255,255,255,0.7)", marginBottom: "3px" }}>
+              <span>Readiness</span>
+              <span style={{ fontWeight: 600, color: combatIneffective ? "#fca5a5" : "white" }}>{Math.round(readinessValue)}%</span>
+            </div>
+            <div style={{ height: "6px", borderRadius: "3px", background: "rgba(255,255,255,0.12)", overflow: "hidden" }}>
+              <div
+                style={{
+                  width: `${readinessPct}%`,
+                  height: "100%",
+                  background: strengthColor(readinessValue),
+                }}
+              />
+            </div>
+          </div>
+
           {postureText && <InfoRow label="Posture">{postureText}</InfoRow>}
           {orderText && <InfoRow label="Orders">{orderText}</InfoRow>}
-          {!postureText && <InfoRow label="Status">{unit.status}</InfoRow>}
+          {(postureText ? (engaged || withdrawingState) : true) && (
+            <InfoRow label="Status">{STATUS_LABEL[statusToken] || unit.status}</InfoRow>
+          )}
+          {unit.committedTo && <InfoRow label="Engagement">In contact</InfoRow>}
+          {upkeepValue !== null && (
+            <InfoRow label="Upkeep/day" data-unit-upkeep={upkeepValue}>{`${upkeepValue} supply`}</InfoRow>
+          )}
+          {supplyStateLabel && (
+            <InfoRow label="Supply state" data-unit-supply={supplyState}>
+              <span style={{ color: supplyState === "supplied" ? "rgba(255,255,255,0.9)" : "#fcd34d" }}>
+                {supplyStateLabel}
+              </span>
+            </InfoRow>
+          )}
           <InfoRow label="Location">
             {unit.lat.toFixed(1)}, {unit.lng.toFixed(1)}
           </InfoRow>
@@ -627,8 +1038,8 @@ const UnitPopup = () => {
 
           {isOwn && (
             <>
-              {(canMove || order) && (
-                <div data-unit-map-actions="" style={{ display: "flex", gap: "5px", marginTop: "10px" }}>
+              {(canMove || order || (canHold && inLine) || showAttack || showWithdraw || showReinforce) && (
+                <div data-unit-map-actions="" style={{ display: "flex", flexWrap: "wrap", gap: "5px", marginTop: "10px" }}>
                   {canMove && (
                     <ActionButton
                       label="Move"
@@ -638,7 +1049,7 @@ const UnitPopup = () => {
                       onClick={beginMove}
                     />
                   )}
-                  {order && (
+                  {(order || (canHold && inLine)) && (
                     <ActionButton
                       label={holding ? "Holding…" : "Hold position"}
                       action="hold"
@@ -647,11 +1058,58 @@ const UnitPopup = () => {
                       onClick={hold}
                     />
                   )}
+                  {showAttack && (
+                    <ActionButton
+                      label="Attack"
+                      action="attack"
+                      tone="danger"
+                      disabled={turnRunning || holding || !canAttack}
+                      onClick={beginAttack}
+                    />
+                  )}
+                  {showWithdraw && (
+                    <ActionButton
+                      label="Withdraw"
+                      action="withdraw"
+                      tone="neutral"
+                      disabled={turnRunning || withdrawing || withdrawBlocked !== ""}
+                      onClick={withdraw}
+                    />
+                  )}
+                  {showReinforce && (
+                    <ActionButton
+                      label="Reinforce"
+                      action="reinforce"
+                      tone="neutral"
+                      disabled={turnRunning || reinforcing}
+                      onClick={reinforce}
+                    />
+                  )}
                 </div>
               )}
-              {moveBlocked === "garrison" && (
-                <div data-unit-note="garrison" style={{ marginTop: "10px", fontSize: "10.5px", lineHeight: 1.45, color: "rgba(255,255,255,0.55)" }}>
-                  {UNIT_MAP_ORDER_MESSAGES.garrison}
+              {/* Why an order is not available: garrison/artillery cannot move,
+                  a formation at 60% readiness or lower cannot attack, an
+                  engaged one must withdraw before moving, a withdrawing one is
+                  already leaving, and a cooling-down one cannot re-enter
+                  contact yet. */}
+              {blockerNotes.map(({ key, text }) => (
+                <div key={key} data-unit-note={key} style={{ marginTop: "8px", fontSize: "10.5px", lineHeight: 1.45, color: "rgba(255,255,255,0.55)" }}>
+                  {text}
+                </div>
+              ))}
+              {cooldownHours > 0 && (
+                <div data-unit-note="cooldown" style={{ marginTop: "8px", fontSize: "10.5px", lineHeight: 1.45, color: "#fcd34d" }}>
+                  {`Withdrawal cooldown: ${Math.ceil(cooldownHours)}h`}
+                </div>
+              )}
+              {showWithdraw && withdrawBlocked === "" && (
+                <div data-unit-note="withdraw-warning" style={{ marginTop: "8px", fontSize: "10.5px", lineHeight: 1.45, color: "rgba(255,255,255,0.55)" }}>
+                  Breaks contact; 1.5× losses; 12h cooldown.
+                </div>
+              )}
+              {showReinforce && (
+                <div data-unit-note="reinforce-cost" style={{ marginTop: "8px", fontSize: "10.5px", lineHeight: 1.45, color: "rgba(255,255,255,0.55)" }}>
+                  {`Restores ${restoreAmount}% for ${reinforceCost} manpower.`}
                 </div>
               )}
               {/* Intent, not control: this queues an action for the AI to weigh on
@@ -703,6 +1161,11 @@ const UnitPopup = () => {
                   {orderError}
                 </div>
               )}
+              {orderNotice && (
+                <div data-unit-feedback="reinforce" role="status" style={{ marginTop: "5px", fontSize: "10px", lineHeight: 1.4, color: "#86efac", textAlign: "center" }}>
+                  {orderNotice}
+                </div>
+              )}
               {requestState === "queued" && (
                 <div style={{ marginTop: "5px", fontSize: "10px", color: "rgba(255,255,255,0.45)", textAlign: "center" }}>
                   Added to your actions for this round.
@@ -715,6 +1178,8 @@ const UnitPopup = () => {
       </div>
     </div>,
     document.body,
+      )}
+    </>
   );
 };
 

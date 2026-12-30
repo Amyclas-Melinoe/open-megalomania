@@ -45,7 +45,7 @@ export const FEATURE_DEFINITIONS = Object.freeze([
         type: "toggle",
         label: "Fronts",
         defaultValue: true,
-        description: "Land war fought on battlefields. Where the two sides of a war hold land that touches, a battlefield opens by itself: each side is given troops by its size, the simulator gives them orders, and the game moves them and decides who holds the ground, a region changing hands as it is taken. Off: no battlefield opens, the simulator is asked for no front orders, and a land war is the formations it moves and the regions it hands over itself. Off also pauses the War Room's aircraft and fleet controls and automatic air and naval fighting, which run inside the front turn; air and naval formations can still be deployed and moved. A game switched back on finds its battlefields as it left them.",
+        description: "Land war fought on battlefields. Where the two sides of a war hold land that touches, a battlefield opens by itself: each side is given troops by its size, the simulator gives them orders, and the game moves them and decides who holds the ground, a region changing hands as it is taken. Off: no battlefield opens, the simulator is asked for no front orders, and land war is resolved by the operational land engine from the formations on the map and their orders — contact, engagements, losses, push-back, withdrawal, supply and readiness. Off also pauses the War Room's aircraft and fleet controls and automatic air and naval fighting, which run inside the front turn; air and naval formations can still be deployed and moved. A game switched back on finds its battlefields as it left them.",
       }),
       Object.freeze({
         key: "air",

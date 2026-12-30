@@ -230,6 +230,8 @@ import {
 import { placeRostraLines, readSkipPollResults, readSkipPosts, rostraRefreshRules, socialFeedPromptBlock, withSkipPosts } from "../../runtime/socialFeed.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
+import { operationalSkipAvailable, resolveOperationalTurn } from "../../runtime/operationalTurn.js";
+import { buildOperationalPromptBlock } from "./operationalPrompt.js";
 import { placeStrikes } from "./frontTurn.js";
 import { engineerLines } from "../../runtime/fronts/engineer.js";
 import { foreseeFronts } from "./foreseenFronts.js";
@@ -3167,6 +3169,10 @@ ${brief}`);
   // What its wars are fought without (the Wars feature): "" when the scenario has air units and navies.
   const warParts = warPartsOffBlock();
   if (warParts) blocks.push(warParts);
+  // Fork: what the engine's operational land/supply phase is doing, and the
+  // rule that the model narrates it rather than deciding it. "" with fronts on.
+  const operational = frontsOn() ? "" : buildOperationalPromptBlock(world, { player: normalizeString(game?.country), operational: true });
+  if (operational) blocks.push(operational);
   // The engine-owned economy ledger as this skip leaves it (economyTurn.js,
   // forecast before the prompt, zero AI). A live record rather than a static
   // rule: the numbers move every skip. "" with the Economy feature off, no
@@ -9934,6 +9940,53 @@ const applySimulationResult = async ({
   // only by the days after their last move; a unit that merely took losses or
   // reinforcements was not moved and advances like any other.
   const movedThisTurn = lastUnitMoveDates(freshEvents, baseGame.gameDate);
+  // Fork: operational land phase (Stages 1/2). With battlefields off the
+  // fronts engine does nothing; land formations move, meet, fight and draw
+  // supply here, once per skip (AI-driven or engine-only). Fleets, aircraft
+  // and standing patrols still advance below in advanceStandingOrders; land
+  // units are skipped there so nothing marches twice or tunnels through a ZoC.
+  let operationalEvents = [];
+  let operationalSkipIds = [];
+  if (!frontsOn() && operationalSkipAvailable(impactedWorld)) {
+    const operationalDays = Number.isFinite(Number(result.requestedDays))
+      ? Number(result.requestedDays)
+      : turnDays(baseGame, nextGame);
+    const operational = resolveOperationalTurn(impactedWorld, {
+      elapsedDays: operationalDays,
+      fromDate: baseGame.gameDate,
+      toDate: nextGame.gameDate,
+      date: nextGame.gameDate,
+      round: nextGame.round,
+      seed: `${campaignId || baseGame.gameId || ""}|${nextGame.round}|${baseGame.gameDate}`,
+    });
+    impactedWorld = operational.world;
+    const onRecord = new Set(freshEvents.map((event) => normalizeString(event?.id)).filter(Boolean));
+    for (const entry of operational.events) {
+      const normalized = normalizeEventEntry({
+        source: "engine",
+        kind: "engine",
+        tags: ["Military"],
+        ...entry,
+      }, freshEvents.length);
+      if (!normalized || onRecord.has(normalized.id)) continue;
+      onRecord.add(normalized.id);
+      freshEvents.push(normalized);
+      operationalEvents.push(normalized);
+    }
+    if (operationalEvents.length) {
+      const operationalOrder = { events: [...freshEvents] };
+      if (sortTimelineEventsChronologically(operationalOrder)) {
+        freshEvents.splice(0, freshEvents.length, ...operationalOrder.events);
+      }
+      logDebugEvent("turn", `Operational land phase: ${operationalEvents.length} engine event(s), ${operationalDays} day(s).`, {
+        events: operationalEvents.length,
+        elapsedDays: operationalDays,
+      }, { verbose: true });
+    }
+    operationalSkipIds = (impactedWorld.units ?? [])
+      .filter((unit) => unit && !["naval", "air"].includes(normalizeString(unit.type).toLowerCase()))
+      .map((unit) => unit.id);
+  }
   // A deployment the player asked for and this skip resolved without removing
   // it has been accepted (gameState.js confirmResolvedDeployments), and so has a
   // pending unit with no request left in the queue at all. Only when the skip
@@ -9957,12 +10010,16 @@ const applySimulationResult = async ({
         elapsedDays: result.requestedDays,
         round: nextGame.round,
         movedAt: movedThisTurn,
+        skipUnitIds: operationalSkipIds,
         // (Reading the map for it took about a second of every turn, most of them with no patrol to ask it.)
         onWater: standingOrdersAskWater(impactedWorld) ? await waterTestFor(impactedWorld) : null,
       },
     ), result.clearActions ? plannedActionSnapshot : [], { queuedActions: result.clearActions ? plannedActionSnapshot : null }),
     { playerCode: baseGame.country, playerCodes: humanCountriesOf(baseGame) },
   );
+  if (operationalEvents.length) {
+    worldWithImpacts = withLatestTurnEventIds(worldWithImpacts, (ids) => [...ids, ...operationalEvents.map((event) => event.id)]);
+  }
 
   // The war ledger merges BEFORE espionage, so a war declared this turn already
   // counts when the world's services decide whom to spy on; the diplomatic
@@ -10903,7 +10960,7 @@ const applySimulationResult = async ({
         // span applied: an Intervene closes the round on a different date and
         // applySimulationResult re-forecasts them for the actual span, so they
         // are kept out of the journal rather than replayed from a longer span.
-        excludeEventIds: [...espionageEventIds, ...lifecycleEventIds, ...ledgerEventIds],
+        excludeEventIds: [...espionageEventIds, ...lifecycleEventIds, ...ledgerEventIds, ...operationalEvents.map((event) => event.id)],
         warUpdates,
         relationUpdates,
         agreementUpdates,
@@ -18830,28 +18887,62 @@ export const simulateEngineOnlyJump = async ({ days, mode = "jump", signal, onEv
       throw new Error("The requested jump exceeds the supported date range.");
     }
     const ledgerSettings = ledgerTurnSettings();
-    if (!ledgerSettings.enabled || !bundle.world?.economyDefinition) {
+    const ledgerReady = Boolean(ledgerSettings.enabled && bundle.world?.economyDefinition);
+    // Fork: a fronts-off world (Tiny Planet has no economy at all) still runs
+    // its engine-only skips: the operational land/supply phase resolves with
+    // zero AI calls. With no ledger there is no forecast, so the apply path
+    // below receives a minimal native result and produces the engine events.
+    const operationalOnly = !frontsOn() && operationalSkipAvailable(bundle.world);
+    if (!ledgerReady && !operationalOnly) {
       throw new Error("The engine ledger is not active for this game: switch on Economy ledger in Features for a scenario with an economy definition.");
     }
     const campaignId = activeCampaignId();
     // MapFacts once for the skip; the forecast is pure and makes no AI call.
-    const mapResult = await buildTurnMapFacts(bundle.world, createRenderedRegionsReader(), { signal });
-    if (!mapResult?.mapFacts) {
+    const mapResult = ledgerReady ? await buildTurnMapFacts(bundle.world, createRenderedRegionsReader(), { signal }) : null;
+    if (ledgerReady && !mapResult?.mapFacts) {
       throw new Error("The engine ledger could not read the map for this time skip.");
     }
-    const prepared = prepareEngineOnlyTurn({
-      world: bundle.world,
-      game: bundle.game,
-      fromDate: originDate,
-      toDate: targetDate,
-      turnMode: mode,
-      economyMode: ledgerSettings.mode,
-      plan: ledgerSettings.plan,
-      mapFacts: mapResult.mapFacts,
-      round: bundle.game?.round,
-      requestedDays: safeDays,
-    });
-    if (!prepared?.forecast) {
+    const prepared = ledgerReady
+      ? prepareEngineOnlyTurn({
+        world: bundle.world,
+        game: bundle.game,
+        fromDate: originDate,
+        toDate: targetDate,
+        turnMode: mode,
+        economyMode: ledgerSettings.mode,
+        plan: ledgerSettings.plan,
+        mapFacts: mapResult.mapFacts,
+        round: bundle.game?.round,
+        requestedDays: safeDays,
+      })
+      : {
+        mode: "operational",
+        plan: "engine-only",
+        forecast: null,
+        events: [],
+        timelineEvents: [],
+        brief: "",
+        mapFacts: null,
+        fromDate: originDate,
+        toDate: targetDate,
+        round: bundle.game?.round,
+        result: {
+          clearActions: false,
+          events: [],
+          filedEvents: [],
+          frontsForetold: false,
+          frontsGiven: [],
+          generation: { source: "engine", fallbackReason: "" },
+          hiddenEvents: [],
+          holdOnPlayerFailures: false,
+          mode,
+          requestedDays: safeDays,
+          stopDate: targetDate,
+          summary: `Engine-only skip: land and supply resolved for ${safeDays} day(s).`,
+          boardProvisionalEventIds: [],
+        },
+      };
+    if (ledgerReady && !prepared?.forecast) {
       throw new Error("The engine ledger could not forecast this time skip.");
     }
     if (typeof onEvents === "function") {
@@ -18888,12 +18979,15 @@ export const simulateEngineOnlyJump = async ({ days, mode = "jump", signal, onEv
     // and the round's simulationHistory[0].eventIds.
     const phaseSummary = phases.finish();
     if (phaseSummary?.phases?.length) {
-      logDebugEvent("turn", `Engine-only time skip: ${prepared.mode} ledger, ${normalizeArray(prepared.timelineEvents).length} engine event(s), zero AI requests.`, {
+      const engineEventCount = ledgerReady
+        ? normalizeArray(prepared.timelineEvents).length
+        : normalizeArray(applied?.events).filter((event) => normalizeArray(applied?.world?.simulationHistory?.[0]?.eventIds).includes(event?.id)).length;
+      logDebugEvent("turn", `Engine-only time skip: ${ledgerReady ? `${prepared.mode} ledger` : "operational land and supply"}, ${engineEventCount} engine event(s), zero AI requests.`, {
         fromDate: originDate,
         toDate: targetDate,
         mode: prepared.mode,
         ticks: prepared.forecast?.ticks ?? 0,
-        events: normalizeArray(prepared.timelineEvents).length,
+        events: engineEventCount,
         requests: 0,
       });
     }

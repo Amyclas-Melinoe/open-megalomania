@@ -151,3 +151,22 @@ test("PTR-0 polity text renderer stays above legacy polity labels and below citi
   assert.ok(index("polity-text-renderer") < index("cities-capitals"));
   assert.ok(index("polity-text-renderer") < index("cities-labels"));
 });
+
+test("operational layers sit over the map and under political labels and unit counters", () => {
+  const operational = [
+    "operational-zoc-fill",
+    "operational-zoc-line",
+    "operational-engagement-fill",
+    "operational-engagement-zone",
+    "operational-contact-points",
+    "operational-contact-labels",
+    "operational-settlements",
+    "operational-settlement-labels",
+  ];
+  for (const id of operational) {
+    assert.ok(index(id) > index("units-station"), `${id} is above the standing-order lines`);
+    assert.ok(index(id) < index("country-curved-labels"), `${id} is under the polity labels`);
+    assert.ok(index(id) < index("units-fill"), `${id} is under the unit counters`);
+  }
+  assert.deepEqual([...operational].sort((a, b) => index(a) - index(b)), operational);
+});

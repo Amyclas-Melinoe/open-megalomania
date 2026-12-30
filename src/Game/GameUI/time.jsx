@@ -28,6 +28,8 @@ import { REQUEST_AGENT, describeRequestActivity, formatElapsedClock, requestActi
 import { agentClient, openAgentFolder } from "../AI/agentConnection.js";
 import { AGENT_BUTTON_STYLE } from "./agentWaitingNotice.jsx";
 import { getActiveEconomy, getActivePlayerFocus, useActiveFeatures } from "../../runtime/gameFeatures.js";
+import { frontsOn } from "../AI/frontsGate.js";
+import { operationalSkipAvailable } from "../../runtime/operationalTurn.js";
 import { logDebugEvent, setDebugLogContext } from "../../runtime/debugLog.js";
 import { useFailureReportButton } from "../../runtime/saveDebugLog.js";
 import { EVENT_TAG_ENUM } from "../../runtime/eventTags.js";
@@ -2802,7 +2804,11 @@ const DateWidget = ({
         // simulateEngineOnlyJump). With a model available the normal AI skip
         // still runs, now with its ledger forecast, brief and commit.
         const engineOnlyAvailable = Boolean(getActiveEconomy()?.enabled && worldState?.economyDefinition);
-        const useEngineOnly = noModelCanAnswer && engineOnlyAvailable;
+        // Fork: a fronts-off operational world (Tiny Planet has no economy at
+        // all) can also skip with no model: the land/supply engine resolves the
+        // period natively and emits its events. Nothing else changes.
+        const operationalEngineOnlyAvailable = !frontsOn() && operationalSkipAvailable(worldState);
+        const useEngineOnly = noModelCanAnswer && (engineOnlyAvailable || operationalEngineOnlyAvailable);
         if (fallbackEntries.length && !availability.canAnswer && !useEngineOnly) {
             const reason = describeUnavailable({ entries: fallbackEntries, store: fallbackStateStore });
             setPanel("skip");

@@ -1,0 +1,1373 @@
+{
+  "ok": true,
+  "error": null,
+  "steps": [
+    {
+      "name": "tiny-planet-operational-map-peace.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\tiny-planet-operational-map-peace.png"
+    },
+    {
+      "name": "unit-card-red-1st-rifles-ready.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\unit-card-red-1st-rifles-ready.png"
+    },
+    {
+      "name": "attack-mode-banner.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\attack-mode-banner.png"
+    },
+    {
+      "name": "declare-war-confirm-dialog.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\declare-war-confirm-dialog.png"
+    },
+    {
+      "name": "attack-order-card-after-confirm.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\attack-order-card-after-confirm.png"
+    },
+    {
+      "name": "tiny-planet-engagement-map.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\tiny-planet-engagement-map.png"
+    },
+    {
+      "name": "unit-card-engaged-withdraw.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\unit-card-engaged-withdraw.png"
+    },
+    {
+      "name": "tiny-planet-after-withdraw.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\tiny-planet-after-withdraw.png"
+    },
+    {
+      "name": "unit-card-withdraw-cooldown.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\unit-card-withdraw-cooldown.png"
+    },
+    {
+      "name": "supply-panel-before-oversize.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\supply-panel-before-oversize.png"
+    },
+    {
+      "name": "supply-panel-four-battalions-raised.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\supply-panel-four-battalions-raised.png"
+    },
+    {
+      "name": "supply-panel-shortfall-combat-ineffective.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\supply-panel-shortfall-combat-ineffective.png"
+    },
+    {
+      "name": "unit-card-combat-ineffective.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\unit-card-combat-ineffective.png"
+    },
+    {
+      "name": "supply-panel-emutopia.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\supply-panel-emutopia.png"
+    },
+    {
+      "name": "emutopia-operational-overlay.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\emutopia-operational-overlay.png"
+    },
+    {
+      "name": "unit-card-phone-390.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\operational-combat-ui\\unit-card-phone-390.png"
+    }
+  ],
+  "consoleErrors": [],
+  "consoleWarnings": [
+    "[ai] pregame bootstrap failed; the next open retries. Error: AI task \"pregameHistory\" failed: No model in your Fallback list can answer. default model (OpenAI Compatible): no endpoint set. Fix it in Settings → AI.\n    at pn (http://127.0.0.1:3039/assets/gameplay-lkunx9z3.js:573:11654)\n    at async HR (http://127.0.0.1:3039/assets/gameplay-lkunx9z3.js:842:155)\n    at async Module.fie (http://127.0.0.1:3039/assets/gameplay-lkunx9z3.js:844:867)",
+    "[ai] pregame bootstrap failed; the next open retries. Error: AI task \"pregameHistory\" failed: No model in your Fallback list can answer. default model (OpenAI Compatible): no endpoint set. Fix it in Settings → AI.\n    at pn (http://127.0.0.1:3039/assets/gameplay-lkunx9z3.js:573:11654)\n    at async HR (http://127.0.0.1:3039/assets/gameplay-lkunx9z3.js:842:155)\n    at async Module.fie (http://127.0.0.1:3039/assets/gameplay-lkunx9z3.js:844:867)",
+    "You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.",
+    "[ai] pregame bootstrap failed; the next open retries. Error: AI task \"pregameHistory\" failed: No model in your Fallback list can answer. default model (OpenAI Compatible): no endpoint set. Fix it in Settings → AI.\n    at pn (http://127.0.0.1:3039/assets/gameplay-lkunx9z3.js:573:11654)\n    at async HR (http://127.0.0.1:3039/assets/gameplay-lkunx9z3.js:842:155)\n    at async Module.fie (http://127.0.0.1:3039/assets/gameplay-lkunx9z3.js:844:867)",
+    "[ai] pregame bootstrap failed; the next open retries. Error: AI task \"pregameHistory\" failed: No model in your Fallback list can answer. default model (OpenAI Compatible): no endpoint set. Fix it in Settings → AI.\n    at pn (http://127.0.0.1:3039/assets/gameplay-lkunx9z3.js:573:11654)\n    at async HR (http://127.0.0.1:3039/assets/gameplay-lkunx9z3.js:842:155)\n    at async Module.fie (http://127.0.0.1:3039/assets/gameplay-lkunx9z3.js:844:867)"
+  ],
+  "aiRequests": [],
+  "assertions": [
+    {
+      "name": "Tiny Planet combat game starts with 40 units, 4 keys, no wars, no engagements and fronts off",
+      "ok": true,
+      "detail": {
+        "units": 40,
+        "keys": 4,
+        "wars": 0,
+        "engagements": 0,
+        "fronts": 0
+      }
+    },
+    {
+      "name": "operational layers are present, 12 ZoC rings and 4 key settlements render at peace, and layers sit above standing orders and below labels/counters",
+      "ok": true,
+      "detail": {
+        "layers": {
+          "operational-zoc-fill": true,
+          "operational-zoc-line": true,
+          "operational-engagement-fill": true,
+          "operational-engagement-zone": true,
+          "operational-contact-points": true,
+          "operational-settlements": true
+        },
+        "positions": {
+          "operational-zoc-line": 11,
+          "operational-engagement-zone": 13,
+          "operational-contact-points": 14,
+          "operational-settlements": 16,
+          "units-station": 9,
+          "units-fill": 33,
+          "country-curved-labels": 18
+        },
+        "rendered": {
+          "zocLine": 12,
+          "engagementZone": 0,
+          "engagementFill": 0,
+          "contacts": 0,
+          "settlements": 4
+        },
+        "labels": 0
+      }
+    },
+    {
+      "name": "Redland 1st Rifles card shows readiness 100, upkeep 10/day, Supplied, and Move/Attack actions",
+      "ok": true,
+      "detail": {
+        "id": "red-1st-rifles",
+        "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Status Idle Upkeep/day 10 supply Supply state Supplied Location -0.5, -3.8 Move Attack Request orders Disband",
+        "readiness": "100",
+        "strength": "100",
+        "supply": "supplied",
+        "upkeep": "10",
+        "badges": [],
+        "actions": [
+          {
+            "action": "move",
+            "disabled": false,
+            "label": "Move"
+          },
+          {
+            "action": "attack",
+            "disabled": false,
+            "label": "Attack"
+          }
+        ],
+        "rect": {
+          "left": 592,
+          "top": 84,
+          "right": 832,
+          "bottom": 439,
+          "width": 240,
+          "height": 355
+        },
+        "onscreen": true,
+        "dialog": false
+      }
+    },
+    {
+      "name": "clicking the enemy formation opens the war-confirmation dialog: 'Declare war?', 'This will open war with Blueland.', target named",
+      "ok": true,
+      "detail": {
+        "text": "Declare war? This will open war with Blueland. Target: 1st Blueland Infantry Open war and attack Cancel",
+        "target": "Open war and attack",
+        "hasNo": true
+      }
+    },
+    {
+      "name": "opening the dialog has not opened a war or written an order yet",
+      "ok": true,
+      "detail": {
+        "wars": 0
+      }
+    },
+    {
+      "name": "confirming opens exactly one war (Redland vs Blueland), queues one Attack order, and reopens the attacker's card",
+      "ok": true,
+      "detail": {
+        "wars": [
+          {
+            "id": "war-redland-blueland-2026-01-01",
+            "title": "Redland–Blueland War",
+            "status": "active",
+            "sideA": [
+              "Redland"
+            ],
+            "sideB": [
+              "Blueland"
+            ],
+            "startedDate": "2026-01-01",
+            "endedDate": "",
+            "lastUpdatedDate": "2026-01-01",
+            "cause": "War opened by an attack order",
+            "note": "",
+            "sourceEventIds": [],
+            "storylineIds": [],
+            "createdRound": 1,
+            "updatedRound": 1
+          }
+        ],
+        "order": {
+          "id": "player-attack-red-1st-rifles",
+          "unitId": "red-1st-rifles",
+          "kind": "attack",
+          "toLng": 1.2,
+          "toLat": -0.5,
+          "radiusKm": 0,
+          "untilRound": 0,
+          "targetId": "blue-1st-infantry",
+          "targetUnitId": "blue-1st-infantry",
+          "targetLabel": "1st Blueland Infantry",
+          "note": "",
+          "issuedAt": "2026-01-01",
+          "issuedRound": 1
+        }
+      }
+    },
+    {
+      "name": "the 6-hour engine-only skip opens an engagement: both named formations engaged, Attack order consumed, war opening consumed, no crossing of the enemy line",
+      "ok": true,
+      "detail": {
+        "game": {
+          "date": "2026-01-01",
+          "round": 2
+        },
+        "red": {
+          "status": "engaged",
+          "committedTo": "eng-war-redland-blueland-2026-01-01-blueland-redland-blue-1st-armoured",
+          "lng": -3.75,
+          "lat": -0.5,
+          "strength": 100,
+          "readiness": 100,
+          "supplyState": "supplied"
+        },
+        "blue": {
+          "status": "engaged",
+          "committedTo": "eng-war-redland-blueland-2026-01-01-blueland-redland-blue-1st-armoured",
+          "lng": 1.2,
+          "lat": -0.5,
+          "strength": 100,
+          "readiness": 100
+        },
+        "engagement": {
+          "id": "eng-war-redland-blueland-2026-01-01-blueland-redland-blue-1st-armoured",
+          "warId": "war-redland-blueland-2026-01-01",
+          "status": "active",
+          "escalation": "major",
+          "members": 13,
+          "contact": {
+            "lng": -0.4654,
+            "lat": 0.6154
+          },
+          "zoneRadiusKm": 108.63
+        },
+        "distanceKm": 49.5,
+        "wars": 1,
+        "warOpenings": 0,
+        "redOrders": [],
+        "supply": {
+          "red": {
+            "stock": 720,
+            "cap": 720,
+            "dailyYield": 240,
+            "dailyUpkeep": 236.96,
+            "manpowerPool": 8500,
+            "manpowerBase": 8500,
+            "shortfall": 0,
+            "shortfallDays": 0,
+            "lastTickDate": "2026-01-01",
+            "lastTickRound": 2
+          },
+          "blue": {
+            "stock": 720,
+            "cap": 720,
+            "dailyYield": 240,
+            "dailyUpkeep": 236.78,
+            "manpowerPool": 7500,
+            "manpowerBase": 7500,
+            "shortfall": 0,
+            "shortfallDays": 0,
+            "lastTickDate": "2026-01-01",
+            "lastTickRound": 2
+          }
+        },
+        "eventTitles": [
+          "War begins: Redland attacks Blueland",
+          "Contact near 0.62, -0.47"
+        ]
+      }
+    },
+    {
+      "name": "timeline gained the engine events 'War begins: Redland attacks Blueland' and a contact event; supply stayed 720 with readiness 100",
+      "ok": true,
+      "detail": [
+        "War begins: Redland attacks Blueland",
+        "Contact near 0.62, -0.47"
+      ]
+    },
+    {
+      "name": "the map now renders the engagement zone and contact marker while the 12 ZoC rings remain",
+      "ok": true,
+      "detail": {
+        "zocLine": 12,
+        "engagementZone": 1,
+        "engagementFill": 1,
+        "contacts": 1,
+        "settlements": 4
+      }
+    },
+    {
+      "name": "the engaged formation's card shows Engaged, readiness, and Withdraw/Hold actions",
+      "ok": true,
+      "detail": {
+        "id": "red-1st-rifles",
+        "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Engaged Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Status Engaged Engagement In contact Upkeep/day 10 supply Supply state Supplied Location -0.5, -3.8 Hold position Attack Withdraw This formation is engaged in combat and cannot be moved. Use Withdraw to break contact. Breaks contact; 1.5× losses; 12h cooldown. Request orders Disband",
+        "readiness": "100",
+        "strength": "100",
+        "supply": "supplied",
+        "upkeep": "10",
+        "badges": [
+          "engaged"
+        ],
+        "actions": [
+          {
+            "action": "hold",
+            "disabled": false,
+            "label": "Hold position"
+          },
+          {
+            "action": "attack",
+            "disabled": false,
+            "label": "Attack"
+          },
+          {
+            "action": "withdraw",
+            "disabled": false,
+            "label": "Withdraw"
+          }
+        ],
+        "rect": {
+          "left": 592,
+          "top": 10,
+          "right": 832,
+          "bottom": 439,
+          "width": 240,
+          "height": 429
+        },
+        "onscreen": true,
+        "dialog": false
+      }
+    },
+    {
+      "name": "Withdraw writes a withdraw order and sets status withdrawing",
+      "ok": true,
+      "detail": {
+        "status": "withdrawing",
+        "posture": "withdrawing",
+        "order": {
+          "id": "player-withdraw-red-1st-rifles",
+          "unitId": "red-1st-rifles",
+          "kind": "withdraw",
+          "radiusKm": 0,
+          "untilRound": 0,
+          "targetId": "",
+          "targetLabel": "eng-war-redland-blueland-2026-01-01-blueland-redland-blue-1st-armoured",
+          "note": "",
+          "issuedAt": "2026-01-01",
+          "issuedRound": 2
+        }
+      }
+    },
+    {
+      "name": "Withdraw completes in the next 6h: the formation is idle and clear of every enemy zone, has a 12h cooldown, and left its engagement",
+      "ok": true,
+      "detail": {
+        "game": {
+          "country": "Redland",
+          "difficulty": "standard",
+          "gameDate": "2026-01-01",
+          "language": "English",
+          "round": 3,
+          "startDate": "2026-01-01",
+          "scriptedEventState": {}
+        },
+        "red": {
+          "status": "idle",
+          "posture": "",
+          "lng": -6.1549341722144995,
+          "lat": -1.317446332321131,
+          "cooldown": 12,
+          "strength": 100
+        },
+        "blue": {
+          "status": "engaged",
+          "committedTo": "eng-war-redland-blueland-2026-01-01-blueland-redland-blue-1st-armoured",
+          "strength": 100
+        },
+        "engagementCount": 1,
+        "distanceKm": 74,
+        "redOrders": []
+      }
+    },
+    {
+      "name": "the withdrawn formation's card reports its withdrawal cooldown and no longer offers Withdraw",
+      "ok": true,
+      "detail": {
+        "id": "red-1st-rifles",
+        "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Status Idle Upkeep/day 10 supply Supply state Supplied Location -1.3, -6.2 Move Attack This formation is cooling down after a withdrawal and cannot re-enter contact yet. Withdrawal cooldown: 12h Request orders Disband",
+        "readiness": "100",
+        "strength": "100",
+        "supply": "supplied",
+        "upkeep": "10",
+        "badges": [],
+        "actions": [
+          {
+            "action": "move",
+            "disabled": false,
+            "label": "Move"
+          },
+          {
+            "action": "attack",
+            "disabled": true,
+            "label": "Attack"
+          }
+        ],
+        "rect": {
+          "left": 592,
+          "top": 22,
+          "right": 832,
+          "bottom": 439,
+          "width": 240,
+          "height": 417
+        },
+        "onscreen": true,
+        "dialog": false
+      }
+    },
+    {
+      "name": "supply panel starts at 720 / 720, yield 240, upkeep 240, net 0, manpower 8,500, holding",
+      "ok": true,
+      "detail": {
+        "view": "supply",
+        "stock": "720 / 720",
+        "yield": "240",
+        "upkeep": "240",
+        "net": "0",
+        "manpower": "8,500",
+        "shortfall": "ok"
+      }
+    },
+    {
+      "name": "four raised battalions bring Redland to 44 units (24 Redland formations), manpower 4,500 and daily upkeep 280/day",
+      "ok": true,
+      "detail": {
+        "units": 44,
+        "redUnits": 24,
+        "pool": 4500,
+        "upkeep": 280
+      }
+    },
+    {
+      "name": "after a month the reserve is drained (stock 0, shortfall > 0), Redland formations are combat ineffective (readiness <=60), and the timeline reports shortfall + ineffective",
+      "ok": true,
+      "detail": {
+        "game": {
+          "country": "Redland",
+          "difficulty": "standard",
+          "gameDate": "2026-01-31",
+          "language": "English",
+          "round": 2,
+          "startDate": "2026-01-01",
+          "scriptedEventState": {}
+        },
+        "supply": {
+          "stock": 0,
+          "cap": 720,
+          "yield": 240,
+          "upkeep": 280,
+          "shortfall": 0.057143,
+          "shortfallDays": 30,
+          "manpower": 4500
+        },
+        "redUnitStates": [
+          {
+            "id": "red-1st-rifles",
+            "strength": 100,
+            "readiness": 31.43,
+            "supplyState": "ineffective",
+            "status": "idle"
+          },
+          {
+            "id": "red-border-irregulars",
+            "strength": 100,
+            "readiness": 31.43,
+            "supplyState": "ineffective",
+            "status": "idle"
+          },
+          {
+            "id": "red-1st-armoured",
+            "strength": 100,
+            "readiness": 31.43,
+            "supplyState": "ineffective",
+            "status": "idle"
+          },
+          {
+            "id": "red-2nd-mechanised",
+            "strength": 100,
+            "readiness": 31.43,
+            "supplyState": "ineffective",
+            "status": "idle"
+          },
+          {
+            "id": "red-3rd-brigade",
+            "strength": 100,
+            "readiness": 31.43,
+            "supplyState": "ineffective",
+            "status": "idle"
+          },
+          {
+            "id": "red-1st-armoured-division",
+            "strength": 100,
+            "readiness": 31.43,
+            "supplyState": "ineffective",
+            "status": "idle"
+          }
+        ],
+        "ineffectiveRed": 24,
+        "eventTitles": [
+          "Supply shortfall for Redland",
+          "24 formations of Redland combat ineffective"
+        ]
+      }
+    },
+    {
+      "name": "Supply panel shows 0 / 720, shortfall, and the 1st Rifles row marked combat ineffective",
+      "ok": true,
+      "detail": {
+        "view": "supply",
+        "stock": "0 / 720",
+        "yield": "240",
+        "upkeep": "280",
+        "net": "-40",
+        "manpower": "4,500",
+        "shortfallAttr": "shortfall",
+        "shortfallText": "Supply shortfall — formations are losing readiness.6% of this tick's upkeep went unmet.",
+        "rowIneffective": "true",
+        "rowText": "1st Redland Rifles Battalion · Infantry Combat ineffective Strength 100% Readiness 31% Upkeep 10/day",
+        "ineffectiveRows": 24,
+        "text": "Supply & Manpower ✕ Engine-computed · updates on each time skip Shortfall Country Redland Formations 24 Supply shortfall — formations are losing readiness. 6% of this tick's upkeep went unmet. STOCK 0 / 720 Current / cap DAILY YIELD 240 Cities 240 · Facilities 0 DAILY UPKEEP 280 Per day NET PER DAY -40 Yield minus upkeep MANPOWER 4,500 Base 8,500 Supply overlay Key settlements on the map, coloured by the controlling power. Zones of control and ongoing engagements stay shown. Daily yield breakdown Per day Key settlements +240 Facilities +0 Total daily yield 240 Key settlements 2 controlled Redport Redland RED-W · 540,000 people +120 / day Redford Redland RED-E · 310,000 people +120 / day Facilities 0 controlled No controlled facilities are paying in. Formations 24 under supply · 60% readiness or less is combat ineffective 1st Redland Rifles Battalion · Infantry Combat ineffective Strength 100% Readiness 31% Upkeep 10/day Redland Frontier Irregulars Battalion · Irregular Combat ineffective Strength 100% Readiness 31% Upkeep 8/day 1st Redland Armoured Battalion · Armour Combat ineffective Strength 100% Readiness 31% Upkeep 16/day 2nd Redland Mechanised Battalion · Mechanized Combat ineffective Strength 100% Readiness 31% Upkeep 15/day 3rd Redland Infantry Brigade Brigade · Infantry Combat ineffective Strength 100% Readiness 31% Upkeep 30/day 1st Redland Armoured Division Division · Armour Combat ineffective Strength 100% Readiness 31% Upkeep 144/day 7th Redland Field Artillery Battalion · Artillery Combat ineffective Strength 100% Readiness 31% Upkeep 12/day Redport Capital Garrison Battalion · Garrison Combat ineffective Strength 100% Readiness 31% Upkeep 5/day RNS Redoubt Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Anvil Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Vigil Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Dart Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Kestrel Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Pike Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Harrier Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Sentinel Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Provision Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Dronecrest Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Osprey Naval Combat ineffective "
+      }
+    },
+    {
+      "name": "a combat-ineffective formation's card shows the Combat ineffective badge, readiness at or below 60%, and a disabled Attack",
+      "ok": true,
+      "detail": {
+        "id": "red-1st-rifles",
+        "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Combat ineffective Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 31% Status Idle Upkeep/day 10 supply Supply state Combat ineffective Location -0.5, -3.8 Move Attack This formation is combat ineffective (readiness 60% or lower) and cannot attack. Request orders Disband",
+        "readiness": "31.43",
+        "strength": "100",
+        "supply": "ineffective",
+        "upkeep": "10",
+        "badges": [
+          "combat-ineffective"
+        ],
+        "actions": [
+          {
+            "action": "move",
+            "disabled": false,
+            "label": "Move"
+          },
+          {
+            "action": "attack",
+            "disabled": true,
+            "label": "Attack"
+          }
+        ],
+        "rect": {
+          "left": 592,
+          "top": 21,
+          "right": 832,
+          "bottom": 439,
+          "width": 240,
+          "height": 417
+        },
+        "onscreen": true,
+        "dialog": false
+      }
+    },
+    {
+      "name": "Emutopia starts at stock 2,256 / 2,256, yield 752 (cities 542 + facilities 210), upkeep 88, net +664, manpower 171,000, 8 own cities, 19 facilities and 4 formations",
+      "ok": true,
+      "detail": {
+        "view": "supply",
+        "stock": "2,256 / 2,256",
+        "yield": "752",
+        "upkeep": "88",
+        "net": "+664",
+        "manpower": "171,000",
+        "shortfall": "Supplies are holding — no shortfall.",
+        "cities": 8,
+        "facilities": 19,
+        "units": 4,
+        "text": "Supply & Manpower ✕ Engine-computed · updates on each time skip Supplied Country Emutopia Formations 4 Supplies are holding — no shortfall. STOCK 2,256 / 2,256 Current / cap DAILY YIELD 752 Cities 542 · Facilities 210 DAILY UPKEEP 88 Per day NET PER DAY +664 Yield minus upkeep MANPOWER 171,000 Base 171,000 Supply overlay Key settlements on the map, coloured by the controlling power. Zones of control and ongoing engagements stay shown. Daily yield breakdown Per day Key settlements +542 Facilities +210 Total daily yield 752 Key settlements 8 controlled Perth Emutopia EMU-WA · 2,100,000 people +67 / day Darwin Emutopia EMU-NT · 150,000 people +28 / day Adelaide Emutopia EMU-SA · 1,350,000 people +52 / day Brisbane Emutopia EMU-QLD · 2,500,000 people +75 / day Sydney Emutopia EMU-NSW · 5,300,000 people +131 / day Canberra Emutopia EMU-NSW · 450,000 people +34 / day Melbourne Emutopia EMU-VIC · 5,000,000 people +125 / day Hobart Emutopia EMU-TAS · 250,000 people +30 / day Facilities 19 controlled Power station Emutopia EMU-WA +10 / day Metal mine Emutopia EMU-WA +5 / day Onshore oil rig Emutopia EMU-WA +15 / day Power station Emutopia EMU-NT +10 / day Rare-earth mine Emutopia EMU-NT +5 / day Power station Emutopia EMU-SA +10 / day Metal mine Emutopia EMU-SA +5 / day Onshore oil rig Emutopia EMU-SA +15 / day Power station Emutopia EMU-QLD +10 / day Factory Emutopia EMU-QLD +20 / day Metal mine Emutopia EMU-QLD +5 / day Offshore oil rig Emutopia EMU-QLD +15 / day Power station Emutopia EMU-NSW +10 / day Power station Emutopia EMU-NSW +10 / day Factory Emutopia EMU-NSW +20 / day Power station Emutopia EMU-VIC +10 / day Factory Emutopia EMU-VIC +20 / day Power station Emutopia EMU-TAS +10 / day Metal mine Emutopia EMU-TAS +5 / day Formations 4 under supply · 60% readiness or less is combat ineffective 1st Cassowary Guards Brigade · Infantry Supplied Strength 100% Readiness 100% Upkeep 30/day Canberra Capital Guards Battalion · Infantry Supplied Strength 100% Readiness 100% Upkeep 10/day Sunward Armoured Group Brigade · Armour Supplied Strength 100% Readiness 100% Upkeep 48/day Coral Sea Fleet Naval Supplied Strength 100% Readiness 100% Upkeep 0/day Raise a formation Spends manpower Echelon Battalion Brigade Division Class Infantry Irregular Armour Mechanized Artillery Garrison Key settlement Perth Darwin Adelaide Brisbane Sydney Canberra Melbourne Hobart Name (optional) Cost 1,000 manpower You have 171,000 Raise formation Other powers 3 tracked Kiwiland Stock 912 / 912 · Net +249/day Holding Cassowary Rebels Stock 261 / 261 · Net +79/day Holding Kaguland Stock 375 / 375 · Net +110/day Holding"
+      }
+    },
+    {
+      "name": "Emutopia map renders operational ZoC rings (7 land manoeuvre formations across the four powers) and all 19 key settlements",
+      "ok": true,
+      "detail": {
+        "zocLine": 7,
+        "engagementZone": 0,
+        "engagementFill": 0,
+        "contacts": 0,
+        "settlements": 19
+      }
+    },
+    {
+      "name": "at 390px the unit card stays on screen and its action row fits with no horizontal document overflow",
+      "ok": true,
+      "detail": {
+        "card": {
+          "id": "red-1st-rifles",
+          "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Status Idle Upkeep/day 10 supply Supply state Supplied Location -0.5, -3.8 Move Attack Request orders Disband",
+          "readiness": "100",
+          "strength": "100",
+          "supply": "supplied",
+          "upkeep": "10",
+          "badges": [],
+          "actions": [
+            {
+              "action": "move",
+              "disabled": false,
+              "label": "Move"
+            },
+            {
+              "action": "attack",
+              "disabled": false,
+              "label": "Attack"
+            }
+          ],
+          "rect": {
+            "left": 8,
+            "top": 421,
+            "right": 382,
+            "bottom": 764,
+            "width": 374,
+            "height": 343
+          },
+          "onscreen": true,
+          "dialog": false
+        },
+        "geometry": {
+          "width": 390,
+          "card": {
+            "left": 8,
+            "right": 382,
+            "top": 421,
+            "bottom": 764
+          },
+          "actions": {
+            "left": 21,
+            "right": 369,
+            "width": 348
+          },
+          "docOverflow": 0,
+          "actionsCount": 2
+        }
+      }
+    },
+    {
+      "name": "no AI provider requests were made during capture",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no browser console errors were recorded",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "combat": {
+    "start": {
+      "units": 40,
+      "keys": 4,
+      "wars": 0,
+      "engagements": 0,
+      "fronts": 0
+    },
+    "initialLayers": {
+      "layers": {
+        "operational-zoc-fill": true,
+        "operational-zoc-line": true,
+        "operational-engagement-fill": true,
+        "operational-engagement-zone": true,
+        "operational-contact-points": true,
+        "operational-settlements": true
+      },
+      "positions": {
+        "operational-zoc-line": 11,
+        "operational-engagement-zone": 13,
+        "operational-contact-points": 14,
+        "operational-settlements": 16,
+        "units-station": 9,
+        "units-fill": 33,
+        "country-curved-labels": 18
+      },
+      "rendered": {
+        "zocLine": 12,
+        "engagementZone": 0,
+        "engagementFill": 0,
+        "contacts": 0,
+        "settlements": 4
+      },
+      "labels": 0
+    },
+    "card": {
+      "id": "red-1st-rifles",
+      "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Status Idle Upkeep/day 10 supply Supply state Supplied Location -0.5, -3.8 Move Attack Request orders Disband",
+      "readiness": "100",
+      "strength": "100",
+      "supply": "supplied",
+      "upkeep": "10",
+      "badges": [],
+      "actions": [
+        {
+          "action": "move",
+          "disabled": false,
+          "label": "Move"
+        },
+        {
+          "action": "attack",
+          "disabled": false,
+          "label": "Attack"
+        }
+      ],
+      "rect": {
+        "left": 592,
+        "top": 84,
+        "right": 832,
+        "bottom": 439,
+        "width": 240,
+        "height": 355
+      },
+      "onscreen": true,
+      "dialog": false
+    },
+    "attackMode": {
+      "text": "Click an enemy land formation to attack Cancel",
+      "cardClosed": false
+    },
+    "warDialog": {
+      "text": "Declare war? This will open war with Blueland. Target: 1st Blueland Infantry Open war and attack Cancel",
+      "target": "Open war and attack",
+      "hasNo": true
+    },
+    "postConfirmProbe": {
+      "card": {
+        "id": "red-1st-rifles",
+        "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Orders Advancing to attack 1st Blueland Infantry — about 50 km to go Status Idle Upkeep/day 10 supply Supply state Supplied Location -0.5, -3.8 Move Hold position Attack Request orders Disband",
+        "readiness": "100",
+        "strength": "100",
+        "supply": "supplied",
+        "upkeep": "10",
+        "badges": [],
+        "actions": [
+          {
+            "action": "move",
+            "disabled": false,
+            "label": "Move"
+          },
+          {
+            "action": "hold",
+            "disabled": false,
+            "label": "Hold position"
+          },
+          {
+            "action": "attack",
+            "disabled": false,
+            "label": "Attack"
+          }
+        ],
+        "rect": {
+          "left": 592,
+          "top": 44,
+          "right": 832,
+          "bottom": 439,
+          "width": 240,
+          "height": 395
+        },
+        "onscreen": true,
+        "dialog": false
+      },
+      "warConfirm": false,
+      "mode": null,
+      "alerts": [],
+      "world": {
+        "wars": 1,
+        "warOpenings": 1,
+        "orders": [
+          {
+            "id": "player-attack-red-1st-rifles",
+            "unitId": "red-1st-rifles",
+            "kind": "attack",
+            "toLng": 1.2,
+            "toLat": -0.5,
+            "radiusKm": 0,
+            "untilRound": 0,
+            "targetId": "blue-1st-infantry",
+            "targetUnitId": "blue-1st-infantry",
+            "targetLabel": "1st Blueland Infantry",
+            "note": "",
+            "issuedAt": "2026-01-01",
+            "issuedRound": 1
+          }
+        ]
+      }
+    },
+    "afterConfirm": {
+      "wars": [
+        {
+          "id": "war-redland-blueland-2026-01-01",
+          "title": "Redland–Blueland War",
+          "status": "active",
+          "sideA": [
+            "Redland"
+          ],
+          "sideB": [
+            "Blueland"
+          ],
+          "startedDate": "2026-01-01",
+          "endedDate": "",
+          "lastUpdatedDate": "2026-01-01",
+          "cause": "War opened by an attack order",
+          "note": "",
+          "sourceEventIds": [],
+          "storylineIds": [],
+          "createdRound": 1,
+          "updatedRound": 1
+        }
+      ],
+      "warOpenings": [
+        {
+          "id": "war-open-war-redland-blueland-2026-01-01",
+          "warId": "war-redland-blueland-2026-01-01",
+          "aggressor": "Redland",
+          "target": "Blueland",
+          "cause": "attack",
+          "unitId": "red-1st-rifles",
+          "targetId": "blue-1st-infantry",
+          "date": "2026-01-01",
+          "round": 1
+        }
+      ],
+      "order": {
+        "id": "player-attack-red-1st-rifles",
+        "unitId": "red-1st-rifles",
+        "kind": "attack",
+        "toLng": 1.2,
+        "toLat": -0.5,
+        "radiusKm": 0,
+        "untilRound": 0,
+        "targetId": "blue-1st-infantry",
+        "targetUnitId": "blue-1st-infantry",
+        "targetLabel": "1st Blueland Infantry",
+        "note": "",
+        "issuedAt": "2026-01-01",
+        "issuedRound": 1
+      },
+      "card": {
+        "id": "red-1st-rifles",
+        "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Orders Advancing to attack 1st Blueland Infantry — about 50 km to go Status Idle Upkeep/day 10 supply Supply state Supplied Location -0.5, -3.8 Move Hold position Attack Request orders Disband",
+        "readiness": "100",
+        "strength": "100",
+        "supply": "supplied",
+        "upkeep": "10",
+        "badges": [],
+        "actions": [
+          {
+            "action": "move",
+            "disabled": false,
+            "label": "Move"
+          },
+          {
+            "action": "hold",
+            "disabled": false,
+            "label": "Hold position"
+          },
+          {
+            "action": "attack",
+            "disabled": false,
+            "label": "Attack"
+          }
+        ],
+        "rect": {
+          "left": 592,
+          "top": 44,
+          "right": 832,
+          "bottom": 439,
+          "width": 240,
+          "height": 395
+        },
+        "onscreen": true,
+        "dialog": false
+      }
+    },
+    "afterContact": {
+      "game": {
+        "date": "2026-01-01",
+        "round": 2
+      },
+      "red": {
+        "status": "engaged",
+        "committedTo": "eng-war-redland-blueland-2026-01-01-blueland-redland-blue-1st-armoured",
+        "lng": -3.75,
+        "lat": -0.5,
+        "strength": 100,
+        "readiness": 100,
+        "supplyState": "supplied"
+      },
+      "blue": {
+        "status": "engaged",
+        "committedTo": "eng-war-redland-blueland-2026-01-01-blueland-redland-blue-1st-armoured",
+        "lng": 1.2,
+        "lat": -0.5,
+        "strength": 100,
+        "readiness": 100
+      },
+      "engagement": {
+        "id": "eng-war-redland-blueland-2026-01-01-blueland-redland-blue-1st-armoured",
+        "warId": "war-redland-blueland-2026-01-01",
+        "status": "active",
+        "escalation": "major",
+        "members": 13,
+        "contact": {
+          "lng": -0.4654,
+          "lat": 0.6154
+        },
+        "zoneRadiusKm": 108.63
+      },
+      "distanceKm": 49.5,
+      "wars": 1,
+      "warOpenings": 0,
+      "redOrders": [],
+      "supply": {
+        "red": {
+          "stock": 720,
+          "cap": 720,
+          "dailyYield": 240,
+          "dailyUpkeep": 236.96,
+          "manpowerPool": 8500,
+          "manpowerBase": 8500,
+          "shortfall": 0,
+          "shortfallDays": 0,
+          "lastTickDate": "2026-01-01",
+          "lastTickRound": 2
+        },
+        "blue": {
+          "stock": 720,
+          "cap": 720,
+          "dailyYield": 240,
+          "dailyUpkeep": 236.78,
+          "manpowerPool": 7500,
+          "manpowerBase": 7500,
+          "shortfall": 0,
+          "shortfallDays": 0,
+          "lastTickDate": "2026-01-01",
+          "lastTickRound": 2
+        }
+      },
+      "eventTitles": [
+        "War begins: Redland attacks Blueland",
+        "Contact near 0.62, -0.47"
+      ]
+    },
+    "contactLayers": {
+      "layers": {
+        "operational-zoc-fill": true,
+        "operational-zoc-line": true,
+        "operational-engagement-fill": true,
+        "operational-engagement-zone": true,
+        "operational-contact-points": true,
+        "operational-settlements": true
+      },
+      "positions": {
+        "operational-zoc-line": 11,
+        "operational-engagement-zone": 13,
+        "operational-contact-points": 14,
+        "operational-settlements": 16,
+        "units-station": 9,
+        "units-fill": 33,
+        "country-curved-labels": 18
+      },
+      "rendered": {
+        "zocLine": 12,
+        "engagementZone": 1,
+        "engagementFill": 1,
+        "contacts": 1,
+        "settlements": 4
+      },
+      "labels": 1
+    },
+    "engagedCard": {
+      "id": "red-1st-rifles",
+      "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Engaged Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Status Engaged Engagement In contact Upkeep/day 10 supply Supply state Supplied Location -0.5, -3.8 Hold position Attack Withdraw This formation is engaged in combat and cannot be moved. Use Withdraw to break contact. Breaks contact; 1.5× losses; 12h cooldown. Request orders Disband",
+      "readiness": "100",
+      "strength": "100",
+      "supply": "supplied",
+      "upkeep": "10",
+      "badges": [
+        "engaged"
+      ],
+      "actions": [
+        {
+          "action": "hold",
+          "disabled": false,
+          "label": "Hold position"
+        },
+        {
+          "action": "attack",
+          "disabled": false,
+          "label": "Attack"
+        },
+        {
+          "action": "withdraw",
+          "disabled": false,
+          "label": "Withdraw"
+        }
+      ],
+      "rect": {
+        "left": 592,
+        "top": 10,
+        "right": 832,
+        "bottom": 439,
+        "width": 240,
+        "height": 429
+      },
+      "onscreen": true,
+      "dialog": false
+    }
+  },
+  "withdraw": {
+    "afterOrder": {
+      "status": "withdrawing",
+      "posture": "withdrawing",
+      "order": {
+        "id": "player-withdraw-red-1st-rifles",
+        "unitId": "red-1st-rifles",
+        "kind": "withdraw",
+        "radiusKm": 0,
+        "untilRound": 0,
+        "targetId": "",
+        "targetLabel": "eng-war-redland-blueland-2026-01-01-blueland-redland-blue-1st-armoured",
+        "note": "",
+        "issuedAt": "2026-01-01",
+        "issuedRound": 2
+      }
+    },
+    "afterSkip": {
+      "game": {
+        "country": "Redland",
+        "difficulty": "standard",
+        "gameDate": "2026-01-01",
+        "language": "English",
+        "round": 3,
+        "startDate": "2026-01-01",
+        "scriptedEventState": {}
+      },
+      "red": {
+        "status": "idle",
+        "posture": "",
+        "lng": -6.1549341722144995,
+        "lat": -1.317446332321131,
+        "cooldown": 12,
+        "strength": 100
+      },
+      "blue": {
+        "status": "engaged",
+        "committedTo": "eng-war-redland-blueland-2026-01-01-blueland-redland-blue-1st-armoured",
+        "strength": 100
+      },
+      "engagementCount": 1,
+      "distanceKm": 74,
+      "redOrders": []
+    },
+    "layers": {
+      "layers": {
+        "operational-zoc-fill": true,
+        "operational-zoc-line": true,
+        "operational-engagement-fill": true,
+        "operational-engagement-zone": true,
+        "operational-contact-points": true,
+        "operational-settlements": true
+      },
+      "positions": {
+        "operational-zoc-line": 11,
+        "operational-engagement-zone": 13,
+        "operational-contact-points": 14,
+        "operational-settlements": 16,
+        "units-station": 9,
+        "units-fill": 33,
+        "country-curved-labels": 18
+      },
+      "rendered": {
+        "zocLine": 12,
+        "engagementZone": 1,
+        "engagementFill": 1,
+        "contacts": 1,
+        "settlements": 4
+      },
+      "labels": 1
+    },
+    "card": {
+      "id": "red-1st-rifles",
+      "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Status Idle Upkeep/day 10 supply Supply state Supplied Location -1.3, -6.2 Move Attack This formation is cooling down after a withdrawal and cannot re-enter contact yet. Withdrawal cooldown: 12h Request orders Disband",
+      "readiness": "100",
+      "strength": "100",
+      "supply": "supplied",
+      "upkeep": "10",
+      "badges": [],
+      "actions": [
+        {
+          "action": "move",
+          "disabled": false,
+          "label": "Move"
+        },
+        {
+          "action": "attack",
+          "disabled": true,
+          "label": "Attack"
+        }
+      ],
+      "rect": {
+        "left": 592,
+        "top": 22,
+        "right": 832,
+        "bottom": 439,
+        "width": 240,
+        "height": 417
+      },
+      "onscreen": true,
+      "dialog": false
+    }
+  },
+  "supply": {
+    "before": {
+      "view": "supply",
+      "stock": "720 / 720",
+      "yield": "240",
+      "upkeep": "240",
+      "net": "0",
+      "manpower": "8,500",
+      "shortfall": "ok"
+    },
+    "raised": {
+      "units": 44,
+      "redUnits": 24,
+      "pool": 4500,
+      "upkeep": 280
+    },
+    "afterMonth": {
+      "game": {
+        "country": "Redland",
+        "difficulty": "standard",
+        "gameDate": "2026-01-31",
+        "language": "English",
+        "round": 2,
+        "startDate": "2026-01-01",
+        "scriptedEventState": {}
+      },
+      "supply": {
+        "stock": 0,
+        "cap": 720,
+        "yield": 240,
+        "upkeep": 280,
+        "shortfall": 0.057143,
+        "shortfallDays": 30,
+        "manpower": 4500
+      },
+      "redUnitStates": [
+        {
+          "id": "red-1st-rifles",
+          "strength": 100,
+          "readiness": 31.43,
+          "supplyState": "ineffective",
+          "status": "idle"
+        },
+        {
+          "id": "red-border-irregulars",
+          "strength": 100,
+          "readiness": 31.43,
+          "supplyState": "ineffective",
+          "status": "idle"
+        },
+        {
+          "id": "red-1st-armoured",
+          "strength": 100,
+          "readiness": 31.43,
+          "supplyState": "ineffective",
+          "status": "idle"
+        },
+        {
+          "id": "red-2nd-mechanised",
+          "strength": 100,
+          "readiness": 31.43,
+          "supplyState": "ineffective",
+          "status": "idle"
+        },
+        {
+          "id": "red-3rd-brigade",
+          "strength": 100,
+          "readiness": 31.43,
+          "supplyState": "ineffective",
+          "status": "idle"
+        },
+        {
+          "id": "red-1st-armoured-division",
+          "strength": 100,
+          "readiness": 31.43,
+          "supplyState": "ineffective",
+          "status": "idle"
+        }
+      ],
+      "ineffectiveRed": 24,
+      "eventTitles": [
+        "Supply shortfall for Redland",
+        "24 formations of Redland combat ineffective"
+      ]
+    },
+    "panel": {
+      "view": "supply",
+      "stock": "0 / 720",
+      "yield": "240",
+      "upkeep": "280",
+      "net": "-40",
+      "manpower": "4,500",
+      "shortfallAttr": "shortfall",
+      "shortfallText": "Supply shortfall — formations are losing readiness.6% of this tick's upkeep went unmet.",
+      "rowIneffective": "true",
+      "rowText": "1st Redland Rifles Battalion · Infantry Combat ineffective Strength 100% Readiness 31% Upkeep 10/day",
+      "ineffectiveRows": 24,
+      "text": "Supply & Manpower ✕ Engine-computed · updates on each time skip Shortfall Country Redland Formations 24 Supply shortfall — formations are losing readiness. 6% of this tick's upkeep went unmet. STOCK 0 / 720 Current / cap DAILY YIELD 240 Cities 240 · Facilities 0 DAILY UPKEEP 280 Per day NET PER DAY -40 Yield minus upkeep MANPOWER 4,500 Base 8,500 Supply overlay Key settlements on the map, coloured by the controlling power. Zones of control and ongoing engagements stay shown. Daily yield breakdown Per day Key settlements +240 Facilities +0 Total daily yield 240 Key settlements 2 controlled Redport Redland RED-W · 540,000 people +120 / day Redford Redland RED-E · 310,000 people +120 / day Facilities 0 controlled No controlled facilities are paying in. Formations 24 under supply · 60% readiness or less is combat ineffective 1st Redland Rifles Battalion · Infantry Combat ineffective Strength 100% Readiness 31% Upkeep 10/day Redland Frontier Irregulars Battalion · Irregular Combat ineffective Strength 100% Readiness 31% Upkeep 8/day 1st Redland Armoured Battalion · Armour Combat ineffective Strength 100% Readiness 31% Upkeep 16/day 2nd Redland Mechanised Battalion · Mechanized Combat ineffective Strength 100% Readiness 31% Upkeep 15/day 3rd Redland Infantry Brigade Brigade · Infantry Combat ineffective Strength 100% Readiness 31% Upkeep 30/day 1st Redland Armoured Division Division · Armour Combat ineffective Strength 100% Readiness 31% Upkeep 144/day 7th Redland Field Artillery Battalion · Artillery Combat ineffective Strength 100% Readiness 31% Upkeep 12/day Redport Capital Garrison Battalion · Garrison Combat ineffective Strength 100% Readiness 31% Upkeep 5/day RNS Redoubt Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Anvil Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Vigil Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Dart Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Kestrel Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Pike Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Harrier Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Sentinel Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Provision Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Dronecrest Naval Combat ineffective Strength 100% Readiness 31% Upkeep 0/day RNS Osprey Naval Combat ineffective "
+    },
+    "weakCard": {
+      "id": "red-1st-rifles",
+      "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Combat ineffective Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 31% Status Idle Upkeep/day 10 supply Supply state Combat ineffective Location -0.5, -3.8 Move Attack This formation is combat ineffective (readiness 60% or lower) and cannot attack. Request orders Disband",
+      "readiness": "31.43",
+      "strength": "100",
+      "supply": "ineffective",
+      "upkeep": "10",
+      "badges": [
+        "combat-ineffective"
+      ],
+      "actions": [
+        {
+          "action": "move",
+          "disabled": false,
+          "label": "Move"
+        },
+        {
+          "action": "attack",
+          "disabled": true,
+          "label": "Attack"
+        }
+      ],
+      "rect": {
+        "left": 592,
+        "top": 21,
+        "right": 832,
+        "bottom": 439,
+        "width": 240,
+        "height": 417
+      },
+      "onscreen": true,
+      "dialog": false
+    }
+  },
+  "emutopia": {
+    "panel": {
+      "view": "supply",
+      "stock": "2,256 / 2,256",
+      "yield": "752",
+      "upkeep": "88",
+      "net": "+664",
+      "manpower": "171,000",
+      "shortfall": "Supplies are holding — no shortfall.",
+      "cities": 8,
+      "facilities": 19,
+      "units": 4,
+      "text": "Supply & Manpower ✕ Engine-computed · updates on each time skip Supplied Country Emutopia Formations 4 Supplies are holding — no shortfall. STOCK 2,256 / 2,256 Current / cap DAILY YIELD 752 Cities 542 · Facilities 210 DAILY UPKEEP 88 Per day NET PER DAY +664 Yield minus upkeep MANPOWER 171,000 Base 171,000 Supply overlay Key settlements on the map, coloured by the controlling power. Zones of control and ongoing engagements stay shown. Daily yield breakdown Per day Key settlements +542 Facilities +210 Total daily yield 752 Key settlements 8 controlled Perth Emutopia EMU-WA · 2,100,000 people +67 / day Darwin Emutopia EMU-NT · 150,000 people +28 / day Adelaide Emutopia EMU-SA · 1,350,000 people +52 / day Brisbane Emutopia EMU-QLD · 2,500,000 people +75 / day Sydney Emutopia EMU-NSW · 5,300,000 people +131 / day Canberra Emutopia EMU-NSW · 450,000 people +34 / day Melbourne Emutopia EMU-VIC · 5,000,000 people +125 / day Hobart Emutopia EMU-TAS · 250,000 people +30 / day Facilities 19 controlled Power station Emutopia EMU-WA +10 / day Metal mine Emutopia EMU-WA +5 / day Onshore oil rig Emutopia EMU-WA +15 / day Power station Emutopia EMU-NT +10 / day Rare-earth mine Emutopia EMU-NT +5 / day Power station Emutopia EMU-SA +10 / day Metal mine Emutopia EMU-SA +5 / day Onshore oil rig Emutopia EMU-SA +15 / day Power station Emutopia EMU-QLD +10 / day Factory Emutopia EMU-QLD +20 / day Metal mine Emutopia EMU-QLD +5 / day Offshore oil rig Emutopia EMU-QLD +15 / day Power station Emutopia EMU-NSW +10 / day Power station Emutopia EMU-NSW +10 / day Factory Emutopia EMU-NSW +20 / day Power station Emutopia EMU-VIC +10 / day Factory Emutopia EMU-VIC +20 / day Power station Emutopia EMU-TAS +10 / day Metal mine Emutopia EMU-TAS +5 / day Formations 4 under supply · 60% readiness or less is combat ineffective 1st Cassowary Guards Brigade · Infantry Supplied Strength 100% Readiness 100% Upkeep 30/day Canberra Capital Guards Battalion · Infantry Supplied Strength 100% Readiness 100% Upkeep 10/day Sunward Armoured Group Brigade · Armour Supplied Strength 100% Readiness 100% Upkeep 48/day Coral Sea Fleet Naval Supplied Strength 100% Readiness 100% Upkeep 0/day Raise a formation Spends manpower Echelon Battalion Brigade Division Class Infantry Irregular Armour Mechanized Artillery Garrison Key settlement Perth Darwin Adelaide Brisbane Sydney Canberra Melbourne Hobart Name (optional) Cost 1,000 manpower You have 171,000 Raise formation Other powers 3 tracked Kiwiland Stock 912 / 912 · Net +249/day Holding Cassowary Rebels Stock 261 / 261 · Net +79/day Holding Kaguland Stock 375 / 375 · Net +110/day Holding"
+    },
+    "layers": {
+      "layers": {
+        "operational-zoc-fill": true,
+        "operational-zoc-line": true,
+        "operational-engagement-fill": true,
+        "operational-engagement-zone": true,
+        "operational-contact-points": true,
+        "operational-settlements": true
+      },
+      "positions": {
+        "operational-zoc-line": 18,
+        "operational-engagement-zone": 20,
+        "operational-contact-points": 21,
+        "operational-settlements": 23,
+        "units-station": 16,
+        "units-fill": 40,
+        "country-curved-labels": 25
+      },
+      "rendered": {
+        "zocLine": 7,
+        "engagementZone": 0,
+        "engagementFill": 0,
+        "contacts": 0,
+        "settlements": 19
+      },
+      "labels": 0
+    }
+  },
+  "phone": {
+    "card": {
+      "id": "red-1st-rifles",
+      "text": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Status Idle Upkeep/day 10 supply Supply state Supplied Location -0.5, -3.8 Move Attack Request orders Disband",
+      "readiness": "100",
+      "strength": "100",
+      "supply": "supplied",
+      "upkeep": "10",
+      "badges": [],
+      "actions": [
+        {
+          "action": "move",
+          "disabled": false,
+          "label": "Move"
+        },
+        {
+          "action": "attack",
+          "disabled": false,
+          "label": "Attack"
+        }
+      ],
+      "rect": {
+        "left": 8,
+        "top": 421,
+        "right": 382,
+        "bottom": 764,
+        "width": 374,
+        "height": 343
+      },
+      "onscreen": true,
+      "dialog": false
+    },
+    "geometry": {
+      "width": 390,
+      "card": {
+        "left": 8,
+        "right": 382,
+        "top": 421,
+        "bottom": 764
+      },
+      "actions": {
+        "left": 21,
+        "right": 369,
+        "width": 348
+      },
+      "docOverflow": 0,
+      "actionsCount": 2
+    }
+  },
+  "cleanup": {
+    "dataDirRemoved": true,
+    "live3022": {
+      "activeGameId": "emutopia-vs-kiwiland-session-3",
+      "total": 8
+    }
+  }
+}

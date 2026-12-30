@@ -1,23 +1,29 @@
-/*! Open Megalomania — fork: player Move / Hold orders for military tokens on the map, 2026-12-30. AGPL-3.0-or-later; see LICENSE. */
-// A player's Move on a unit card and the next click on the map become a
-// standing move order in world.pendingUnitOrders — the same contract the
-// engine's own unit director uses (gameState.js normalizePendingUnitOrderEntry
-// and advanceStandingOrders). The engine steps the formation toward the
-// destination at its own pace on every time skip, AI-driven or engine-only, so
-// nothing teleports and no second movement system is needed. The card already
-// reads a standing order as "En route to … — about N km to go", and the map
-// already draws its heading line.
+/*! Open Megalomania — fork: player Move / Hold / Attack / Withdraw orders for military tokens on the map, 2026-12-30. AGPL-3.0-or-later; see LICENSE. */
+// A player's orders from a unit card and the next click on the map become
+// standing orders in world.pendingUnitOrders — the same contract the engine's
+// own unit director uses (gameState.js normalizePendingUnitOrderEntry). The
+// engine steps the formation at its own pace on every time skip, AI-driven or
+// engine-only, so nothing teleports and no second movement system is needed.
 //
-// A Hold cancels the formation's standing order and leaves it on station
-// (posture "holding", status idle). Pure: functions take the world and return a
-// new one, or { ok: false, error } in words a person can read.
+// Move: destination click, advanced by advanceStandingOrders (fronts on) or the
+// operational land engine (fronts off). Hold: cancels the standing order and
+// holds on station; while engaged it stays in the line and defends. Attack: a
+// foreign field formation (requires war confirmation first when at peace; war
+// opens at order issue through openWarAtOrderIssue). Withdraw: an engaged
+// formation breaks contact and moves directly away to safety.
+//
+// Pure: functions take the world and return a new one, or
+// { ok: false, error } in words a person can read.
 
 import { kmOnMap } from "./unitMotion.js";
+import { mapKm, worldMeasureOf } from "../../server/mapDistance.js";
+import { maneuverClassOf, zocRadiusKm } from "./unitEchelons.js";
 
 const clean = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
 const fold = (value) => clean(value).toLowerCase();
 const finite = (value) => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
 const round4 = (value) => Math.round(Number(value) * 10000) / 10000;
+const slug = (value) => fold(value).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "x";
 
 // The engine's own arrival radius (gameState.js PENDING_ORDER_ARRIVAL_KM): an
 // order within this of the formation's current place would be pruned at once,
@@ -25,19 +31,90 @@ const round4 = (value) => Math.round(Number(value) * 10000) / 10000;
 // nothing. Also used by the unit card to decide whether Move is offered.
 export const UNIT_MAP_MOVE_ARRIVAL_KM = 60;
 
-// What a player can be told when a map Move / Hold is refused. Plain words;
-// the unit card and the map's mode banner show the same strings.
+// What a player can be told when a map order is refused. Plain words; the unit
+// card and the map's mode banner show the same strings.
 export const UNIT_MAP_ORDER_MESSAGES = Object.freeze({
   noPlayer: "No player country is set for this game.",
   unknownUnit: "That formation is no longer on the map.",
-  notMine: "You can only move your own formations.",
+  notMine: "You can only order your own formations.",
   garrison: "Garrisons hold their station and cannot be moved.",
-  pending: "This formation is still awaiting confirmation and cannot be moved yet.",
-  committed: "This formation is committed to a battle and cannot be moved.",
+  artillery: "Artillery is a support arm and cannot move on its own.",
+  pending: "This formation is still awaiting confirmation and cannot be ordered yet.",
+  committed: "This formation is engaged in combat and cannot be moved. Use Withdraw to break contact.",
   noPlace: "That is not a place on the map.",
   tooClose: "Pick a destination at least 60 km away.",
   noOrder: "This formation has no standing order to call off.",
+  engaged: "This formation is engaged in combat. Withdraw to break contact before moving.",
+  withdrawing: "This formation is withdrawing and cannot take that order.",
+  alreadyWithdrawing: "This formation is already withdrawing.",
+  routed: "This formation is routing and cannot take that order yet.",
+  defeated: "This formation has been defeated.",
+  cooldown: "This formation is cooling down after a withdrawal and cannot re-enter contact yet.",
+  combatIneffective: "This formation is combat ineffective (readiness 60% or lower) and cannot attack.",
+  notManeuver: "Only infantry, irregular, armour and mechanized formations can attack or withdraw.",
+  friendly: "That formation belongs to a friendly power and cannot be attacked.",
+  self: "A formation cannot attack itself.",
+  targetUnknown: "That target is no longer on the map.",
+  targetGarrison: "Garrisons cannot be attacked directly.",
+  badTarget: "Land formations can only attack enemy land formations.",
+  notInContact: "Only a formation in contact can withdraw. Use Move or Hold instead.",
+  needsWar: "This attack will open war.",
 });
+
+// How much readiness a unit has: the supply engine stores it; older saves and
+// fixtures without it read as fully ready.
+const readinessOf = (unit) => {
+  const value = Number(unit?.readiness);
+  return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 100;
+};
+const isIneffective = (unit) => readinessOf(unit) <= 60;
+const isWithdrawing = (unit) => fold(unit?.status) === "withdrawing" || fold(unit?.posture) === "withdrawing";
+
+// War/peace vocabulary for the order layer. Active wars and active alliance-like
+// agreements are read here in the same way the combat rules read them: allies
+// and co-belligerents never fight each other, even if a ledger record puts them
+// on opposite sides of another war.
+const ACTIVE_WAR_STATUSES = new Set(["active"]);
+const FRIENDLY_AGREEMENT_TYPES = new Set(["alliance", "mutual_defense", "military_cooperation", "military_access", "guarantee"]);
+
+const warIsActive = (war) => war && typeof war === "object" && ACTIVE_WAR_STATUSES.has(fold(war.status));
+const sideHas = (side, owner) => Array.isArray(side) && side.some((name) => fold(name) === fold(owner));
+const sameOwner = (a, b) => fold(a) !== "" && fold(a) === fold(b);
+
+export const areFriendly = (world, ownerA, ownerB) => {
+  if (!clean(ownerA) || !clean(ownerB)) return false;
+  if (sameOwner(ownerA, ownerB)) return true;
+  const wars = Array.isArray(world?.wars) ? world.wars : [];
+  for (const war of wars) {
+    if (!warIsActive(war)) continue;
+    if ((sideHas(war.sideA, ownerA) && sideHas(war.sideA, ownerB))
+      || (sideHas(war.sideB, ownerA) && sideHas(war.sideB, ownerB))) {
+      return true;
+    }
+  }
+  const agreements = Array.isArray(world?.agreements) ? world.agreements : [];
+  for (const agreement of agreements) {
+    if (fold(agreement?.status) !== "active") continue;
+    if (!FRIENDLY_AGREEMENT_TYPES.has(fold(agreement?.type))) continue;
+    if (sideHas(agreement.parties, ownerA) && sideHas(agreement.parties, ownerB)) return true;
+  }
+  return false;
+};
+
+// The active war in which the two owners are on opposite sides, or null.
+export const warBetween = (world, ownerA, ownerB) => {
+  if (!clean(ownerA) || !clean(ownerB) || sameOwner(ownerA, ownerB)) return null;
+  // Allies and co-belligerents never fight, even when a contradictory war
+  // record puts them on opposite sides: there is no war between them.
+  if (areFriendly(world, ownerA, ownerB)) return null;
+  const wars = Array.isArray(world?.wars) ? world.wars : [];
+  for (const war of wars) {
+    if (!warIsActive(war)) continue;
+    if ((sideHas(war.sideA, ownerA) && sideHas(war.sideB, ownerB))
+      || (sideHas(war.sideB, ownerA) && sideHas(war.sideA, ownerB))) return war;
+  }
+  return null;
+};
 
 // Why a formation cannot be given a map Move, or "" when it can. The card uses
 // this to decide whether to offer Move; the writer uses it to refuse a request.
@@ -45,11 +122,78 @@ export const unitMapMoveBlockReason = (unit, player) => {
   if (!clean(player)) return "noPlayer";
   if (!unit || typeof unit !== "object") return "unknownUnit";
   if (fold(unit.ownerCode) !== fold(player)) return "notMine";
-  if (fold(unit.type) === "garrison") return "garrison";
+  const type = fold(unit.type);
+  if (type === "garrison") return "garrison";
+  if (type === "artillery" || maneuverClassOf(unit) === "artillery") return "artillery";
   if (fold(unit.status) === "pending") return "pending";
-  if (clean(unit.committedTo)) return "committed";
+  if (fold(unit.status) === "defeated") return "defeated";
+  if (fold(unit.status) === "routed") return "routed";
+  if (isWithdrawing(unit)) return "withdrawing";
+  if (clean(unit.committedTo) || fold(unit.status) === "engaged") return "committed";
   if (!finite(unit.lng) || !finite(unit.lat)) return "unknownUnit";
   return "";
+};
+
+const isLandManeuver = (unit) => {
+  if (!unit || fold(unit.type) === "naval" || fold(unit.type) === "air" || fold(unit.type) === "garrison") return false;
+  const cls = maneuverClassOf(unit);
+  return cls === "infantry" || cls === "irregular" || cls === "armour" || cls === "mechanized";
+};
+const isLandFieldFormation = (unit) => {
+  if (!unit || fold(unit.type) === "naval" || fold(unit.type) === "air" || fold(unit.type) === "garrison") return false;
+  const cls = maneuverClassOf(unit);
+  return ["infantry", "irregular", "armour", "mechanized", "artillery"].includes(cls);
+};
+
+// Why a formation cannot be given an Attack order against `target`, or "" when
+// it can. `world` is needed for peace/alliance/war checks; a missing world is
+// treated as "no known wars or alliances".
+export const unitMapAttackBlockReason = (unit, player, target, world = null) => {
+  if (!clean(player)) return "noPlayer";
+  if (!unit || typeof unit !== "object") return "unknownUnit";
+  if (fold(unit.ownerCode) !== fold(player)) return "notMine";
+  if (fold(unit.status) === "pending") return "pending";
+  if (fold(unit.status) === "defeated") return "defeated";
+  if (fold(unit.status) === "routed") return "routed";
+  if (isWithdrawing(unit)) return "withdrawing";
+  if (Number(unit.withdrawCooldownHours) > 0) return "cooldown";
+  if (!isLandManeuver(unit)) return "notManeuver";
+  if (isIneffective(unit)) return "combatIneffective";
+  if (!target || typeof target !== "object") return "targetUnknown";
+  if (fold(target.status) === "defeated" || (finite(target.strength) && Number(target.strength) <= 0)) return "targetUnknown";
+  if (sameOwner(unit.ownerCode, target.ownerCode)) return "self";
+  if (fold(target.type) === "garrison" || maneuverClassOf(target) === "garrison") return "targetGarrison";
+  if (!isLandFieldFormation(target)) return "badTarget";
+  if (world && areFriendly(world, unit.ownerCode, target.ownerCode) && !warBetween(world, unit.ownerCode, target.ownerCode)) return "friendly";
+  if (world && areFriendly(world, unit.ownerCode, target.ownerCode)) return "friendly";
+  if (fold(unit.status) === "engaged" || clean(unit.committedTo)) {
+    // An engaged formation may only designate the engagement it is already in;
+    // it cannot march off to attack someone else without withdrawing first.
+    if (!clean(unit.committedTo) || clean(target.committedTo) !== clean(unit.committedTo)) return "engaged";
+  }
+  return "";
+};
+
+// Why a formation cannot be given a Withdraw order, or "" when it can.
+export const unitMapWithdrawBlockReason = (unit, player) => {
+  if (!clean(player)) return "noPlayer";
+  if (!unit || typeof unit !== "object") return "unknownUnit";
+  if (fold(unit.ownerCode) !== fold(player)) return "notMine";
+  if (fold(unit.status) === "pending") return "pending";
+  if (fold(unit.status) === "defeated") return "defeated";
+  if (fold(unit.status) === "routed") return "routed";
+  if (!isLandManeuver(unit)) return "notManeuver";
+  if (isWithdrawing(unit)) return "alreadyWithdrawing";
+  if (!clean(unit.committedTo) && fold(unit.status) !== "engaged") return "notInContact";
+  return "";
+};
+
+export const unitCanHold = (unit, player) => {
+  if (!clean(player)) return false;
+  if (!unit || typeof unit !== "object") return false;
+  if (fold(unit.ownerCode) !== fold(player)) return false;
+  if (fold(unit.status) === "pending" || fold(unit.status) === "defeated") return false;
+  return true;
 };
 
 const unitOrderId = (unitId) => `player-move-${clean(unitId, 80)}`;
@@ -62,11 +206,29 @@ const findUnit = (world, unitId) => {
 
 const ordersOf = (world) => (Array.isArray(world?.pendingUnitOrders) ? world.pendingUnitOrders.filter((order) => order && typeof order === "object") : []);
 
+// Whether a place is inside an opposing formation's ground zone of control.
+// Used only while a formation is cooling down after a withdrawal: it may move,
+// but not straight back into contact.
+const hostileZocAt = (world, owner, lng, lat) => {
+  const units = Array.isArray(world?.units) ? world.units : [];
+  const measure = worldMeasureOf(world);
+  for (const unit of units) {
+    if (!unit || !finite(unit.lng) || !finite(unit.lat)) continue;
+    if (fold(unit.ownerCode) === fold(owner)) continue;
+    if (!warBetween(world, owner, unit.ownerCode)) continue;
+    if (fold(unit.status) === "defeated" || fold(unit.status) === "pending") continue;
+    const zoc = zocRadiusKm(unit);
+    if (zoc <= 0) continue;
+    if (mapKm(measure, Number(unit.lng), Number(unit.lat), lng, lat) <= zoc + 0.01) return true;
+  }
+  return false;
+};
+
 // Write a player Move order for one of the player's formations. Replaces any
-// standing order that formation already had (a move or a patrol), and replaces
-// the units array and pending orders on a new world; the input is never changed.
-// Returns { ok: true, world, order, distanceKm, ... } or
-// { ok: false, error } with a message from UNIT_MAP_ORDER_MESSAGES.
+// standing order that formation already had (a move, patrol, attack or
+// withdraw), and replaces the units array and pending orders on a new world;
+// the input is never changed. Returns { ok: true, world, order, distanceKm, ... }
+// or { ok: false, error } with a message from UNIT_MAP_ORDER_MESSAGES.
 export const applyUnitMoveOrder = (world, {
   unitId,
   toLng,
@@ -84,9 +246,12 @@ export const applyUnitMoveOrder = (world, {
   }
   const lng = round4(toLng);
   const lat = round4(toLat);
-  const distanceKm = kmOnMap(Number(unit.lat), Number(unit.lng), lat, lng);
+  const distanceKm = kmOnMap(Number(unit.lat), Number(unit.lng), lat, lng, worldMeasureOf(world));
   if (!Number.isFinite(distanceKm) || distanceKm <= UNIT_MAP_MOVE_ARRIVAL_KM) {
     return { ok: false, error: UNIT_MAP_ORDER_MESSAGES.tooClose };
+  }
+  if (Number(unit.withdrawCooldownHours) > 0 && hostileZocAt(world, unit.ownerCode, lng, lat)) {
+    return { ok: false, error: UNIT_MAP_ORDER_MESSAGES.cooldown };
   }
   const id = clean(unit.id);
   const order = {
@@ -125,26 +290,225 @@ export const applyUnitMoveOrder = (world, {
   };
 };
 
-// Call a formation's standing order off: drop its move/patrol order and leave
-// it on station (posture "holding", status idle if it was moving). Returns
-// { ok: true, world, unit, clearedOrder } or { ok: false, error }.
-export const applyUnitHoldOrder = (world, { unitId, player = "" } = {}) => {
-  if (!clean(player)) return { ok: false, error: UNIT_MAP_ORDER_MESSAGES.noPlayer };
+// Open war at order issue (spec §6.1): one engine-owned path, no AI provider
+// needed. Creates exactly one active war between the two owners if none is
+// active between them, and queues an opening for the engine's timeline event.
+// Returns { ok, world, war, opening, opened }.
+export const openWarAtOrderIssue = (world, {
+  aggressor = "",
+  target = "",
+  cause = "attack",
+  unitId = "",
+  targetId = "",
+  date = "",
+  round = 0,
+} = {}) => {
+  const a = clean(aggressor);
+  const b = clean(target);
+  if (!a || !b || sameOwner(a, b)) return { ok: false, error: UNIT_MAP_ORDER_MESSAGES.self, world };
+  const existing = warBetween(world, a, b);
+  if (existing) return { ok: true, world, war: existing, opening: null, opened: false };
+  if (areFriendly(world, a, b)) return { ok: false, error: UNIT_MAP_ORDER_MESSAGES.friendly, world };
+  const stamp = clean(date, 40);
+  const wars = Array.isArray(world?.wars) ? world.wars : [];
+  const baseId = `war-${slug(a)}-${slug(b)}-${stamp || "unknown"}`;
+  let id = baseId;
+  for (let n = 2; wars.some((war) => fold(war?.id) === fold(id)); n += 1) id = `${baseId}-${n}`;
+  const war = {
+    id,
+    title: `${a}–${b} War`,
+    status: "active",
+    sideA: [a],
+    sideB: [b],
+    startedDate: stamp,
+    lastUpdatedDate: stamp,
+    cause: clean(cause === "capture" ? "War opened by a capture order" : "War opened by an attack order", 200),
+    note: "",
+    sourceEventIds: [],
+    storylineIds: [],
+    createdRound: Math.max(0, Math.trunc(Number(round) || 0)),
+    updatedRound: Math.max(0, Math.trunc(Number(round) || 0)),
+  };
+  const opening = {
+    id: `war-open-${id}`,
+    warId: id,
+    aggressor: a,
+    target: b,
+    cause: clean(cause, 40) || "attack",
+    unitId: clean(unitId, 80),
+    targetId: clean(targetId, 80),
+    date: stamp,
+    round: Math.max(0, Math.trunc(Number(round) || 0)),
+  };
+  return {
+    ok: true,
+    world: {
+      ...world,
+      wars: [...wars, war],
+      warOpenings: [...(Array.isArray(world?.warOpenings) ? world.warOpenings : []), opening],
+    },
+    war,
+    opening,
+    opened: true,
+  };
+};
+
+// Attack order: own land maneuver formation -> foreign land field formation.
+// At peace, war is confirmed first (confirmWar/confirmed true) and opens here.
+// Already in contact with the target's engagement: designates it and holds.
+export const applyUnitAttackOrder = (world, {
+  unitId,
+  targetUnitId = "",
+  targetId = "",
+  player = "",
+  gameDate = "",
+  round = 0,
+  confirmWar = false,
+  confirmed = false,
+} = {}) => {
   const unit = findUnit(world, unitId);
-  if (!unit) return { ok: false, error: UNIT_MAP_ORDER_MESSAGES.unknownUnit };
-  if (fold(unit.ownerCode) !== fold(player)) return { ok: false, error: UNIT_MAP_ORDER_MESSAGES.notMine };
-  const id = clean(unit.id);
-  const orders = ordersOf(world);
-  const clearedOrder = orders.find((entry) => clean(entry.unitId) === id) ?? null;
-  if (!clearedOrder && fold(unit.status) !== "moving") {
-    return { ok: false, error: UNIT_MAP_ORDER_MESSAGES.noOrder };
+  const wanted = clean(targetUnitId || targetId, 80);
+  const target = findUnit(world, wanted);
+  const blocked = unitMapAttackBlockReason(unit, player, target, world);
+  if (blocked) {
+    if (blocked === "targetUnknown" && !wanted) return { ok: false, error: UNIT_MAP_ORDER_MESSAGES.targetUnknown };
+    return { ok: false, error: UNIT_MAP_ORDER_MESSAGES[blocked] || UNIT_MAP_ORDER_MESSAGES.targetUnknown };
   }
+  const war = warBetween(world, unit.ownerCode, target.ownerCode);
+  if (!war && !(confirmWar || confirmed)) {
+    return {
+      ok: false,
+      needsWarConfirmation: true,
+      targetOwner: target.ownerCode,
+      targetName: target.name,
+      targetUnitId: clean(target.id),
+      error: UNIT_MAP_ORDER_MESSAGES.needsWar,
+    };
+  }
+  let nextWorld = world;
+  let warOpened = null;
+  if (!war) {
+    const opened = openWarAtOrderIssue(world, {
+      aggressor: unit.ownerCode,
+      target: target.ownerCode,
+      cause: "attack",
+      unitId: clean(unit.id),
+      targetId: clean(target.id),
+      date: gameDate,
+      round,
+    });
+    if (!opened.ok) return { ok: false, error: opened.error };
+    nextWorld = opened.world;
+    warOpened = opened.war;
+  }
+  const id = clean(unit.id);
+  const order = {
+    id: `player-attack-${id}`,
+    unitId: id,
+    kind: "attack",
+    targetUnitId: clean(target.id),
+    targetId: clean(target.id),
+    targetLabel: clean(target.name, 160),
+    toLng: round4(target.lng),
+    toLat: round4(target.lat),
+    radiusKm: 0,
+    untilRound: 0,
+    issuedAt: clean(gameDate, 40),
+    issuedRound: Math.max(0, Math.trunc(Number(round) || 0)),
+  };
+  const nextOrders = [...ordersOf(nextWorld).filter((entry) => clean(entry.unitId) !== id), order];
+  const stamp = new Date().toISOString();
+  const nextUnits = nextWorld.units.map((entry) => {
+    if (!entry || clean(entry.id) !== id) return entry;
+    const inContact = Boolean(clean(entry.committedTo));
+    return {
+      ...entry,
+      status: inContact ? "engaged" : "idle",
+      posture: inContact ? "holding" : "",
+      orderId: "",
+      updatedAt: stamp,
+    };
+  });
+  return {
+    ok: true,
+    world: { ...nextWorld, units: nextUnits, pendingUnitOrders: nextOrders },
+    order,
+    unit: nextUnits.find((entry) => entry && clean(entry.id) === id) ?? null,
+    target,
+    warOpened,
+  };
+};
+
+// Withdraw order: an engaged land maneuver formation breaks contact. The
+// operational engine moves it directly away from the enemy; no destination is
+// clicked. While withdrawing it holds no attacking power and takes 1.5x losses.
+export const applyUnitWithdrawOrder = (world, {
+  unitId,
+  player = "",
+  gameDate = "",
+  round = 0,
+} = {}) => {
+  const unit = findUnit(world, unitId);
+  const blocked = unitMapWithdrawBlockReason(unit, player);
+  if (blocked) return { ok: false, error: UNIT_MAP_ORDER_MESSAGES[blocked] };
+  const id = clean(unit.id);
+  const order = {
+    id: `player-withdraw-${id}`,
+    unitId: id,
+    kind: "withdraw",
+    targetLabel: clean(unit.committedTo, 160),
+    issuedAt: clean(gameDate, 40),
+    issuedRound: Math.max(0, Math.trunc(Number(round) || 0)),
+  };
+  const nextOrders = [...ordersOf(world).filter((entry) => clean(entry.unitId) !== id), order];
   const stamp = new Date().toISOString();
   const nextUnits = world.units.map((entry) => {
     if (!entry || clean(entry.id) !== id) return entry;
     return {
       ...entry,
-      status: fold(entry.status) === "moving" ? "idle" : entry.status,
+      status: "withdrawing",
+      posture: "withdrawing",
+      orderId: "",
+      updatedAt: stamp,
+    };
+  });
+  return {
+    ok: true,
+    world: { ...world, units: nextUnits, pendingUnitOrders: nextOrders },
+    order,
+    unit: nextUnits.find((entry) => entry && clean(entry.id) === id) ?? null,
+  };
+};
+
+// Call a formation's standing order off and leave it on station. While engaged
+// this holds and defends in place: the attack/withdraw order clears, the
+// formation stays committed to its engagement, and its posture reads holding.
+// Returns { ok: true, world, unit, clearedOrder } or { ok: false, error }.
+export const applyUnitHoldOrder = (world, { unitId, player = "", gameDate = "", round = 0 } = {}) => {
+  if (!clean(player)) return { ok: false, error: UNIT_MAP_ORDER_MESSAGES.noPlayer };
+  const unit = findUnit(world, unitId);
+  if (!unit) return { ok: false, error: UNIT_MAP_ORDER_MESSAGES.unknownUnit };
+  if (fold(unit.ownerCode) !== fold(player)) return { ok: false, error: UNIT_MAP_ORDER_MESSAGES.notMine };
+  if (fold(unit.status) === "pending" || fold(unit.status) === "defeated") {
+    return { ok: false, error: UNIT_MAP_ORDER_MESSAGES[fold(unit.status)] };
+  }
+  const id = clean(unit.id);
+  const orders = ordersOf(world);
+  const clearedOrder = orders.find((entry) => clean(entry.unitId) === id) ?? null;
+  const engaged = Boolean(clean(unit.committedTo));
+  const inLine = engaged || fold(unit.status) === "engaged" || fold(unit.status) === "withdrawing" || fold(unit.status) === "routed";
+  if (!inLine && !clearedOrder && fold(unit.status) !== "moving") {
+    return { ok: false, error: UNIT_MAP_ORDER_MESSAGES.noOrder };
+  }
+  const stamp = new Date().toISOString();
+  const nextUnits = world.units.map((entry) => {
+    if (!entry || clean(entry.id) !== id) return entry;
+    let status = entry.status;
+    if (engaged) status = "engaged";
+    else if (fold(entry.status) === "moving" || fold(entry.status) === "withdrawing" || fold(entry.status) === "routed" || fold(entry.status) === "engaged") status = "idle";
+    return {
+      ...entry,
+      status,
       posture: "holding",
       orderId: "",
       updatedAt: stamp,

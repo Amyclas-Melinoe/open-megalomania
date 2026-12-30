@@ -1,6 +1,6 @@
 # Tiny Planet Test Range
 
-A **pure test and tuning scenario** for the operational land, air, echelon and naval work — no economy, no starting war, fronts off. It is the proving ground for the systems designed in [`../../analysis/contact-and-site-capture-spec.md`](../../analysis/contact-and-site-capture-spec.md): every land formation type and echelon sits within a few kilometres of one border, and every one of the twelve ship classes is on the water for both sides, so a rule can be tuned in minutes.
+A **pure test and tuning scenario** for the operational land, air, echelon and naval work — no economy, no starting war, fronts off. It is the proving ground for the systems designed in [`../../analysis/contact-and-site-capture-spec.md`](../../analysis/contact-and-site-capture-spec.md): every land formation type and echelon sits within a few kilometres of one border, and every one of the twelve ship classes is on the water for both sides, so a rule can be tuned in minutes. **Stage 1+2 are live here**: land formations fight on the map under your orders (zones of control, contact, engagements, Attack / Hold / Withdraw / Move, war opened only when you confirm an attack) and supply, upkeep, readiness and manpower run on the explicit tuning numbers below. Site capture/control, shared fog, naval combat and unified theater command are not yet implemented.
 
 > **An island, two coasts, twelve hulls apiece.**
 
@@ -8,12 +8,13 @@ A **pure test and tuning scenario** for the operational land, air, echelon and n
 - **Start date:** 1 January 2026 (`2026-01-01`, round 1)
 - **World:** freeform **600 × 300 km** planet (world rectangle −30..30 × −15..15, scale line `[0,0]→[1,0]` = 10 km), plain-sea background, custom regions and cities
 - **Map fingerprint:** `mf1-1ioz50t1m71mfk` — **5 regions** (4 land + 1 ocean), 3 land borders, 5 regions tiling the 182,092 km² world rectangle exactly
-- **Wars:** none at start; **fronts off** (`fronts.battlefields = false`; air units and navies left on); the old battlefield/fronts engine does not run
+- **Wars:** none at start; **fronts off** (`fronts.battlefields = false`; air units and navies left on); the old battlefield/fronts engine does not run. War begins only when you order an Attack on an enemy land formation and confirm it
 - **Economy:** **off** (`features.economy.mode = "off"`, no economy definition, no ledger)
 - **Forces:** **40 formations** — 16 land (8 per side) and 24 ships (all 12 classes per side)
+- **Supply (Stage 2):** 4 **key settlements** (one per land region), **240** daily yield vs **240** daily upkeep each, **720** starting stock each, manpower **8,500** (Redland) / **7,500** (Blueland); see [Supply at the range](#supply-at-the-range)
 - **Accent colour:** `#c56a4a` (flat)
-- **Bundle:** [`tiny-planet-test-range.bundle.json`](tiny-planet-test-range.bundle.json) (63,618 bytes, `open-historia-scenario-bundle/2`)
-- **Verification:** **29/29 checks**, report in [`verification.json`](verification.json)
+- **Bundle:** [`tiny-planet-test-range.bundle.json`](tiny-planet-test-range.bundle.json) (65,409 bytes, `open-historia-scenario-bundle/2`)
+- **Verification:** **33/33 checks**, report in [`verification.json`](verification.json)
 
 ![Tiny Planet Test Range — default map view](../../analysis/naval-echelon-ui/test-range-default-view.png)
 
@@ -89,15 +90,35 @@ Class ratings (air defence, missile defence, anti-ship, anti-submarine; None 0, 
 
 ---
 
+## Supply at the range
+
+The range carries a Stage 2 supply registry so the supply, readiness and manpower rules can be tuned against round numbers without an economy: `world.keySettlements` holds the four cities, one per land region, and `world.supplyRules` is `{ version: 1, flatCityYield: 120, startingStockOverrides: { Redland: 720, Blueland: 720 }, startingManpowerOverrides: { Redland: 8500, Blueland: 7500 } }`.
+
+| | Redland | Blueland |
+|---|---|---|
+| Key settlements | **Redport** (`key-redport`, `RED-W`, admin, 540,000), **Redford** (`key-redford`, `RED-E`, 310,000) | **Bluehaven** (`key-bluehaven`, `BLU-W`, admin, 470,000), **Bluestone** (`key-bluestone`, `BLU-E`, 280,000) |
+| Daily yield | **240** — 2 cities × flat 120 (no facilities: the scenario has no economy definition) | **240** — 2 cities × flat 120 |
+| Daily upkeep | **240** — 10 × echelon weight × class upkeep for the 16 land formations; all 24 ships cost 0 | **240** |
+| Net per day | **0** | **0** |
+| Starting stock / cap | **720 / 720** (override, also 3 × 240) | **720 / 720** |
+| Manpower pool and base | **8,500** (population 850,000 ÷ 100) | **7,500** (population 750,000 ÷ 100) |
+
+Upkeep per side: four infantry/irregular battalions at 10 / 8 / 16 / 15 (infantry, irregular, armour, mechanized), artillery battalion 12, infantry brigade 30, armoured division 144, garrison battalion 5 = 240. Starting stock is the override, and the cap is the larger of the override and 3 × yield. On the first skip the two sides pay upkeep out of yield exactly, so stock stays at 720 and no formation loses readiness; spending manpower on Raise formation (1,000 per battalion, 3,000 per brigade, 9,000 per division) or Reinforce is the quickest way to see the pool drop. The Supply & Manpower drawer, the overlay switch and the readiness thresholds work exactly as in Emutopia vs Kiwiland.
+
+---
+
 ## What to test in this build
 
 - **Fronts off, no war:** open the scenario as Redland or Blueland. There is no War Room button, no battlefield, no front line, no automatic fighting, and no narrative resolution. Both sides start at peace.
-- **Naval cards:** select any ship (map token or name label). The card shows the class, **HP current/max** with a bar, the four ratings, and every payload row the class carries: air squadrons, ballistic missiles, cruise missiles / Shahed drones, interceptors — each current out of capacity, plus the interceptor type and the class note. Compare `RNS Redoubt` (carrier: 4/6 squadrons, 72/72 Shahed drones, 120/120 HP) with `BNS Hammer` (arsenal cruiser: 0/36 ballistic, 72/72 cruise, 4/4 Any interceptors, 90/90 HP) and `RNS Kestrel` (frigate: 0.5/0.5 SAM-only interceptors, 32/32 HP).
+- **Start a war with an attack:** select one of your land formations in `RED-E` (or `BLU-W`), choose **Attack**, then click an enemy land formation across the border. Because the two countries are at peace, the **Declare war?** dialog asks first — "This will open war with Blueland." (or Redland); **Open war and attack** starts the war and sends the formation in, **Cancel** leaves everything where it is. Two countries at peace do not fight, so Move alone will not start a battle here; once at war, a formation ordered to Move stops at the contact line and fights.
+- **Land operations:** with seven formations per side near the border, the first skip after contact shows the new **engagement**: control rings overlapping, a battle zone and contact point on the overlay, a front line of up to nine battalions' worth (a division fills it), reserves waiting behind it and nearby friends adding support. Watch attrition wear both sides, the weaker side give ground or rout, the formation card's **Readiness**, **Upkeep/day** and **Supply state** rows, and the status badges **Engaged**, **Withdrawing** and **Combat ineffective**. **Withdraw** breaks contact (1.5× losses, 12-hour cooldown); **Hold position** keeps a formation on the line on the defensive; **Move** stops at the contact line instead of walking through the enemy. An engaged formation cannot march away until the fight ends or it withdraws.
+- **Supply & Manpower in the range:** open the **Supply & Manpower** button (crate icon, right-hand stack). Redland and Blueland each show stock 720 / 720, daily yield 240 (cities 240, facilities 0), daily upkeep 240, net 0, manpower 8,500 / 7,500 and each formation's readiness (100 at the start). Raise a battalion, brigade or division at your own key settlement (Redport/Redford or Bluehaven/Bluestone) and see the manpower pool drop; reinforce an under-strength formation for the same pool. Turn the **Supply overlay** switch on to add the four key settlements coloured by holder; zones of control, battle zones and contact points stay drawn. Combat itself does not lower readiness on this range while supply balances: to see a shortfall, raise enough extra formations that daily upkeep exceeds the 240 yield, then skip days until stock runs out and readiness falls. At 60% or below a formation is marked **Combat ineffective** on both the card and the panel and cannot be ordered to attack.
+- **Naval cards:** select any ship (map token or name label). The card shows the class, **HP current/max** with a bar, the four ratings, and every payload row the class carries: air squadrons, ballistic missiles, cruise missiles / Shahed drones, interceptors — each current out of capacity, plus the interceptor type and the class note. Compare `RNS Redoubt` (carrier: 4/6 squadrons, 72/72 Shahed drones, 120/120 HP) with `BNS Hammer` (arsenal cruiser: 0/36 ballistic, 72/72 cruise, 4/4 Any interceptors, 90/90 HP) and `RNS Kestrel` (frigate: 0.5/0.5 SAM-only interceptors, 32/32 HP). Class stats and payloads are tracked and displayed; they are not yet consumed by naval combat.
 - **Echelon and role cards:** land formations show `Battalion · Infantry`, `Brigade · Infantry`, `Division · Armour`, `Battalion · Irregular`, `Battalion · Mechanized`, `Battalion · Artillery` or `Battalion · Garrison` under the formation name.
 - **Deploy form:** open **Game menu → Cheats → Force Manager** (the Forces panel). With type Infantry/Artillery/Garrison/Armor you can pick **Battalion / Brigade / Division**; infantry can be **Infantry / Irregular / Mechanized**, armour **Armour / Mechanized**. With type **Naval** you can pick any of the twelve ship classes (or leave it unclassified), and the form shows that class's HP, ratings and default loadout before you place it. Deployed ships start at full HP with their class default loadout (air squadrons 0 — aircraft are bought separately; interceptors at capacity; cruise where the class carries it, otherwise ballistic).
-- **Movement:** all land, air and sea formations remain movable under the normal Move/Hold orders; the map and card are the test bed for the operational rules to come.
+- **Movement:** all land, air and sea formations remain movable under the normal Move/Hold orders; land manoeuvre formations now also take Attack, Withdraw and Reinforce.
 
-> **Not in this build:** the operational combat engine itself — zone of control, contact interception, Attack/Capture/Withdraw orders, multi-unit battles, push-back/rotation, capture timers, key-settlement region control and class-based naval combat — is **specified in revision 5 of the spec, not implemented**. Ship stats and payloads are tracked and displayed; they are not yet consumed by combat. With fronts off and no replacement engine yet, no land battle resolves automatically. See [`../../analysis/contact-and-site-capture-spec.md`](../../analysis/contact-and-site-capture-spec.md) §2 and §16 for the status and slices.
+> **Not in this build (Stage 3+):** site capture and control rights, region control and allied logistics access (Stage 3), shared fog of war (Stage 6), class-based **naval combat** (Stage 7), and unified theater command, rotations, individual commanders and model advisors (Stage 5). Explicit Support order controls are not present — friendly formations support automatically (Stage 1). Ship stats and payloads are tracked and displayed but are not yet consumed by combat. AI-driven skips resolve the operational turn once at apply, so the forecast-before-story for model-written battle outcomes is not shown in advance. Stage 1+2 (zone of control, contact, engagements, Attack / Hold / Withdraw / Move, war opening with confirmation, supply / upkeep / readiness / manpower and the Supply & Manpower drawer and overlay) **are implemented**. See [`../../analysis/contact-and-site-capture-spec.md`](../../analysis/contact-and-site-capture-spec.md) and [`../../analysis/stage12-update.md`](../../analysis/stage12-update.md) for the slice status.
 
 ---
 
@@ -132,9 +153,9 @@ await fetch("http://127.0.0.1:3022/api/games", {
 
 | Path | What it is |
 |---|---|
-| [`tiny-planet-test-range.bundle.json`](tiny-planet-test-range.bundle.json) | The importable scenario bundle (`open-historia-scenario-bundle/2`, 63,618 bytes). |
+| [`tiny-planet-test-range.bundle.json`](tiny-planet-test-range.bundle.json) | The importable scenario bundle (`open-historia-scenario-bundle/2`, 65,409 bytes), including the four key settlements and the Stage 2 supply rules. |
 | [`source/`](source) | The authored pieces written out separately: `scenario.json`, `game.json`, `colors.json`, `world.json`, `regions.geojson`, `cities.geojson`. |
-| [`verification.json`](verification.json) | Full verification report: map geometry/areas/adjacency, region/city/marker/unit tables, payload and echelon expectations, isolated import/game results and all 29 checks. |
+| [`verification.json`](verification.json) | Full verification report: map geometry/areas/adjacency, region/city/marker/unit tables, payload and echelon expectations, key settlements and supply numbers (`supply` block), isolated import/game results and all 33 checks. |
 | [`../../analysis/test-range-scenario-build.mjs`](../../analysis/test-range-scenario-build.mjs) | The build + isolated verification script. |
 | [`../../analysis/naval-echelon-ui/`](../../analysis/naval-echelon-ui/) | Real-browser evidence: default map view, carrier/arsenal/frigate/division cards, the deploy form's echelon/role/ship-class controls, the update notice and the report. |
 | [`../../analysis/contact-and-site-capture-spec.md`](../../analysis/contact-and-site-capture-spec.md) | Revision 5 design (control rights, supply/upkeep with the concrete test-range yields, unified theater command without individual commanders, shared fog of war with small radars, allied logistics access and naval formations) for the operational layer this range is built to tune. |
@@ -149,4 +170,4 @@ node analysis/test-range-scenario-build.mjs --build-only   # rebuild bundle/sour
 node analysis/test-range-scenario-build.mjs --verify-only  # verify the existing bundle
 ```
 
-Verification (29 checks): bundle shape and metadata; economy off and fronts off with air/navies on; freeform 600 × 300 km projection, plain-sea background and custom map/city flags; Redland/Blueland only; MapFacts 5 regions (4 land + 1 sea), exact adjacency/owners/names, areas tiling the world rectangle, fingerprint `mf1-1ioz50t1m71mfk`; 4 cities and 2 ports; 46 distinct coordinates (min 5.85 km); 40 units (16 land + 24 ships, all twelve classes per side); every land echelon and maneuver class; every ship's HP and payload against capacity and exclusivity; served fields surviving server normalisation and client `normalizeWorldState`; zero wars/battlefields/pending orders; isolated import, library listing, new game creation and served world flags. The isolated server and its temporary data directory are removed at the end.
+Verification (33 checks): bundle shape and metadata; economy off and fronts off with air/navies on; freeform 600 × 300 km projection, plain-sea background and custom map/city flags; Redland/Blueland only; MapFacts 5 regions (4 land + 1 sea), exact adjacency/owners/names, areas tiling the world rectangle, fingerprint `mf1-1ioz50t1m71mfk`; 4 cities and 2 ports; 46 distinct coordinates (min 5.85 km); 40 units (16 land + 24 ships, all twelve classes per side); every land echelon and maneuver class; every ship's HP and payload against capacity and exclusivity; served fields surviving server normalisation and client `normalizeWorldState`; zero wars/battlefields/pending orders; **4 key settlements (one per region, ids, owners, admin flags, coordinates) and `supplyRules` identical in bundle, served world and normalized world; starting stock 720/cap 720, manpower 8,500 / 7,500, daily yield 240 and daily upkeep 240 per side recomputed independently from the registry and checked against the contract**; isolated import, library listing, new game creation and served world flags. The isolated server and its temporary data directory are removed at the end.

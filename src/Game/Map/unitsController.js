@@ -30,6 +30,8 @@ import { activeWars } from "../../runtime/gameFeatures.js";
 import { wrapLng } from "../../runtime/unitMotion.js";
 import { navalClassLabel } from "../../runtime/navalVessels.js";
 import { applyUnitHoldOrder, applyUnitMoveOrder } from "../../runtime/unitMapOrders.js";
+import { applyUnitAttackOrder, applyUnitWithdrawOrder } from "../../runtime/unitMapOrders.js";
+import { raiseFormation, reinforceFormation, SUPPLY_MESSAGES } from "../../runtime/supply.js";
 import { TURN_RUNNING_NOTE, isSimulationBusy } from "../AI/simulationStatus.js";
 
 // A turn reads world.json when it starts and writes it back whole when it
@@ -47,6 +49,10 @@ export const unitsLocked = () => {
 let units = [];
 // Standing orders the ENGINE is advancing (world.pendingUnitOrders).
 let pendingOrders = [];
+// The latest whole world adopted by sync or by one of our own order writes.
+// Supply, engagements, key settlements and wars ride here for the unit card,
+// the Supply panel and the attack checks, which all read the same snapshot.
+let worldSnapshot = null;
 let playerCode = "";
 let round = 1;
 let gameDate = "";
@@ -56,6 +62,44 @@ let syncRefCount = 0;
 let syncInstalled = false;
 let bootstrapPromise = null;
 let busy = false; // suppress external adoption mid-commit
+
+// The whole-world view a UI subscribes to: units, orders and the Stage 1+2
+// slices (supply / engagements / keySettlements / wars). Never undefined after
+// the first sync; null until then.
+export const getWorldSnapshot = () => worldSnapshot;
+
+// Cheap change detector for the slices that are not units/orders: only a real
+// change should re-render the card, the Supply panel and the overlays. The
+// slices are small (a few polities, a handful of engagements), so comparing
+// their JSON is safe; JSON.stringify is also how the deterministic save is
+// shaped, so key order is stable.
+const snapshotSlices = { supply: "null", engagements: "[]", keySettlements: "null", wars: "[]", warOpenings: "[]" };
+const sliceJson = (value) => {
+  try {
+    return JSON.stringify(value ?? null);
+  } catch {
+    return "";
+  }
+};
+const adoptWorldSnapshot = (world) => {
+  if (!world || typeof world !== "object") return false;
+  worldSnapshot = world;
+  const next = {
+    supply: sliceJson(world.supply ?? null),
+    engagements: sliceJson(Array.isArray(world.engagements) ? world.engagements : []),
+    keySettlements: sliceJson(world.keySettlements ?? null),
+    wars: sliceJson(Array.isArray(world.wars) ? world.wars : []),
+    warOpenings: sliceJson(Array.isArray(world.warOpenings) ? world.warOpenings : []),
+  };
+  let changed = false;
+  for (const key of Object.keys(next)) {
+    if (next[key] !== snapshotSlices[key]) {
+      snapshotSlices[key] = next[key];
+      changed = true;
+    }
+  }
+  return changed;
+};
 
 const listeners = new Set();
 const emit = () => {
@@ -141,6 +185,14 @@ const sameUnits = (a, b) => {
       left.name !== right.name ||
       left.strength !== right.strength ||
       left.status !== right.status ||
+      left.posture !== right.posture ||
+      left.committedTo !== right.committedTo ||
+      left.readiness !== right.readiness ||
+      left.supplyState !== right.supplyState ||
+      left.upkeepPerDay !== right.upkeepPerDay ||
+      left.withdrawCooldownHours !== right.withdrawCooldownHours ||
+      left.echelon !== right.echelon ||
+      left.maneuverClass !== right.maneuverClass ||
       left.lng !== right.lng ||
       left.lat !== right.lat ||
       left.orderId !== right.orderId ||
@@ -172,6 +224,11 @@ const sameOrders = (a, b) => {
       left.id !== right.id ||
       left.unitId !== right.unitId ||
       left.kind !== right.kind ||
+      left.targetUnitId !== right.targetUnitId ||
+      left.targetId !== right.targetId ||
+      left.targetLabel !== right.targetLabel ||
+      left.issuedAt !== right.issuedAt ||
+      left.issuedRound !== right.issuedRound ||
       left.toLng !== right.toLng ||
       left.toLat !== right.toLat ||
       left.radiusKm !== right.radiusKm ||
@@ -197,12 +254,13 @@ const adoptWorld = (world, { notify = true } = {}) => {
   const unitsChanged = !sameUnits(units, nextUnits);
   const typesChanged = !sameAllowedUnitTypes(allowedUnitTypes, nextAllowed);
   const ordersChanged = !sameOrders(pendingOrders, nextOrders);
+  const snapshotChanged = adoptWorldSnapshot(world);
 
   if (unitsChanged) units = nextUnits;
   if (typesChanged) allowedUnitTypes = nextAllowed;
   if (ordersChanged) pendingOrders = nextOrders;
 
-  const changed = unitsChanged || typesChanged || ordersChanged;
+  const changed = unitsChanged || typesChanged || ordersChanged || snapshotChanged;
   if (notify && changed) emit();
   return changed;
 };
@@ -247,6 +305,7 @@ const repairStaleUnitMotion = async () => {
     const repaired = clearStaleUnitMotion(world, { queuedUnitIds });
     if (repaired === world) return;
     const saved = await writeWorldState(repaired);
+    adoptWorldSnapshot(saved);
     units = saved.units ?? repaired.units;
     emit();
   } catch (error) {
@@ -334,6 +393,7 @@ const commit = async (mutator, { orders = null } = {}) => {
     const nextUnits = mutator(world.units ?? []);
     const nextOrders = orders ? orders(world.pendingUnitOrders ?? [], nextUnits) : null;
     const saved = await writeWorldState({ ...world, units: nextUnits, ...(nextOrders ? { pendingUnitOrders: nextOrders } : {}) });
+    adoptWorldSnapshot(saved);
     units = saved.units ?? nextUnits;
     if (nextOrders) pendingOrders = saved.pendingUnitOrders ?? nextOrders;
     emit();
@@ -356,6 +416,7 @@ const commitPendingOrders = async (mutator) => {
     const world = await readWorldState({ force: true });
     const nextOrders = mutator(world.pendingUnitOrders ?? []);
     const saved = await writeWorldState({ ...world, pendingUnitOrders: nextOrders });
+    adoptWorldSnapshot(saved);
     pendingOrders = saved.pendingUnitOrders ?? nextOrders;
     emit();
     return pendingOrders;
@@ -437,6 +498,9 @@ export const ORDER_NOT_SAVED = "The order could not be saved; the next time skip
 export const UNIT_TYPE_NOT_ALLOWED = "This scenario does not allow that kind of unit.";
 // The Force Manager's edits are not orders, so the next skip is not involved.
 export const UNIT_NOT_SAVED = "The unit could not be saved. Try again.";
+// Shown in the map's mode banner when an Attack click lands on empty ground
+// instead of a formation: the attack stays armed for another click.
+export const ATTACK_TARGET_ERROR = "Click an enemy land formation";
 
 // unitRevert records how to undo the order if the player deletes the queued
 // action before the next jump (#368): without it, a manual move stayed on the
@@ -672,8 +736,12 @@ const commitUnitOrder = async (transform) => {
       if (!result?.ok) return null;
       return result.world;
     });
+    // At peace, an attack needs the player's confirmation first: nothing was
+    // written, and the caller gets the target owner/name so the card can ask.
+    if (result?.needsWarConfirmation) return result;
     if (!result?.ok) return { ok: false, error: result?.error || ORDER_NOT_SAVED };
     if (!saved) return { ok: false, error: ORDER_NOT_SAVED };
+    adoptWorldSnapshot(saved);
     units = saved.units ?? result.world.units ?? units;
     pendingOrders = saved.pendingUnitOrders ?? result.world.pendingUnitOrders ?? pendingOrders;
     emit();
@@ -682,6 +750,11 @@ const commitUnitOrder = async (transform) => {
       unit: result.unit ?? null,
       order: result.order ?? null,
       distanceKm: result.distanceKm ?? null,
+      ...(result.warOpened !== undefined ? { warOpened: result.warOpened } : {}),
+      ...(result.target !== undefined ? { target: result.target } : {}),
+      ...(result.cost !== undefined ? { cost: result.cost } : {}),
+      ...(result.restored !== undefined ? { restored: result.restored } : {}),
+      ...(result.clearedOrder !== undefined ? { clearedOrder: result.clearedOrder } : {}),
     };
   } catch (error) {
     console.error("Failed to save the unit's map order:", error);
@@ -710,4 +783,79 @@ export const moveUnit = async (unitId, { lng, lat, targetLabel = "" } = {}) => {
 export const holdUnit = async (unitId) => {
   if (unitsLocked()) return { ok: false, error: TURN_RUNNING_NOTE };
   return commitUnitOrder((world) => applyUnitHoldOrder(world, { unitId, player: playerCode }));
+};
+
+// Supply refusals arrive as plain sentences from SUPPLY_MESSAGES (or, from a
+// newer helper, as the key itself). Normalize either into a display-ready
+// `error` plus the raw `code`, so the card and the Supply panel never print a
+// bare key like "noCity".
+const normalizeSupplyFailure = (result) => {
+  if (!result || result.ok) return result;
+  const raw = result.error;
+  let message = raw;
+  let code = "";
+  if (typeof raw === "string" && SUPPLY_MESSAGES && Object.prototype.hasOwnProperty.call(SUPPLY_MESSAGES, raw)) {
+    code = raw;
+    message = SUPPLY_MESSAGES[raw];
+  }
+  return { ...result, ok: false, error: message || ORDER_NOT_SAVED, ...(code ? { code } : {}) };
+};
+
+// Send one of the player's own formations to attack a foreign land formation.
+// Without `confirm`, an attack that would open war comes back as
+// { ok: false, needsWarConfirmation: true, targetOwner, targetName, targetUnitId }
+// and writes nothing; the card asks "This will open war with <owner>." and
+// calls again with { confirm: true }. Otherwise the pure order helper writes
+// the attack order (and the war, if one is needed) in one canonical write.
+export const attackUnit = async (unitId, targetUnitId, { confirm = false } = {}) => {
+  if (unitsLocked()) return { ok: false, error: TURN_RUNNING_NOTE };
+  return commitUnitOrder((world) => applyUnitAttackOrder(world, {
+    unitId,
+    targetUnitId,
+    player: playerCode,
+    gameDate,
+    round,
+    confirmWar: Boolean(confirm),
+  }));
+};
+
+// Break contact: an engaged formation falls back directly away from the enemy
+// on the following time skips. No destination is clicked.
+export const withdrawUnit = async (unitId) => {
+  if (unitsLocked()) return { ok: false, error: TURN_RUNNING_NOTE };
+  return commitUnitOrder((world) => applyUnitWithdrawOrder(world, {
+    unitId,
+    player: playerCode,
+    gameDate,
+    round,
+  }));
+};
+
+// Bring a land formation back up to establishment from the player's manpower
+// pool. The cost is deducted by the pure helper; the card shows it beforehand.
+export const reinforceUnit = async (unitId, { amount = 100 } = {}) => {
+  if (unitsLocked()) return { ok: false, error: TURN_RUNNING_NOTE };
+  const result = await commitUnitOrder((world) => reinforceFormation(world, {
+    unitId,
+    player: playerCode,
+    amount,
+  }));
+  return normalizeSupplyFailure(result);
+};
+
+// Raise a new formation at one of the player's own key settlements (the Supply
+// panel's form calls this). Costs manpower; joins the map at full strength.
+export const raiseUnit = async ({ cityId, echelon = "battalion", maneuverClass = "infantry", name = "" } = {}) => {
+  if (unitsLocked()) return { ok: false, error: TURN_RUNNING_NOTE };
+  const result = await commitUnitOrder((world) => raiseFormation(world, {
+    owner: playerCode,
+    player: playerCode,
+    cityId,
+    echelon,
+    maneuverClass,
+    name,
+    gameDate,
+    round,
+  }));
+  return normalizeSupplyFailure(result);
 };

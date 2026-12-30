@@ -153,18 +153,25 @@ test("an own movable formation's card offers Move and Hold position; enemy and g
   const ownStart = units.indexOf("{isOwn && (");
   const ownBlock = units.slice(ownStart, units.indexOf("document.body", ownStart));
   assert.ok(ownBlock.includes("data-unit-map-actions"));
-  assert.match(ownBlock, /\{\(canMove \|\| order\) && \(/);
+  assert.match(ownBlock, /\{\(canMove \|\| order \|\| \(canHold && inLine\) \|\| showAttack \|\| showWithdraw \|\| showReinforce\) && \(/);
   assert.match(ownBlock, /\{canMove && \(\s*<ActionButton\s+label="Move"\s+action="move"\s+tone="primary"\s+disabled=\{turnRunning \|\| holding\}\s+onClick=\{beginMove\}\s*\/>/);
-  assert.match(ownBlock, /\{order && \(\s*<ActionButton\s+label=\{holding \? "Holding…" : "Hold position"\}\s+action="hold"\s+tone="neutral"\s+disabled=\{turnRunning \|\| holding \|\| disbanding\}\s+onClick=\{hold\}\s*\/>/);
-  assert.match(ownBlock, /\{moveBlocked === "garrison" && \(\s*<div data-unit-note="garrison"/);
-  assert.match(ownBlock, /\{UNIT_MAP_ORDER_MESSAGES\.garrison\}/);
+  assert.match(ownBlock, /\{\(order \|\| \(canHold && inLine\)\) && \(\s*<ActionButton\s+label=\{holding \? "Holding…" : "Hold position"\}\s+action="hold"\s+tone="neutral"\s+disabled=\{turnRunning \|\| holding \|\| disbanding\}\s+onClick=\{hold\}\s*\/>/);
+  // Stage 1/2 orders on the same action row, plus the blocker notes that say
+  // why an order is not offered.
+  assert.match(ownBlock, /\{showAttack && \(\s*<ActionButton\s+label="Attack"\s+action="attack"/);
+  assert.match(ownBlock, /\{showWithdraw && \(\s*<ActionButton\s+label="Withdraw"\s+action="withdraw"/);
+  assert.match(ownBlock, /\{showReinforce && \(\s*<ActionButton\s+label="Reinforce"\s+action="reinforce"/);
+  assert.match(ownBlock, /blockerNotes\.map\(\(\{ key, text \}\) => \(\s*<div key=\{key\} data-unit-note=\{key\}/);
+  assert.match(units, /data-war-confirm=""/);
+  assert.match(units, /data-war-confirm-yes=""/);
+  assert.match(units, /data-war-confirm-no=""/);
   assert.match(units, /data-unit-action=\{action \|\| undefined\}/);
   // The phone unit sheet sits above the HUD dock (same stacking as the site and
   // region cards); desktop keeps 21.
   assert.match(units, /zIndex: asSheet \? 9998 : 21,/);
   // The order helpers exist in the pure module with plain refusal messages.
   assert.match(orders, /export const applyUnitMoveOrder = \(world, \{/);
-  assert.match(orders, /export const applyUnitHoldOrder = \(world, \{ unitId, player = "" \} = \{\}\) => \{/);
+  assert.match(orders, /export const applyUnitHoldOrder = \(world, \{ unitId, player = ""/);
   assert.match(orders, /status: "moving",/);
   assert.match(orders, /posture: "holding",/);
 });
@@ -174,7 +181,8 @@ test("unitsController persists Move and Hold through one world write and refuses
   assert.match(controller, /import \{[\s\S]{0,200}?mutateWorldState,[\s\S]{0,300}?\} from "\.\.\/\.\.\/runtime\/gameState\.js";/);
   // The Move / Hold write goes through the canonical queue, never a direct
   // whole-document write (directWriteRatchet.test.js enforces the ceiling).
-  assert.match(controller, /const commitUnitOrder = async \(transform\) => \{\s*if \(busy\) return \{ ok: false, error: ORDER_NOT_SAVED \};\s*busy = true;\s*try \{\s*let result = null;\s*const saved = await mutateWorldState\(\(world\) => \{\s*result = transform\(world\);\s*if \(!result\?\.ok\) return null;\s*return result\.world;\s*\}\);\s*if \(!result\?\.ok\) return \{ ok: false, error: result\?\.error \|\| ORDER_NOT_SAVED \};\s*if \(!saved\) return \{ ok: false, error: ORDER_NOT_SAVED \};/);
+  assert.match(controller, /const commitUnitOrder = async \(transform\) => \{\s*if \(busy\) return \{ ok: false, error: ORDER_NOT_SAVED \};\s*busy = true;\s*try \{\s*let result = null;\s*const saved = await mutateWorldState\(\(world\) => \{\s*result = transform\(world\);\s*if \(!result\?\.ok\) return null;\s*return result\.world;\s*\}\);[\s\S]{0,500}?if \(!result\?\.ok\) return \{ ok: false, error: result\?\.error \|\| ORDER_NOT_SAVED \};\s*if \(!saved\) return \{ ok: false, error: ORDER_NOT_SAVED \};/);
+  assert.match(controller, /if \(result\?\.needsWarConfirmation\) return result;/, "an attack at peace asks first and writes nothing");
   const commitBlock = controller.slice(controller.indexOf("const commitUnitOrder ="), controller.indexOf("// Give one of the player's own formations"));
   assert.doesNotMatch(commitBlock, /writeWorldState\(/, "commitUnitOrder must write only inside mutateWorldState");
   assert.match(controller, /units = saved\.units \?\? result\.world\.units \?\? units;\s*pendingOrders = saved\.pendingUnitOrders \?\? result\.world\.pendingUnitOrders \?\? pendingOrders;\s*emit\(\);/);
@@ -197,9 +205,10 @@ test("the apply step hands the requested skip length to the engine's standing-or
 test("the map-orders-and-countries notice sits just below the newest notice and tells players what changed", () => {
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-map-orders-and-countries");
   assert.ok(notice, "the notice entry exists");
-  assert.equal(NOTICE_UPDATES[0].id, "2026-12-fronts-off-and-fleets", "the fronts-off-and-fleets notice is the newest notice");
-  assert.equal(NOTICE_UPDATES[1].id, "2026-12-cassowary-rebels", "the Cassowary Rebels notice is next");
-  assert.equal(NOTICE_UPDATES[2].id, "2026-12-map-orders-and-countries", "the map-orders-and-countries notice follows it");
+  assert.equal(NOTICE_UPDATES[0].id, "2026-12-operations-and-supply", "the operations-and-supply notice is the newest notice");
+  assert.equal(NOTICE_UPDATES[1].id, "2026-12-fronts-off-and-fleets", "the fronts-off-and-fleets notice is next");
+  assert.equal(NOTICE_UPDATES[2].id, "2026-12-cassowary-rebels", "the Cassowary Rebels notice follows it");
+  assert.equal(NOTICE_UPDATES[3].id, "2026-12-map-orders-and-countries", "the map-orders-and-countries notice follows it");
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");
   assert.equal(notice.channel, "beta");
@@ -241,11 +250,12 @@ test("the map-orders-and-countries notice sits just below the newest notice and 
   ]) assert.ok(catalogSet.has(line), `catalog-en.json is missing the interface string: ${line}`);
 });
 
-test("the Cassowary Rebels notice is the newest minor notice and tells players what changed", () => {
+test("the Cassowary Rebels notice is a minor notice and tells players what changed", () => {
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-cassowary-rebels");
   assert.ok(notice, "the notice entry exists");
-  assert.equal(NOTICE_UPDATES[0].id, "2026-12-fronts-off-and-fleets", "the fronts-off-and-fleets notice is the newest notice");
-  assert.equal(NOTICE_UPDATES[1].id, "2026-12-cassowary-rebels", "the Cassowary Rebels notice follows it");
+  assert.equal(NOTICE_UPDATES[0].id, "2026-12-operations-and-supply", "the operations-and-supply notice is the newest notice");
+  assert.equal(NOTICE_UPDATES[1].id, "2026-12-fronts-off-and-fleets", "the fronts-off-and-fleets notice follows it");
+  assert.equal(NOTICE_UPDATES[2].id, "2026-12-cassowary-rebels", "the Cassowary Rebels notice follows it");
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");
   assert.equal(notice.channel, "beta");

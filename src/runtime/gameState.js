@@ -73,6 +73,7 @@ import {
 import { noteMapMeasure } from "./mapMeasure.js";
 import { normalizeEchelon, normalizeManeuverClass } from "./unitEchelons.js";
 import { navalClassOf, normalizeHitPoints, normalizePayload } from "./navalVessels.js";
+import { normalizeKeySettlements, normalizeSupplyRules } from "./supply.js";
 import { compareGameDates, normalizeGameDate } from "./gameDates.js";
 import { normalizeBattlefields, withWarIdFrontsRenamed } from "./fronts/record.js";
 import { normalizeTransports } from "./fronts/transports.js";
@@ -231,6 +232,14 @@ export const WORLD_DEFAULTS = {
   // keeps advancing every turn until it arrives — see advanceStandingOrders and
   // pruneSatisfiedUnitOrders below.
   pendingUnitOrders: [],
+  // Fork: operational land combat & supply state (analysis/stage12-contracts.md).
+  // keySettlements/supplyRules are the scenario's data; supply/engagements and
+  // the small warOpenings queue are runtime state a fresh game starts empty.
+  keySettlements: {},
+  supplyRules: null,
+  supply: {},
+  engagements: [],
+  warOpenings: [],
   polityOverrides: {},
   // Long-running efforts the player is pursuing or has learned of: research
   // programmes, construction projects, military and political operations. Only
@@ -361,7 +370,8 @@ export const WORLD_DEFAULTS = {
 export const UNIT_TYPES = ["infantry", "armor", "air", "naval", "artillery", "garrison"];
 const UNIT_TYPE_SET = new Set(UNIT_TYPES);
 // "pending" = a player deployment awaiting AI resolution (rendered translucent).
-export const UNIT_STATUSES = ["idle", "moving", "engaged", "defeated", "pending"];
+// "withdrawing" = executing a Withdraw order; "routed" = pushed back this skip.
+export const UNIT_STATUSES = ["idle", "moving", "engaged", "withdrawing", "routed", "defeated", "pending"];
 const UNIT_STATUS_SET = new Set(UNIT_STATUSES);
 const UNIT_SOURCE_SET = new Set(["player", "ai", "scenario"]);
 // What a formation is DOING, as distinct from `status`, which is its lifecycle.
@@ -1395,6 +1405,30 @@ export const normalizeUnitEntry = (entry, index = 0) => {
       payload: normalizePayload(entry.payload, shipClass),
     }
     : null;
+  // Fork: operational readiness and supply metadata. Absent on older units and
+  // in fronts-on worlds, where the game reads as fully ready (100). Kept only
+  // when authored so an ordinary unit still normalizes byte-for-byte as before.
+  const readinessNumber = entry.readiness !== null && entry.readiness !== undefined && entry.readiness !== ""
+    ? Number(entry.readiness)
+    : NaN;
+  const readiness = Number.isFinite(readinessNumber)
+    ? Math.round(Math.max(0, Math.min(100, readinessNumber)) * 100) / 100
+    : null;
+  const cooldownNumber = entry.withdrawCooldownHours !== null && entry.withdrawCooldownHours !== undefined && entry.withdrawCooldownHours !== ""
+    ? Number(entry.withdrawCooldownHours)
+    : 0;
+  const withdrawCooldownHours = Number.isFinite(cooldownNumber) && cooldownNumber > 0
+    ? Math.round(Math.min(24 * 30, cooldownNumber) * 100) / 100
+    : 0;
+  const supplyState = ["supplied", "shortfall", "ineffective"].includes(normalizeOptionalString(entry.supplyState).toLowerCase())
+    ? normalizeOptionalString(entry.supplyState).toLowerCase()
+    : "";
+  const upkeepNumber = entry.upkeepPerDay !== null && entry.upkeepPerDay !== undefined && entry.upkeepPerDay !== ""
+    ? Number(entry.upkeepPerDay)
+    : NaN;
+  const upkeepPerDay = Number.isFinite(upkeepNumber) && upkeepNumber >= 0
+    ? Math.round(upkeepNumber * 100) / 100
+    : null;
 
   return {
     id: normalizeOptionalString(entry.id) || generateId(`unit-${index}`),
@@ -1415,6 +1449,11 @@ export const normalizeUnitEntry = (entry, index = 0) => {
     // Intent, not lifecycle. Unknown values fall back to "" rather than a default,
     // so an absent posture stays absent instead of asserting something untrue.
     posture: UNIT_POSTURE_SET.has(posture) ? posture : "",
+    // Operational land/supply state (fork; see analysis/stage12-contracts.md).
+    ...(readiness !== null ? { readiness } : {}),
+    ...(withdrawCooldownHours > 0 ? { withdrawCooldownHours } : {}),
+    ...(supplyState ? { supplyState } : {}),
+    ...(upkeepPerDay !== null ? { upkeepPerDay } : {}),
     // "No confirmed line of support" — a covert insertion OR a presence the player
     // has only just detected. Engine-assigned (see applyUnitOpBatch); never taken
     // from the model, or it would claim covert whenever convenient.
@@ -1462,7 +1501,7 @@ export const normalizeUnits = (units) =>
 // function (here and unitCombat.js's `distanceKm`); now there is one.
 export { haversineKm, kmOnMap };
 
-const PENDING_ORDER_KIND_SET = new Set(["move", "patrol"]);
+const PENDING_ORDER_KIND_SET = new Set(["move", "patrol", "attack", "withdraw"]);
 
 // A standing multi-turn order the engine advances every turn: "move" travels to
 // a destination, "patrol" works a station centred on it. Independent of the
@@ -1473,14 +1512,19 @@ const normalizePendingUnitOrderEntry = (entry, index = 0) => {
   const unitId = normalizeOptionalString(entry.unitId);
   const toLng = finiteOrNull(entry.toLng);
   const toLat = finiteOrNull(entry.toLat);
-  // (Nor to lng 0, lat 0: no place, as no unit stands there, normalizeUnitEntry.)
-  if (!unitId || toLng === null || toLat === null || (toLng === 0 && toLat === 0)) return null;
+  if (!unitId) return null;
   const rawKind = normalizeOptionalString(entry.kind).toLowerCase();
-  // Saves from before player-issued attacks were removed carry kind "attack".
-  // Coerce rather than drop: the destination and targetLabel are still good, so
-  // the unit simply keeps advancing on the same objective and the AI narrates
-  // what happens when it gets there — which is how combat always resolved anyway.
-  const kind = rawKind === "attack" ? "move" : rawKind;
+  const targetId = normalizeOptionalString(entry.targetUnitId || entry.targetId);
+  // Saves from before operational combat carry kind "attack" with only a
+  // destination and no target unit. Coerce those to a move rather than drop
+  // them: the destination and targetLabel are still good. An attack that names
+  // a target unit is the operational Attack order and needs no destination;
+  // a Withdraw order carries no destination at all.
+  const kind = rawKind === "attack" && !targetId ? "move" : rawKind;
+  const hasPlace = toLng !== null && toLat !== null && !(toLng === 0 && toLat === 0);
+  const needsPlace = kind === "move" || kind === "patrol" || kind === "capture" || kind === "support";
+  if (needsPlace && !hasPlace) return null;
+  if (kind === "attack" && !targetId) return null;
   const numberOr = (value, fallback) =>
     Number.isFinite(Number(value)) ? Math.max(0, Math.trunc(Number(value))) : fallback;
 
@@ -1488,14 +1532,14 @@ const normalizePendingUnitOrderEntry = (entry, index = 0) => {
     id: normalizeOptionalString(entry.id) || generateId(`unitorder-${index}`),
     unitId,
     kind: PENDING_ORDER_KIND_SET.has(kind) ? kind : "move",
-    toLng,
-    toLat,
+    ...(hasPlace ? { toLng, toLat } : {}),
     // Station radius for a patrol order; 0 (and meaningless) for a move order.
     radiusKm: Math.min(2000, numberOr(entry.radiusKm, 0)),
     // Round after which the order lapses; 0 means it never does. Patrols get a
     // finite life so a fleet does not circle the same station forever.
     untilRound: numberOr(entry.untilRound, 0),
-    targetId: normalizeOptionalString(entry.targetId),
+    targetId,
+    ...(kind === "attack" && targetId ? { targetUnitId: targetId } : {}),
     targetLabel: normalizeOptionalString(entry.targetLabel),
     note: normalizeOptionalString(entry.note),
     issuedAt: normalizeOptionalString(entry.issuedAt),
@@ -1534,11 +1578,16 @@ export const pruneSatisfiedUnitOrders = (units, orders) => {
     // delete every patrol the instant it was created. It ends by expiry
     // (untilRound, in advanceStandingOrders) or when its unit goes away.
     if (order.kind === "patrol") return true;
+    // Operational orders are cleared by the land engine when they resolve
+    // (contact, arrival, completion) or by Hold; the prune must not mistake a
+    // stationary target or an ongoing withdrawal for an arrived move.
+    if (order.kind === "attack" || order.kind === "withdraw") return true;
     // A unit still on its way keeps its order until it arrives: a step that stops
     // inside the radius but short of the destination is not an arrival. Dropping
     // it there left a division 59 km short of its destination reading "moving" with
     // nothing to move it. The radius is for a unit already standing near.
     if (unit.status === "moving") return true;
+    if (!Number.isFinite(Number(order.toLat)) || !Number.isFinite(Number(order.toLng))) return false;
     return kmOnMap(unit.lat, unit.lng, order.toLat, order.toLng) > PENDING_ORDER_ARRIVAL_KM;
   });
 };
@@ -3447,6 +3496,12 @@ export const advanceStandingOrders = (
       return { ...unit, lng: point.lng, lat: point.lat, posture: "patrol", updatedAt: stamp };
     }
 
+    // Attack and Withdraw are operational land orders: the land engine
+    // (runtime/unitCombat.js) moves and clears them. advanceStandingOrders
+    // leaves them for it, so a fronts-on world never tries to march to a
+    // target's coordinates it does not have.
+    if (order.kind === "attack" || order.kind === "withdraw") return unit;
+
     if (unit.type === "garrison") return unit;
     const step = stepToward(
       unit,
@@ -4521,6 +4576,66 @@ const withFormerSceneKeyMoved = (world) => {
   return { ...rest, activeInteractive: rest.activeInteractive ?? formerScene };
 };
 
+// Fork: operational land/supply runtime state is normalized here, on every
+// read and write, so a save round-trips it and a malformed entry cannot crash
+// the map or the engine. The pure rules live in runtime/supply.js and
+// runtime/unitEngagements.js; this is only the persistence boundary.
+const normalizeSupplyPools = (value) => {
+  const rows = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  const out = {};
+  const number = (raw, fallback = 0) => (raw !== null && raw !== undefined && raw !== "" && Number.isFinite(Number(raw)) ? Number(raw) : fallback);
+  const round2 = (raw) => Math.round(raw * 100) / 100;
+  for (const [key, raw] of Object.entries(rows)) {
+    const polity = normalizeOptionalString(key);
+    if (!polity || !raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    out[polity] = {
+      ...raw,
+      stock: Math.max(0, round2(number(raw.stock))),
+      cap: Math.max(0, round2(number(raw.cap))),
+      dailyYield: Math.max(0, round2(number(raw.dailyYield))),
+      dailyUpkeep: Math.max(0, round2(number(raw.dailyUpkeep))),
+      manpowerPool: Math.max(0, Math.round(number(raw.manpowerPool))),
+      manpowerBase: Math.max(0, Math.round(number(raw.manpowerBase))),
+      shortfall: Math.max(0, Math.min(1, number(raw.shortfall))),
+      lastTickDate: normalizeOptionalString(raw.lastTickDate),
+      lastTickRound: Math.max(0, Math.trunc(number(raw.lastTickRound))),
+    };
+  }
+  return out;
+};
+
+const normalizeOperationalEngagements = (value) => normalizeArray(value)
+  .filter((entry) => entry && typeof entry === "object" && !Array.isArray(entry) && normalizeOptionalString(entry.id))
+  .map((entry) => {
+    const status = normalizeOptionalString(entry.status).toLowerCase();
+    return {
+      ...cloneValue(entry),
+      id: normalizeOptionalString(entry.id),
+      warId: normalizeOptionalString(entry.warId),
+      status: status === "ended" ? "ended" : "active",
+      startedAt: normalizeOptionalString(entry.startedAt),
+      lastEventDate: normalizeOptionalString(entry.lastEventDate),
+      elapsedDays: Math.max(0, Number(entry.elapsedDays) || 0),
+      members: normalizeArray(entry.members).filter((member) => member && normalizeOptionalString(member.unitId)),
+      sides: normalizeArray(entry.sides).filter((side) => side && typeof side === "object"),
+      log: normalizeArray(entry.log).slice(-40),
+    };
+  });
+
+const normalizeWarOpenings = (value) => normalizeArray(value)
+  .filter((entry) => entry && typeof entry === "object" && normalizeOptionalString(entry.warId))
+  .map((entry) => ({
+    id: normalizeOptionalString(entry.id) || `war-open-${normalizeOptionalString(entry.warId)}`,
+    warId: normalizeOptionalString(entry.warId),
+    aggressor: normalizeOptionalString(entry.aggressor),
+    target: normalizeOptionalString(entry.target),
+    cause: normalizeOptionalString(entry.cause) || "attack",
+    unitId: normalizeOptionalString(entry.unitId),
+    targetId: normalizeOptionalString(entry.targetId),
+    date: normalizeOptionalString(entry.date),
+    round: Math.max(0, Math.trunc(Number(entry.round) || 0)),
+  }));
+
 export const normalizeWorldState = (world) => {
   // A battlefield saved under a war's id is renamed, and what names it follows
   // (fronts/record.js withWarIdFrontsRenamed), before anything below reads them.
@@ -4809,6 +4924,16 @@ export const normalizeWorldState = (world) => {
       ? Math.max(0, Math.trunc(Number(nextWorld.diplomaticLedgerVersion)))
       : 0,
     wars: normalizeWorldWars(nextWorld.wars),
+    // Fork: operational land/supply fields. Explicit so they survive every
+    // read/write pass (the "new world field" trap): scenario data normalized,
+    // runtime state preserved safely, fresh games start empty.
+    keySettlements: normalizeKeySettlements(nextWorld.keySettlements),
+    supplyRules: nextWorld.supplyRules && typeof nextWorld.supplyRules === "object" && !Array.isArray(nextWorld.supplyRules)
+      ? normalizeSupplyRules(nextWorld.supplyRules)
+      : null,
+    supply: normalizeSupplyPools(nextWorld.supply),
+    engagements: normalizeOperationalEngagements(nextWorld.engagements),
+    warOpenings: normalizeWarOpenings(nextWorld.warOpenings),
     // Shape and length only: the engine wrote every record, and this runs on
     // every read of the world.
     battlefields: normalizeBattlefields(nextWorld.battlefields),

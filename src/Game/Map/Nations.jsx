@@ -12,9 +12,12 @@ import {
   clearInteractionMode,
   deployUnit,
   moveUnit,
+  attackUnit,
+  getUnitById,
   placeUnitAdmin,
   ORDER_NOT_SAVED,
   UNIT_NOT_SAVED,
+  ATTACK_TARGET_ERROR,
 } from "./unitsController.js";
 import { recordMapTrace, recordMapWork } from "../../runtime/mapPerfTrace.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
@@ -1151,6 +1154,10 @@ const WorldMap = ({ isGlobe = false }) => {
     // one reports its unwrapped longitude (e.g. 210); a unit is stored in range.
     const clicked = event.lngLat?.wrap?.() ?? event.lngLat;
 
+    // The war-confirmation dialog covers the map while it is up; a click that
+    // somehow reaches the map must not select or order anything behind it.
+    if (mode.kind === "unit-attack-confirm") return;
+
     // A Move order from the unit card: the next click names the destination.
     // A refusal (too close, the formation gone, committed to a battle) keeps
     // the banner armed with the reason, as a failed deploy does. On success the
@@ -1165,6 +1172,49 @@ const WorldMap = ({ isGlobe = false }) => {
         }
         clearInteractionMode();
         focusUnit({ id: mode.unitId, lngLat: { lng: clicked.lng, lat: clicked.lat } });
+      });
+      return;
+    }
+
+    // An Attack order from the unit card: the next click names the enemy land
+    // formation. A click that hits no formation keeps the banner armed with
+    // "Click an enemy land formation"; every other refusal (own or friendly
+    // formation, garrison, combat ineffective, an engaged formation targeting
+    // another battle) comes back as a sentence from attackUnit and is shown in
+    // the same banner. When the attack would open war, the mode becomes
+    // unit-attack-confirm and the unit card renders the war dialog; confirming
+    // re-runs attackUnit with confirm:true, cancelling clears the mode.
+    if (mode.kind === "unit-attack") {
+      const targetId = unitsAt()[0]?.properties?.id || "";
+      if (!targetId) {
+        if (getInteractionMode().kind === "unit-attack") {
+          setInteractionMode({ ...mode, error: ATTACK_TARGET_ERROR });
+        }
+        return;
+      }
+      void attackUnit(mode.unitId, targetId).then((result) => {
+        if (getInteractionMode().kind !== "unit-attack") return;
+        if (result?.needsWarConfirmation) {
+          const target = getUnitById(result.targetUnitId || targetId);
+          setInteractionMode({
+            kind: "unit-attack-confirm",
+            unitId: mode.unitId,
+            targetUnitId: result.targetUnitId || targetId,
+            targetLabel: result.targetName || target?.name || "",
+            targetOwner: result.targetOwner || target?.ownerCode || "",
+          });
+          return;
+        }
+        if (!result?.ok) {
+          setInteractionMode({ ...mode, error: result?.error || ORDER_NOT_SAVED });
+          return;
+        }
+        clearInteractionMode();
+        const attacker = getUnitById(mode.unitId);
+        focusUnit({
+          id: mode.unitId,
+          lngLat: attacker ? { lng: attacker.lng, lat: attacker.lat } : { lng: clicked.lng, lat: clicked.lat },
+        });
       });
       return;
     }

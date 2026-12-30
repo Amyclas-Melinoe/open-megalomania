@@ -2297,10 +2297,80 @@
           "mode": "off",
           "plan": "engine-only"
         }
+      },
+      "keySettlements": {
+        "RED-W": [
+          {
+            "id": "key-redport",
+            "name": "Redport",
+            "regionId": "RED-W",
+            "kind": "city",
+            "city": "Redport",
+            "lng": -17.5,
+            "lat": 0,
+            "population": 540000,
+            "administrative": true,
+            "ownerCode": "Redland"
+          }
+        ],
+        "RED-E": [
+          {
+            "id": "key-redford",
+            "name": "Redford",
+            "regionId": "RED-E",
+            "kind": "city",
+            "city": "Redford",
+            "lng": -5,
+            "lat": -0.25,
+            "population": 310000,
+            "administrative": false,
+            "ownerCode": "Redland"
+          }
+        ],
+        "BLU-W": [
+          {
+            "id": "key-bluehaven",
+            "name": "Bluehaven",
+            "regionId": "BLU-W",
+            "kind": "city",
+            "city": "Bluehaven",
+            "lng": 5,
+            "lat": 0.25,
+            "population": 470000,
+            "administrative": true,
+            "ownerCode": "Blueland"
+          }
+        ],
+        "BLU-E": [
+          {
+            "id": "key-bluestone",
+            "name": "Bluestone",
+            "regionId": "BLU-E",
+            "kind": "city",
+            "city": "Bluestone",
+            "lng": 17.5,
+            "lat": -0.25,
+            "population": 280000,
+            "administrative": false,
+            "ownerCode": "Blueland"
+          }
+        ]
+      },
+      "supplyRules": {
+        "version": 1,
+        "flatCityYield": 120,
+        "startingStockOverrides": {
+          "Redland": 720,
+          "Blueland": 720
+        },
+        "startingManpowerOverrides": {
+          "Redland": 8500,
+          "Blueland": 7500
+        }
       }
     }
   },
-  "exportedAt": "2026-12-30T14:29:38.963Z",
+  "exportedAt": "2026-12-30T15:47:30.881Z",
   "mode": "full",
   "scenario": {
     "accentColor": "#c56a4a",

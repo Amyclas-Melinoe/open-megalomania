@@ -15,9 +15,10 @@ A compact, self-contained modern-economy scenario on **real geography**: **Emuto
 - **Player country:** Emutopia
 - **Start date:** 1 January 2016 (`2016-01-01`, round 1)
 - **Economy:** `constrained` mode, `engine-only` plan — time skips run the engine ledger natively and need **no AI provider**
-- **Wars:** land **fronts are off** (`fronts.battlefields = false`; air units and navies stay on) — the scenario starts at peace and no battlefield opens or advances by itself
+- **Wars:** land **fronts are off** (`fronts.battlefields = false`; air units and navies stay on) — the scenario starts at peace; **war begins only when you order an Attack on another country's formation and confirm it**, and land fighting now resolves on the map (zones of control, contact, engagements, Attack / Hold / Withdraw / Move)
+- **Supply (Stage 2):** **19 key settlements** (all 19 cities) and `world.supplyRules = { version: 1, startingStockMultiplier: 3 }`; daily yield / upkeep / starting stock / manpower are **752 / 88 / 2256 / 171,000** (Emutopia), **304 / 55 / 912 / 29,400** (Kiwiland), **125 / 15 / 375 / 2,600** (Kaguland), **87 / 8 / 261 / 3,650** (Cassowary Rebels); see [Supply at the start](#supply-at-the-start-stage-2)
 - **Accent colour:** `#3f9e8c` (flat)
-- **Bundle:** [`emutopia-kiwiland.bundle.json`](emutopia-kiwiland.bundle.json) (~500 KB, `open-historia-scenario-bundle/2`)
+- **Bundle:** [`emutopia-kiwiland.bundle.json`](emutopia-kiwiland.bundle.json) (519,496 bytes, `open-historia-scenario-bundle/2`)
 - **Map fingerprint:** `mf1-1x1kghu1p8jiqa` (16 coastal land regions, 15 land border pairs, 2 of them the Cassowary front)
 
 ---
@@ -36,24 +37,24 @@ A compact, self-contained modern-economy scenario on **real geography**: **Emuto
 ### Through the API (isolated servers / scripts)
 
 ```powershell
-$env:PORT = "3022"
-$env:OH_DATA_DIR = "C:\Python\Open Megalomania\analysis\emutopia-data"
+$env:PORT = "3030"
+$env:OH_DATA_DIR = "C:\Python\Open Megalomania\analysis\emutopia-verify-data"
 node server/server.js
 ```
 
 ```js
 // POST the bundle, then create a game from it (the same calls the UI makes)
 const bundle = JSON.parse(fs.readFileSync("scenarios/emutopia-kiwiland/emutopia-kiwiland.bundle.json", "utf8"));
-const imported = await (await fetch("http://127.0.0.1:3022/api/scenarios/import", {
+const imported = await (await fetch("http://127.0.0.1:3030/api/scenarios/import", {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(bundle),
 })).json();
-const game = await (await fetch("http://127.0.0.1:3022/api/games", {
+const game = await (await fetch("http://127.0.0.1:3030/api/games", {
   method: "POST", headers: { "Content-Type": "application/json" },
   body: JSON.stringify({ scenarioId: imported.scenario.id, id: "emutopia-session", name: "Emutopia vs Kiwiland Session", setActive: true }),
 })).json();
 ```
 
-> Never point the build/verify script at a live save or at ports 3000/3021. The shipped script uses its own data directory (`analysis/emutopia-data` outside the repo) and port **3022**.
+> Never point the build/verify script at a live save, the live playtest server on port 3022 or `analysis/emutopia-data`. The shipped script isolates itself on port **3030** with its own copy of `server/data` in `analysis/emutopia-verify-data` outside the repo; it stops the server when it finishes (the data dir is kept).
 
 ---
 
@@ -107,6 +108,23 @@ Map fingerprint: **`mf1-1x1kghu1p8jiqa`** — 16 land regions, all 16 coastal (`
 | Economy sites total | **35** | **18** | **8** | **6** |
 | Stocks (metals / rare / parts / Oil-Gas) | 400k / 40k / 60k / 100k t | 120k / 12k / 20k / 30k t | 5k / 500 / 1k / 3k t | 2k / 200 / 500 / 1.5k t |
 | Equipment stock | 3 light-infantry battalions, 2 MBT battalions, 12,000 155 mm shells, 18 Cruise Gen 2 | 2 light-infantry battalions, 4,000 155 mm shells | 1 light-infantry battalion, 500 155 mm shells | 1 light-infantry battalion, 250 155 mm shells |
+
+### Supply at the start (Stage 2)
+
+All **19 cities** are **key settlements** (one array per region under `world.keySettlements`, ids `key-<cityId>`, `ownerCode` from the region owner, 13 of them administrative), and `world.supplyRules` is `{ version: 1, startingStockMultiplier: 3 }` — the stock formula and default rules, with no overrides. The build script recomputes the figures below independently from the registry and the economy definition and checks them on the bundle world, the served fresh-game world and the client-normalised world (see the `supply` block of [`verification.json`](verification.json)).
+
+| | **Emutopia** | **Kiwiland** | **Kaguland** | **Cassowary Rebels** |
+|---|---|---|---|---|
+| Key settlements | 8 — Perth, Darwin, Adelaide, Brisbane, Sydney, Canberra, Melbourne, Hobart | 6 — Auckland, Hamilton, Tauranga, Wellington, Christchurch, Dunedin | 3 — Driftwood Landing, Reefwatch, Port Kagu | 2 — Cairns, Townsville |
+| City yield (25 + population / 50,000) | 542 | 209 | 80 | 57 |
+| Facility yield (controlled token instances) | 210 | 95 | 45 | 30 |
+| **Daily yield** | **752** | **304** | **125** | **87** |
+| **Daily upkeep** | **88** | **55** (incl. air wing 10) | **15** | **8** |
+| Net per day | +664 | +249 | +110 | +79 |
+| **Starting stock / cap** (3 × yield) | **2256 / 2256** | **912 / 912** | **375 / 375** | **261 / 261** |
+| **Manpower pool and base** (population ÷ 100) | **171,000** | **29,400** | **2,600** | **3,650** |
+
+Upkeep is 10 × echelon weight × class upkeep (infantry 1.0, irregular 0.8, armour 1.6, mechanized 1.5, artillery 1.2, garrison 0.5) × strength / 100; air wings cost 10 a day and naval formations cost 0 (out of scope for supply). Emutopia's 88 is the 1st Cassowary Guards brigade (30), Canberra Capital Guards (10) and Sunward Armoured Group (48), with the Coral Sea Fleet at 0; Kiwiland's 55 is Auckland Rifles brigade (30), Wellington City Rifles (10), Wellington Guards garrison (5) and the Southern Air Wing (10); Kaguland's 15 is Driftwood Volunteers (10) plus Kagu Home Guard (5), and the Cassowary Rebels' 8 is the irregular Cairns People's Guards battalion. Facility yield is paid only by controlled, non-contested regions, counting token instances: factory +20, power +10, onshore/offshore rig +15, metal/rare mine +5 each. Starting stock is 3× daily yield and capped there; manpower starts at the population ÷ 100 of the polity's key settlements, and spending it on Raise formation or Reinforce is not replaced until the pool's contribution grows.
 
 ### Economy sites by region (capacities per §1 of `analysis/war-economy-followups.md`)
 
@@ -176,12 +194,24 @@ The ledger is **constrained** and **engine-only**: the engine owns production, p
 
 ### Fronts are off — what that means now
 
-This scenario is the first built with **`fronts: { battlefields: false }`** (air and naval units remain enabled). The old fronts system does not run here:
+This scenario uses **`fronts: { battlefields: false }`** (air and naval units remain enabled). The old fronts system does not run here, and the replacement land-operations and supply layer (Stage 1+2) is live:
 
 - **No battlefield opens by itself**, no front troops are raised, no front orders are requested from the model, the War Room's front controls are hidden, and no region flips or automatic land fighting happens behind your back.
-- **Automatic air strikes and naval battles/blockades, and the War Room's aircraft and fleet tools, run inside the front turn, so they are paused too.** Air and naval formations can still be deployed and moved like any other formation; their new ship classes and stats are tracked on the unit card.
-- **The scenario starts at peace** (no wars, no battlefields). There is deliberately **no narrative or event-only replacement** for fronts: a war is supposed to start only when an Attack or Capture order is issued, and to be fought by actual formations on the map.
-- **That operational combat engine is still being built.** The design is in [`../../analysis/contact-and-site-capture-spec.md`](../../analysis/contact-and-site-capture-spec.md) (zone of control, contact interception, Attack/Capture/Withdraw orders, site and key-settlement capture, echelons, multi-unit battles and the naval layer). In this build, land, air and sea formations remain under your Move/Hold orders, can be inspected and deployed in their roles and ship classes, and the new **Tiny Planet Test Range** scenario is the tuning bed for that work.
+- **Land fighting runs on the map through your own formations.** Each land manoeuvre formation (infantry, irregular, armour and mechanized; not artillery or garrisons) holds a **zone of control** (40 km for infantry and irregular, 60 km for armour and mechanized); enemy formations at war that meet form an **engagement** with a front line of up to nine battalions' worth, reserves and nearby supporting friends, then wear each other down over days, push the weaker side back and can rout it. **Attack** sends a formation at a clicked enemy land formation and opens war only after you confirm; **Hold position** keeps it on the line on the defensive; **Withdraw** breaks contact at 1.5× losses with a 12-hour cooldown; **Move** stops at the contact line if it meets the enemy.
+- **The scenario starts at peace** (no wars, no battlefields). There is deliberately **no narrative or event-only replacement** for fronts: war begins only when you order an Attack on another country's formation and confirm the **Declare war?** dialog, and it is fought by actual formations on the map.
+- **Supply, upkeep, readiness and manpower are active from the start** (19 key settlements; see [Supply at the start](#supply-at-the-start-stage-2)): the **Supply & Manpower** drawer shows stock, daily yield, upkeep, net, manpower, sources and every formation's readiness/upkeep/supply state, lets you raise formations at your own key settlements and reinforce under-strength ones, and switches the key-settlement map overlay; zones of control, battle zones and contact points are always drawn.
+- **Automatic air strikes and naval battles/blockades, and the War Room's aircraft and fleet tools, run inside the front turn, so they are paused too.** Air and naval formations can still be deployed and moved like any other formation; their ship classes and stats are tracked on the unit card, and class-based naval combat is not yet implemented.
+- **Not yet implemented (Stage 3+):** site capture and control rights, region control and allied logistics access (Stage 3), shared fog of war (Stage 6), class-based naval combat (Stage 7), unified theater command / rotations / individual commanders / model advisors (Stage 5), and explicit Support order controls (friendly support is automatic). See [`../../analysis/contact-and-site-capture-spec.md`](../../analysis/contact-and-site-capture-spec.md) and [`../../analysis/stage12-update.md`](../../analysis/stage12-update.md).
+
+### Land operations and supply
+
+- **Card read-outs:** select one of your land formations. Its card shows **Readiness** (bar and `NN%`), **Upkeep/day** (`<n> supply`), **Supply state** ("Supplied" / "Short supply" / "Combat ineffective"), **Status** ("Idle" / "Moving" / "Engaged" / "Withdrawing" / "Routing" / "Defeated"), **Engagement** ("In contact" while committed) and badges **Engaged**, **Withdrawing** and **Combat ineffective** (60% readiness or lower). At 60% or below a formation cannot attack and fights weaker, but can still hold, move or withdraw.
+- **Attack and declaring war:** choose **Attack**, then click an enemy land formation on the map (banner: "Click an enemy land formation to attack"). Against a country you are at peace with, the **Declare war?** dialog says "This will open war with <owner>." and offers **Open war and attack** / **Cancel**; confirming opens exactly one war between the two countries at order issue and commits your formation, and cancelling leaves everything where it is. Garrisons, artillery, air and naval formations, friendlies and formations at 60% readiness or below are refused with a plain message on the card.
+- **Holding, moving, withdrawing, routing:** **Hold position** cancels a standing order and, while engaged, keeps the formation on the line on the defensive (while withdrawing, it calls the withdrawal off). **Move** marches to a clicked point and stops where it meets the enemy; an engaged formation cannot march away. **Withdraw** is available to a land manoeuvre formation in contact: it pulls back beyond the enemy's zones of control, takes 1.5× losses while falling back and leaves a 12-hour cooldown in which it cannot move or attack ("Breaks contact; 1.5× losses; 12h cooldown."). A **routed** formation falls back, sits out the rest of that skip and returns to idle afterwards.
+- **Battles:** contact forms an engagement per war. A front line holds up to nine battalions' worth (a division fills it); excess formations wait in reserve; friendly formations within 60 km of the contact and outside the enemy's zones add support, up to half the engaged power. Both sides lose strength daily (faster when outmatched), the weaker side is pushed back and routed once momentum builds, and the winner's engaged units advance a little. The overlay draws the battle zone and contact point; the card and Supply drawer show the result on each formation's strength and readiness.
+- **Supply & Manpower drawer:** open the crate button **Supply & manpower** (top of the right-hand HUD stack). It shows stock/cap, daily yield (cities + facilities), daily upkeep, net per day, manpower pool and base, a shortfall banner, the yield breakdown, every controlled key settlement and facility paying in, contested regions that pay nothing, every formation's strength/readiness/upkeep/supply state, a **Raise a formation** form (echelon, class, own key settlement, optional name; 1,000 / 3,000 / 9,000 manpower for a battalion / brigade / division), and other powers' stock and net. Readiness recovers 10 a day out of contact and falls 40 a day under shortfall; at zero readiness a formation loses 1 strength a day.
+- **Overlay:** zones of control, engagement zones and contact points are always drawn. The **Supply overlay** switch inside the drawer adds key settlements coloured by who holds them; it is remembered on the device.
+- **Reinforcing:** on a land formation below 100% strength, **Reinforce** restores its missing strength from your manpower pool (for example "Restores 40% for 400 manpower.") and shows "Reinforced by 40% for 400 manpower."; a pool too small for the cost refuses with a plain message.
 
 ### Time skip
 Open **Timeline** (top right) and pick a length — **1 month** is exactly one 30-day ledger tick (`1/1/2016 → 1/31/2016`). With the economy feature on and no model configured, the skip runs the engine-only branch: the ledger state is created if absent, the month is forecast and committed once, and the calendar and events update. You can also use the custom length + **Go**, or **Auto-jump**.
@@ -211,6 +241,7 @@ Open **Construction** (hammer icon, right edge) to grow capacity through the fac
 2. Open **Construction** and order a factory expansion, a new office district in a region you want to grow, an **Onshore Oil Rig** in any owned region or an **Offshore Oil Rig** in a coastal region (or expand Taranaki Oil / Cassowary Shelf Gas), or a power plant if you plan new mines and rigs.
 3. Skip **1 month** on the Timeline and read the Ledger: GDP, tax, payroll, welfare coverage, stocks (watch **Oil / Gas** rise), and bottlenecks.
 4. Raise or lower the tax rate if payroll or treasury becomes tight; fund more offices to raise housing and GDP; fund welfare to raise coverage and growth (base growth 0.05%/month + 0.1% × welfare coverage).
+5. For the war side, open **Supply & Manpower** to check Emutopia's 752 daily yield against 88 daily upkeep, 2,256 stock and 171,000 manpower (and Kiwiland's 304 / 55 / 912 / 29,400). Select the **Canberra Capital Guards** or another land formation near the Cassowary front or the coast, raise extra battalions (1,000 manpower each) at Perth, Sydney, Brisbane, Canberra or another own key settlement, and use **Attack** only when you are ready for the **Declare war?** dialog. A battle is won by concentrating a division-sized force on the line with ready friends supporting within 60 km, not by feeding battalions in one at a time.
 
 ### Playing as the Cassowary Rebels
 Pick **Cassowary Rebels** in the country picker instead of the Emutopia default. You start in **North-East Australia** (`CSW-NE`), with **Cairns** as your capital and the **Cairns People's Guards** infantry battalion there (movable like any own formation), plus offices, welfare, power and a factory across Cairns and Townsville. The rebels are a small breakaway economy — 480,000 people, $180M treasury, 10 office capacity and 1,500 t of oil/gas — facing Emutopia's much larger economy and army, so defend the Cassowary front (`CSW-NE` borders `EMU-NT` and `EMU-QLD`), use the terrain and diplomacy, and grow offices, welfare and power before you expand the factory.
@@ -224,7 +255,8 @@ Pick **Cassowary Rebels** in the country picker instead of the Emutopia default.
 - A retooled site starts producing on the tick after its retool completes; on the completion tick its output reads 0.
 - Buildings are captured with the region and stop operating while occupied; capture/combat can destroy them (per `analysis/war-economy-followups.md` §3). This scenario folder ships scenario data, verification and scenario-level UI screenshots; full real-UI evidence for the war-economy controls lives in [analysis/war-economy-ui/](../../analysis/war-economy-ui/).
 - This scenario is not the default Modern Day map and is not hardcoded into the engine or ledger.
-- **Fronts are off** in this scenario: no battlefields, War Room fronts, front call-ups or automatic region flips run. Air units and navies remain enabled for deployment and the naval class data. Existing games with no feature overrides (including the earlier playtest saves) inherit the scenario's switch; a game that explicitly overrides `fronts` keeps its own setting. The operational combat layer that replaces fronts is specified, not yet implemented.
+- **Fronts are off** in this scenario: no battlefields, War Room fronts, front call-ups or automatic region flips run. Air units and navies remain enabled for deployment and the naval class data, but automatic air/naval strikes and fleet battles are paused with the front turn. Existing games with no feature overrides (including the earlier playtest saves) inherit the scenario's switch; a game that explicitly overrides `fronts` keeps its own setting.
+- **Stage 1+2 are implemented; Stage 3+ are not.** Land zones of control, contact, engagements, Attack / Hold / Withdraw / Move, war opened with confirmation, supply, upkeep, readiness, manpower, the Supply & Manpower drawer and the map overlay are live. Site capture and control rights, region control, allied logistics access (Stage 3), shared fog (Stage 6), naval combat (Stage 7), unified theater command / rotations / individual commanders / model advisors (Stage 5) and explicit Support order controls are not yet built; friendly formations support automatically. An AI-driven skip resolves the operational turn once when it applies, so its battle outcomes are not forecast before the story is written. `analysis/emutopia-scenario-build.mjs` verifies the scenario data and an engine-only first month; the operational rules themselves are covered by the runtime test suites (`supply.test.js`, `unitCombat.test.js`, `unitEngagements.test.js`, `operationalTurn.test.js`, `supplyUi.test.js`, `unitsOrdersUi.test.js`).
 
 ---
 
@@ -234,7 +266,7 @@ Pick **Cassowary Rebels** in the country picker instead of the Emutopia default.
 |---|---|
 | [`emutopia-kiwiland.bundle.json`](emutopia-kiwiland.bundle.json) | The importable scenario bundle (`open-historia-scenario-bundle/2`): embedded `regionsGeojson`, `citiesGeojson`, `colors`, plus world (economy definition, markers, units, region types), game and scenario metadata. |
 | [`source/`](source) | The same authored pieces written out separately for review: `scenario.json`, `game.json`, `colors.json`, `world.json`, `regions.geojson`, `cities.geojson`. Regenerated by the build script. |
-| [`verification.json`](verification.json) | Full verification report: bundle facts, geography sources, map fingerprint/adjacency/coasts, offshore rig marker distances, site distribution by polity and region, power balance with rig electricity, isolated import/game/runtime results, first-tick metrics, checks and limitations, headless UI evidence. |
+| [`verification.json`](verification.json) | Full verification report: bundle facts (519,496 bytes, SHA-256 recorded), geography sources, map fingerprint/adjacency/coasts, offshore rig marker distances, site distribution by polity and region, power balance with rig electricity, isolated import/game/runtime results, first-tick metrics, **Stage 2 key settlements and supply numbers (`supply` block: registry, rules, bundle/served/normalized yields, upkeep, stock and manpower)**, 51 checks and limitations, and headless UI evidence from the `--ui` run. |
 | [`ui/`](ui) | Screenshots from the headless scenario UI probe (library card, real-geography map views of Australia, North-East Australia/Cassowary Rebels, Canberra/Sydney, the Northern Territory, New Zealand and Kaguland, Industry and Construction drawers, ledger after the engine-only skip). |
 | [`../../analysis/emutopia-scenario-build.mjs`](../../analysis/emutopia-scenario-build.mjs) | The self-contained build + verify script. |
 | [`../../analysis/war-economy-ui/`](../../analysis/war-economy-ui/) | Root's real-UI evidence of the war-economy update: rigs, Oil/Gas stockpile, demolition, occupied/captured sites, events and phone layouts. |
@@ -243,6 +275,7 @@ Pick **Cassowary Rebels** in the country picker instead of the Emutopia default.
 | [`../../analysis/map-picker-units-ui/`](../../analysis/map-picker-units-ui/) | Root's real-UI evidence from the earlier slice when the scenario had three playable nations: the country picker offering only those nations, selecting military tokens (disc, flag, name label), Move / Hold orders advancing over timeline skips, the two capital battalions added then, and the phone layouts. |
 | [`../../analysis/map-picker-and-unit-orders.md`](../../analysis/map-picker-and-unit-orders.md) | The slice write-up: scenario `ownerCodes`, selectable/movable tokens with direct Move/Hold standing orders, and the Canberra Capital Guards and Wellington City Rifles. |
 | [`../../analysis/north-east-australia-and-cassowary-rebels.md`](../../analysis/north-east-australia-and-cassowary-rebels.md) | The slice write-up: the North-East Australia region split from Queensland, the yellow Cassowary Rebels and their Cairns capital battalion, and the starting buildings added to Australian cities (Canberra, Cairns, Townsville). |
+| [`../../analysis/stage12-update.md`](../../analysis/stage12-update.md) | The Stage 1+2 write-up: land operations and supply as implemented, the `2026-12-operations-and-supply` notice and its field-map theme, the exact notice strings added to the catalog, verification and test status, and the Stage 3+ gaps. |
 | [`../tiny-planet-test-range/`](../tiny-planet-test-range/) | The pure test/tuning scenario: a 600 × 300 km freeform planet with one elongated island (four land regions, four key settlements) and open ocean, Redland vs Blueland, land echelons and all twelve ship classes, at peace with fronts off. |
 | [`../../analysis/contact-and-site-capture-spec.md`](../../analysis/contact-and-site-capture-spec.md) | Revision 5 design for the operational combat, control rights, key-settlement control, supply/upkeep, the new-from-scratch unified theater command (no individual commanders), shared fog of war with small radars, allied logistics access and naval formations that replaces fronts. |
 
@@ -251,12 +284,12 @@ Pick **Cassowary Rebels** in the country picker instead of the Emutopia default.
 From the repo root (or with the workspace copy of the script):
 
 ```powershell
-node analysis/emutopia-scenario-build.mjs                # build bundle + isolated verification (port 3022)
+node analysis/emutopia-scenario-build.mjs                # build bundle + isolated verification (port 3030)
 node analysis/emutopia-scenario-build.mjs --build-only   # rebuild bundle/source only
 node analysis/emutopia-scenario-build.mjs --verify-only  # verify the existing bundle
 node analysis/emutopia-scenario-build.mjs --ui           # also run the headless Chrome UI probe (screenshots in ui/)
 ```
 
-The script never reads the live save: it copies `open-megalomania/server/data` into `C:/Python/Open Megalomania/analysis/emutopia-data` omitting `ai-secrets.json`, logs, agent and games, starts its own server on `127.0.0.1:3022`, imports the bundle, creates `emutopia-session`, checks the served region/city/colour assets and recomputed fingerprint against `economyDefinition.mapFingerprint`, then forecasts and commits one engine-only month offline and asserts the exact first-tick figures above. It stops the server before returning unless `--keep-server` is passed.
+The script never reads the live save, the live playtest server on port 3022 or `analysis/emutopia-data`: it copies `open-megalomania/server/data` into `C:/Python/Open Megalomania/analysis/emutopia-verify-data` omitting `ai-secrets.json`, logs, agent and games, starts its own server on `127.0.0.1:3030`, imports the bundle, creates `emutopia-session`, checks the served region/city/colour assets and recomputed fingerprint against `economyDefinition.mapFingerprint`, then forecasts and commits one engine-only month offline and asserts the exact first-tick figures above. It stops the server before returning unless `--keep-server` is passed (the verify data directory is kept).
 
-Verification checks (44 offline, plus 3 when `--ui` runs): 16 regions / all 16 coastal / exact adjacency and names, expected fingerprint `mf1-1x1kghu1p8jiqa`, 67 sites and 5 rigs, per-region and per-polity capacity tables, power balances with rig electricity, 83 markers / 19 cities / 11 units with distinct coordinates, the three capital infantry battalions (Canberra Capital Guards 15.2 km from Canberra, Wellington City Rifles 11.1 km from Wellington, Cairns People's Guards 9.2 km from Cairns) and every starting formation's echelon and role surviving the server, every Australian city with a starting building within 150 km, the yellow Cassowary Rebels holding North-East Australia with Cairns as capital, offshore rig marker placement, ports detected by `hasPort` (including rebel-held Port of Cairns), the scenario's four `ownerCodes` offered by the country picker, **fronts served off while air/navies stay on**, the first engine-only tick metrics (including Cassowary Rebels GDP $179,568,750), Oil/Gas stock 118,780 / 34,940 / 7,480 / 1,480, zero bottlenecks/events, and the headless UI on the real map (library card, custom-regions map, 1-month skip, Ledger with Oil / Gas and Cassowary Rebels, Construction rig options).
+Verification checks: **51** in the committed [`verification.json`](verification.json) — **44 offline + 4 Stage 2 supply checks + 3 headless UI checks** (the report was produced with `--verify-only --ui` on the final build; all 51 pass, `ui.ok === true`). The offline checks cover: 16 regions / all 16 coastal / exact adjacency and names, expected fingerprint `mf1-1x1kghu1p8jiqa`, 67 sites and 5 rigs, per-region and per-polity capacity tables, power balances with rig electricity, 83 markers / 19 cities / 11 units with distinct coordinates, the three capital infantry battalions (Canberra Capital Guards 15.2 km from Canberra, Wellington City Rifles 11.1 km from Wellington, Cairns People's Guards 9.2 km from Cairns) and every starting formation's echelon and role surviving the server, every Australian city with a starting building within 150 km, the yellow Cassowary Rebels holding North-East Australia with Cairns as capital, offshore rig marker placement, ports detected by `hasPort` (including rebel-held Port of Cairns), the scenario's four `ownerCodes` offered by the country picker, **fronts served off while air/navies stay on**, the first engine-only tick metrics (including Cassowary Rebels GDP $179,568,750), Oil/Gas stock 118,780 / 34,940 / 7,480 / 1,480, zero bottlenecks/events, and **the Stage 2 supply registry**: all 19 key settlements (ids, names, populations, regions, owners, admin flags, coordinates) identical in the bundle, the served game world and the normalised world; `world.supplyRules` exactly `{ version: 1, startingStockMultiplier: 3 }`; daily yields and manpower recomputed independently (Emutopia 752 = 542 + 210; Kiwiland 304 = 209 + 95; Kaguland 125 = 80 + 45; Cassowary Rebels 87 = 57 + 30; manpower 171,000 / 29,400 / 2,600 / 3,650; stocks 2256 / 912 / 375 / 261); and daily upkeep 88 / 55 / 15 / 8. The three `--ui` checks are the headless UI on the real map (library card, custom-regions map, 1-month skip, Ledger with Oil / Gas and Cassowary Rebels, Construction rig options).

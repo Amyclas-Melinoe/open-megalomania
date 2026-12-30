@@ -563,7 +563,7 @@ test("the apply keeps engine events out of the model pipeline and appends them o
   assert.ok(appendAt < frontsAt && appendAt < historyAt, "engine events are on the timeline before impacts and simulationHistory");
   assert.match(apply, /const engineEntries = engineEventsForTimeline\(ledgerPlan\.events \?\? ledgerPlan\.forecast\.events \?\? \[\], \{ round: baseGame\?\.round \}\)\s*\n\s*\.filter\(\(entry\) => !onRecord\.has\(entry\.id\)\);/);
   assert.match(apply, /ledgerEventIds\.push\(\.\.\.engineEntries\.map\(\(entry\) => entry\.id\)\);/);
-  assert.match(apply, /excludeEventIds: \[\.\.\.espionageEventIds, \.\.\.lifecycleEventIds, \.\.\.ledgerEventIds\],/);
+  assert.match(apply, /excludeEventIds: \[\.\.\.espionageEventIds, \.\.\.lifecycleEventIds, \.\.\.ledgerEventIds, \.\.\.operationalEvents\.map\(\(event\) => event\.id\)\],/);
 });
 
 test("the ledger is committed once, after the world impacts and before the restore point and canonical write", () => {
@@ -602,8 +602,9 @@ test("the engine-only skip makes no AI call anywhere on its path and is reachabl
   for (const forbidden of [/runJsonTask\(/, /callAI\(/, /providerFetch/, /afterJumpWritten\(/, /runPostTurnInstitutionBallots/, /requestConflictSheets\(/, /ensureConflictBackends/, /ensureMilitaryFigures\(/]) {
     assert.equal(forbidden.test(engineOnly), false, `engine-only skip must not contain ${forbidden}`);
   }
-  assert.match(engineOnly, /const prepared = prepareEngineOnlyTurn\(\{/);
-  assert.match(engineOnly, /const mapResult = await buildTurnMapFacts\(bundle\.world, createRenderedRegionsReader\(\), \{ signal \}\);/);
+  assert.match(engineOnly, /prepareEngineOnlyTurn\(\{/);
+  assert.match(engineOnly, /const mapResult = ledgerReady \? await buildTurnMapFacts\(bundle\.world, createRenderedRegionsReader\(\), \{ signal \}\) : null;/);
+  assert.match(engineOnly, /const operationalOnly = !frontsOn\(\) && operationalSkipAvailable\(bundle\.world\);/);
   assert.match(engineOnly, /await applySimulationResult\(applyArgs\)/);
   assert.match(engineOnly, /engineOnly: true,/);
   assert.match(engineOnly, /review: \{ asked: false, folded: true, parts: \{\}, reasons: \[\], boardShownEvents: \[\], agentReports: \[\], actionOutcomePlan: null \},/);
@@ -623,7 +624,8 @@ test("the engine-only skip makes no AI call anywhere on its path and is reachabl
   assert.match(timeSource, /const noModelCanAnswer = !fallbackEntries\.length \|\| !availability\.canAnswer \|\| !isFallbackListConfigured\(\);/);
   assert.match(timeSource, /import \{[^}]*isFallbackListConfigured[^}]*\} from "\.\.\/AI\/providerConfig\.js";/);
   assert.match(timeSource, /const engineOnlyAvailable = Boolean\(getActiveEconomy\(\)\?\.enabled && worldState\?\.economyDefinition\);/);
-  assert.match(timeSource, /const useEngineOnly = noModelCanAnswer && engineOnlyAvailable;/);
+  assert.match(timeSource, /const operationalEngineOnlyAvailable = !frontsOn\(\) && operationalSkipAvailable\(worldState\);/);
+  assert.match(timeSource, /const useEngineOnly = noModelCanAnswer && \(engineOnlyAvailable \|\| operationalEngineOnlyAvailable\);/);
   assert.match(timeSource, /if \(fallbackEntries\.length && !availability\.canAnswer && !useEngineOnly\) \{/);
   assert.match(timeSource, /\? await simulateEngineOnlyJump\(\{\s*\n\s*days,\s*\n\s*mode,/);
   // A model that IS available still gets the normal AI skip (the branch order).

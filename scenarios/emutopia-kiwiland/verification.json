@@ -1,6 +1,6 @@
 {
   "schema": "open-megalomania-emutopia-kiwiland-verification/2",
-  "generatedAt": "2026-12-30T14:31:35.879Z",
+  "generatedAt": "2026-12-30T16:32:29.908Z",
   "scenario": {
     "id": "emutopia-kiwiland",
     "name": "Emutopia vs Kiwiland",
@@ -37,7 +37,7 @@
   },
   "bundle": {
     "path": "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\emutopia-kiwiland.bundle.json",
-    "bytes": 512288,
+    "bytes": 519496,
     "schema": "open-historia-scenario-bundle/2",
     "version": 2,
     "mode": "full",
@@ -2978,6 +2978,3964 @@
       }
     ]
   },
+  "supply": {
+    "expected": {
+      "Emutopia": {
+        "cityCount": 8,
+        "cityYield": 542,
+        "facilityCount": 19,
+        "facilityYield": 210,
+        "dailyYield": 752,
+        "upkeep": 88,
+        "manpower": 171000,
+        "stock": 2256,
+        "cap": 2256
+      },
+      "Kiwiland": {
+        "cityCount": 6,
+        "cityYield": 209,
+        "facilityCount": 8,
+        "facilityYield": 95,
+        "dailyYield": 304,
+        "upkeep": 55,
+        "manpower": 29400,
+        "stock": 912,
+        "cap": 912
+      },
+      "Kaguland": {
+        "cityCount": 3,
+        "cityYield": 80,
+        "facilityCount": 3,
+        "facilityYield": 45,
+        "dailyYield": 125,
+        "upkeep": 15,
+        "manpower": 2600,
+        "stock": 375,
+        "cap": 375
+      },
+      "Cassowary Rebels": {
+        "cityCount": 2,
+        "cityYield": 57,
+        "facilityCount": 2,
+        "facilityYield": 30,
+        "dailyYield": 87,
+        "upkeep": 8,
+        "manpower": 3650,
+        "stock": 261,
+        "cap": 261
+      }
+    },
+    "expectedKeys": [
+      {
+        "id": "key-perth",
+        "name": "Perth",
+        "regionId": "EMU-WA",
+        "kind": "city",
+        "city": "Perth",
+        "population": 2100000,
+        "administrative": true,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-darwin",
+        "name": "Darwin",
+        "regionId": "EMU-NT",
+        "kind": "city",
+        "city": "Darwin",
+        "population": 150000,
+        "administrative": true,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-adelaide",
+        "name": "Adelaide",
+        "regionId": "EMU-SA",
+        "kind": "city",
+        "city": "Adelaide",
+        "population": 1350000,
+        "administrative": true,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-brisbane",
+        "name": "Brisbane",
+        "regionId": "EMU-QLD",
+        "kind": "city",
+        "city": "Brisbane",
+        "population": 2500000,
+        "administrative": true,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-sydney",
+        "name": "Sydney",
+        "regionId": "EMU-NSW",
+        "kind": "city",
+        "city": "Sydney",
+        "population": 5300000,
+        "administrative": false,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-canberra",
+        "name": "Canberra",
+        "regionId": "EMU-NSW",
+        "kind": "city",
+        "city": "Canberra",
+        "population": 450000,
+        "administrative": true,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-melbourne",
+        "name": "Melbourne",
+        "regionId": "EMU-VIC",
+        "kind": "city",
+        "city": "Melbourne",
+        "population": 5000000,
+        "administrative": false,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-hobart",
+        "name": "Hobart",
+        "regionId": "EMU-TAS",
+        "kind": "city",
+        "city": "Hobart",
+        "population": 250000,
+        "administrative": false,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-auckland",
+        "name": "Auckland",
+        "regionId": "KIW-NA",
+        "kind": "city",
+        "city": "Auckland",
+        "population": 1650000,
+        "administrative": true,
+        "ownerCode": "Kiwiland"
+      },
+      {
+        "id": "key-hamilton",
+        "name": "Hamilton",
+        "regionId": "KIW-WB",
+        "kind": "city",
+        "city": "Hamilton",
+        "population": 180000,
+        "administrative": true,
+        "ownerCode": "Kiwiland"
+      },
+      {
+        "id": "key-tauranga",
+        "name": "Tauranga",
+        "regionId": "KIW-WB",
+        "kind": "city",
+        "city": "Tauranga",
+        "population": 160000,
+        "administrative": false,
+        "ownerCode": "Kiwiland"
+      },
+      {
+        "id": "key-wellington",
+        "name": "Wellington",
+        "regionId": "KIW-LN",
+        "kind": "city",
+        "city": "Wellington",
+        "population": 420000,
+        "administrative": true,
+        "ownerCode": "Kiwiland"
+      },
+      {
+        "id": "key-christchurch",
+        "name": "Christchurch",
+        "regionId": "KIW-CS",
+        "kind": "city",
+        "city": "Christchurch",
+        "population": 400000,
+        "administrative": true,
+        "ownerCode": "Kiwiland"
+      },
+      {
+        "id": "key-dunedin",
+        "name": "Dunedin",
+        "regionId": "KIW-SL",
+        "kind": "city",
+        "city": "Dunedin",
+        "population": 130000,
+        "administrative": false,
+        "ownerCode": "Kiwiland"
+      },
+      {
+        "id": "key-driftwood-landing",
+        "name": "Driftwood Landing",
+        "regionId": "KAG-N",
+        "kind": "city",
+        "city": "Driftwood Landing",
+        "population": 160000,
+        "administrative": true,
+        "ownerCode": "Kaguland"
+      },
+      {
+        "id": "key-reefwatch",
+        "name": "Reefwatch",
+        "regionId": "KAG-S",
+        "kind": "city",
+        "city": "Reefwatch",
+        "population": 60000,
+        "administrative": true,
+        "ownerCode": "Kaguland"
+      },
+      {
+        "id": "key-port-kagu",
+        "name": "Port Kagu",
+        "regionId": "KAG-I",
+        "kind": "city",
+        "city": "Port Kagu",
+        "population": 40000,
+        "administrative": true,
+        "ownerCode": "Kaguland"
+      },
+      {
+        "id": "key-cairns",
+        "name": "Cairns",
+        "regionId": "CSW-NE",
+        "kind": "city",
+        "city": "Cairns",
+        "population": 170000,
+        "administrative": true,
+        "ownerCode": "Cassowary Rebels"
+      },
+      {
+        "id": "key-townsville",
+        "name": "Townsville",
+        "regionId": "CSW-NE",
+        "kind": "city",
+        "city": "Townsville",
+        "population": 195000,
+        "administrative": false,
+        "ownerCode": "Cassowary Rebels"
+      }
+    ],
+    "rules": {
+      "version": 1,
+      "startingStockMultiplier": 3
+    },
+    "keySettlements": {
+      "EMU-WA": [
+        {
+          "id": "key-perth",
+          "name": "Perth",
+          "regionId": "EMU-WA",
+          "kind": "city",
+          "city": "Perth",
+          "lng": 115.86,
+          "lat": -31.95,
+          "population": 2100000,
+          "administrative": true,
+          "ownerCode": "Emutopia"
+        }
+      ],
+      "EMU-NT": [
+        {
+          "id": "key-darwin",
+          "name": "Darwin",
+          "regionId": "EMU-NT",
+          "kind": "city",
+          "city": "Darwin",
+          "lng": 130.87,
+          "lat": -12.46,
+          "population": 150000,
+          "administrative": true,
+          "ownerCode": "Emutopia"
+        }
+      ],
+      "EMU-SA": [
+        {
+          "id": "key-adelaide",
+          "name": "Adelaide",
+          "regionId": "EMU-SA",
+          "kind": "city",
+          "city": "Adelaide",
+          "lng": 138.6,
+          "lat": -34.93,
+          "population": 1350000,
+          "administrative": true,
+          "ownerCode": "Emutopia"
+        }
+      ],
+      "EMU-QLD": [
+        {
+          "id": "key-brisbane",
+          "name": "Brisbane",
+          "regionId": "EMU-QLD",
+          "kind": "city",
+          "city": "Brisbane",
+          "lng": 153.03,
+          "lat": -27.47,
+          "population": 2500000,
+          "administrative": true,
+          "ownerCode": "Emutopia"
+        }
+      ],
+      "CSW-NE": [
+        {
+          "id": "key-cairns",
+          "name": "Cairns",
+          "regionId": "CSW-NE",
+          "kind": "city",
+          "city": "Cairns",
+          "lng": 145.77,
+          "lat": -16.92,
+          "population": 170000,
+          "administrative": true,
+          "ownerCode": "Cassowary Rebels"
+        },
+        {
+          "id": "key-townsville",
+          "name": "Townsville",
+          "regionId": "CSW-NE",
+          "kind": "city",
+          "city": "Townsville",
+          "lng": 146.82,
+          "lat": -19.26,
+          "population": 195000,
+          "administrative": false,
+          "ownerCode": "Cassowary Rebels"
+        }
+      ],
+      "EMU-NSW": [
+        {
+          "id": "key-sydney",
+          "name": "Sydney",
+          "regionId": "EMU-NSW",
+          "kind": "city",
+          "city": "Sydney",
+          "lng": 151.21,
+          "lat": -33.87,
+          "population": 5300000,
+          "administrative": false,
+          "ownerCode": "Emutopia"
+        },
+        {
+          "id": "key-canberra",
+          "name": "Canberra",
+          "regionId": "EMU-NSW",
+          "kind": "city",
+          "city": "Canberra",
+          "lng": 149.13,
+          "lat": -35.28,
+          "population": 450000,
+          "administrative": true,
+          "ownerCode": "Emutopia"
+        }
+      ],
+      "EMU-VIC": [
+        {
+          "id": "key-melbourne",
+          "name": "Melbourne",
+          "regionId": "EMU-VIC",
+          "kind": "city",
+          "city": "Melbourne",
+          "lng": 144.96,
+          "lat": -37.81,
+          "population": 5000000,
+          "administrative": false,
+          "ownerCode": "Emutopia"
+        }
+      ],
+      "EMU-TAS": [
+        {
+          "id": "key-hobart",
+          "name": "Hobart",
+          "regionId": "EMU-TAS",
+          "kind": "city",
+          "city": "Hobart",
+          "lng": 147.33,
+          "lat": -42.88,
+          "population": 250000,
+          "administrative": false,
+          "ownerCode": "Emutopia"
+        }
+      ],
+      "KIW-NA": [
+        {
+          "id": "key-auckland",
+          "name": "Auckland",
+          "regionId": "KIW-NA",
+          "kind": "city",
+          "city": "Auckland",
+          "lng": 174.76,
+          "lat": -36.85,
+          "population": 1650000,
+          "administrative": true,
+          "ownerCode": "Kiwiland"
+        }
+      ],
+      "KIW-WB": [
+        {
+          "id": "key-hamilton",
+          "name": "Hamilton",
+          "regionId": "KIW-WB",
+          "kind": "city",
+          "city": "Hamilton",
+          "lng": 175.28,
+          "lat": -37.79,
+          "population": 180000,
+          "administrative": true,
+          "ownerCode": "Kiwiland"
+        },
+        {
+          "id": "key-tauranga",
+          "name": "Tauranga",
+          "regionId": "KIW-WB",
+          "kind": "city",
+          "city": "Tauranga",
+          "lng": 176.17,
+          "lat": -37.69,
+          "population": 160000,
+          "administrative": false,
+          "ownerCode": "Kiwiland"
+        }
+      ],
+      "KIW-LN": [
+        {
+          "id": "key-wellington",
+          "name": "Wellington",
+          "regionId": "KIW-LN",
+          "kind": "city",
+          "city": "Wellington",
+          "lng": 174.78,
+          "lat": -41.29,
+          "population": 420000,
+          "administrative": true,
+          "ownerCode": "Kiwiland"
+        }
+      ],
+      "KIW-CS": [
+        {
+          "id": "key-christchurch",
+          "name": "Christchurch",
+          "regionId": "KIW-CS",
+          "kind": "city",
+          "city": "Christchurch",
+          "lng": 172.64,
+          "lat": -43.53,
+          "population": 400000,
+          "administrative": true,
+          "ownerCode": "Kiwiland"
+        }
+      ],
+      "KIW-SL": [
+        {
+          "id": "key-dunedin",
+          "name": "Dunedin",
+          "regionId": "KIW-SL",
+          "kind": "city",
+          "city": "Dunedin",
+          "lng": 170.5,
+          "lat": -45.87,
+          "population": 130000,
+          "administrative": false,
+          "ownerCode": "Kiwiland"
+        }
+      ],
+      "KAG-N": [
+        {
+          "id": "key-driftwood-landing",
+          "name": "Driftwood Landing",
+          "regionId": "KAG-N",
+          "kind": "city",
+          "city": "Driftwood Landing",
+          "lng": 164.6,
+          "lat": -20.7,
+          "population": 160000,
+          "administrative": true,
+          "ownerCode": "Kaguland"
+        }
+      ],
+      "KAG-S": [
+        {
+          "id": "key-reefwatch",
+          "name": "Reefwatch",
+          "regionId": "KAG-S",
+          "kind": "city",
+          "city": "Reefwatch",
+          "lng": 166.1,
+          "lat": -21.85,
+          "population": 60000,
+          "administrative": true,
+          "ownerCode": "Kaguland"
+        }
+      ],
+      "KAG-I": [
+        {
+          "id": "key-port-kagu",
+          "name": "Port Kagu",
+          "regionId": "KAG-I",
+          "kind": "city",
+          "city": "Port Kagu",
+          "lng": 167.18,
+          "lat": -20.85,
+          "population": 40000,
+          "administrative": true,
+          "ownerCode": "Kaguland"
+        }
+      ]
+    },
+    "keys": [
+      {
+        "id": "key-perth",
+        "name": "Perth",
+        "regionId": "EMU-WA",
+        "kind": "city",
+        "city": "Perth",
+        "lng": 115.86,
+        "lat": -31.95,
+        "population": 2100000,
+        "administrative": true,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-darwin",
+        "name": "Darwin",
+        "regionId": "EMU-NT",
+        "kind": "city",
+        "city": "Darwin",
+        "lng": 130.87,
+        "lat": -12.46,
+        "population": 150000,
+        "administrative": true,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-adelaide",
+        "name": "Adelaide",
+        "regionId": "EMU-SA",
+        "kind": "city",
+        "city": "Adelaide",
+        "lng": 138.6,
+        "lat": -34.93,
+        "population": 1350000,
+        "administrative": true,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-brisbane",
+        "name": "Brisbane",
+        "regionId": "EMU-QLD",
+        "kind": "city",
+        "city": "Brisbane",
+        "lng": 153.03,
+        "lat": -27.47,
+        "population": 2500000,
+        "administrative": true,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-cairns",
+        "name": "Cairns",
+        "regionId": "CSW-NE",
+        "kind": "city",
+        "city": "Cairns",
+        "lng": 145.77,
+        "lat": -16.92,
+        "population": 170000,
+        "administrative": true,
+        "ownerCode": "Cassowary Rebels"
+      },
+      {
+        "id": "key-townsville",
+        "name": "Townsville",
+        "regionId": "CSW-NE",
+        "kind": "city",
+        "city": "Townsville",
+        "lng": 146.82,
+        "lat": -19.26,
+        "population": 195000,
+        "administrative": false,
+        "ownerCode": "Cassowary Rebels"
+      },
+      {
+        "id": "key-sydney",
+        "name": "Sydney",
+        "regionId": "EMU-NSW",
+        "kind": "city",
+        "city": "Sydney",
+        "lng": 151.21,
+        "lat": -33.87,
+        "population": 5300000,
+        "administrative": false,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-canberra",
+        "name": "Canberra",
+        "regionId": "EMU-NSW",
+        "kind": "city",
+        "city": "Canberra",
+        "lng": 149.13,
+        "lat": -35.28,
+        "population": 450000,
+        "administrative": true,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-melbourne",
+        "name": "Melbourne",
+        "regionId": "EMU-VIC",
+        "kind": "city",
+        "city": "Melbourne",
+        "lng": 144.96,
+        "lat": -37.81,
+        "population": 5000000,
+        "administrative": false,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-hobart",
+        "name": "Hobart",
+        "regionId": "EMU-TAS",
+        "kind": "city",
+        "city": "Hobart",
+        "lng": 147.33,
+        "lat": -42.88,
+        "population": 250000,
+        "administrative": false,
+        "ownerCode": "Emutopia"
+      },
+      {
+        "id": "key-auckland",
+        "name": "Auckland",
+        "regionId": "KIW-NA",
+        "kind": "city",
+        "city": "Auckland",
+        "lng": 174.76,
+        "lat": -36.85,
+        "population": 1650000,
+        "administrative": true,
+        "ownerCode": "Kiwiland"
+      },
+      {
+        "id": "key-hamilton",
+        "name": "Hamilton",
+        "regionId": "KIW-WB",
+        "kind": "city",
+        "city": "Hamilton",
+        "lng": 175.28,
+        "lat": -37.79,
+        "population": 180000,
+        "administrative": true,
+        "ownerCode": "Kiwiland"
+      },
+      {
+        "id": "key-tauranga",
+        "name": "Tauranga",
+        "regionId": "KIW-WB",
+        "kind": "city",
+        "city": "Tauranga",
+        "lng": 176.17,
+        "lat": -37.69,
+        "population": 160000,
+        "administrative": false,
+        "ownerCode": "Kiwiland"
+      },
+      {
+        "id": "key-wellington",
+        "name": "Wellington",
+        "regionId": "KIW-LN",
+        "kind": "city",
+        "city": "Wellington",
+        "lng": 174.78,
+        "lat": -41.29,
+        "population": 420000,
+        "administrative": true,
+        "ownerCode": "Kiwiland"
+      },
+      {
+        "id": "key-christchurch",
+        "name": "Christchurch",
+        "regionId": "KIW-CS",
+        "kind": "city",
+        "city": "Christchurch",
+        "lng": 172.64,
+        "lat": -43.53,
+        "population": 400000,
+        "administrative": true,
+        "ownerCode": "Kiwiland"
+      },
+      {
+        "id": "key-dunedin",
+        "name": "Dunedin",
+        "regionId": "KIW-SL",
+        "kind": "city",
+        "city": "Dunedin",
+        "lng": 170.5,
+        "lat": -45.87,
+        "population": 130000,
+        "administrative": false,
+        "ownerCode": "Kiwiland"
+      },
+      {
+        "id": "key-driftwood-landing",
+        "name": "Driftwood Landing",
+        "regionId": "KAG-N",
+        "kind": "city",
+        "city": "Driftwood Landing",
+        "lng": 164.6,
+        "lat": -20.7,
+        "population": 160000,
+        "administrative": true,
+        "ownerCode": "Kaguland"
+      },
+      {
+        "id": "key-reefwatch",
+        "name": "Reefwatch",
+        "regionId": "KAG-S",
+        "kind": "city",
+        "city": "Reefwatch",
+        "lng": 166.1,
+        "lat": -21.85,
+        "population": 60000,
+        "administrative": true,
+        "ownerCode": "Kaguland"
+      },
+      {
+        "id": "key-port-kagu",
+        "name": "Port Kagu",
+        "regionId": "KAG-I",
+        "kind": "city",
+        "city": "Port Kagu",
+        "lng": 167.18,
+        "lat": -20.85,
+        "population": 40000,
+        "administrative": true,
+        "ownerCode": "Kaguland"
+      }
+    ],
+    "bundle": {
+      "rules": {
+        "version": 1,
+        "startingStockMultiplier": 3,
+        "flatCityYield": null,
+        "startingStockOverrides": {},
+        "startingManpowerOverrides": {}
+      },
+      "control": {
+        "EMU-WA": {
+          "controller": "Emutopia",
+          "contested": false
+        },
+        "EMU-NT": {
+          "controller": "Emutopia",
+          "contested": false
+        },
+        "EMU-SA": {
+          "controller": "Emutopia",
+          "contested": false
+        },
+        "EMU-QLD": {
+          "controller": "Emutopia",
+          "contested": false
+        },
+        "CSW-NE": {
+          "controller": "Cassowary Rebels",
+          "contested": false
+        },
+        "EMU-NSW": {
+          "controller": "Emutopia",
+          "contested": false
+        },
+        "EMU-VIC": {
+          "controller": "Emutopia",
+          "contested": false
+        },
+        "EMU-TAS": {
+          "controller": "Emutopia",
+          "contested": false
+        },
+        "KIW-NA": {
+          "controller": "Kiwiland",
+          "contested": false
+        },
+        "KIW-WB": {
+          "controller": "Kiwiland",
+          "contested": false
+        },
+        "KIW-LN": {
+          "controller": "Kiwiland",
+          "contested": false
+        },
+        "KIW-CS": {
+          "controller": "Kiwiland",
+          "contested": false
+        },
+        "KIW-SL": {
+          "controller": "Kiwiland",
+          "contested": false
+        },
+        "KAG-N": {
+          "controller": "Kaguland",
+          "contested": false
+        },
+        "KAG-S": {
+          "controller": "Kaguland",
+          "contested": false
+        },
+        "KAG-I": {
+          "controller": "Kaguland",
+          "contested": false
+        }
+      },
+      "keys": [
+        {
+          "id": "key-perth",
+          "name": "Perth",
+          "regionId": "EMU-WA",
+          "kind": "city",
+          "city": "Perth",
+          "lng": 115.86,
+          "lat": -31.95,
+          "population": 2100000,
+          "administrative": true,
+          "ownerCode": "Emutopia"
+        },
+        {
+          "id": "key-darwin",
+          "name": "Darwin",
+          "regionId": "EMU-NT",
+          "kind": "city",
+          "city": "Darwin",
+          "lng": 130.87,
+          "lat": -12.46,
+          "population": 150000,
+          "administrative": true,
+          "ownerCode": "Emutopia"
+        },
+        {
+          "id": "key-adelaide",
+          "name": "Adelaide",
+          "regionId": "EMU-SA",
+          "kind": "city",
+          "city": "Adelaide",
+          "lng": 138.6,
+          "lat": -34.93,
+          "population": 1350000,
+          "administrative": true,
+          "ownerCode": "Emutopia"
+        },
+        {
+          "id": "key-brisbane",
+          "name": "Brisbane",
+          "regionId": "EMU-QLD",
+          "kind": "city",
+          "city": "Brisbane",
+          "lng": 153.03,
+          "lat": -27.47,
+          "population": 2500000,
+          "administrative": true,
+          "ownerCode": "Emutopia"
+        },
+        {
+          "id": "key-cairns",
+          "name": "Cairns",
+          "regionId": "CSW-NE",
+          "kind": "city",
+          "city": "Cairns",
+          "lng": 145.77,
+          "lat": -16.92,
+          "population": 170000,
+          "administrative": true,
+          "ownerCode": "Cassowary Rebels"
+        },
+        {
+          "id": "key-townsville",
+          "name": "Townsville",
+          "regionId": "CSW-NE",
+          "kind": "city",
+          "city": "Townsville",
+          "lng": 146.82,
+          "lat": -19.26,
+          "population": 195000,
+          "administrative": false,
+          "ownerCode": "Cassowary Rebels"
+        },
+        {
+          "id": "key-sydney",
+          "name": "Sydney",
+          "regionId": "EMU-NSW",
+          "kind": "city",
+          "city": "Sydney",
+          "lng": 151.21,
+          "lat": -33.87,
+          "population": 5300000,
+          "administrative": false,
+          "ownerCode": "Emutopia"
+        },
+        {
+          "id": "key-canberra",
+          "name": "Canberra",
+          "regionId": "EMU-NSW",
+          "kind": "city",
+          "city": "Canberra",
+          "lng": 149.13,
+          "lat": -35.28,
+          "population": 450000,
+          "administrative": true,
+          "ownerCode": "Emutopia"
+        },
+        {
+          "id": "key-melbourne",
+          "name": "Melbourne",
+          "regionId": "EMU-VIC",
+          "kind": "city",
+          "city": "Melbourne",
+          "lng": 144.96,
+          "lat": -37.81,
+          "population": 5000000,
+          "administrative": false,
+          "ownerCode": "Emutopia"
+        },
+        {
+          "id": "key-hobart",
+          "name": "Hobart",
+          "regionId": "EMU-TAS",
+          "kind": "city",
+          "city": "Hobart",
+          "lng": 147.33,
+          "lat": -42.88,
+          "population": 250000,
+          "administrative": false,
+          "ownerCode": "Emutopia"
+        },
+        {
+          "id": "key-auckland",
+          "name": "Auckland",
+          "regionId": "KIW-NA",
+          "kind": "city",
+          "city": "Auckland",
+          "lng": 174.76,
+          "lat": -36.85,
+          "population": 1650000,
+          "administrative": true,
+          "ownerCode": "Kiwiland"
+        },
+        {
+          "id": "key-hamilton",
+          "name": "Hamilton",
+          "regionId": "KIW-WB",
+          "kind": "city",
+          "city": "Hamilton",
+          "lng": 175.28,
+          "lat": -37.79,
+          "population": 180000,
+          "administrative": true,
+          "ownerCode": "Kiwiland"
+        },
+        {
+          "id": "key-tauranga",
+          "name": "Tauranga",
+          "regionId": "KIW-WB",
+          "kind": "city",
+          "city": "Tauranga",
+          "lng": 176.17,
+          "lat": -37.69,
+          "population": 160000,
+          "administrative": false,
+          "ownerCode": "Kiwiland"
+        },
+        {
+          "id": "key-wellington",
+          "name": "Wellington",
+          "regionId": "KIW-LN",
+          "kind": "city",
+          "city": "Wellington",
+          "lng": 174.78,
+          "lat": -41.29,
+          "population": 420000,
+          "administrative": true,
+          "ownerCode": "Kiwiland"
+        },
+        {
+          "id": "key-christchurch",
+          "name": "Christchurch",
+          "regionId": "KIW-CS",
+          "kind": "city",
+          "city": "Christchurch",
+          "lng": 172.64,
+          "lat": -43.53,
+          "population": 400000,
+          "administrative": true,
+          "ownerCode": "Kiwiland"
+        },
+        {
+          "id": "key-dunedin",
+          "name": "Dunedin",
+          "regionId": "KIW-SL",
+          "kind": "city",
+          "city": "Dunedin",
+          "lng": 170.5,
+          "lat": -45.87,
+          "population": 130000,
+          "administrative": false,
+          "ownerCode": "Kiwiland"
+        },
+        {
+          "id": "key-driftwood-landing",
+          "name": "Driftwood Landing",
+          "regionId": "KAG-N",
+          "kind": "city",
+          "city": "Driftwood Landing",
+          "lng": 164.6,
+          "lat": -20.7,
+          "population": 160000,
+          "administrative": true,
+          "ownerCode": "Kaguland"
+        },
+        {
+          "id": "key-reefwatch",
+          "name": "Reefwatch",
+          "regionId": "KAG-S",
+          "kind": "city",
+          "city": "Reefwatch",
+          "lng": 166.1,
+          "lat": -21.85,
+          "population": 60000,
+          "administrative": true,
+          "ownerCode": "Kaguland"
+        },
+        {
+          "id": "key-port-kagu",
+          "name": "Port Kagu",
+          "regionId": "KAG-I",
+          "kind": "city",
+          "city": "Port Kagu",
+          "lng": 167.18,
+          "lat": -20.85,
+          "population": 40000,
+          "administrative": true,
+          "ownerCode": "Kaguland"
+        }
+      ],
+      "polities": {
+        "Emutopia": {
+          "cityCount": 8,
+          "cities": [
+            {
+              "id": "key-perth",
+              "name": "Perth",
+              "regionId": "EMU-WA",
+              "population": 2100000,
+              "yield": 67
+            },
+            {
+              "id": "key-darwin",
+              "name": "Darwin",
+              "regionId": "EMU-NT",
+              "population": 150000,
+              "yield": 28
+            },
+            {
+              "id": "key-adelaide",
+              "name": "Adelaide",
+              "regionId": "EMU-SA",
+              "population": 1350000,
+              "yield": 52
+            },
+            {
+              "id": "key-brisbane",
+              "name": "Brisbane",
+              "regionId": "EMU-QLD",
+              "population": 2500000,
+              "yield": 75
+            },
+            {
+              "id": "key-sydney",
+              "name": "Sydney",
+              "regionId": "EMU-NSW",
+              "population": 5300000,
+              "yield": 131
+            },
+            {
+              "id": "key-canberra",
+              "name": "Canberra",
+              "regionId": "EMU-NSW",
+              "population": 450000,
+              "yield": 34
+            },
+            {
+              "id": "key-melbourne",
+              "name": "Melbourne",
+              "regionId": "EMU-VIC",
+              "population": 5000000,
+              "yield": 125
+            },
+            {
+              "id": "key-hobart",
+              "name": "Hobart",
+              "regionId": "EMU-TAS",
+              "population": 250000,
+              "yield": 30
+            }
+          ],
+          "cityYield": 542,
+          "facilityCount": 19,
+          "facilities": [
+            {
+              "tokenId": "emu-power-wa",
+              "type": "power",
+              "regionId": "EMU-WA",
+              "owner": "Emutopia",
+              "yield": 10
+            },
+            {
+              "tokenId": "emu-metal-wa",
+              "type": "metal_mine",
+              "regionId": "EMU-WA",
+              "owner": "Emutopia",
+              "yield": 5
+            },
+            {
+              "tokenId": "emu-rig-wa",
+              "type": "onshore_rig",
+              "regionId": "EMU-WA",
+              "owner": "Emutopia",
+              "yield": 15
+            },
+            {
+              "tokenId": "emu-power-nt",
+              "type": "power",
+              "regionId": "EMU-NT",
+              "owner": "Emutopia",
+              "yield": 10
+            },
+            {
+              "tokenId": "emu-rare-nt",
+              "type": "rare_mine",
+              "regionId": "EMU-NT",
+              "owner": "Emutopia",
+              "yield": 5
+            },
+            {
+              "tokenId": "emu-power-sa",
+              "type": "power",
+              "regionId": "EMU-SA",
+              "owner": "Emutopia",
+              "yield": 10
+            },
+            {
+              "tokenId": "emu-metal-sa",
+              "type": "metal_mine",
+              "regionId": "EMU-SA",
+              "owner": "Emutopia",
+              "yield": 5
+            },
+            {
+              "tokenId": "emu-rig-sa",
+              "type": "onshore_rig",
+              "regionId": "EMU-SA",
+              "owner": "Emutopia",
+              "yield": 15
+            },
+            {
+              "tokenId": "emu-power-qld",
+              "type": "power",
+              "regionId": "EMU-QLD",
+              "owner": "Emutopia",
+              "yield": 10
+            },
+            {
+              "tokenId": "emu-factory-qld",
+              "type": "factory",
+              "regionId": "EMU-QLD",
+              "owner": "Emutopia",
+              "yield": 20
+            },
+            {
+              "tokenId": "emu-metal-qld",
+              "type": "metal_mine",
+              "regionId": "EMU-QLD",
+              "owner": "Emutopia",
+              "yield": 5
+            },
+            {
+              "tokenId": "emu-offshore-rig-qld",
+              "type": "offshore_rig",
+              "regionId": "EMU-QLD",
+              "owner": "Emutopia",
+              "yield": 15
+            },
+            {
+              "tokenId": "emu-power-nsw",
+              "type": "power",
+              "regionId": "EMU-NSW",
+              "owner": "Emutopia",
+              "yield": 10
+            },
+            {
+              "tokenId": "emu-power-canberra",
+              "type": "power",
+              "regionId": "EMU-NSW",
+              "owner": "Emutopia",
+              "yield": 10
+            },
+            {
+              "tokenId": "emu-factory-nsw",
+              "type": "factory",
+              "regionId": "EMU-NSW",
+              "owner": "Emutopia",
+              "yield": 20
+            },
+            {
+              "tokenId": "emu-power-vic",
+              "type": "power",
+              "regionId": "EMU-VIC",
+              "owner": "Emutopia",
+              "yield": 10
+            },
+            {
+              "tokenId": "emu-factory-vic",
+              "type": "factory",
+              "regionId": "EMU-VIC",
+              "owner": "Emutopia",
+              "yield": 20
+            },
+            {
+              "tokenId": "emu-power-tas",
+              "type": "power",
+              "regionId": "EMU-TAS",
+              "owner": "Emutopia",
+              "yield": 10
+            },
+            {
+              "tokenId": "emu-metal-tas",
+              "type": "metal_mine",
+              "regionId": "EMU-TAS",
+              "owner": "Emutopia",
+              "yield": 5
+            }
+          ],
+          "facilityByType": {
+            "power": 8,
+            "metal_mine": 4,
+            "onshore_rig": 2,
+            "rare_mine": 1,
+            "factory": 3,
+            "offshore_rig": 1
+          },
+          "facilityYield": 210,
+          "dailyYield": 752,
+          "units": [
+            {
+              "id": "emu-1st-cassowary-guards",
+              "name": "1st Cassowary Guards",
+              "type": "infantry",
+              "echelon": "brigade",
+              "maneuverClass": "infantry",
+              "strength": 100,
+              "upkeep": 30
+            },
+            {
+              "id": "emu-canberra-capital-guards",
+              "name": "Canberra Capital Guards",
+              "type": "infantry",
+              "echelon": "battalion",
+              "maneuverClass": "infantry",
+              "strength": 100,
+              "upkeep": 10
+            },
+            {
+              "id": "emu-sunward-armoured",
+              "name": "Sunward Armoured Group",
+              "type": "armor",
+              "echelon": "brigade",
+              "maneuverClass": "armour",
+              "strength": 100,
+              "upkeep": 48
+            },
+            {
+              "id": "emu-coral-sea-fleet",
+              "name": "Coral Sea Fleet",
+              "type": "naval",
+              "echelon": null,
+              "maneuverClass": null,
+              "strength": 100,
+              "upkeep": 0
+            }
+          ],
+          "upkeep": 88,
+          "population": 17100000,
+          "manpowerContribution": 171000,
+          "manpowerOverride": null,
+          "manpower": 171000,
+          "stockDerived": 2256,
+          "stockOverride": null,
+          "stock": 2256,
+          "cap": 2256,
+          "net": 664
+        },
+        "Kiwiland": {
+          "cityCount": 6,
+          "cities": [
+            {
+              "id": "key-auckland",
+              "name": "Auckland",
+              "regionId": "KIW-NA",
+              "population": 1650000,
+              "yield": 58
+            },
+            {
+              "id": "key-hamilton",
+              "name": "Hamilton",
+              "regionId": "KIW-WB",
+              "population": 180000,
+              "yield": 28.6
+            },
+            {
+              "id": "key-tauranga",
+              "name": "Tauranga",
+              "regionId": "KIW-WB",
+              "population": 160000,
+              "yield": 28.2
+            },
+            {
+              "id": "key-wellington",
+              "name": "Wellington",
+              "regionId": "KIW-LN",
+              "population": 420000,
+              "yield": 33.4
+            },
+            {
+              "id": "key-christchurch",
+              "name": "Christchurch",
+              "regionId": "KIW-CS",
+              "population": 400000,
+              "yield": 33
+            },
+            {
+              "id": "key-dunedin",
+              "name": "Dunedin",
+              "regionId": "KIW-SL",
+              "population": 130000,
+              "yield": 27.6
+            }
+          ],
+          "cityYield": 209,
+          "facilityCount": 8,
+          "facilities": [
+            {
+              "tokenId": "kiw-power-na",
+              "type": "power",
+              "regionId": "KIW-NA",
+              "owner": "Kiwiland",
+              "yield": 10
+            },
+            {
+              "tokenId": "kiw-factory-na",
+              "type": "factory",
+              "regionId": "KIW-NA",
+              "owner": "Kiwiland",
+              "yield": 20
+            },
+            {
+              "tokenId": "kiw-power-wb",
+              "type": "power",
+              "regionId": "KIW-WB",
+              "owner": "Kiwiland",
+              "yield": 10
+            },
+            {
+              "tokenId": "kiw-metal-wb",
+              "type": "metal_mine",
+              "regionId": "KIW-WB",
+              "owner": "Kiwiland",
+              "yield": 5
+            },
+            {
+              "tokenId": "kiw-rig-ln",
+              "type": "onshore_rig",
+              "regionId": "KIW-LN",
+              "owner": "Kiwiland",
+              "yield": 15
+            },
+            {
+              "tokenId": "kiw-power-cs",
+              "type": "power",
+              "regionId": "KIW-CS",
+              "owner": "Kiwiland",
+              "yield": 10
+            },
+            {
+              "tokenId": "kiw-factory-cs",
+              "type": "factory",
+              "regionId": "KIW-CS",
+              "owner": "Kiwiland",
+              "yield": 20
+            },
+            {
+              "tokenId": "kiw-rare-sl",
+              "type": "rare_mine",
+              "regionId": "KIW-SL",
+              "owner": "Kiwiland",
+              "yield": 5
+            }
+          ],
+          "facilityByType": {
+            "power": 3,
+            "factory": 2,
+            "metal_mine": 1,
+            "onshore_rig": 1,
+            "rare_mine": 1
+          },
+          "facilityYield": 95,
+          "dailyYield": 304,
+          "units": [
+            {
+              "id": "kiw-auckland-rifles",
+              "name": "Auckland Rifles",
+              "type": "infantry",
+              "echelon": "brigade",
+              "maneuverClass": "infantry",
+              "strength": 100,
+              "upkeep": 30
+            },
+            {
+              "id": "kiw-wellington-city-rifles",
+              "name": "Wellington City Rifles",
+              "type": "infantry",
+              "echelon": "battalion",
+              "maneuverClass": "infantry",
+              "strength": 100,
+              "upkeep": 10
+            },
+            {
+              "id": "kiw-wellington-guards",
+              "name": "Wellington Guards",
+              "type": "garrison",
+              "echelon": "battalion",
+              "maneuverClass": "garrison",
+              "strength": 100,
+              "upkeep": 5
+            },
+            {
+              "id": "kiw-southern-air-wing",
+              "name": "Southern Air Wing",
+              "type": "air",
+              "echelon": null,
+              "maneuverClass": "air",
+              "strength": 100,
+              "upkeep": 10
+            }
+          ],
+          "upkeep": 55,
+          "population": 2940000,
+          "manpowerContribution": 29400,
+          "manpowerOverride": null,
+          "manpower": 29400,
+          "stockDerived": 912,
+          "stockOverride": null,
+          "stock": 912,
+          "cap": 912,
+          "net": 249
+        },
+        "Kaguland": {
+          "cityCount": 3,
+          "cities": [
+            {
+              "id": "key-driftwood-landing",
+              "name": "Driftwood Landing",
+              "regionId": "KAG-N",
+              "population": 160000,
+              "yield": 28.2
+            },
+            {
+              "id": "key-reefwatch",
+              "name": "Reefwatch",
+              "regionId": "KAG-S",
+              "population": 60000,
+              "yield": 26.2
+            },
+            {
+              "id": "key-port-kagu",
+              "name": "Port Kagu",
+              "regionId": "KAG-I",
+              "population": 40000,
+              "yield": 25.8
+            }
+          ],
+          "cityYield": 80,
+          "facilityCount": 3,
+          "facilities": [
+            {
+              "tokenId": "kag-factory-n",
+              "type": "factory",
+              "regionId": "KAG-N",
+              "owner": "Kaguland",
+              "yield": 20
+            },
+            {
+              "tokenId": "kag-power-s",
+              "type": "power",
+              "regionId": "KAG-S",
+              "owner": "Kaguland",
+              "yield": 10
+            },
+            {
+              "tokenId": "kag-offshore-rig-i",
+              "type": "offshore_rig",
+              "regionId": "KAG-I",
+              "owner": "Kaguland",
+              "yield": 15
+            }
+          ],
+          "facilityByType": {
+            "factory": 1,
+            "power": 1,
+            "offshore_rig": 1
+          },
+          "facilityYield": 45,
+          "dailyYield": 125,
+          "units": [
+            {
+              "id": "kag-driftwood-volunteers",
+              "name": "Driftwood Volunteers",
+              "type": "infantry",
+              "echelon": "battalion",
+              "maneuverClass": "infantry",
+              "strength": 100,
+              "upkeep": 10
+            },
+            {
+              "id": "kag-kagu-home-guard",
+              "name": "Kagu Home Guard",
+              "type": "garrison",
+              "echelon": "battalion",
+              "maneuverClass": "garrison",
+              "strength": 100,
+              "upkeep": 5
+            }
+          ],
+          "upkeep": 15,
+          "population": 260000,
+          "manpowerContribution": 2600,
+          "manpowerOverride": null,
+          "manpower": 2600,
+          "stockDerived": 375,
+          "stockOverride": null,
+          "stock": 375,
+          "cap": 375,
+          "net": 110
+        },
+        "Cassowary Rebels": {
+          "cityCount": 2,
+          "cities": [
+            {
+              "id": "key-cairns",
+              "name": "Cairns",
+              "regionId": "CSW-NE",
+              "population": 170000,
+              "yield": 28.4
+            },
+            {
+              "id": "key-townsville",
+              "name": "Townsville",
+              "regionId": "CSW-NE",
+              "population": 195000,
+              "yield": 28.9
+            }
+          ],
+          "cityYield": 57,
+          "facilityCount": 2,
+          "facilities": [
+            {
+              "tokenId": "csw-power-cairns",
+              "type": "power",
+              "regionId": "CSW-NE",
+              "owner": "Cassowary Rebels",
+              "yield": 10
+            },
+            {
+              "tokenId": "csw-factory-townsville",
+              "type": "factory",
+              "regionId": "CSW-NE",
+              "owner": "Cassowary Rebels",
+              "yield": 20
+            }
+          ],
+          "facilityByType": {
+            "power": 1,
+            "factory": 1
+          },
+          "facilityYield": 30,
+          "dailyYield": 87,
+          "units": [
+            {
+              "id": "csw-cairns-guards",
+              "name": "Cairns People's Guards",
+              "type": "infantry",
+              "echelon": "battalion",
+              "maneuverClass": "irregular",
+              "strength": 100,
+              "upkeep": 8
+            }
+          ],
+          "upkeep": 8,
+          "population": 365000,
+          "manpowerContribution": 3650,
+          "manpowerOverride": null,
+          "manpower": 3650,
+          "stockDerived": 261,
+          "stockOverride": null,
+          "stock": 261,
+          "cap": 261,
+          "net": 79
+        }
+      }
+    },
+    "served": {
+      "keySettlements": {
+        "EMU-WA": [
+          {
+            "id": "key-perth",
+            "name": "Perth",
+            "regionId": "EMU-WA",
+            "kind": "city",
+            "city": "Perth",
+            "lng": 115.86,
+            "lat": -31.95,
+            "population": 2100000,
+            "administrative": true,
+            "ownerCode": "Emutopia"
+          }
+        ],
+        "EMU-NT": [
+          {
+            "id": "key-darwin",
+            "name": "Darwin",
+            "regionId": "EMU-NT",
+            "kind": "city",
+            "city": "Darwin",
+            "lng": 130.87,
+            "lat": -12.46,
+            "population": 150000,
+            "administrative": true,
+            "ownerCode": "Emutopia"
+          }
+        ],
+        "EMU-SA": [
+          {
+            "id": "key-adelaide",
+            "name": "Adelaide",
+            "regionId": "EMU-SA",
+            "kind": "city",
+            "city": "Adelaide",
+            "lng": 138.6,
+            "lat": -34.93,
+            "population": 1350000,
+            "administrative": true,
+            "ownerCode": "Emutopia"
+          }
+        ],
+        "EMU-QLD": [
+          {
+            "id": "key-brisbane",
+            "name": "Brisbane",
+            "regionId": "EMU-QLD",
+            "kind": "city",
+            "city": "Brisbane",
+            "lng": 153.03,
+            "lat": -27.47,
+            "population": 2500000,
+            "administrative": true,
+            "ownerCode": "Emutopia"
+          }
+        ],
+        "CSW-NE": [
+          {
+            "id": "key-cairns",
+            "name": "Cairns",
+            "regionId": "CSW-NE",
+            "kind": "city",
+            "city": "Cairns",
+            "lng": 145.77,
+            "lat": -16.92,
+            "population": 170000,
+            "administrative": true,
+            "ownerCode": "Cassowary Rebels"
+          },
+          {
+            "id": "key-townsville",
+            "name": "Townsville",
+            "regionId": "CSW-NE",
+            "kind": "city",
+            "city": "Townsville",
+            "lng": 146.82,
+            "lat": -19.26,
+            "population": 195000,
+            "administrative": false,
+            "ownerCode": "Cassowary Rebels"
+          }
+        ],
+        "EMU-NSW": [
+          {
+            "id": "key-sydney",
+            "name": "Sydney",
+            "regionId": "EMU-NSW",
+            "kind": "city",
+            "city": "Sydney",
+            "lng": 151.21,
+            "lat": -33.87,
+            "population": 5300000,
+            "administrative": false,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-canberra",
+            "name": "Canberra",
+            "regionId": "EMU-NSW",
+            "kind": "city",
+            "city": "Canberra",
+            "lng": 149.13,
+            "lat": -35.28,
+            "population": 450000,
+            "administrative": true,
+            "ownerCode": "Emutopia"
+          }
+        ],
+        "EMU-VIC": [
+          {
+            "id": "key-melbourne",
+            "name": "Melbourne",
+            "regionId": "EMU-VIC",
+            "kind": "city",
+            "city": "Melbourne",
+            "lng": 144.96,
+            "lat": -37.81,
+            "population": 5000000,
+            "administrative": false,
+            "ownerCode": "Emutopia"
+          }
+        ],
+        "EMU-TAS": [
+          {
+            "id": "key-hobart",
+            "name": "Hobart",
+            "regionId": "EMU-TAS",
+            "kind": "city",
+            "city": "Hobart",
+            "lng": 147.33,
+            "lat": -42.88,
+            "population": 250000,
+            "administrative": false,
+            "ownerCode": "Emutopia"
+          }
+        ],
+        "KIW-NA": [
+          {
+            "id": "key-auckland",
+            "name": "Auckland",
+            "regionId": "KIW-NA",
+            "kind": "city",
+            "city": "Auckland",
+            "lng": 174.76,
+            "lat": -36.85,
+            "population": 1650000,
+            "administrative": true,
+            "ownerCode": "Kiwiland"
+          }
+        ],
+        "KIW-WB": [
+          {
+            "id": "key-hamilton",
+            "name": "Hamilton",
+            "regionId": "KIW-WB",
+            "kind": "city",
+            "city": "Hamilton",
+            "lng": 175.28,
+            "lat": -37.79,
+            "population": 180000,
+            "administrative": true,
+            "ownerCode": "Kiwiland"
+          },
+          {
+            "id": "key-tauranga",
+            "name": "Tauranga",
+            "regionId": "KIW-WB",
+            "kind": "city",
+            "city": "Tauranga",
+            "lng": 176.17,
+            "lat": -37.69,
+            "population": 160000,
+            "administrative": false,
+            "ownerCode": "Kiwiland"
+          }
+        ],
+        "KIW-LN": [
+          {
+            "id": "key-wellington",
+            "name": "Wellington",
+            "regionId": "KIW-LN",
+            "kind": "city",
+            "city": "Wellington",
+            "lng": 174.78,
+            "lat": -41.29,
+            "population": 420000,
+            "administrative": true,
+            "ownerCode": "Kiwiland"
+          }
+        ],
+        "KIW-CS": [
+          {
+            "id": "key-christchurch",
+            "name": "Christchurch",
+            "regionId": "KIW-CS",
+            "kind": "city",
+            "city": "Christchurch",
+            "lng": 172.64,
+            "lat": -43.53,
+            "population": 400000,
+            "administrative": true,
+            "ownerCode": "Kiwiland"
+          }
+        ],
+        "KIW-SL": [
+          {
+            "id": "key-dunedin",
+            "name": "Dunedin",
+            "regionId": "KIW-SL",
+            "kind": "city",
+            "city": "Dunedin",
+            "lng": 170.5,
+            "lat": -45.87,
+            "population": 130000,
+            "administrative": false,
+            "ownerCode": "Kiwiland"
+          }
+        ],
+        "KAG-N": [
+          {
+            "id": "key-driftwood-landing",
+            "name": "Driftwood Landing",
+            "regionId": "KAG-N",
+            "kind": "city",
+            "city": "Driftwood Landing",
+            "lng": 164.6,
+            "lat": -20.7,
+            "population": 160000,
+            "administrative": true,
+            "ownerCode": "Kaguland"
+          }
+        ],
+        "KAG-S": [
+          {
+            "id": "key-reefwatch",
+            "name": "Reefwatch",
+            "regionId": "KAG-S",
+            "kind": "city",
+            "city": "Reefwatch",
+            "lng": 166.1,
+            "lat": -21.85,
+            "population": 60000,
+            "administrative": true,
+            "ownerCode": "Kaguland"
+          }
+        ],
+        "KAG-I": [
+          {
+            "id": "key-port-kagu",
+            "name": "Port Kagu",
+            "regionId": "KAG-I",
+            "kind": "city",
+            "city": "Port Kagu",
+            "lng": 167.18,
+            "lat": -20.85,
+            "population": 40000,
+            "administrative": true,
+            "ownerCode": "Kaguland"
+          }
+        ]
+      },
+      "supplyRules": {
+        "version": 1,
+        "startingStockMultiplier": 3
+      },
+      "report": {
+        "rules": {
+          "version": 1,
+          "startingStockMultiplier": 3,
+          "flatCityYield": null,
+          "startingStockOverrides": {},
+          "startingManpowerOverrides": {}
+        },
+        "control": {
+          "EMU-WA": {
+            "controller": "Emutopia",
+            "contested": false
+          },
+          "EMU-NT": {
+            "controller": "Emutopia",
+            "contested": false
+          },
+          "EMU-SA": {
+            "controller": "Emutopia",
+            "contested": false
+          },
+          "EMU-QLD": {
+            "controller": "Emutopia",
+            "contested": false
+          },
+          "CSW-NE": {
+            "controller": "Cassowary Rebels",
+            "contested": false
+          },
+          "EMU-NSW": {
+            "controller": "Emutopia",
+            "contested": false
+          },
+          "EMU-VIC": {
+            "controller": "Emutopia",
+            "contested": false
+          },
+          "EMU-TAS": {
+            "controller": "Emutopia",
+            "contested": false
+          },
+          "KIW-NA": {
+            "controller": "Kiwiland",
+            "contested": false
+          },
+          "KIW-WB": {
+            "controller": "Kiwiland",
+            "contested": false
+          },
+          "KIW-LN": {
+            "controller": "Kiwiland",
+            "contested": false
+          },
+          "KIW-CS": {
+            "controller": "Kiwiland",
+            "contested": false
+          },
+          "KIW-SL": {
+            "controller": "Kiwiland",
+            "contested": false
+          },
+          "KAG-N": {
+            "controller": "Kaguland",
+            "contested": false
+          },
+          "KAG-S": {
+            "controller": "Kaguland",
+            "contested": false
+          },
+          "KAG-I": {
+            "controller": "Kaguland",
+            "contested": false
+          }
+        },
+        "keys": [
+          {
+            "id": "key-perth",
+            "name": "Perth",
+            "regionId": "EMU-WA",
+            "kind": "city",
+            "city": "Perth",
+            "lng": 115.86,
+            "lat": -31.95,
+            "population": 2100000,
+            "administrative": true,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-darwin",
+            "name": "Darwin",
+            "regionId": "EMU-NT",
+            "kind": "city",
+            "city": "Darwin",
+            "lng": 130.87,
+            "lat": -12.46,
+            "population": 150000,
+            "administrative": true,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-adelaide",
+            "name": "Adelaide",
+            "regionId": "EMU-SA",
+            "kind": "city",
+            "city": "Adelaide",
+            "lng": 138.6,
+            "lat": -34.93,
+            "population": 1350000,
+            "administrative": true,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-brisbane",
+            "name": "Brisbane",
+            "regionId": "EMU-QLD",
+            "kind": "city",
+            "city": "Brisbane",
+            "lng": 153.03,
+            "lat": -27.47,
+            "population": 2500000,
+            "administrative": true,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-cairns",
+            "name": "Cairns",
+            "regionId": "CSW-NE",
+            "kind": "city",
+            "city": "Cairns",
+            "lng": 145.77,
+            "lat": -16.92,
+            "population": 170000,
+            "administrative": true,
+            "ownerCode": "Cassowary Rebels"
+          },
+          {
+            "id": "key-townsville",
+            "name": "Townsville",
+            "regionId": "CSW-NE",
+            "kind": "city",
+            "city": "Townsville",
+            "lng": 146.82,
+            "lat": -19.26,
+            "population": 195000,
+            "administrative": false,
+            "ownerCode": "Cassowary Rebels"
+          },
+          {
+            "id": "key-sydney",
+            "name": "Sydney",
+            "regionId": "EMU-NSW",
+            "kind": "city",
+            "city": "Sydney",
+            "lng": 151.21,
+            "lat": -33.87,
+            "population": 5300000,
+            "administrative": false,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-canberra",
+            "name": "Canberra",
+            "regionId": "EMU-NSW",
+            "kind": "city",
+            "city": "Canberra",
+            "lng": 149.13,
+            "lat": -35.28,
+            "population": 450000,
+            "administrative": true,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-melbourne",
+            "name": "Melbourne",
+            "regionId": "EMU-VIC",
+            "kind": "city",
+            "city": "Melbourne",
+            "lng": 144.96,
+            "lat": -37.81,
+            "population": 5000000,
+            "administrative": false,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-hobart",
+            "name": "Hobart",
+            "regionId": "EMU-TAS",
+            "kind": "city",
+            "city": "Hobart",
+            "lng": 147.33,
+            "lat": -42.88,
+            "population": 250000,
+            "administrative": false,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-auckland",
+            "name": "Auckland",
+            "regionId": "KIW-NA",
+            "kind": "city",
+            "city": "Auckland",
+            "lng": 174.76,
+            "lat": -36.85,
+            "population": 1650000,
+            "administrative": true,
+            "ownerCode": "Kiwiland"
+          },
+          {
+            "id": "key-hamilton",
+            "name": "Hamilton",
+            "regionId": "KIW-WB",
+            "kind": "city",
+            "city": "Hamilton",
+            "lng": 175.28,
+            "lat": -37.79,
+            "population": 180000,
+            "administrative": true,
+            "ownerCode": "Kiwiland"
+          },
+          {
+            "id": "key-tauranga",
+            "name": "Tauranga",
+            "regionId": "KIW-WB",
+            "kind": "city",
+            "city": "Tauranga",
+            "lng": 176.17,
+            "lat": -37.69,
+            "population": 160000,
+            "administrative": false,
+            "ownerCode": "Kiwiland"
+          },
+          {
+            "id": "key-wellington",
+            "name": "Wellington",
+            "regionId": "KIW-LN",
+            "kind": "city",
+            "city": "Wellington",
+            "lng": 174.78,
+            "lat": -41.29,
+            "population": 420000,
+            "administrative": true,
+            "ownerCode": "Kiwiland"
+          },
+          {
+            "id": "key-christchurch",
+            "name": "Christchurch",
+            "regionId": "KIW-CS",
+            "kind": "city",
+            "city": "Christchurch",
+            "lng": 172.64,
+            "lat": -43.53,
+            "population": 400000,
+            "administrative": true,
+            "ownerCode": "Kiwiland"
+          },
+          {
+            "id": "key-dunedin",
+            "name": "Dunedin",
+            "regionId": "KIW-SL",
+            "kind": "city",
+            "city": "Dunedin",
+            "lng": 170.5,
+            "lat": -45.87,
+            "population": 130000,
+            "administrative": false,
+            "ownerCode": "Kiwiland"
+          },
+          {
+            "id": "key-driftwood-landing",
+            "name": "Driftwood Landing",
+            "regionId": "KAG-N",
+            "kind": "city",
+            "city": "Driftwood Landing",
+            "lng": 164.6,
+            "lat": -20.7,
+            "population": 160000,
+            "administrative": true,
+            "ownerCode": "Kaguland"
+          },
+          {
+            "id": "key-reefwatch",
+            "name": "Reefwatch",
+            "regionId": "KAG-S",
+            "kind": "city",
+            "city": "Reefwatch",
+            "lng": 166.1,
+            "lat": -21.85,
+            "population": 60000,
+            "administrative": true,
+            "ownerCode": "Kaguland"
+          },
+          {
+            "id": "key-port-kagu",
+            "name": "Port Kagu",
+            "regionId": "KAG-I",
+            "kind": "city",
+            "city": "Port Kagu",
+            "lng": 167.18,
+            "lat": -20.85,
+            "population": 40000,
+            "administrative": true,
+            "ownerCode": "Kaguland"
+          }
+        ],
+        "polities": {
+          "Emutopia": {
+            "cityCount": 8,
+            "cities": [
+              {
+                "id": "key-perth",
+                "name": "Perth",
+                "regionId": "EMU-WA",
+                "population": 2100000,
+                "yield": 67
+              },
+              {
+                "id": "key-darwin",
+                "name": "Darwin",
+                "regionId": "EMU-NT",
+                "population": 150000,
+                "yield": 28
+              },
+              {
+                "id": "key-adelaide",
+                "name": "Adelaide",
+                "regionId": "EMU-SA",
+                "population": 1350000,
+                "yield": 52
+              },
+              {
+                "id": "key-brisbane",
+                "name": "Brisbane",
+                "regionId": "EMU-QLD",
+                "population": 2500000,
+                "yield": 75
+              },
+              {
+                "id": "key-sydney",
+                "name": "Sydney",
+                "regionId": "EMU-NSW",
+                "population": 5300000,
+                "yield": 131
+              },
+              {
+                "id": "key-canberra",
+                "name": "Canberra",
+                "regionId": "EMU-NSW",
+                "population": 450000,
+                "yield": 34
+              },
+              {
+                "id": "key-melbourne",
+                "name": "Melbourne",
+                "regionId": "EMU-VIC",
+                "population": 5000000,
+                "yield": 125
+              },
+              {
+                "id": "key-hobart",
+                "name": "Hobart",
+                "regionId": "EMU-TAS",
+                "population": 250000,
+                "yield": 30
+              }
+            ],
+            "cityYield": 542,
+            "facilityCount": 19,
+            "facilities": [
+              {
+                "tokenId": "emu-power-wa",
+                "type": "power",
+                "regionId": "EMU-WA",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-metal-wa",
+                "type": "metal_mine",
+                "regionId": "EMU-WA",
+                "owner": "Emutopia",
+                "yield": 5
+              },
+              {
+                "tokenId": "emu-rig-wa",
+                "type": "onshore_rig",
+                "regionId": "EMU-WA",
+                "owner": "Emutopia",
+                "yield": 15
+              },
+              {
+                "tokenId": "emu-power-nt",
+                "type": "power",
+                "regionId": "EMU-NT",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-rare-nt",
+                "type": "rare_mine",
+                "regionId": "EMU-NT",
+                "owner": "Emutopia",
+                "yield": 5
+              },
+              {
+                "tokenId": "emu-power-sa",
+                "type": "power",
+                "regionId": "EMU-SA",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-metal-sa",
+                "type": "metal_mine",
+                "regionId": "EMU-SA",
+                "owner": "Emutopia",
+                "yield": 5
+              },
+              {
+                "tokenId": "emu-rig-sa",
+                "type": "onshore_rig",
+                "regionId": "EMU-SA",
+                "owner": "Emutopia",
+                "yield": 15
+              },
+              {
+                "tokenId": "emu-power-qld",
+                "type": "power",
+                "regionId": "EMU-QLD",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-factory-qld",
+                "type": "factory",
+                "regionId": "EMU-QLD",
+                "owner": "Emutopia",
+                "yield": 20
+              },
+              {
+                "tokenId": "emu-metal-qld",
+                "type": "metal_mine",
+                "regionId": "EMU-QLD",
+                "owner": "Emutopia",
+                "yield": 5
+              },
+              {
+                "tokenId": "emu-offshore-rig-qld",
+                "type": "offshore_rig",
+                "regionId": "EMU-QLD",
+                "owner": "Emutopia",
+                "yield": 15
+              },
+              {
+                "tokenId": "emu-power-nsw",
+                "type": "power",
+                "regionId": "EMU-NSW",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-power-canberra",
+                "type": "power",
+                "regionId": "EMU-NSW",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-factory-nsw",
+                "type": "factory",
+                "regionId": "EMU-NSW",
+                "owner": "Emutopia",
+                "yield": 20
+              },
+              {
+                "tokenId": "emu-power-vic",
+                "type": "power",
+                "regionId": "EMU-VIC",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-factory-vic",
+                "type": "factory",
+                "regionId": "EMU-VIC",
+                "owner": "Emutopia",
+                "yield": 20
+              },
+              {
+                "tokenId": "emu-power-tas",
+                "type": "power",
+                "regionId": "EMU-TAS",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-metal-tas",
+                "type": "metal_mine",
+                "regionId": "EMU-TAS",
+                "owner": "Emutopia",
+                "yield": 5
+              }
+            ],
+            "facilityByType": {
+              "power": 8,
+              "metal_mine": 4,
+              "onshore_rig": 2,
+              "rare_mine": 1,
+              "factory": 3,
+              "offshore_rig": 1
+            },
+            "facilityYield": 210,
+            "dailyYield": 752,
+            "units": [
+              {
+                "id": "emu-1st-cassowary-guards",
+                "name": "1st Cassowary Guards",
+                "type": "infantry",
+                "echelon": "brigade",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 30
+              },
+              {
+                "id": "emu-canberra-capital-guards",
+                "name": "Canberra Capital Guards",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 10
+              },
+              {
+                "id": "emu-sunward-armoured",
+                "name": "Sunward Armoured Group",
+                "type": "armor",
+                "echelon": "brigade",
+                "maneuverClass": "armour",
+                "strength": 100,
+                "upkeep": 48
+              },
+              {
+                "id": "emu-coral-sea-fleet",
+                "name": "Coral Sea Fleet",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": null,
+                "strength": 100,
+                "upkeep": 0
+              }
+            ],
+            "upkeep": 88,
+            "population": 17100000,
+            "manpowerContribution": 171000,
+            "manpowerOverride": null,
+            "manpower": 171000,
+            "stockDerived": 2256,
+            "stockOverride": null,
+            "stock": 2256,
+            "cap": 2256,
+            "net": 664
+          },
+          "Kiwiland": {
+            "cityCount": 6,
+            "cities": [
+              {
+                "id": "key-auckland",
+                "name": "Auckland",
+                "regionId": "KIW-NA",
+                "population": 1650000,
+                "yield": 58
+              },
+              {
+                "id": "key-hamilton",
+                "name": "Hamilton",
+                "regionId": "KIW-WB",
+                "population": 180000,
+                "yield": 28.6
+              },
+              {
+                "id": "key-tauranga",
+                "name": "Tauranga",
+                "regionId": "KIW-WB",
+                "population": 160000,
+                "yield": 28.2
+              },
+              {
+                "id": "key-wellington",
+                "name": "Wellington",
+                "regionId": "KIW-LN",
+                "population": 420000,
+                "yield": 33.4
+              },
+              {
+                "id": "key-christchurch",
+                "name": "Christchurch",
+                "regionId": "KIW-CS",
+                "population": 400000,
+                "yield": 33
+              },
+              {
+                "id": "key-dunedin",
+                "name": "Dunedin",
+                "regionId": "KIW-SL",
+                "population": 130000,
+                "yield": 27.6
+              }
+            ],
+            "cityYield": 209,
+            "facilityCount": 8,
+            "facilities": [
+              {
+                "tokenId": "kiw-power-na",
+                "type": "power",
+                "regionId": "KIW-NA",
+                "owner": "Kiwiland",
+                "yield": 10
+              },
+              {
+                "tokenId": "kiw-factory-na",
+                "type": "factory",
+                "regionId": "KIW-NA",
+                "owner": "Kiwiland",
+                "yield": 20
+              },
+              {
+                "tokenId": "kiw-power-wb",
+                "type": "power",
+                "regionId": "KIW-WB",
+                "owner": "Kiwiland",
+                "yield": 10
+              },
+              {
+                "tokenId": "kiw-metal-wb",
+                "type": "metal_mine",
+                "regionId": "KIW-WB",
+                "owner": "Kiwiland",
+                "yield": 5
+              },
+              {
+                "tokenId": "kiw-rig-ln",
+                "type": "onshore_rig",
+                "regionId": "KIW-LN",
+                "owner": "Kiwiland",
+                "yield": 15
+              },
+              {
+                "tokenId": "kiw-power-cs",
+                "type": "power",
+                "regionId": "KIW-CS",
+                "owner": "Kiwiland",
+                "yield": 10
+              },
+              {
+                "tokenId": "kiw-factory-cs",
+                "type": "factory",
+                "regionId": "KIW-CS",
+                "owner": "Kiwiland",
+                "yield": 20
+              },
+              {
+                "tokenId": "kiw-rare-sl",
+                "type": "rare_mine",
+                "regionId": "KIW-SL",
+                "owner": "Kiwiland",
+                "yield": 5
+              }
+            ],
+            "facilityByType": {
+              "power": 3,
+              "factory": 2,
+              "metal_mine": 1,
+              "onshore_rig": 1,
+              "rare_mine": 1
+            },
+            "facilityYield": 95,
+            "dailyYield": 304,
+            "units": [
+              {
+                "id": "kiw-auckland-rifles",
+                "name": "Auckland Rifles",
+                "type": "infantry",
+                "echelon": "brigade",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 30
+              },
+              {
+                "id": "kiw-wellington-city-rifles",
+                "name": "Wellington City Rifles",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 10
+              },
+              {
+                "id": "kiw-wellington-guards",
+                "name": "Wellington Guards",
+                "type": "garrison",
+                "echelon": "battalion",
+                "maneuverClass": "garrison",
+                "strength": 100,
+                "upkeep": 5
+              },
+              {
+                "id": "kiw-southern-air-wing",
+                "name": "Southern Air Wing",
+                "type": "air",
+                "echelon": null,
+                "maneuverClass": "air",
+                "strength": 100,
+                "upkeep": 10
+              }
+            ],
+            "upkeep": 55,
+            "population": 2940000,
+            "manpowerContribution": 29400,
+            "manpowerOverride": null,
+            "manpower": 29400,
+            "stockDerived": 912,
+            "stockOverride": null,
+            "stock": 912,
+            "cap": 912,
+            "net": 249
+          },
+          "Kaguland": {
+            "cityCount": 3,
+            "cities": [
+              {
+                "id": "key-driftwood-landing",
+                "name": "Driftwood Landing",
+                "regionId": "KAG-N",
+                "population": 160000,
+                "yield": 28.2
+              },
+              {
+                "id": "key-reefwatch",
+                "name": "Reefwatch",
+                "regionId": "KAG-S",
+                "population": 60000,
+                "yield": 26.2
+              },
+              {
+                "id": "key-port-kagu",
+                "name": "Port Kagu",
+                "regionId": "KAG-I",
+                "population": 40000,
+                "yield": 25.8
+              }
+            ],
+            "cityYield": 80,
+            "facilityCount": 3,
+            "facilities": [
+              {
+                "tokenId": "kag-factory-n",
+                "type": "factory",
+                "regionId": "KAG-N",
+                "owner": "Kaguland",
+                "yield": 20
+              },
+              {
+                "tokenId": "kag-power-s",
+                "type": "power",
+                "regionId": "KAG-S",
+                "owner": "Kaguland",
+                "yield": 10
+              },
+              {
+                "tokenId": "kag-offshore-rig-i",
+                "type": "offshore_rig",
+                "regionId": "KAG-I",
+                "owner": "Kaguland",
+                "yield": 15
+              }
+            ],
+            "facilityByType": {
+              "factory": 1,
+              "power": 1,
+              "offshore_rig": 1
+            },
+            "facilityYield": 45,
+            "dailyYield": 125,
+            "units": [
+              {
+                "id": "kag-driftwood-volunteers",
+                "name": "Driftwood Volunteers",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 10
+              },
+              {
+                "id": "kag-kagu-home-guard",
+                "name": "Kagu Home Guard",
+                "type": "garrison",
+                "echelon": "battalion",
+                "maneuverClass": "garrison",
+                "strength": 100,
+                "upkeep": 5
+              }
+            ],
+            "upkeep": 15,
+            "population": 260000,
+            "manpowerContribution": 2600,
+            "manpowerOverride": null,
+            "manpower": 2600,
+            "stockDerived": 375,
+            "stockOverride": null,
+            "stock": 375,
+            "cap": 375,
+            "net": 110
+          },
+          "Cassowary Rebels": {
+            "cityCount": 2,
+            "cities": [
+              {
+                "id": "key-cairns",
+                "name": "Cairns",
+                "regionId": "CSW-NE",
+                "population": 170000,
+                "yield": 28.4
+              },
+              {
+                "id": "key-townsville",
+                "name": "Townsville",
+                "regionId": "CSW-NE",
+                "population": 195000,
+                "yield": 28.9
+              }
+            ],
+            "cityYield": 57,
+            "facilityCount": 2,
+            "facilities": [
+              {
+                "tokenId": "csw-power-cairns",
+                "type": "power",
+                "regionId": "CSW-NE",
+                "owner": "Cassowary Rebels",
+                "yield": 10
+              },
+              {
+                "tokenId": "csw-factory-townsville",
+                "type": "factory",
+                "regionId": "CSW-NE",
+                "owner": "Cassowary Rebels",
+                "yield": 20
+              }
+            ],
+            "facilityByType": {
+              "power": 1,
+              "factory": 1
+            },
+            "facilityYield": 30,
+            "dailyYield": 87,
+            "units": [
+              {
+                "id": "csw-cairns-guards",
+                "name": "Cairns People's Guards",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "irregular",
+                "strength": 100,
+                "upkeep": 8
+              }
+            ],
+            "upkeep": 8,
+            "population": 365000,
+            "manpowerContribution": 3650,
+            "manpowerOverride": null,
+            "manpower": 3650,
+            "stockDerived": 261,
+            "stockOverride": null,
+            "stock": 261,
+            "cap": 261,
+            "net": 79
+          }
+        }
+      }
+    },
+    "normalized": {
+      "keySettlements": {
+        "EMU-WA": [
+          {
+            "id": "key-perth",
+            "name": "Perth",
+            "regionId": "EMU-WA",
+            "kind": "city",
+            "city": "Perth",
+            "lng": 115.86,
+            "lat": -31.95,
+            "population": 2100000,
+            "administrative": true,
+            "ownerCode": "Emutopia",
+            "controller": ""
+          }
+        ],
+        "EMU-NT": [
+          {
+            "id": "key-darwin",
+            "name": "Darwin",
+            "regionId": "EMU-NT",
+            "kind": "city",
+            "city": "Darwin",
+            "lng": 130.87,
+            "lat": -12.46,
+            "population": 150000,
+            "administrative": true,
+            "ownerCode": "Emutopia",
+            "controller": ""
+          }
+        ],
+        "EMU-SA": [
+          {
+            "id": "key-adelaide",
+            "name": "Adelaide",
+            "regionId": "EMU-SA",
+            "kind": "city",
+            "city": "Adelaide",
+            "lng": 138.6,
+            "lat": -34.93,
+            "population": 1350000,
+            "administrative": true,
+            "ownerCode": "Emutopia",
+            "controller": ""
+          }
+        ],
+        "EMU-QLD": [
+          {
+            "id": "key-brisbane",
+            "name": "Brisbane",
+            "regionId": "EMU-QLD",
+            "kind": "city",
+            "city": "Brisbane",
+            "lng": 153.03,
+            "lat": -27.47,
+            "population": 2500000,
+            "administrative": true,
+            "ownerCode": "Emutopia",
+            "controller": ""
+          }
+        ],
+        "CSW-NE": [
+          {
+            "id": "key-cairns",
+            "name": "Cairns",
+            "regionId": "CSW-NE",
+            "kind": "city",
+            "city": "Cairns",
+            "lng": 145.77,
+            "lat": -16.92,
+            "population": 170000,
+            "administrative": true,
+            "ownerCode": "Cassowary Rebels",
+            "controller": ""
+          },
+          {
+            "id": "key-townsville",
+            "name": "Townsville",
+            "regionId": "CSW-NE",
+            "kind": "city",
+            "city": "Townsville",
+            "lng": 146.82,
+            "lat": -19.26,
+            "population": 195000,
+            "administrative": false,
+            "ownerCode": "Cassowary Rebels",
+            "controller": ""
+          }
+        ],
+        "EMU-NSW": [
+          {
+            "id": "key-sydney",
+            "name": "Sydney",
+            "regionId": "EMU-NSW",
+            "kind": "city",
+            "city": "Sydney",
+            "lng": 151.21,
+            "lat": -33.87,
+            "population": 5300000,
+            "administrative": false,
+            "ownerCode": "Emutopia",
+            "controller": ""
+          },
+          {
+            "id": "key-canberra",
+            "name": "Canberra",
+            "regionId": "EMU-NSW",
+            "kind": "city",
+            "city": "Canberra",
+            "lng": 149.13,
+            "lat": -35.28,
+            "population": 450000,
+            "administrative": true,
+            "ownerCode": "Emutopia",
+            "controller": ""
+          }
+        ],
+        "EMU-VIC": [
+          {
+            "id": "key-melbourne",
+            "name": "Melbourne",
+            "regionId": "EMU-VIC",
+            "kind": "city",
+            "city": "Melbourne",
+            "lng": 144.96,
+            "lat": -37.81,
+            "population": 5000000,
+            "administrative": false,
+            "ownerCode": "Emutopia",
+            "controller": ""
+          }
+        ],
+        "EMU-TAS": [
+          {
+            "id": "key-hobart",
+            "name": "Hobart",
+            "regionId": "EMU-TAS",
+            "kind": "city",
+            "city": "Hobart",
+            "lng": 147.33,
+            "lat": -42.88,
+            "population": 250000,
+            "administrative": false,
+            "ownerCode": "Emutopia",
+            "controller": ""
+          }
+        ],
+        "KIW-NA": [
+          {
+            "id": "key-auckland",
+            "name": "Auckland",
+            "regionId": "KIW-NA",
+            "kind": "city",
+            "city": "Auckland",
+            "lng": 174.76,
+            "lat": -36.85,
+            "population": 1650000,
+            "administrative": true,
+            "ownerCode": "Kiwiland",
+            "controller": ""
+          }
+        ],
+        "KIW-WB": [
+          {
+            "id": "key-hamilton",
+            "name": "Hamilton",
+            "regionId": "KIW-WB",
+            "kind": "city",
+            "city": "Hamilton",
+            "lng": 175.28,
+            "lat": -37.79,
+            "population": 180000,
+            "administrative": true,
+            "ownerCode": "Kiwiland",
+            "controller": ""
+          },
+          {
+            "id": "key-tauranga",
+            "name": "Tauranga",
+            "regionId": "KIW-WB",
+            "kind": "city",
+            "city": "Tauranga",
+            "lng": 176.17,
+            "lat": -37.69,
+            "population": 160000,
+            "administrative": false,
+            "ownerCode": "Kiwiland",
+            "controller": ""
+          }
+        ],
+        "KIW-LN": [
+          {
+            "id": "key-wellington",
+            "name": "Wellington",
+            "regionId": "KIW-LN",
+            "kind": "city",
+            "city": "Wellington",
+            "lng": 174.78,
+            "lat": -41.29,
+            "population": 420000,
+            "administrative": true,
+            "ownerCode": "Kiwiland",
+            "controller": ""
+          }
+        ],
+        "KIW-CS": [
+          {
+            "id": "key-christchurch",
+            "name": "Christchurch",
+            "regionId": "KIW-CS",
+            "kind": "city",
+            "city": "Christchurch",
+            "lng": 172.64,
+            "lat": -43.53,
+            "population": 400000,
+            "administrative": true,
+            "ownerCode": "Kiwiland",
+            "controller": ""
+          }
+        ],
+        "KIW-SL": [
+          {
+            "id": "key-dunedin",
+            "name": "Dunedin",
+            "regionId": "KIW-SL",
+            "kind": "city",
+            "city": "Dunedin",
+            "lng": 170.5,
+            "lat": -45.87,
+            "population": 130000,
+            "administrative": false,
+            "ownerCode": "Kiwiland",
+            "controller": ""
+          }
+        ],
+        "KAG-N": [
+          {
+            "id": "key-driftwood-landing",
+            "name": "Driftwood Landing",
+            "regionId": "KAG-N",
+            "kind": "city",
+            "city": "Driftwood Landing",
+            "lng": 164.6,
+            "lat": -20.7,
+            "population": 160000,
+            "administrative": true,
+            "ownerCode": "Kaguland",
+            "controller": ""
+          }
+        ],
+        "KAG-S": [
+          {
+            "id": "key-reefwatch",
+            "name": "Reefwatch",
+            "regionId": "KAG-S",
+            "kind": "city",
+            "city": "Reefwatch",
+            "lng": 166.1,
+            "lat": -21.85,
+            "population": 60000,
+            "administrative": true,
+            "ownerCode": "Kaguland",
+            "controller": ""
+          }
+        ],
+        "KAG-I": [
+          {
+            "id": "key-port-kagu",
+            "name": "Port Kagu",
+            "regionId": "KAG-I",
+            "kind": "city",
+            "city": "Port Kagu",
+            "lng": 167.18,
+            "lat": -20.85,
+            "population": 40000,
+            "administrative": true,
+            "ownerCode": "Kaguland",
+            "controller": ""
+          }
+        ]
+      },
+      "supplyRules": {
+        "baseUpkeepPerBattalion": 10,
+        "classUpkeep": {
+          "infantry": 1,
+          "irregular": 0.8,
+          "armour": 1.6,
+          "mechanized": 1.5,
+          "artillery": 1.2,
+          "garrison": 0.5
+        },
+        "airWingUpkeepPerDay": 10,
+        "cityYieldBase": 25,
+        "cityYieldPopulationDivisor": 50000,
+        "flatCityYield": null,
+        "facilityYields": {
+          "factory": 20,
+          "power": 10,
+          "onshore_rig": 15,
+          "offshore_rig": 15,
+          "metal_mine": 5,
+          "rare_mine": 5
+        },
+        "startingStockMultiplier": 3,
+        "readinessStart": 100,
+        "readinessRecoveryPerDay": 10,
+        "readinessShortfallPerDay": 40,
+        "combatIneffectiveAtOrBelow": 60,
+        "zeroReadinessAttritionPerDay": 1,
+        "manpowerPopulationDivisor": 100,
+        "raisingCostPerBattalion": 1000,
+        "version": 1,
+        "startingStockOverrides": {},
+        "startingManpowerOverrides": {}
+      },
+      "report": {
+        "rules": {
+          "version": 1,
+          "startingStockMultiplier": 3,
+          "flatCityYield": null,
+          "startingStockOverrides": {},
+          "startingManpowerOverrides": {}
+        },
+        "control": {
+          "EMU-WA": {
+            "controller": "Emutopia",
+            "contested": false
+          },
+          "EMU-NT": {
+            "controller": "Emutopia",
+            "contested": false
+          },
+          "EMU-SA": {
+            "controller": "Emutopia",
+            "contested": false
+          },
+          "EMU-QLD": {
+            "controller": "Emutopia",
+            "contested": false
+          },
+          "CSW-NE": {
+            "controller": "Cassowary Rebels",
+            "contested": false
+          },
+          "EMU-NSW": {
+            "controller": "Emutopia",
+            "contested": false
+          },
+          "EMU-VIC": {
+            "controller": "Emutopia",
+            "contested": false
+          },
+          "EMU-TAS": {
+            "controller": "Emutopia",
+            "contested": false
+          },
+          "KIW-NA": {
+            "controller": "Kiwiland",
+            "contested": false
+          },
+          "KIW-WB": {
+            "controller": "Kiwiland",
+            "contested": false
+          },
+          "KIW-LN": {
+            "controller": "Kiwiland",
+            "contested": false
+          },
+          "KIW-CS": {
+            "controller": "Kiwiland",
+            "contested": false
+          },
+          "KIW-SL": {
+            "controller": "Kiwiland",
+            "contested": false
+          },
+          "KAG-N": {
+            "controller": "Kaguland",
+            "contested": false
+          },
+          "KAG-S": {
+            "controller": "Kaguland",
+            "contested": false
+          },
+          "KAG-I": {
+            "controller": "Kaguland",
+            "contested": false
+          }
+        },
+        "keys": [
+          {
+            "id": "key-perth",
+            "name": "Perth",
+            "regionId": "EMU-WA",
+            "kind": "city",
+            "city": "Perth",
+            "lng": 115.86,
+            "lat": -31.95,
+            "population": 2100000,
+            "administrative": true,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-darwin",
+            "name": "Darwin",
+            "regionId": "EMU-NT",
+            "kind": "city",
+            "city": "Darwin",
+            "lng": 130.87,
+            "lat": -12.46,
+            "population": 150000,
+            "administrative": true,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-adelaide",
+            "name": "Adelaide",
+            "regionId": "EMU-SA",
+            "kind": "city",
+            "city": "Adelaide",
+            "lng": 138.6,
+            "lat": -34.93,
+            "population": 1350000,
+            "administrative": true,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-brisbane",
+            "name": "Brisbane",
+            "regionId": "EMU-QLD",
+            "kind": "city",
+            "city": "Brisbane",
+            "lng": 153.03,
+            "lat": -27.47,
+            "population": 2500000,
+            "administrative": true,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-cairns",
+            "name": "Cairns",
+            "regionId": "CSW-NE",
+            "kind": "city",
+            "city": "Cairns",
+            "lng": 145.77,
+            "lat": -16.92,
+            "population": 170000,
+            "administrative": true,
+            "ownerCode": "Cassowary Rebels"
+          },
+          {
+            "id": "key-townsville",
+            "name": "Townsville",
+            "regionId": "CSW-NE",
+            "kind": "city",
+            "city": "Townsville",
+            "lng": 146.82,
+            "lat": -19.26,
+            "population": 195000,
+            "administrative": false,
+            "ownerCode": "Cassowary Rebels"
+          },
+          {
+            "id": "key-sydney",
+            "name": "Sydney",
+            "regionId": "EMU-NSW",
+            "kind": "city",
+            "city": "Sydney",
+            "lng": 151.21,
+            "lat": -33.87,
+            "population": 5300000,
+            "administrative": false,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-canberra",
+            "name": "Canberra",
+            "regionId": "EMU-NSW",
+            "kind": "city",
+            "city": "Canberra",
+            "lng": 149.13,
+            "lat": -35.28,
+            "population": 450000,
+            "administrative": true,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-melbourne",
+            "name": "Melbourne",
+            "regionId": "EMU-VIC",
+            "kind": "city",
+            "city": "Melbourne",
+            "lng": 144.96,
+            "lat": -37.81,
+            "population": 5000000,
+            "administrative": false,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-hobart",
+            "name": "Hobart",
+            "regionId": "EMU-TAS",
+            "kind": "city",
+            "city": "Hobart",
+            "lng": 147.33,
+            "lat": -42.88,
+            "population": 250000,
+            "administrative": false,
+            "ownerCode": "Emutopia"
+          },
+          {
+            "id": "key-auckland",
+            "name": "Auckland",
+            "regionId": "KIW-NA",
+            "kind": "city",
+            "city": "Auckland",
+            "lng": 174.76,
+            "lat": -36.85,
+            "population": 1650000,
+            "administrative": true,
+            "ownerCode": "Kiwiland"
+          },
+          {
+            "id": "key-hamilton",
+            "name": "Hamilton",
+            "regionId": "KIW-WB",
+            "kind": "city",
+            "city": "Hamilton",
+            "lng": 175.28,
+            "lat": -37.79,
+            "population": 180000,
+            "administrative": true,
+            "ownerCode": "Kiwiland"
+          },
+          {
+            "id": "key-tauranga",
+            "name": "Tauranga",
+            "regionId": "KIW-WB",
+            "kind": "city",
+            "city": "Tauranga",
+            "lng": 176.17,
+            "lat": -37.69,
+            "population": 160000,
+            "administrative": false,
+            "ownerCode": "Kiwiland"
+          },
+          {
+            "id": "key-wellington",
+            "name": "Wellington",
+            "regionId": "KIW-LN",
+            "kind": "city",
+            "city": "Wellington",
+            "lng": 174.78,
+            "lat": -41.29,
+            "population": 420000,
+            "administrative": true,
+            "ownerCode": "Kiwiland"
+          },
+          {
+            "id": "key-christchurch",
+            "name": "Christchurch",
+            "regionId": "KIW-CS",
+            "kind": "city",
+            "city": "Christchurch",
+            "lng": 172.64,
+            "lat": -43.53,
+            "population": 400000,
+            "administrative": true,
+            "ownerCode": "Kiwiland"
+          },
+          {
+            "id": "key-dunedin",
+            "name": "Dunedin",
+            "regionId": "KIW-SL",
+            "kind": "city",
+            "city": "Dunedin",
+            "lng": 170.5,
+            "lat": -45.87,
+            "population": 130000,
+            "administrative": false,
+            "ownerCode": "Kiwiland"
+          },
+          {
+            "id": "key-driftwood-landing",
+            "name": "Driftwood Landing",
+            "regionId": "KAG-N",
+            "kind": "city",
+            "city": "Driftwood Landing",
+            "lng": 164.6,
+            "lat": -20.7,
+            "population": 160000,
+            "administrative": true,
+            "ownerCode": "Kaguland"
+          },
+          {
+            "id": "key-reefwatch",
+            "name": "Reefwatch",
+            "regionId": "KAG-S",
+            "kind": "city",
+            "city": "Reefwatch",
+            "lng": 166.1,
+            "lat": -21.85,
+            "population": 60000,
+            "administrative": true,
+            "ownerCode": "Kaguland"
+          },
+          {
+            "id": "key-port-kagu",
+            "name": "Port Kagu",
+            "regionId": "KAG-I",
+            "kind": "city",
+            "city": "Port Kagu",
+            "lng": 167.18,
+            "lat": -20.85,
+            "population": 40000,
+            "administrative": true,
+            "ownerCode": "Kaguland"
+          }
+        ],
+        "polities": {
+          "Emutopia": {
+            "cityCount": 8,
+            "cities": [
+              {
+                "id": "key-perth",
+                "name": "Perth",
+                "regionId": "EMU-WA",
+                "population": 2100000,
+                "yield": 67
+              },
+              {
+                "id": "key-darwin",
+                "name": "Darwin",
+                "regionId": "EMU-NT",
+                "population": 150000,
+                "yield": 28
+              },
+              {
+                "id": "key-adelaide",
+                "name": "Adelaide",
+                "regionId": "EMU-SA",
+                "population": 1350000,
+                "yield": 52
+              },
+              {
+                "id": "key-brisbane",
+                "name": "Brisbane",
+                "regionId": "EMU-QLD",
+                "population": 2500000,
+                "yield": 75
+              },
+              {
+                "id": "key-sydney",
+                "name": "Sydney",
+                "regionId": "EMU-NSW",
+                "population": 5300000,
+                "yield": 131
+              },
+              {
+                "id": "key-canberra",
+                "name": "Canberra",
+                "regionId": "EMU-NSW",
+                "population": 450000,
+                "yield": 34
+              },
+              {
+                "id": "key-melbourne",
+                "name": "Melbourne",
+                "regionId": "EMU-VIC",
+                "population": 5000000,
+                "yield": 125
+              },
+              {
+                "id": "key-hobart",
+                "name": "Hobart",
+                "regionId": "EMU-TAS",
+                "population": 250000,
+                "yield": 30
+              }
+            ],
+            "cityYield": 542,
+            "facilityCount": 19,
+            "facilities": [
+              {
+                "tokenId": "emu-power-wa",
+                "type": "power",
+                "regionId": "EMU-WA",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-metal-wa",
+                "type": "metal_mine",
+                "regionId": "EMU-WA",
+                "owner": "Emutopia",
+                "yield": 5
+              },
+              {
+                "tokenId": "emu-rig-wa",
+                "type": "onshore_rig",
+                "regionId": "EMU-WA",
+                "owner": "Emutopia",
+                "yield": 15
+              },
+              {
+                "tokenId": "emu-power-nt",
+                "type": "power",
+                "regionId": "EMU-NT",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-rare-nt",
+                "type": "rare_mine",
+                "regionId": "EMU-NT",
+                "owner": "Emutopia",
+                "yield": 5
+              },
+              {
+                "tokenId": "emu-power-sa",
+                "type": "power",
+                "regionId": "EMU-SA",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-metal-sa",
+                "type": "metal_mine",
+                "regionId": "EMU-SA",
+                "owner": "Emutopia",
+                "yield": 5
+              },
+              {
+                "tokenId": "emu-rig-sa",
+                "type": "onshore_rig",
+                "regionId": "EMU-SA",
+                "owner": "Emutopia",
+                "yield": 15
+              },
+              {
+                "tokenId": "emu-power-qld",
+                "type": "power",
+                "regionId": "EMU-QLD",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-factory-qld",
+                "type": "factory",
+                "regionId": "EMU-QLD",
+                "owner": "Emutopia",
+                "yield": 20
+              },
+              {
+                "tokenId": "emu-metal-qld",
+                "type": "metal_mine",
+                "regionId": "EMU-QLD",
+                "owner": "Emutopia",
+                "yield": 5
+              },
+              {
+                "tokenId": "emu-offshore-rig-qld",
+                "type": "offshore_rig",
+                "regionId": "EMU-QLD",
+                "owner": "Emutopia",
+                "yield": 15
+              },
+              {
+                "tokenId": "emu-power-nsw",
+                "type": "power",
+                "regionId": "EMU-NSW",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-power-canberra",
+                "type": "power",
+                "regionId": "EMU-NSW",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-factory-nsw",
+                "type": "factory",
+                "regionId": "EMU-NSW",
+                "owner": "Emutopia",
+                "yield": 20
+              },
+              {
+                "tokenId": "emu-power-vic",
+                "type": "power",
+                "regionId": "EMU-VIC",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-factory-vic",
+                "type": "factory",
+                "regionId": "EMU-VIC",
+                "owner": "Emutopia",
+                "yield": 20
+              },
+              {
+                "tokenId": "emu-power-tas",
+                "type": "power",
+                "regionId": "EMU-TAS",
+                "owner": "Emutopia",
+                "yield": 10
+              },
+              {
+                "tokenId": "emu-metal-tas",
+                "type": "metal_mine",
+                "regionId": "EMU-TAS",
+                "owner": "Emutopia",
+                "yield": 5
+              }
+            ],
+            "facilityByType": {
+              "power": 8,
+              "metal_mine": 4,
+              "onshore_rig": 2,
+              "rare_mine": 1,
+              "factory": 3,
+              "offshore_rig": 1
+            },
+            "facilityYield": 210,
+            "dailyYield": 752,
+            "units": [
+              {
+                "id": "emu-1st-cassowary-guards",
+                "name": "1st Cassowary Guards",
+                "type": "infantry",
+                "echelon": "brigade",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 30
+              },
+              {
+                "id": "emu-canberra-capital-guards",
+                "name": "Canberra Capital Guards",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 10
+              },
+              {
+                "id": "emu-sunward-armoured",
+                "name": "Sunward Armoured Group",
+                "type": "armor",
+                "echelon": "brigade",
+                "maneuverClass": "armour",
+                "strength": 100,
+                "upkeep": 48
+              },
+              {
+                "id": "emu-coral-sea-fleet",
+                "name": "Coral Sea Fleet",
+                "type": "naval",
+                "echelon": null,
+                "maneuverClass": null,
+                "strength": 100,
+                "upkeep": 0
+              }
+            ],
+            "upkeep": 88,
+            "population": 17100000,
+            "manpowerContribution": 171000,
+            "manpowerOverride": null,
+            "manpower": 171000,
+            "stockDerived": 2256,
+            "stockOverride": null,
+            "stock": 2256,
+            "cap": 2256,
+            "net": 664
+          },
+          "Kiwiland": {
+            "cityCount": 6,
+            "cities": [
+              {
+                "id": "key-auckland",
+                "name": "Auckland",
+                "regionId": "KIW-NA",
+                "population": 1650000,
+                "yield": 58
+              },
+              {
+                "id": "key-hamilton",
+                "name": "Hamilton",
+                "regionId": "KIW-WB",
+                "population": 180000,
+                "yield": 28.6
+              },
+              {
+                "id": "key-tauranga",
+                "name": "Tauranga",
+                "regionId": "KIW-WB",
+                "population": 160000,
+                "yield": 28.2
+              },
+              {
+                "id": "key-wellington",
+                "name": "Wellington",
+                "regionId": "KIW-LN",
+                "population": 420000,
+                "yield": 33.4
+              },
+              {
+                "id": "key-christchurch",
+                "name": "Christchurch",
+                "regionId": "KIW-CS",
+                "population": 400000,
+                "yield": 33
+              },
+              {
+                "id": "key-dunedin",
+                "name": "Dunedin",
+                "regionId": "KIW-SL",
+                "population": 130000,
+                "yield": 27.6
+              }
+            ],
+            "cityYield": 209,
+            "facilityCount": 8,
+            "facilities": [
+              {
+                "tokenId": "kiw-power-na",
+                "type": "power",
+                "regionId": "KIW-NA",
+                "owner": "Kiwiland",
+                "yield": 10
+              },
+              {
+                "tokenId": "kiw-factory-na",
+                "type": "factory",
+                "regionId": "KIW-NA",
+                "owner": "Kiwiland",
+                "yield": 20
+              },
+              {
+                "tokenId": "kiw-power-wb",
+                "type": "power",
+                "regionId": "KIW-WB",
+                "owner": "Kiwiland",
+                "yield": 10
+              },
+              {
+                "tokenId": "kiw-metal-wb",
+                "type": "metal_mine",
+                "regionId": "KIW-WB",
+                "owner": "Kiwiland",
+                "yield": 5
+              },
+              {
+                "tokenId": "kiw-rig-ln",
+                "type": "onshore_rig",
+                "regionId": "KIW-LN",
+                "owner": "Kiwiland",
+                "yield": 15
+              },
+              {
+                "tokenId": "kiw-power-cs",
+                "type": "power",
+                "regionId": "KIW-CS",
+                "owner": "Kiwiland",
+                "yield": 10
+              },
+              {
+                "tokenId": "kiw-factory-cs",
+                "type": "factory",
+                "regionId": "KIW-CS",
+                "owner": "Kiwiland",
+                "yield": 20
+              },
+              {
+                "tokenId": "kiw-rare-sl",
+                "type": "rare_mine",
+                "regionId": "KIW-SL",
+                "owner": "Kiwiland",
+                "yield": 5
+              }
+            ],
+            "facilityByType": {
+              "power": 3,
+              "factory": 2,
+              "metal_mine": 1,
+              "onshore_rig": 1,
+              "rare_mine": 1
+            },
+            "facilityYield": 95,
+            "dailyYield": 304,
+            "units": [
+              {
+                "id": "kiw-auckland-rifles",
+                "name": "Auckland Rifles",
+                "type": "infantry",
+                "echelon": "brigade",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 30
+              },
+              {
+                "id": "kiw-wellington-city-rifles",
+                "name": "Wellington City Rifles",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 10
+              },
+              {
+                "id": "kiw-wellington-guards",
+                "name": "Wellington Guards",
+                "type": "garrison",
+                "echelon": "battalion",
+                "maneuverClass": "garrison",
+                "strength": 100,
+                "upkeep": 5
+              },
+              {
+                "id": "kiw-southern-air-wing",
+                "name": "Southern Air Wing",
+                "type": "air",
+                "echelon": null,
+                "maneuverClass": "air",
+                "strength": 100,
+                "upkeep": 10
+              }
+            ],
+            "upkeep": 55,
+            "population": 2940000,
+            "manpowerContribution": 29400,
+            "manpowerOverride": null,
+            "manpower": 29400,
+            "stockDerived": 912,
+            "stockOverride": null,
+            "stock": 912,
+            "cap": 912,
+            "net": 249
+          },
+          "Kaguland": {
+            "cityCount": 3,
+            "cities": [
+              {
+                "id": "key-driftwood-landing",
+                "name": "Driftwood Landing",
+                "regionId": "KAG-N",
+                "population": 160000,
+                "yield": 28.2
+              },
+              {
+                "id": "key-reefwatch",
+                "name": "Reefwatch",
+                "regionId": "KAG-S",
+                "population": 60000,
+                "yield": 26.2
+              },
+              {
+                "id": "key-port-kagu",
+                "name": "Port Kagu",
+                "regionId": "KAG-I",
+                "population": 40000,
+                "yield": 25.8
+              }
+            ],
+            "cityYield": 80,
+            "facilityCount": 3,
+            "facilities": [
+              {
+                "tokenId": "kag-factory-n",
+                "type": "factory",
+                "regionId": "KAG-N",
+                "owner": "Kaguland",
+                "yield": 20
+              },
+              {
+                "tokenId": "kag-power-s",
+                "type": "power",
+                "regionId": "KAG-S",
+                "owner": "Kaguland",
+                "yield": 10
+              },
+              {
+                "tokenId": "kag-offshore-rig-i",
+                "type": "offshore_rig",
+                "regionId": "KAG-I",
+                "owner": "Kaguland",
+                "yield": 15
+              }
+            ],
+            "facilityByType": {
+              "factory": 1,
+              "power": 1,
+              "offshore_rig": 1
+            },
+            "facilityYield": 45,
+            "dailyYield": 125,
+            "units": [
+              {
+                "id": "kag-driftwood-volunteers",
+                "name": "Driftwood Volunteers",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "infantry",
+                "strength": 100,
+                "upkeep": 10
+              },
+              {
+                "id": "kag-kagu-home-guard",
+                "name": "Kagu Home Guard",
+                "type": "garrison",
+                "echelon": "battalion",
+                "maneuverClass": "garrison",
+                "strength": 100,
+                "upkeep": 5
+              }
+            ],
+            "upkeep": 15,
+            "population": 260000,
+            "manpowerContribution": 2600,
+            "manpowerOverride": null,
+            "manpower": 2600,
+            "stockDerived": 375,
+            "stockOverride": null,
+            "stock": 375,
+            "cap": 375,
+            "net": 110
+          },
+          "Cassowary Rebels": {
+            "cityCount": 2,
+            "cities": [
+              {
+                "id": "key-cairns",
+                "name": "Cairns",
+                "regionId": "CSW-NE",
+                "population": 170000,
+                "yield": 28.4
+              },
+              {
+                "id": "key-townsville",
+                "name": "Townsville",
+                "regionId": "CSW-NE",
+                "population": 195000,
+                "yield": 28.9
+              }
+            ],
+            "cityYield": 57,
+            "facilityCount": 2,
+            "facilities": [
+              {
+                "tokenId": "csw-power-cairns",
+                "type": "power",
+                "regionId": "CSW-NE",
+                "owner": "Cassowary Rebels",
+                "yield": 10
+              },
+              {
+                "tokenId": "csw-factory-townsville",
+                "type": "factory",
+                "regionId": "CSW-NE",
+                "owner": "Cassowary Rebels",
+                "yield": 20
+              }
+            ],
+            "facilityByType": {
+              "power": 1,
+              "factory": 1
+            },
+            "facilityYield": 30,
+            "dailyYield": 87,
+            "units": [
+              {
+                "id": "csw-cairns-guards",
+                "name": "Cairns People's Guards",
+                "type": "infantry",
+                "echelon": "battalion",
+                "maneuverClass": "irregular",
+                "strength": 100,
+                "upkeep": 8
+              }
+            ],
+            "upkeep": 8,
+            "population": 365000,
+            "manpowerContribution": 3650,
+            "manpowerOverride": null,
+            "manpower": 3650,
+            "stockDerived": 261,
+            "stockOverride": null,
+            "stock": 261,
+            "cap": 261,
+            "net": 79
+          }
+        }
+      }
+    }
+  },
   "isolated": {
     "dataDir": "C:\\Python\\Open Megalomania\\analysis\\emutopia-verify-data",
     "port": 3030,
@@ -3620,6 +7578,9 @@
         "country-live-polity-point-label-source",
         "country-point-label-source",
         "markers-source",
+        "operational-zoc-source",
+        "operational-engage-source",
+        "operational-settlement-source",
         "units-orders-source",
         "units-source",
         "seasons-tint-source",
@@ -3657,6 +7618,14 @@
         "fronts-weather-pattern-c",
         "units-heading",
         "units-station",
+        "operational-zoc-fill",
+        "operational-zoc-line",
+        "operational-engagement-fill",
+        "operational-engagement-zone",
+        "operational-contact-points",
+        "operational-contact-labels",
+        "operational-settlements",
+        "operational-settlement-labels",
         "country-curved-labels",
         "country-line-labels-live-world",
         "country-line-labels-live-detail",
@@ -3718,7 +7687,7 @@
     "engineOnlySkip": {
       "attempted": true,
       "completed": true,
-      "elapsedMs": 1095,
+      "elapsedMs": 1147,
       "gameDate": "2016-01-31",
       "startDate": "2016-01-01",
       "round": 2,
@@ -3796,7 +7765,8 @@
     "Coastal cities whose exact centre falls in the water of the coarse stock polygons (Darwin, Port Kagu, Cairns) and a few coastal ports were moved a few kilometres inland to the nearest interior point; all other cities use their real coordinates. Every site, landmark, city and unit coordinate is distinct and at least 1.5 km apart. The two offshore rigs (QLD Cassowary Shelf Gas, KAG-I Reefwatch Offshore Rig) sit just offshore (about 27 km and 9 km from their bound coast) but are bound to their coastal region id on the marker and token. Every Australian city has at least one starting building within 150 km; the NSW office/welfare/power capacities are split between Sydney and Canberra so the regional totals and first-tick figures stay unchanged.",
     "The two offshore rig markers are intentionally outside all region polygons (just offshore) while carrying regionId EMU-QLD / KAG-I; every other marker, city and unit is inside its region. Port markers (8) all sit inside their regions so MapFacts detects those regions as hasPort. The only cross-country land border is the Cassowary Rebels' front with Emutopia along the North-East Australia–Northern Territory and North-East Australia–Queensland borders.",
     "UI evidence was captured against the dist/ build present at verification time. Re-run `node analysis/emutopia-scenario-build.mjs --ui` after the final UI build to refresh the UI evidence.",
-    "The isolated verification starts from a fresh data dir copied from server/data minus ai-secrets.json, logs, agent and games; it never touches the live save or ports 3000/3021. The offline first-tick check and the headless UI skip are independent: the offline check runs on a copy of the game world, while the UI skip commits to the isolated game (games/emutopia-session) through the real runtime APIs."
+    "The isolated verification starts from a fresh data dir copied from server/data minus ai-secrets.json, logs, agent and games; it never touches the live save, the live server on port 3022, analysis/emutopia-data or ports 3000/3021. The offline first-tick check and the headless UI skip are independent: the offline check runs on a copy of the game world, while the UI skip commits to the isolated game (games/emutopia-session) through the real runtime APIs.",
+    "Stage 2 supply registry: all 19 cities are key settlements (one array per region, key-<cityId>, ownerCode from the region owner, administrative flag only for the cities the contract marks admin), and world.supplyRules is { version: 1, startingStockMultiplier: 3 }. Yields (cities 25 + pop/50,000; factory +20, power +10, rig +15, metal/rare mine +5 per controlled token instance), upkeep (naval 0, air 10, land 10 x echelon weight x class upkeep), manpower (pop/100) and starting stock (round(yield x 3)) are recomputed independently by the build script and checked against the contract figures in verification.json under supply; the served game world and the client's normalizeWorldState are checked to carry the same registry."
   ],
   "checks": [
     {
@@ -4012,6 +7982,26 @@
     {
       "name": "ending stocks/demand flows are shortage-free (unmet=0 for every polity/resource)",
       "pass": true
+    },
+    {
+      "name": "key settlements: all 19 cities (8 Emutopia, 6 Kiwiland, 3 Kaguland, 2 Cassowary Rebels) in 16 region arrays; exact ids key-<cityId>, names, populations, regions, ownerCodes, admin flags (13 admin) and city coordinates; identical in bundle, served game world and normalizeWorldState",
+      "pass": true,
+      "detail": "{\"count\":19,\"regions\":16,\"perPolity\":{\"Emutopia\":[\"key-perth@EMU-WA*(2100000)\",\"key-darwin@EMU-NT*(150000)\",\"key-adelaide@EMU-SA*(1350000)\",\"key-brisbane@EMU-QLD*(2500000)\",\"key-sydney@EMU-NSW(5300000)\",\"key-canberra@EMU-NSW*(450000)\",\"key-melbourne@EMU-VIC(5000000)\",\"key-hobart@EMU-TAS(250000)\"],\"Kiwiland\":[\"key-auckland@KIW-NA*(1650000)\",\"key-hamilton@KIW-WB*(180000)\",\"key-tauranga@KIW-WB(160000)\",\"key-wellington@KIW-LN*(420000)\",\"key-christchurch@KIW-CS*(400000)\",\"key-dunedin@KIW-SL(130000)\"],\"Kaguland\":[\"key-driftwood-landing@KAG-N*(160000)\",\"key-reefwatch@KAG-S*(60000)\",\"key-port-kagu@KAG-I*(40000)\"],\"Cassowary Rebels\":[\"key-cairns@CSW-NE*(170000)\",\"key-townsville@CSW-NE(195000)\"]},\"servedMatchesBundle\":true,\"normalizedMatchesBundle\":true,\"coordsMatchCityFeatures\":true,\"ownerMatchesRegion\":true,\"adminCount\":13}"
+    },
+    {
+      "name": "supply rules: world.supplyRules is exactly { version: 1, startingStockMultiplier: 3 } in the bundle and the served game world (the normalized world keeps version 1, multiplier 3, no flat yield and no overrides); starting stocks are 3x daily yield (Emutopia 2256, Kiwiland 912, Kaguland 375, Cassowary Rebels 261), caps equal stocks",
+      "pass": true,
+      "detail": "{\"bundle\":{\"version\":1,\"startingStockMultiplier\":3},\"served\":{\"version\":1,\"startingStockMultiplier\":3},\"normalized\":{\"baseUpkeepPerBattalion\":10,\"classUpkeep\":{\"infantry\":1,\"irregular\":0.8,\"armour\":1.6,\"mechanized\":1.5,\"artillery\":1.2,\"garrison\":0.5},\"airWingUpkeepPerDay\":10,\"cityYieldBase\":25,\"cityYieldPopulationDivisor\":50000,\"flatCityYield\":null,\"facilityYields\":{\"factory\":20,\"power\":10,\"onshore_rig\":15,\"offshore_rig\":15,\"metal_mine\":5,\"rare_mine\":5},\"startingStockMultiplier\":3,\"readinessStart\":100,\"readinessRecoveryPerDay\":10,\"readinessShortfallPerDay\":40,\"combatIneffectiveAtOrBelow\":60,\"zeroReadinessAttritionPerDay\":1,\"manpowerPopulationDivisor\":100,\"raisingCostPerBattalion\":1000,\"version\":1,\"startingStockOverrides\":{},\"startingManpowerOverrides\":{}},\"stock\":{\"Emutopia\":{\"yield\":752,\"stock\":2256,\"cap\":2256,\"expectedStock\":2256},\"Kiwiland\":{\"yield\":304,\"stock\":912,\"cap\":912,\"expectedStock\":912},\"Kaguland\":{\"yield\":125,\"stock\":375,\"cap\":375,\"expectedStock\":375},\"Cassowary Rebels\":{\"yield\":87,\"stock\":261,\"cap\":261,\"expectedStock\":261}}}"
+    },
+    {
+      "name": "computed daily yields and manpower match the contract from the registry and economy definition (and identically on the served + normalized worlds): Emutopia 752 = 542 cities + 210 facilities, Kiwiland 304 = 209 + 95, Kaguland 125 = 80 + 45, Cassowary Rebels 87 = 57 + 30; manpower 171,000 / 29,400 / 2,600 / 3,650",
+      "pass": true,
+      "detail": "{\"Emutopia\":{\"cities\":8,\"cityYield\":542,\"facilities\":19,\"facilityByType\":{\"power\":8,\"metal_mine\":4,\"onshore_rig\":2,\"rare_mine\":1,\"factory\":3,\"offshore_rig\":1},\"facilityYield\":210,\"dailyYield\":752,\"upkeep\":88,\"manpower\":171000,\"expected\":{\"cityCount\":8,\"cityYield\":542,\"facilityCount\":19,\"facilityYield\":210,\"dailyYield\":752,\"upkeep\":88,\"manpower\":171000,\"stock\":2256,\"cap\":2256},\"servedYieldsEqual\":true,\"normalizedYieldsEqual\":true},\"Kiwiland\":{\"cities\":6,\"cityYield\":209,\"facilities\":8,\"facilityByType\":{\"power\":3,\"factory\":2,\"metal_mine\":1,\"onshore_rig\":1,\"rare_mine\":1},\"facilityYield\":95,\"dailyYield\":304,\"upkeep\":55,\"manpower\":29400,\"expected\":{\"cityCount\":6,\"cityYield\":209,\"facilityCount\":8,\"facilityYield\":95,\"dailyYield\":304,\"upkeep\":55,\"manpower\":29400,\"stock\":912,\"cap\":912},\"servedYieldsEqual\":true,\"normalizedYieldsEqual\":true},\"Kaguland\":{\"cities\":3,\"cityYield\":80,\"facilities\":3,\"facilityByType\":{\"factory\":1,\"power\":1,\"offshore_rig\":1},\"facilityYield\":45,\"dailyYield\":125,\"upkeep\":15,\"manpower\":2600,\"expected\":{\"cityCount\":3,\"cityYield\":80,\"facilityCount\":3,\"facilityYield\":45,\"dailyYield\":125,\"upkeep\":15,\"manpower\":2600,\"stock\":375,\"cap\":375},\"servedYieldsEqual\":true,\"normalizedYieldsEqual\":true},\"Cassowary Rebels\":{\"cities\":2,\"cityYield\":57,\"facilities\":2,\"facilityByType\":{\"power\":1,\"factory\":1},\"facilityYield\":30,\"dailyYield\":87,\"upkeep\":8,\"manpower\":3650,\"expected\":{\"cityCount\":2,\"cityYield\":57,\"facilityCount\":2,\"facilityYield\":30,\"dailyYield\":87,\"upkeep\":8,\"manpower\":3650,\"stock\":261,\"cap\":261},\"servedYieldsEqual\":true,\"normalizedYieldsEqual\":true}}"
+    },
+    {
+      "name": "computed daily upkeep matches the contract on the bundle, served and normalized worlds: Emutopia 88, Kiwiland 55 (incl. air wing 10, city rifles 10, Auckland brigade 30, garrison 5), Kaguland 15, Cassowary Rebels 8 (irregular battalion); naval fleets cost 0",
+      "pass": true,
+      "detail": "{\"Emutopia\":{\"upkeep\":88,\"expected\":88,\"units\":[\"emu-1st-cassowary-guards:30\",\"emu-canberra-capital-guards:10\",\"emu-sunward-armoured:48\",\"emu-coral-sea-fleet:0\"]},\"Kiwiland\":{\"upkeep\":55,\"expected\":55,\"units\":[\"kiw-auckland-rifles:30\",\"kiw-wellington-city-rifles:10\",\"kiw-wellington-guards:5\",\"kiw-southern-air-wing:10\"]},\"Kaguland\":{\"upkeep\":15,\"expected\":15,\"units\":[\"kag-driftwood-volunteers:10\",\"kag-kagu-home-guard:5\"]},\"Cassowary Rebels\":{\"upkeep\":8,\"expected\":8,\"units\":[\"csw-cairns-guards:8\"]}}"
     },
     {
       "name": "headless UI: Scenarios lists the scenario, game opens, custom-regions map renders the 16 real Australia/NZ/Kaguland/North-East Australia regions, engine-only 1-month skip completes (2016-01-31, ticks=1, zero console errors)",

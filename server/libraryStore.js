@@ -589,6 +589,11 @@ const TEMPLATE_WORLD_OVERRIDE_KEYS = [
   "fortifications",
   "climateZones",
   "freezingRegions",
+  // Open Megalomania fork: the operational land/supply layer's scenario data.
+  // Runtime pools and engagements (world.supply, world.engagements) are not
+  // inherited. A fresh game starts them on its own clock.
+  "keySettlements",
+  "supplyRules",
 ];
 
 const COLORS_ASSET_CANDIDATES = [

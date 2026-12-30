@@ -20,6 +20,7 @@ import { AI_OVERHAUL_CHROME } from "./aiOverhaulChrome.js";
 import { AIR_RAID_CHROME } from "./airRaidChrome.js";
 import { CHRONICLE_CHROME } from "./chronicleChrome.js";
 import { ESPIONAGE_2_CHROME } from "./espionage2Chrome.js";
+import { FIELD_LINES_CHROME } from "./fieldLinesChrome.js";
 import { MUSIC_CHROME } from "./musicChrome.js";
 import { ROSTRA_CHROME } from "./rostraChrome.js";
 import { SEASONS_CHROME } from "./seasonsChrome.js";
@@ -37,5 +38,6 @@ export const THEMES = Object.freeze({
   warsAndFronts2: { Page: lazy(() => import("./WarsAndFronts2.jsx")), chrome: WARS_AND_FRONTS_2_CHROME },
   seasonsAndWeather: { Page: lazy(() => import("./SeasonsAndWeather.jsx")), chrome: SEASONS_CHROME },
   music: { Page: lazy(() => import("./Music.jsx")), chrome: MUSIC_CHROME },
+  fieldLines: { Page: lazy(() => import("./FieldLines.jsx")), chrome: FIELD_LINES_CHROME },
   chronicle: { Page: lazy(() => import("./Chronicle.jsx")), chrome: CHRONICLE_CHROME },
 });

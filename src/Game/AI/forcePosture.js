@@ -69,6 +69,9 @@ const describeOrder = (unit, order) => {
   if (order.kind === "patrol") {
     return `working a ${Math.round(order.radiusKm)} km station`;
   }
+  if (order.kind === "withdraw") return "withdrawing from contact to safety";
+  if (order.kind === "attack") return `advancing to attack ${norm(order.targetLabel) || "an enemy formation"}`;
+  if (!Number.isFinite(Number(order.toLat)) || !Number.isFinite(Number(order.toLng))) return "";
   const remaining = Math.round(kmOnMap(unit.lat, unit.lng, order.toLat, order.toLng));
   const target = norm(order.targetLabel) || `${order.toLat.toFixed(1)}, ${order.toLng.toFixed(1)}`;
   return `under orders to ${target}, about ${remaining} km still to go`;
