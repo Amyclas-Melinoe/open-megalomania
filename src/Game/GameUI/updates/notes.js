@@ -54,6 +54,27 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Map and region site shortcuts (analysis/map-site-actions.md): Expand /
+    // Retool / Demolish on a site's map card, Construction on an owned region's
+    // card, and a searchable existing-site list grouped by region.
+    id: "2026-12-map-site-actions",
+    kind: "minor",
+    date: "2026-12-30",
+    channel: "beta",
+    banners: [
+      {
+        title: "Work on your sites right from the map",
+        items: [
+          "Selecting a site you own on the map now shows Expand, Retool and Demolish buttons on its card, so you can act on the site you are looking at.",
+          "Those buttons open the Construction panel already set to that site and action; Demolish still asks you to confirm the order before it is queued.",
+          "Own regions now have a Construction button on their card that opens the panel with that region chosen for a new project.",
+          "The existing-site list can be searched by site, type or region and is grouped by region, with a count of the sites shown.",
+          "An occupied site says who holds it and why it cannot be worked; a site already being changed or queued says so instead of showing the buttons.",
+        ],
+      },
+    ],
+  },
+  {
     // War economy (analysis/war-economy-followups.md): real Australia / New
     // Zealand / Kaguland map, onshore + offshore oil rigs feeding the Oil / Gas
     // stockpile, player demolition (no refund), buildings idle while occupied,

@@ -31,8 +31,10 @@ import {
   estimateSiteChange,
   estimateConstructionTicks,
   filterConstructionOrders,
+  filterSitePickerSites,
   finiteNumber,
   formatConstructionNumber,
+  groupSitesByRegion,
   isCoastalRegion,
   isOccupiedProject,
   isOccupiedToken,
@@ -73,8 +75,10 @@ export {
   estimateConstructionTicks,
   expansionCost,
   filterConstructionOrders,
+  filterSitePickerSites,
   finiteNumber,
   formatConstructionNumber,
+  groupSitesByRegion,
   isCoastalRegion,
   isConstructionOrderType,
   isOccupiedProject,
@@ -284,8 +288,8 @@ const Bar = ({ value, tone = "good" }) => {
   );
 };
 
-const Section = ({ title, meta, children }) => (
-  <section style={{ display: "flex", flexDirection: "column", gap: ".38rem", minWidth: 0 }}>
+const Section = ({ title, meta, children, sectionRef }) => (
+  <section ref={sectionRef} style={{ display: "flex", flexDirection: "column", gap: ".38rem", minWidth: 0 }}>
     <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: ".35rem .6rem", flexWrap: "wrap", padding: "0 .1rem" }}>
       <h3 style={{ margin: 0, fontSize: ".66rem", fontWeight: 850, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>{title}</h3>
       {meta}
@@ -535,7 +539,7 @@ const ProjectCard = ({
   );
 };
 
-const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
+const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd, request }) => {
   const isMobile = useIsMobile();
   const [isResizing, setIsResizing] = useState(false);
   const [handleHover, setHandleHover] = useState(false);
@@ -592,11 +596,20 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
   // site's current capacity for retooling, the first other buildable type).
   const [changeSiteId, setChangeSiteId] = useState("");
   const [changeAction, setChangeAction] = useState("expand");
+  // Search over the existing-site picker: matches site name, type, id or region.
+  const [changeSiteSearch, setChangeSiteSearch] = useState("");
   const [changeCapacityDraft, setChangeCapacityDraft] = useState("");
   const [changeTypeDraft, setChangeTypeDraft] = useState("");
   const [changeLabelDraft, setChangeLabelDraft] = useState("");
   const [changeIcDraft, setChangeIcDraft] = useState("");
   const changeIcTouchedRef = useRef(false);
+  // A map card's request (constructionOpen.js) is applied once per nonce; the
+  // scroll waits until the working view (and with it the target section) is on
+  // screen, so opening the lazy drawer for the first time still lands right.
+  const changeSectionRef = useRef(null);
+  const startSectionRef = useRef(null);
+  const appliedRequestRef = useRef(0);
+  const pendingScrollRef = useRef("");
 
   const [feedback, setFeedback] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -749,6 +762,20 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
   const usesRegionSelect = regionStatus === "ready" && regionOptions.length > 0;
   const regionNameOf = useCallback((regionId) => regionNames[String(regionId ?? "").trim()] || String(regionId ?? "").trim(), [regionNames]);
 
+  // Searchable, region-grouped existing-site picker. The selected site is one
+  // of the visible rows: a search that hides it moves the selection to the
+  // first match, and a search with no matches selects nothing (submit off)
+  // until it is cleared.
+  const visibleSites = useMemo(
+    () => filterSitePickerSites(eligibleSites, changeSiteSearch, regionNames),
+    [eligibleSites, changeSiteSearch, regionNames],
+  );
+  const siteGroups = useMemo(
+    () => groupSitesByRegion(visibleSites, regionNames),
+    [visibleSites, regionNames],
+  );
+  const siteSearchEmpty = eligibleSites.length > 0 && visibleSites.length === 0;
+
   const typeLabels = useMemo(() => Object.fromEntries(buildable.map((type) => [type.id, type.label])), [buildable]);
   const projectNames = useMemo(() => Object.fromEntries(constructions.map((project) => [project.id, project.label || project.tokenTypeLabel || project.id])), [constructions]);
   const tokenNames = useMemo(
@@ -801,7 +828,7 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
   // The Expand/Retool form's live figures. The selected site defaults to the
   // first eligible one; retooling hides itself (falls back to Expand) when the
   // site's current type is the only buildable type.
-  const changeSite = eligibleSites.find((site) => site.id === changeSiteId) || eligibleSites[0] || null;
+  const changeSite = visibleSites.find((site) => site.id === changeSiteId) || visibleSites[0] || null;
   const retoolTypes = retoolTypeOptions(changeSite, buildable);
   const changeActionValue = changeAction === "demolish"
     ? "demolish"
@@ -872,6 +899,43 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
           ? "Every site you can work on already has a change or demolition queued."
           : "";
 
+  // Apply a map card's request once per nonce: a site with its action and a
+  // clean change form, or a region for a new project. The request can arrive
+  // while the drawer is mounting for the first time and the world is still
+  // loading, so the state is set at once and the scroll waits for the view.
+  useEffect(() => {
+    if (!open || !request || !Number.isFinite(Number(request.nonce)) || !request.nonce) return;
+    const nonce = Number(request.nonce);
+    if (appliedRequestRef.current === nonce) return;
+    appliedRequestRef.current = nonce;
+    const siteId = String(request.siteId || "").trim();
+    const regionId = String(request.regionId || "").trim();
+    if (siteId) {
+      pendingScrollRef.current = "change";
+      setChangeSiteSearch("");
+      setChangeSiteId(siteId);
+      setChangeAction(request.action === "retool" || request.action === "demolish" ? request.action : "expand");
+      setChangeCapacityDraft("");
+      setChangeTypeDraft("");
+      setChangeLabelDraft("");
+      setChangeIcDraft("");
+      changeIcTouchedRef.current = false;
+    } else if (regionId) {
+      pendingScrollRef.current = "start";
+      setRegionDraft(regionId);
+    }
+  }, [open, request]);
+
+  // Scroll the requested section into view once it is rendered (the drawer's
+  // body is the scroll container). Cleared after one scroll so later state
+  // changes do not jump the panel around.
+  useEffect(() => {
+    if (!open || view !== "construction" || !pendingScrollRef.current) return;
+    const target = pendingScrollRef.current === "start" ? startSectionRef.current : changeSectionRef.current;
+    pendingScrollRef.current = "";
+    if (target && typeof target.scrollIntoView === "function") target.scrollIntoView({ block: "start" });
+  }, [open, view, request, regionValue, eligibleSites.length]);
+
   const runWrite = useCallback(async (mutator, okFeedback, failText) => {
     if (busyRef.current) return false;
     busyRef.current = true;
@@ -926,6 +990,20 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
     );
   }, [runWrite]);
 
+  // Keep the selected site one of the visible rows: a search that hides the
+  // current selection moves it to the first match (resetting the per-site
+  // drafts just as picking another site does), so clearing the search does not
+  // jump back to a site the player had already filtered away from.
+  const handleSiteSearchChange = (value) => {
+    setChangeSiteSearch(value);
+    const nextVisible = filterSitePickerSites(eligibleSites, value, regionNames);
+    if (nextVisible.some((site) => site.id === changeSiteId)) return;
+    setChangeSiteId(nextVisible[0]?.id || "");
+    setChangeCapacityDraft("");
+    setChangeTypeDraft("");
+    setChangeLabelDraft("");
+  };
+
   const handleSubmit = async (event) => {
     if (event && typeof event.preventDefault === "function") event.preventDefault();
     if (busy || !country || !selectedType || !parsed.ok || !worldReady || !modern) return;
@@ -977,6 +1055,13 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
       setChangeCapacityDraft("");
       setChangeTypeDraft("");
       setChangeLabelDraft("");
+      // A queued demolition leaves the picker, so the selection falls to the
+      // next site. Return to the safe default action and a clear search so a
+      // second click cannot demolish that next site by accident.
+      if (changeIsDemolish) {
+        setChangeAction("expand");
+        setChangeSiteSearch("");
+      }
     }
   };
 
@@ -1296,7 +1381,7 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
               })}
             </Section>
 
-            <Section title="Manage an existing site" meta={<span style={sectionMetaStyle}>For sites you already own</span>}>
+            <Section title="Manage an existing site" meta={<span style={sectionMetaStyle}>For sites you already own</span>} sectionRef={changeSectionRef}>
               <form onSubmit={handleSiteChangeSubmit} style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: ".52rem" }} data-construction-change-form="" noValidate>
                 {eligibleSites.length === 0 && (
                   <div role="status" data-construction-change-empty="" style={{ border: "1px solid var(--oh-grey-border, rgba(255,255,255,.1))", borderRadius: "8px", background: "rgba(255,255,255,.03)", padding: ".52rem .58rem" }}>
@@ -1307,6 +1392,28 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                 {occupiedSites.length > 0 && (
                   <div role="status" data-construction-occupied-note="" style={warnNoteStyle}>
                     {occupiedSitesNote(occupiedSites.length)}
+                  </div>
+                )}
+
+                {eligibleSites.length > 0 && (
+                  <div style={fieldStyle}>
+                    <label htmlFor="construction-change-site-search" style={fieldLabelStyle}>Search sites</label>
+                    <input
+                      id="construction-change-site-search"
+                      type="search"
+                      value={changeSiteSearch}
+                      onChange={(event) => handleSiteSearchChange(event.target.value)}
+                      disabled={changeControlsDisabled}
+                      placeholder="Site, type or region"
+                      autoComplete="off"
+                      data-construction-change-site-search=""
+                      style={inputStyle}
+                    />
+                    <div data-construction-change-site-count="" aria-live="polite" style={sublineStyle}>
+                      {changeSiteSearch.trim()
+                        ? `Showing ${num(visibleSites.length)} of ${num(eligibleSites.length)} sites`
+                        : `${num(eligibleSites.length)} ${eligibleSites.length === 1 ? "site" : "sites"} grouped by region`}
+                    </div>
                   </div>
                 )}
 
@@ -1327,12 +1434,23 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                   >
                     {eligibleSites.length === 0 ? (
                       <option value="">No selectable sites</option>
-                    ) : eligibleSites.map((site) => (
-                      <option key={site.id} value={site.id} data-no-translate>
-                        {`${site.label} — ${site.typeLabel} · capacity ${num(site.capacity)} · ${regionNameOf(site.region)}`}
-                      </option>
+                    ) : siteSearchEmpty ? (
+                      <option value="">No sites match your search</option>
+                    ) : siteGroups.map((group) => (
+                      <optgroup key={group.regionId || group.label} label={group.label} data-no-translate>
+                        {group.sites.map((site) => (
+                          <option key={site.id} value={site.id} data-no-translate>
+                            {`${site.label} — ${site.typeLabel} · capacity ${num(site.capacity)}`}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
+                  {siteSearchEmpty && (
+                    <div role="status" data-construction-change-site-empty="" style={sublineStyle}>
+                      No sites match your search. Clear it to see every site.
+                    </div>
+                  )}
                   {eligibleSites.length > 0 && changeParsed.errors.site && (
                     <div role="alert" style={errorNoteStyle}>{changeParsed.errors.site}</div>
                   )}
@@ -1573,7 +1691,7 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
               </form>
             </Section>
 
-            <Section title="Start a construction project" meta={<span style={sectionMetaStyle}>Costs and time shown before you order</span>}>
+            <Section title="Start a construction project" meta={<span style={sectionMetaStyle}>Costs and time shown before you order</span>} sectionRef={startSectionRef}>
               <form onSubmit={handleSubmit} style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: ".52rem" }} data-construction-form="" noValidate>
                 <div style={fieldStyle}>
                   <label htmlFor="construction-site-type" style={fieldLabelStyle}>Site type</label>

@@ -1275,10 +1275,10 @@ test("the Industry notice sits at the top and tells players what changed", () =>
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-industry-orders");
   assert.ok(notice, "the notice entry exists");
   const noticeIndex = NOTICE_UPDATES.findIndex((update) => update.id === "2026-12-industry-orders");
-  assert.ok(noticeIndex >= 0 && noticeIndex <= 1, "only a newer update notice sits above it");
+  assert.ok(noticeIndex >= 0 && noticeIndex <= 2, "only newer update notices sit above it");
   assert.ok(
-    NOTICE_UPDATES.slice(0, noticeIndex).every((update) => update.id === "2026-12-war-economy"),
-    "the war economy notice is the only newer one",
+    NOTICE_UPDATES.slice(0, noticeIndex).every((update) => ["2026-12-map-site-actions", "2026-12-war-economy"].includes(update.id)),
+    "the map-site-actions and war-economy notices are the only newer ones",
   );
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");

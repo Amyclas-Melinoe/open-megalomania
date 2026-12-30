@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useMap } from "react-map-gl/maplibre";
 import { getWorldStateSnapshot, useWorldState } from "../Map/useWorldState.js";
 import { getPlayerCode, setInteractionMode } from "../Map/unitsController.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { approximateMark, canSettleStructure, saveSettledStructure } from "../../runtime/structurePlacement.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 import { useCountryDisplayName } from "../../runtime/polityNames.js";
@@ -15,6 +16,8 @@ import { dismissUnitPopup } from "./Units.jsx";
 import { isSameFeatureSelection, useCardScreenPos } from "./mapCards.js";
 import { useEventsById } from "./eventLookup.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { resolveSiteActions } from "./siteActions.js";
+import { requestConstructionFocus } from "../GameUI/constructionOpen.js";
 
 let _setSelection = null;
 let _currentSelection = null;
@@ -173,6 +176,9 @@ const FeaturePopup = () => {
   const [dismissing, setDismissing] = useState(false);
   const { current: map } = useMap();
   const { markers, economy, economyDefinition } = useWorldState();
+  // The player's country from the live game record, kept reactive so the site
+  // buttons appear as soon as the game is read (and follow a change of player).
+  const playerCountry = useRuntimeState("game", (game) => String(game?.country || ""));
 
   _setSelection = (value) => {
     _currentSelection = value;
@@ -191,6 +197,17 @@ const FeaturePopup = () => {
   const liveMarker = selection?.source === "marker"
     ? markers.find((marker) => marker.id === selection.id) ?? (selection.synthetic ? selection : null)
     : null;
+
+  // Expand / Retool / Demolish for an owned, live economy site. Null for cities
+  // and for landmarks, so those cards render unchanged.
+  const siteActions = resolveSiteActions({
+    marker: liveMarker,
+    economy,
+    definition: economyDefinition,
+    player: playerCountry || getPlayerCode(),
+    world: getWorldStateSnapshot(),
+  });
+  const siteOccupied = siteActions?.occupied === true;
 
   useEffect(() => {
     if (selection?.source === "marker" && !liveMarker) _dismiss?.();
@@ -232,7 +249,7 @@ const FeaturePopup = () => {
   }, [dismissing, asSheet, screenPos]);
 
   // Hook order must not depend on the selection — called before any return.
-  const ownerName = useCountryDisplayName(liveMarker?.ownerCode || selection?.ownerCode || "");
+  const ownerName = useCountryDisplayName(siteActions?.owner || liveMarker?.ownerCode || selection?.ownerCode || "");
   // The last two events that built or changed a structure, newest first, read
   // through the cache the unit card shares (eventLookup.js).
   const sourceEvents = useEventsById(
@@ -267,6 +284,10 @@ const FeaturePopup = () => {
     : titleCase(feature.kind || "Landmark");
   const population = Number(feature.population);
   const statusMeta = markerStatusMeta(feature.status);
+  // A bound site under enemy occupation stays Active in world.markers; the
+  // ledger token knows better, so the card says Occupied until liberated.
+  const statusLabel = siteOccupied ? "Occupied" : statusMeta.label;
+  const statusColor = siteOccupied ? "#fbbf24" : statusMeta.color;
 
   // An economy site's binding: the type label comes from the scenario's
   // definition (or the binding's own label), and capacity/reserve from the live
@@ -283,7 +304,7 @@ const FeaturePopup = () => {
       : economy.tokens[economyBinding.tokenId])
     : null;
   const bindingType = economyBinding
-    ? (economyBinding.label || economyType?.label || economyBinding.type || "")
+    ? (economyType?.label || economyBinding.label || economyBinding.type || "")
     : "";
   const bindingCapacity = economyBinding
     ? finiteNumber(economyToken?.capacity ?? economyBinding.capacity)
@@ -303,6 +324,14 @@ const FeaturePopup = () => {
     onRegionSelected(hostRegion);
   };
 
+  // A site shortcut closes the card and opens the Construction drawer on the
+  // same site and action (GameUI/constructionOpen.js → main.jsx → drawer).
+  const openSiteAction = (action) => {
+    if (!siteActions?.available) return;
+    const request = requestConstructionFocus({ siteId: siteActions.siteId, action });
+    if (request) _dismiss?.();
+  };
+
   return createPortal(
     <div
       key={animKey}
@@ -314,7 +343,10 @@ const FeaturePopup = () => {
           top: screenPos.y - 14,
           width: `${POPUP_WIDTH}px`,
         }),
-        zIndex: 21,
+        // Above the phone's HUD dock (9997) so a bottom sheet's action buttons
+        // and details are never drawn under the dock icons; below Search (9999)
+        // and the full-screen drawers (10040).
+        zIndex: asSheet ? 9998 : 21,
         pointerEvents: dismissing ? "none" : "auto",
         animation: dismissing
           ? `${asSheet ? "featureSheetFadeOut" : "featurePopupFadeOut"} 0.18s cubic-bezier(0.4, 0, 1, 1) both`
@@ -347,16 +379,16 @@ const FeaturePopup = () => {
               </span>
               {!isCity ? (
                 <span style={{
-                  border: `1px solid ${statusMeta.color}55`,
+                  border: `1px solid ${statusColor}55`,
                   borderRadius: "999px",
-                  color: statusMeta.color,
+                  color: statusColor,
                   fontSize: "9px",
                   fontWeight: 800,
                   letterSpacing: "0.04em",
                   padding: "1px 5px",
                   textTransform: "uppercase",
                 }}>
-                  {statusMeta.label}
+                  {statusLabel}
                 </span>
               ) : null}
             </div>
@@ -387,7 +419,7 @@ const FeaturePopup = () => {
           {Number.isFinite(population) && population > 0 ? (
             <DetailRow label="Population" value={population.toLocaleString()} />
           ) : null}
-          {!isCity ? <DetailRow label="Status" value={statusMeta.label} /> : null}
+          {!isCity ? <DetailRow label="Status" value={statusLabel} /> : null}
           {economyBinding && bindingType ? <DetailRow label="Type" value={bindingType} /> : null}
           {bindingCapacity !== null ? <DetailRow label="Capacity" value={bindingCapacity.toLocaleString()} /> : null}
           {bindingReserve !== null ? <DetailRow label="Reserve" value={bindingReserve.toLocaleString()} /> : null}
@@ -431,6 +463,40 @@ const FeaturePopup = () => {
           {feature.note ? (
             <div style={{ marginTop: "8px", fontSize: "11px", lineHeight: 1.45, color: "rgba(255,255,255,0.75)" }}>
               {feature.note}
+            </div>
+          ) : null}
+          {siteActions && siteActions.available ? (
+            <div data-feature-site-actions="" style={{ marginTop: "9px", paddingTop: "8px", borderTop: "1px solid rgba(255,255,255,0.12)" }}>
+              <div style={{ fontSize: "9px", fontWeight: 800, letterSpacing: "0.07em", textTransform: "uppercase", color: "rgba(255,255,255,0.45)", marginBottom: "5px" }}>
+                Site actions
+              </div>
+              <div style={{ display: "flex", gap: "5px" }}>
+                {siteActions.actions.map((action) => (
+                  <button
+                    key={action}
+                    type="button"
+                    className="oh-tap"
+                    data-feature-site-action={action}
+                    onClick={() => openSiteAction(action)}
+                    style={{
+                      ...settleButton,
+                      ...(action === "demolish" ? { borderColor: "rgba(248,113,113,0.42)", background: "rgba(239,68,68,0.12)", color: "#fca5a5" } : null),
+                    }}
+                  >
+                    {action === "expand" ? "Expand" : action === "retool" ? "Retool" : "Demolish"}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {siteActions && siteActions.owned && siteActions.reason === "occupied" ? (
+            <div data-feature-site-note="occupied" role="status" style={{ marginTop: "8px", fontSize: "11px", lineHeight: 1.45, color: "#fbbf24" }}>
+              {`Occupied by ${siteActions.occupiedBy || "another power"} — this site can't be worked until it is liberated.`}
+            </div>
+          ) : null}
+          {siteActions && siteActions.owned && siteActions.reason === "busy" ? (
+            <div data-feature-site-note="busy" role="status" style={{ marginTop: "8px", fontSize: "11px", lineHeight: 1.45, color: "rgba(255,255,255,0.72)" }}>
+              Work or a change order is already under way on this site.
             </div>
           ) : null}
           {!isCity && approximate ? (

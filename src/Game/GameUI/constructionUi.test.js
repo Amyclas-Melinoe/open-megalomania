@@ -47,8 +47,10 @@ import {
   estimateConstructionTicks,
   expansionCost,
   filterConstructionOrders,
+  filterSitePickerSites,
   finiteNumber,
   formatConstructionNumber,
+  groupSitesByRegion,
   isCoastalRegion,
   isConstructionOrderType,
   isOccupiedProject,
@@ -1247,6 +1249,10 @@ test("the Construction panel reads the projection and writes only through mutate
   assert.match(construction, /data-construction-change-demolish|data-construction-demolish-warning=""/);
   assert.match(construction, /CONSTRUCTION_MESSAGES\.demolishWarning/);
   assert.match(construction, /const changeSubmitLabel = changeIsDemolish \? "Queue demolition" : changeIsRetool \? "Queue retool" : "Queue expansion";/);
+  // A queued demolition returns the form to Expand and clears the search, so
+  // the fallback selection (the demo order left the picker) is not one click
+  // away from being demolished too.
+  assert.match(construction, /if \(changeIsDemolish\) \{\s*setChangeAction\("expand"\);\s*setChangeSiteSearch\(""\);\s*\}/);
   // The pure helper never touches the runtime store; it builds new world objects.
   assert.doesNotMatch(model, /gameState\.js|mutateWorldState|writeWorldState|writeJson|readWorldState\(/);
   assert.match(model, /import \{ createEconomyState \} from "\.\.\/\.\.\/engine\/economy\/state\.js";/);
@@ -1472,6 +1478,83 @@ test("the sections cover pool, projects, start form and queued orders with their
   assert.match(construction, /const queuedOrders = pendingOrders\.filter\(\(order\) =>/);
 });
 
+test("the site picker searches by site, type or region and groups by region", () => {
+  const sites = [
+    { id: "emu-power-qld", label: "Cassowary Power", typeLabel: "Power Plant", region: "EMU-QLD", capacity: 2 },
+    { id: "emu-welfare-tas", label: "Tasmanian Welfare", typeLabel: "Welfare Site", region: "EMU-TAS", capacity: 8 },
+    { id: "emu-office-wa", label: "Swan River Office District", typeLabel: "Office / City", region: "EMU-WA", capacity: 70 },
+    { id: "emu-power-wa", label: "Pilbara Power Grid", typeLabel: "Power Plant", region: "EMU-WA", capacity: 2 },
+  ];
+  const names = { "EMU-QLD": "Queensland", "EMU-TAS": "Tasmania", "EMU-WA": "Western Australia" };
+  // Blank search keeps every site in order.
+  assert.deepEqual(filterSitePickerSites(sites, "", names).map((site) => site.id), sites.map((site) => site.id));
+  assert.deepEqual(filterSitePickerSites(sites, "   ", names).map((site) => site.id), sites.map((site) => site.id));
+  // Region name, type label and every word matching (AND), case-insensitively.
+  assert.deepEqual(filterSitePickerSites(sites, "queensland", names).map((site) => site.id), ["emu-power-qld"]);
+  assert.deepEqual(filterSitePickerSites(sites, "power", names).map((site) => site.id), ["emu-power-qld", "emu-power-wa"]);
+  assert.deepEqual(filterSitePickerSites(sites, "power queensland", names).map((site) => site.id), ["emu-power-qld"]);
+  assert.deepEqual(filterSitePickerSites(sites, "WELFARE", names).map((site) => site.id), ["emu-welfare-tas"]);
+  assert.deepEqual(filterSitePickerSites(sites, "EMU-WA", names).map((site) => site.id), ["emu-office-wa", "emu-power-wa"]);
+  assert.deepEqual(filterSitePickerSites(sites, "zzz", names), []);
+  // Groups sort by region name; sites keep their alphabetical order inside one.
+  const groups = groupSitesByRegion(sites, names);
+  assert.deepEqual(groups.map((group) => group.label), ["Queensland", "Tasmania", "Western Australia"]);
+  assert.deepEqual(groups.map((group) => group.regionId), ["EMU-QLD", "EMU-TAS", "EMU-WA"]);
+  assert.deepEqual(groups[2].sites.map((site) => site.id), ["emu-office-wa", "emu-power-wa"]);
+  // A region-name function works too, and a site with no region stays in one group.
+  assert.deepEqual(
+    filterSitePickerSites(sites, "Western", (regionId) => names[regionId] || regionId).map((site) => site.id),
+    ["emu-office-wa", "emu-power-wa"],
+  );
+  assert.deepEqual(groupSitesByRegion([{ id: "x", label: "Nowhere", region: "" }], names).map((group) => group.label), ["No region"]);
+});
+
+test("the existing-site picker is searchable and grouped, and the panel applies a map-card request", () => {
+  // State and derived rows: the visible rows drive both the select and the
+  // selected site; an empty match leaves nothing selected, so submit is off.
+  assert.match(construction, /const \[changeSiteSearch, setChangeSiteSearch\] = useState\(""\);/);
+  assert.match(construction, /const visibleSites = useMemo\(\s*\(\) => filterSitePickerSites\(eligibleSites, changeSiteSearch, regionNames\),\s*\[eligibleSites, changeSiteSearch, regionNames\],?\s*\);/);
+  assert.match(construction, /const siteGroups = useMemo\(\s*\(\) => groupSitesByRegion\(visibleSites, regionNames\),\s*\[visibleSites, regionNames\],?\s*\);/);
+  assert.match(construction, /const changeSite = visibleSites\.find\(\(site\) => site\.id === changeSiteId\) \|\| visibleSites\[0\] \|\| null;/);
+  assert.match(construction, /const siteSearchEmpty = eligibleSites\.length > 0 && visibleSites\.length === 0;/);
+  // Controls: a labelled search box, live count, grouped options and an empty state.
+  assert.match(construction, /<label htmlFor="construction-change-site-search" style=\{fieldLabelStyle\}>Search sites<\/label>/);
+  assert.match(construction, /data-construction-change-site-search=""/);
+  assert.match(construction, /placeholder="Site, type or region"/);
+  assert.match(construction, /onChange=\{\(event\) => handleSiteSearchChange\(event\.target\.value\)\}/);
+  assert.match(construction, /const handleSiteSearchChange = \(value\) => \{\s*setChangeSiteSearch\(value\);\s*const nextVisible = filterSitePickerSites\(eligibleSites, value, regionNames\);\s*if \(nextVisible\.some\(\(site\) => site\.id === changeSiteId\)\) return;\s*setChangeSiteId\(nextVisible\[0\]\?\.id \|\| ""\);\s*setChangeCapacityDraft\(""\);\s*setChangeTypeDraft\(""\);\s*setChangeLabelDraft\(""\);/);
+  assert.match(construction, /data-construction-change-site-count=""/);
+  assert.match(construction, /Showing \$\{num\(visibleSites\.length\)\} of \$\{num\(eligibleSites\.length\)\} sites/);
+  assert.match(construction, /<optgroup key=\{group\.regionId \|\| group\.label\} label=\{group\.label\} data-no-translate>/);
+  assert.match(construction, /<option value="">No sites match your search<\/option>/);
+  assert.match(construction, /data-construction-change-site-empty=""/);
+  assert.match(construction, /No sites match your search\. Clear it to see every site\./);
+  // The group label carries the region now, so each option no longer repeats it.
+  assert.doesNotMatch(construction, /capacity \$\{num\(site\.capacity\)\} · \$\{regionNameOf\(site\.region\)\}/);
+  // Both helpers are re-exported for tests and callers, and stay pure in the model.
+  assert.match(construction, /filterSitePickerSites,/);
+  assert.match(construction, /groupSitesByRegion,/);
+  assert.match(model, /export const filterSitePickerSites = \(sites = \[\], query = "", regionNames = \{\}\) => \{/);
+  assert.match(model, /export const groupSitesByRegion = \(sites = \[\], regionNames = \{\}\) => \{/);
+
+  // A map card's request (constructionOpen.js) is applied once per nonce, and
+  // scrolls to the Manage section (site) or the Start section (region).
+  assert.match(construction, /const ConstructionPanel = \(\{ open, onClose, width, onResize, onResizeEnd, request \}\) => \{/);
+  assert.match(construction, /const changeSectionRef = useRef\(null\);/);
+  assert.match(construction, /const startSectionRef = useRef\(null\);/);
+  assert.match(construction, /const appliedRequestRef = useRef\(0\);/);
+  assert.match(construction, /const pendingScrollRef = useRef\(""\);/);
+  assert.match(construction, /if \(!open \|\| !request \|\| !Number\.isFinite\(Number\(request\.nonce\)\) \|\| !request\.nonce\) return;/);
+  assert.match(construction, /if \(appliedRequestRef\.current === nonce\) return;\s*appliedRequestRef\.current = nonce;/);
+  assert.match(construction, /pendingScrollRef\.current = "change";\s*setChangeSiteSearch\(""\);\s*setChangeSiteId\(siteId\);/);
+  assert.match(construction, /setChangeAction\(request\.action === "retool" \|\| request\.action === "demolish" \? request\.action : "expand"\);/);
+  assert.match(construction, /pendingScrollRef\.current = "start";\s*setRegionDraft\(regionId\);/);
+  assert.match(construction, /if \(target && typeof target\.scrollIntoView === "function"\) target\.scrollIntoView\(\{ block: "start" \}\);/);
+  assert.match(construction, /const Section = \(\{ title, meta, children, sectionRef \}\) => \(/);
+  assert.match(construction, /<Section title="Manage an existing site"[\s\S]{0,220}?sectionRef=\{changeSectionRef\}>/);
+  assert.match(construction, /<Section title="Start a construction project"[\s\S]{0,220}?sectionRef=\{startSectionRef\}>/);
+});
+
 test("engine data is data-no-translate while fixed prose stays translatable; inputs are labelled", () => {
   const marks = construction.match(/data-no-translate/g) || [];
   assert.ok(marks.length >= 25, `expected dynamic values to be marked data-no-translate, found ${marks.length}`);
@@ -1569,7 +1652,12 @@ test("main.jsx wires the Construction button above the Ledger, lazily and exclus
   assert.match(main, /const \[isConstructionOpen, setIsConstructionOpen\] = useState\(false\);/);
   assert.match(main, /const \[shouldLoadConstruction, setShouldLoadConstruction\] = useState\(false\);/);
   assert.match(main, /useEffect\(\(\) => \{\s*if \(isConstructionOpen\) setShouldLoadConstruction\(true\);\s*\}, \[isConstructionOpen\]\);/);
-  assert.match(main, /<Suspense fallback=\{null\}>\s*\{shouldLoadConstruction && \(\s*<LazyConstructionPanel\s+open=\{isConstructionOpen\}\s+onClose=\{\(\) => setIsConstructionOpen\(false\)\}\s+width=\{advisorCssWidth\}\s+onResize=\{handleAdvisorResize\}\s+onResizeEnd=\{handleAdvisorResizeEnd\}\s*\/>\s*\)\}\s*<\/Suspense>/);
+  assert.match(main, /<Suspense fallback=\{null\}>\s*\{shouldLoadConstruction && \(\s*<LazyConstructionPanel\s+open=\{isConstructionOpen\}\s+onClose=\{\(\) => setIsConstructionOpen\(false\)\}\s+width=\{advisorCssWidth\}\s+onResize=\{handleAdvisorResize\}\s+onResizeEnd=\{handleAdvisorResizeEnd\}\s+request=\{constructionRequest\}\s*\/>\s*\)\}\s*<\/Suspense>/);
+  // A map card's site/region shortcut (constructionOpen.js) is held in state
+  // and handed to the drawer; opening it closes the other right-hand drawers.
+  assert.match(main, /const \[constructionRequest, setConstructionRequest\] = useState\(null\);/);
+  assert.match(main, /import \{ onConstructionRequest \} from "\.\/constructionOpen\.js";/);
+  assert.match(main, /useEffect\(\(\) => onConstructionRequest\(\(request\) => \{\s*setConstructionRequest\(request\);\s*setShouldLoadConstruction\(true\);\s*setIsWarRoomOpen\(false\);\s*setIsCountryOpen\(false\);\s*setIsAdvisorOpen\(false\);\s*setIsLedgerOpen\(false\);\s*setIsIndustryOpen\(false\);\s*setIsConstructionOpen\(true\);\s*\}\)\, \[\]\);/);
 
   // The HUD button mirrors the Ledger's: baseStyle + dockStyle, glass tokens,
   // themed, pressed state, beside the open drawer, above the Ledger's button
@@ -1635,11 +1723,11 @@ test("the Construction notice sits near the top and tells players what changed",
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-construction-orders");
   assert.ok(notice, "the notice entry exists");
   const noticeIndex = NOTICE_UPDATES.findIndex((update) => update.id === "2026-12-construction-orders");
-  assert.ok(noticeIndex >= 0 && noticeIndex <= 2, "it sits at or near the top of the notice list");
+  assert.ok(noticeIndex >= 0 && noticeIndex <= 3, "it sits at or near the top of the notice list");
   for (const aboveId of NOTICE_UPDATES.slice(0, noticeIndex).map((update) => update.id)) {
     assert.ok(
-      ["2026-12-war-economy", "2026-12-industry-orders"].includes(aboveId),
-      "only the newer war-economy and Industry update notices may sit above the Construction one",
+      ["2026-12-map-site-actions", "2026-12-war-economy", "2026-12-industry-orders"].includes(aboveId),
+      "only the newer map-site-actions, war-economy and Industry update notices may sit above the Construction one",
     );
   }
   assert.equal(notice.kind, "minor");
@@ -1675,7 +1763,11 @@ test("the Construction notice sits near the top and tells players what changed",
 test("the war economy notice sits at the top and tells players what changed", () => {
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-war-economy");
   assert.ok(notice, "the notice entry exists");
-  assert.equal(NOTICE_UPDATES[0].id, "2026-12-war-economy", "it is the newest notice");
+  assert.deepEqual(
+    NOTICE_UPDATES.slice(0, NOTICE_UPDATES.indexOf(notice)).map((update) => update.id),
+    ["2026-12-map-site-actions"],
+    "only the newer map-site-actions notice sits above it",
+  );
   assert.equal(notice.kind, "minor", "a minor update gets a plain card, not a major themed banner");
   assert.equal(notice.date, "2026-12-30");
   assert.equal(notice.channel, "beta");

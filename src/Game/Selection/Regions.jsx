@@ -14,6 +14,7 @@ import { resolvePolityIdentity } from "../../runtime/polityIdentity.js";
 import { toCountryName } from "../../runtime/ownerNames.js";
 import { bundledFlagUrl, countryGidFromIdentity } from "../../runtime/countryFlags.js";
 import { requestDiplomaticChat } from "../GameUI/chat.jsx";
+import { requestConstructionFocus } from "../GameUI/constructionOpen.js";
 import { openRostraPlace } from "../GameUI/rostraOpen.js";
 import { OPEN_COUNTRY_STATS_EVENT, openCountryPanel } from "./CountryPanel.jsx";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
@@ -264,6 +265,21 @@ const rostraButtonStyle = {
     padding: "6px 8px",
     width: "100%",
     transition: "background 0.15s, border-color 0.15s",
+};
+
+const ConstructionGlyph = () => (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m15 12-8.5 8.5a2.12 2.12 0 1 1-3-3L12 9" />
+        <path d="M17.64 15 22 10.64" />
+        <path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2 2h2.47l2.26 1.91" />
+    </svg>
+);
+
+const constructionButtonStyle = {
+    ...rostraButtonStyle,
+    background: "rgba(142, 203, 232, 0.08)",
+    border: "1px solid rgba(142, 203, 232, 0.4)",
+    color: "#8ecbe8",
 };
 
 // Copies a name through the shared helper, which falls back where
@@ -736,7 +752,9 @@ const RegionPopup = () => {
                 top: popupTop,
                 width: `${POPUP_WIDTH}px`,
             }),
-            zIndex: 20,
+            // Above the phone's HUD dock (9997), below Search (9999) and the
+            // full-screen drawers (10040): a bottom sheet's buttons stay clickable.
+            zIndex: asSheet ? 9998 : 20,
             pointerEvents: dismissing ? "none" : "auto",
             animation: dismissing
             ? `${asSheet ? "regionSheetFadeOut" : "regionPopupFadeOut"} 0.18s cubic-bezier(0.4, 0, 1, 1) both`
@@ -973,6 +991,34 @@ const RegionPopup = () => {
                 </div>
             )}
             </>
+        )}
+
+        {/* Build in a region the player controls: opens the Construction
+            drawer with this region already chosen for a new project. Hiding it
+            on foreign and occupied ground matches where building is allowed. */}
+        {isOwnCountry && regionId && (
+            <button
+            type="button"
+            className="oh-tap-row"
+            data-region-construction={regionId || ""}
+            title="Open Construction for this region"
+            onClick={(e) => {
+                e.stopPropagation();
+                if (requestConstructionFocus({ regionId })) _dismiss?.();
+            }}
+            style={constructionButtonStyle}
+            onMouseEnter={(e) => {
+                e.currentTarget.style.background = "rgba(142, 203, 232, 0.18)";
+                e.currentTarget.style.borderColor = "#8ecbe8";
+            }}
+            onMouseLeave={(e) => {
+                e.currentTarget.style.background = "rgba(142, 203, 232, 0.08)";
+                e.currentTarget.style.borderColor = "rgba(142, 203, 232, 0.4)";
+            }}
+            >
+            <ConstructionGlyph />
+            <span>Construction</span>
+            </button>
         )}
 
         {/* Not while the game has no social media: there is no Rostra. */}

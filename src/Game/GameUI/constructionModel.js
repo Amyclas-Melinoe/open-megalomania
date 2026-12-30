@@ -494,6 +494,57 @@ export const buildRegionOptions = ({ catalog, ownership = {}, player = "", coast
   return chosen.map(({ id, name }) => ({ id, name }));
 };
 
+// ---------------------------------------------------------------------------
+// The existing-site picker: search by site, type or region, and group the
+// options by region. The picker used to be one flat list of every owned site,
+// which was hard to scan once a country had a few dozen of them.
+
+const pickerRegionLabel = (regionNames, regionId, fallback = "") => {
+  if (typeof regionNames === "function") return cleanText(regionNames(regionId)) || cleanText(fallback) || regionId;
+  const fromMap = isRecord(regionNames) ? cleanText(regionNames[regionId]) : "";
+  return fromMap || cleanText(fallback) || regionId;
+};
+
+const pickerSearchText = (site, regionLabel) => cleanText([
+  site?.label,
+  site?.typeLabel,
+  site?.id,
+  site?.region,
+  regionLabel,
+].filter(Boolean).join(" ")).toLocaleLowerCase();
+
+// The sites matching a search across name, type, id and region name. Every
+// whitespace-separated word must match, so "queensland power" narrows to the
+// power sites in Queensland; a blank search returns every site, in order.
+export const filterSitePickerSites = (sites = [], query = "", regionNames = {}) => {
+  const rows = (Array.isArray(sites) ? sites : []).filter(isRecord);
+  const words = cleanText(query).toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return rows;
+  return rows.filter((site) => {
+    const regionId = cleanText(site.region);
+    const regionLabel = pickerRegionLabel(regionNames, regionId, cleanText(site.regionName));
+    const haystack = pickerSearchText(site, regionLabel);
+    return words.every((word) => haystack.includes(word));
+  });
+};
+
+// Sites grouped by region for the picker's optgroups, in region-name order
+// (sites keep the order they came in, alphabetical within a region). Sites with
+// no region stay together under "No region".
+export const groupSitesByRegion = (sites = [], regionNames = {}) => {
+  const groups = new Map();
+  for (const site of (Array.isArray(sites) ? sites : []).filter(isRecord)) {
+    const regionId = cleanText(site.region);
+    const label = pickerRegionLabel(regionNames, regionId, cleanText(site.regionName));
+    const key = regionId || `region:${label}`;
+    if (!groups.has(key)) groups.set(key, { regionId, label: label || "No region", sites: [] });
+    groups.get(key).sites.push(site);
+  }
+  return [...groups.values()].sort((left, right) => (
+    left.label.localeCompare(right.label) || left.regionId.localeCompare(right.regionId)
+  ));
+};
+
 // The player's short name for a project in a queued-order line.
 const projectNameOf = (order, projectNames) => {
   const id = cleanText(order?.id);

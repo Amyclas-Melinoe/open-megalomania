@@ -1,0 +1,2463 @@
+{
+  "ok": true,
+  "error": null,
+  "steps": [
+    {
+      "name": "map-site-popup-actions.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\map-site-popup-actions.png"
+    },
+    {
+      "name": "map-site-expand-prefilled.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\map-site-expand-prefilled.png"
+    },
+    {
+      "name": "map-site-retool-prefilled.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\map-site-retool-prefilled.png"
+    },
+    {
+      "name": "map-site-demolish-prefilled.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\map-site-demolish-prefilled.png"
+    },
+    {
+      "name": "construction-site-search-grouped.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\construction-site-search-grouped.png"
+    },
+    {
+      "name": "construction-site-search-empty.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\construction-site-search-empty.png"
+    },
+    {
+      "name": "region-popup-construction.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\region-popup-construction.png"
+    },
+    {
+      "name": "region-construction-prefilled.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\region-construction-prefilled.png"
+    },
+    {
+      "name": "map-foreign-site.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\map-foreign-site.png"
+    },
+    {
+      "name": "map-site-phone-popup.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\map-site-phone-popup.png"
+    },
+    {
+      "name": "construction-phone-prefilled.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\construction-phone-prefilled.png"
+    },
+    {
+      "name": "region-construction-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\region-construction-phone.png"
+    },
+    {
+      "name": "map-demolition-queued.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\map-demolition-queued.png"
+    },
+    {
+      "name": "map-busy-site.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\map-busy-site.png"
+    },
+    {
+      "name": "events-demolition-from-map.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\events-demolition-from-map.png"
+    },
+    {
+      "name": "map-destroyed-site.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\map-destroyed-site.png"
+    },
+    {
+      "name": "map-occupied-site.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\map-occupied-site.png"
+    },
+    {
+      "name": "update-notice-map-site-actions.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\update-notice-map-site-actions.png"
+    },
+    {
+      "name": "update-notice-map-site-actions-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-site-actions-ui\\update-notice-map-site-actions-phone.png"
+    }
+  ],
+  "consoleErrors": [],
+  "aiRequests": [],
+  "aiRequestsSeen": 0,
+  "setup": {
+    "gameId": "emutopia-sites-evidence",
+    "active": true,
+    "startDate": "2016-01-01",
+    "gameDate": "2016-01-01",
+    "regions": 15,
+    "regionIds": [
+      "EMU-WA",
+      "EMU-NT",
+      "EMU-SA",
+      "EMU-QLD",
+      "EMU-NSW",
+      "EMU-VIC",
+      "EMU-TAS",
+      "KIW-NA",
+      "KIW-WB",
+      "KIW-LN",
+      "KIW-CS",
+      "KIW-SL",
+      "KAG-N",
+      "KAG-S",
+      "KAG-I"
+    ],
+    "sites": 58,
+    "markers": 72,
+    "activeAfterEnter": "emutopia-sites-evidence",
+    "desktopViewport": {
+      "w": 1424,
+      "h": 905
+    },
+    "turnZeroEconomyPresent": false,
+    "turnZeroTokens": 0,
+    "rawDefinitionHasModernBuildable": false,
+    "gameDateAtFlowsStart": "2016-01-01"
+  },
+  "mapPopup": {
+    "markerName": "Cassowary Power",
+    "owner": "Emutopia",
+    "status": "Active",
+    "actions": [
+      "expand",
+      "retool",
+      "demolish"
+    ],
+    "buttonsText": [
+      "Expand",
+      "Retool",
+      "Demolish"
+    ],
+    "type": "Power Plant",
+    "capacity": "2",
+    "region": "Queensland",
+    "hasActionsRow": true,
+    "click": {
+      "x": 775,
+      "y": 429,
+      "projected": {
+        "x": 775,
+        "y": 429
+      },
+      "hitId": "marker-site-emu-power-qld",
+      "hitName": "Cassowary Power",
+      "hitToken": "emu-power-qld",
+      "layer": "markers-shapes-regional",
+      "zoom": 7.2,
+      "center": [
+        152.3,
+        -27.5
+      ],
+      "method": "real CDP Input.dispatchMouseEvent (mousePressed/mouseReleased left) on window.__OH_MAP__.project([lng,lat]) / marker geometry"
+    },
+    "text": "⚡ Cassowary Power Map Feature · Power Plant ACTIVE ✕ Owner Emutopia Status Active Type Power Plant Capacity 2 Region Queensland Economy site · Power Plant SITE ACTIONS Expand Retool Demolish",
+    "typeLabelFromDefinition": "Power Plant"
+  },
+  "expand": {
+    "siteId": "emu-power-qld",
+    "action": "expand",
+    "sectionScrolledToTop": true,
+    "scrollTop": 501,
+    "submitLabel": "Queue expansion",
+    "hasCapacityField": true,
+    "infoText": "Site Cassowary Power Site type Power Plant Capacity 2 Region Queensland",
+    "manageOffsetPx": 0,
+    "startOffsetPx": 898,
+    "hasTypeSelect": false,
+    "hasDemolishWarning": false,
+    "submitDisabled": false,
+    "cardClosed": true
+  },
+  "retool": {
+    "siteId": "emu-power-qld",
+    "action": "retool",
+    "optionCount": 7,
+    "selectedType": "office",
+    "submitLabel": "Queue retool",
+    "infoText": "Site Cassowary Power Site type Power Plant Capacity 2 Region Queensland",
+    "typeOptions": [
+      "Office / City — Office role",
+      "Welfare / Services — Welfare role",
+      "Factory — Factory role",
+      "Metal Mine — Resource role",
+      "Rare-materials Mine — Resource role",
+      "Onshore Oil Rig — Resource role",
+      "Offshore Oil Rig — Resource role"
+    ],
+    "hasTypeSelect": true,
+    "hasCapacityField": false,
+    "manageOffsetPx": 0,
+    "scrollTop": 501,
+    "cardClosed": true
+  },
+  "demolish": {
+    "siteId": "emu-power-qld",
+    "action": "demolish",
+    "warningText": "Demolition removes the site on the next tick. No refund. The site leaves your Ledger and the map when the order is applied. Materials, money and capacity already spent are lost.",
+    "submitLabel": "Queue demolition",
+    "costHidden": true,
+    "infoText": "Site Cassowary Power Site type Power Plant Capacity 2 Region Queensland",
+    "warningHeadline": "Demolition removes the site on the next tick. No refund.",
+    "manageOffsetPx": 0,
+    "scrollTop": 501,
+    "cardClosed": true
+  },
+  "picker": {
+    "total": 32,
+    "countText": "32 sites grouped by region",
+    "groups": [
+      {
+        "label": "New South Wales",
+        "count": 4
+      },
+      {
+        "label": "Northern Territory",
+        "count": 4
+      },
+      {
+        "label": "Queensland",
+        "count": 6
+      },
+      {
+        "label": "South Australia",
+        "count": 5
+      },
+      {
+        "label": "Tasmania",
+        "count": 4
+      },
+      {
+        "label": "Victoria",
+        "count": 4
+      },
+      {
+        "label": "Western Australia",
+        "count": 5
+      }
+    ],
+    "openBeforeDemolition": true,
+    "turnZero": {
+      "total": 24,
+      "countText": "24 sites grouped by region",
+      "groups": [
+        {
+          "label": "New South Wales",
+          "count": 4
+        },
+        {
+          "label": "Northern Territory",
+          "count": 3
+        },
+        {
+          "label": "Queensland",
+          "count": 4
+        },
+        {
+          "label": "South Australia",
+          "count": 3
+        },
+        {
+          "label": "Tasmania",
+          "count": 3
+        },
+        {
+          "label": "Victoria",
+          "count": 4
+        },
+        {
+          "label": "Western Australia",
+          "count": 3
+        }
+      ],
+      "qldCount": 4,
+      "note": "Turn zero (2016-01-01, no ledger economy yet): only Emutopia's 24 owned tokens are eligible; the 12 unowned source sites (2 in Queensland) adopt the region controller on the first ledger tick."
+    },
+    "optionFormatOk": true,
+    "regionNotAppended": true,
+    "groupsSortedAlphabetically": true,
+    "groupValuesCoverAllOptions": true,
+    "search": {
+      "query": "queensland",
+      "countText": "Showing 6 of 32 sites",
+      "visibleValues": [
+        "emu-office-qld",
+        "emu-power-qld",
+        "emu-offshore-rig-qld",
+        "emu-factory-qld",
+        "emu-welfare-qld",
+        "emu-metal-qld"
+      ],
+      "groups": [
+        {
+          "label": "Queensland",
+          "count": 6
+        }
+      ],
+      "selectedValue": "emu-power-qld",
+      "selectedOptionText": "Cassowary Power — Power Plant · capacity 2",
+      "optionFormatOk": true,
+      "regionNotRepeated": true,
+      "searchValue": "queensland",
+      "pickOk": true
+    },
+    "empty": {
+      "query": "zzz",
+      "countText": "Showing 0 of 32 sites",
+      "emptyText": "No sites match your search. Clear it to see every site.",
+      "submitDisabled": true,
+      "searchEmpty": true,
+      "selectValue": "",
+      "selectOptionText": "No sites match your search",
+      "searchValue": "zzz"
+    }
+  },
+  "region": {
+    "regionName": "Queensland",
+    "regionId": "EMU-QLD",
+    "hasConstructionButton": true,
+    "selectedRegion": "EMU-QLD",
+    "regionOptionsCount": 7,
+    "startSectionAtTop": true,
+    "prefillOk": true,
+    "foreignRegionHasButton": false,
+    "countryName": "Emutopia",
+    "constructionText": "Construction",
+    "click": {
+      "x": 673,
+      "y": 381,
+      "lng": 144,
+      "lat": -22,
+      "expectedRegionId": "EMU-QLD",
+      "expectedRegionName": "Queensland",
+      "owner": "Emutopia",
+      "method": "real CDP Input.dispatchMouseEvent (mousePressed/mouseReleased left) at an inland point selected with map.queryRenderedFeatures"
+    },
+    "text": "No flag available ✕ Emutopia ⧉ ⓘ Queensland ⧉ ⓘ Construction Check in Rostra",
+    "regionCardClosed": true,
+    "startOffsetPx": 0,
+    "manageOffsetPx": -916,
+    "scrollTop": 1308,
+    "startVisible": true,
+    "regionOptionsSample": [
+      {
+        "value": "EMU-NSW",
+        "label": "New South Wales (EMU-NSW)"
+      },
+      {
+        "value": "EMU-NT",
+        "label": "Northern Territory (EMU-NT)"
+      },
+      {
+        "value": "EMU-QLD",
+        "label": "Queensland (EMU-QLD)"
+      },
+      {
+        "value": "EMU-SA",
+        "label": "South Australia (EMU-SA)"
+      },
+      {
+        "value": "EMU-TAS",
+        "label": "Tasmania (EMU-TAS)"
+      },
+      {
+        "value": "EMU-VIC",
+        "label": "Victoria (EMU-VIC)"
+      },
+      {
+        "value": "EMU-WA",
+        "label": "Western Australia (EMU-WA)"
+      }
+    ],
+    "regionOptions": [
+      {
+        "value": "EMU-NSW",
+        "label": "New South Wales (EMU-NSW)"
+      },
+      {
+        "value": "EMU-NT",
+        "label": "Northern Territory (EMU-NT)"
+      },
+      {
+        "value": "EMU-QLD",
+        "label": "Queensland (EMU-QLD)"
+      },
+      {
+        "value": "EMU-SA",
+        "label": "South Australia (EMU-SA)"
+      },
+      {
+        "value": "EMU-TAS",
+        "label": "Tasmania (EMU-TAS)"
+      },
+      {
+        "value": "EMU-VIC",
+        "label": "Victoria (EMU-VIC)"
+      },
+      {
+        "value": "EMU-WA",
+        "label": "Western Australia (EMU-WA)"
+      }
+    ]
+  },
+  "foreign": {
+    "markerName": "Kauri Sound Power",
+    "owner": "Kiwiland",
+    "hasActions": false,
+    "hasOccupiedNote": false,
+    "text": "⚡ Kauri Sound Power Map Feature · Power Plant ACTIVE ✕ Owner Kiwiland Status Active Type Power Plant Capacity 1 Region Northland – Auckland Economy site · Power Plant",
+    "status": "Active",
+    "click": {
+      "x": 712,
+      "y": 413,
+      "projected": {
+        "x": 712,
+        "y": 413
+      },
+      "hitId": "marker-site-kiw-power-na",
+      "hitName": "Kauri Sound Power",
+      "hitToken": "kiw-power-na",
+      "layer": "markers-shapes-regional",
+      "zoom": 8.8,
+      "center": [
+        174.6,
+        -36.8
+      ],
+      "method": "real CDP Input.dispatchMouseEvent (mousePressed/mouseReleased left) on window.__OH_MAP__.project([lng,lat]) / marker geometry"
+    }
+  },
+  "foreignRegion": {
+    "regionName": "Canterbury – West Coast",
+    "countryName": "Kiwiland",
+    "hasConstructionButton": false,
+    "click": {
+      "x": 709,
+      "y": 493,
+      "lng": 172.5,
+      "lat": -42,
+      "expectedRegionId": "KIW-CS",
+      "expectedRegionName": "Canterbury – West Coast",
+      "owner": "Kiwiland",
+      "method": "real CDP Input.dispatchMouseEvent (mousePressed/mouseReleased left) at an inland point selected with map.queryRenderedFeatures"
+    },
+    "text": "No flag available ✕ Kiwiland 💬 ⧉ ⓘ Canterbury – West Coast ⧉ ⓘ Check in Rostra"
+  },
+  "occupied": {
+    "seed": {
+      "region": "EMU-QLD",
+      "controller": "Kiwiland",
+      "sovereign": "Emutopia"
+    },
+    "gameDate": "2016-03-31",
+    "siteId": "emu-welfare-qld",
+    "markerName": "Cassowary Welfare",
+    "owner": "Emutopia",
+    "statusText": "Occupied",
+    "noteText": "Occupied by Kiwiland — this site can't be worked until it is liberated.",
+    "hasActions": false,
+    "tokenOccupiedBy": "Kiwiland",
+    "qldEmuTokens": [
+      {
+        "id": "emu-welfare-qld",
+        "label": "Cassowary Welfare",
+        "type": "welfare",
+        "owner": "Emutopia",
+        "occupiedBy": "Kiwiland",
+        "capacity": 24
+      },
+      {
+        "id": "emu-power-qld",
+        "label": "Cassowary Power",
+        "type": "power",
+        "owner": "Emutopia",
+        "occupiedBy": "Kiwiland",
+        "capacity": 2
+      },
+      {
+        "id": "emu-factory-qld",
+        "label": "Cassowary Shipyard & Works",
+        "type": "factory",
+        "owner": "Emutopia",
+        "occupiedBy": "Kiwiland",
+        "capacity": 10
+      }
+    ],
+    "occupiedTokens": [
+      {
+        "id": "emu-welfare-qld",
+        "label": "Cassowary Welfare",
+        "type": "welfare",
+        "occupiedBy": "Kiwiland"
+      },
+      {
+        "id": "emu-power-qld",
+        "label": "Cassowary Power",
+        "type": "power",
+        "occupiedBy": "Kiwiland"
+      },
+      {
+        "id": "emu-factory-qld",
+        "label": "Cassowary Shipyard & Works",
+        "type": "factory",
+        "occupiedBy": "Kiwiland"
+      }
+    ],
+    "qldEvents": [],
+    "text": "📍 Cassowary Welfare Map Feature · Welfare Site OCCUPIED ✕ Owner Emutopia Status Occupied Type Welfare / Services Capacity 24 Region Queensland Economy site · Welfare / Services Occupied by Kiwiland — this site can't be worked until it is liberated.",
+    "title": "Cassowary Welfare",
+    "anyBusyNote": false,
+    "click": {
+      "x": 712,
+      "y": 452,
+      "projected": {
+        "x": 712,
+        "y": 453
+      },
+      "hitId": "marker-site-emu-welfare-qld",
+      "hitName": "Cassowary Welfare",
+      "hitToken": "emu-welfare-qld",
+      "layer": "markers-shapes-local",
+      "zoom": 7.6,
+      "center": [
+        152.9,
+        -27.8
+      ],
+      "method": "real CDP Input.dispatchMouseEvent (mousePressed/mouseReleased left) on window.__OH_MAP__.project([lng,lat]) / marker geometry"
+    }
+  },
+  "busy": {
+    "siteId": "emu-welfare-tas",
+    "markerName": "Tasmanian Welfare",
+    "noteText": "Work or a change order is already under way on this site.",
+    "hasActions": false,
+    "text": "📍 Tasmanian Welfare Map Feature · Welfare Site ACTIVE ✕ Owner Emutopia Status Active Type Welfare / Services Capacity 8 Region Tasmania Economy site · Welfare / Services Work or a change order is already under way on this site.",
+    "click": {
+      "x": 788,
+      "y": 518,
+      "projected": {
+        "x": 788,
+        "y": 518
+      },
+      "hitId": "marker-site-emu-welfare-tas",
+      "hitName": "Tasmanian Welfare",
+      "hitToken": "emu-welfare-tas",
+      "layer": "markers-shapes-local",
+      "zoom": 6.6,
+      "center": [
+        147.1,
+        -42.7
+      ],
+      "method": "real CDP Input.dispatchMouseEvent (mousePressed/mouseReleased left) on window.__OH_MAP__.project([lng,lat]) / marker geometry"
+    }
+  },
+  "destroyed": {
+    "markerPresentInWorld": true,
+    "markerStatus": "destroyed",
+    "clickable": true,
+    "clicked": true,
+    "hasActions": false,
+    "hasNote": false,
+    "text": "📍 Tasmanian Welfare Map Feature · Welfare Site DESTROYED ✕ Owner Emutopia Status Destroyed Type Welfare / Services Capacity 8 Region Tasmania Economy site · Welfare / Services"
+  },
+  "demolitionFromMap": {
+    "siteId": "emu-welfare-tas",
+    "orderQueued": true,
+    "gameDate": "2016-03-01",
+    "events": [
+      {
+        "title": "Site demolished",
+        "description": "Emutopia: Tasmanian Welfare demolished in EMU-TAS."
+      }
+    ],
+    "tokenGone": true,
+    "markerStatus": "destroyed",
+    "order": {
+      "type": "orderDemolition",
+      "polity": "Emutopia",
+      "tokenId": "emu-welfare-tas"
+    },
+    "queuedFeedback": "Order queued. It takes effect on the next tick. Demolish Tasmanian Welfare — removes the site next tick, no refund",
+    "drawerResetAfterQueue": {
+      "action": "expand",
+      "searchValue": "",
+      "siteStillInPicker": false
+    },
+    "beforeTickDate": "2016-01-31",
+    "ticks": 2,
+    "allTickEvents": [
+      {
+        "title": "Site demolished",
+        "description": "Emutopia: Tasmanian Welfare demolished in EMU-TAS."
+      }
+    ],
+    "tokenView": null,
+    "markerPresent": true,
+    "markerName": "Tasmanian Welfare",
+    "eventPanel": {
+      "count": 1,
+      "cards": [
+        "Mar 1, 2016 Economy SITE DEMOLISHED Emutopia: Tasmanian Welfare demolished in EMU-TAS."
+      ],
+      "demolitionCardFound": true
+    }
+  },
+  "phone": {
+    "popup": {
+      "innerWidth": 390,
+      "scrollWidth": 374,
+      "clientWidth": 374,
+      "horizontalOverflow": false,
+      "buttonsInside": true,
+      "buttonCount": 3,
+      "buttons": [
+        {
+          "action": "expand",
+          "text": "Expand",
+          "rect": {
+            "left": 21,
+            "right": 134,
+            "top": 729,
+            "bottom": 753,
+            "width": 113,
+            "height": 24
+          }
+        },
+        {
+          "action": "retool",
+          "text": "Retool",
+          "rect": {
+            "left": 139,
+            "right": 251,
+            "top": 729,
+            "bottom": 753,
+            "width": 113,
+            "height": 24
+          }
+        },
+        {
+          "action": "demolish",
+          "text": "Demolish",
+          "rect": {
+            "left": 256,
+            "right": 369,
+            "top": 729,
+            "bottom": 753,
+            "width": 113,
+            "height": 24
+          }
+        }
+      ],
+      "rootRect": {
+        "left": 8,
+        "right": 382,
+        "top": 542,
+        "bottom": 764,
+        "width": 374,
+        "height": 222
+      },
+      "rootZIndex": 9998,
+      "hudButtons": [
+        {
+          "sel": "[data-oh-construction-button]",
+          "present": true,
+          "zIndex": 9997,
+          "position": "fixed",
+          "rect": {
+            "left": 331,
+            "right": 382,
+            "top": 623,
+            "bottom": 674,
+            "width": 51,
+            "height": 51
+          }
+        },
+        {
+          "sel": "[data-oh-industry-button]",
+          "present": true,
+          "zIndex": 9997,
+          "position": "fixed",
+          "rect": {
+            "left": 331,
+            "right": 382,
+            "top": 567,
+            "bottom": 618,
+            "width": 51,
+            "height": 51
+          }
+        },
+        {
+          "sel": "[data-oh-war-room-button]",
+          "present": false,
+          "zIndex": null,
+          "rect": null
+        }
+      ],
+      "overlappingHud": [
+        {
+          "label": "Advisor",
+          "zIndex": 9997,
+          "rect": {
+            "left": 331,
+            "right": 382,
+            "top": 735,
+            "bottom": 786,
+            "width": 51,
+            "height": 51
+          },
+          "overlapping": true
+        },
+        {
+          "label": "Ledger",
+          "zIndex": 9997,
+          "rect": {
+            "left": 331,
+            "right": 382,
+            "top": 679,
+            "bottom": 730,
+            "width": 51,
+            "height": 51
+          },
+          "overlapping": true
+        },
+        {
+          "label": "Construction",
+          "zIndex": 9997,
+          "rect": {
+            "left": 331,
+            "right": 382,
+            "top": 623,
+            "bottom": 674,
+            "width": 51,
+            "height": 51
+          },
+          "overlapping": true
+        },
+        {
+          "label": "Industry",
+          "zIndex": 9997,
+          "rect": {
+            "left": 331,
+            "right": 382,
+            "top": 567,
+            "bottom": 618,
+            "width": 51,
+            "height": 51
+          },
+          "overlapping": true
+        }
+      ],
+      "maxHudZIndex": 9997,
+      "elementChecks": [
+        {
+          "action": "expand",
+          "center": {
+            "x": 77,
+            "y": 741
+          },
+          "topElement": "BUTTON|Expand",
+          "hitsButton": true
+        },
+        {
+          "action": "retool",
+          "center": {
+            "x": 195,
+            "y": 741
+          },
+          "topElement": "BUTTON|Retool",
+          "hitsButton": true
+        },
+        {
+          "action": "demolish",
+          "center": {
+            "x": 313,
+            "y": 741
+          },
+          "topElement": "BUTTON|Demolish",
+          "hitsButton": true
+        }
+      ],
+      "occluded": false,
+      "sheetAboveHud": true,
+      "styleCheck": {
+        "oldSheetZIndex": 21,
+        "newSheetZIndex": 9998,
+        "hudMaxZIndex": 9997,
+        "oldWouldBeBelowHud": true,
+        "newIsAboveHud": true,
+        "expectedNewSheetZIndex": 9998
+      },
+      "docScrollWidth": 390,
+      "docOverflow": false,
+      "text": "⚡ Cassowary Power Map Feature · Power Plant ACTIVE ✕ Owner Emutopia Status Active Type Power Plant Capacity 2 Region Queensland Economy site · Power Plant SITE ACTIONS Expand Retool Demolish"
+    },
+    "drawer": {
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "horizontalOverflow": false,
+      "docScrollWidth": 390,
+      "docOverflow": false,
+      "panelRect": {
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "bottom": 844,
+        "width": 390,
+        "height": 844
+      },
+      "controlsInside": true,
+      "controls": [
+        {
+          "sel": "[data-construction-change-site-search]",
+          "rect": {
+            "left": 24,
+            "right": 366,
+            "top": 135,
+            "bottom": 175,
+            "width": 342,
+            "height": 40
+          }
+        },
+        {
+          "sel": "[data-construction-change-site]",
+          "rect": {
+            "left": 24,
+            "right": 366,
+            "top": 222,
+            "bottom": 262,
+            "width": 342,
+            "height": 40
+          }
+        },
+        {
+          "sel": "[data-construction-change-action]",
+          "rect": {
+            "left": 24,
+            "right": 366,
+            "top": 350,
+            "bottom": 390,
+            "width": 342,
+            "height": 40
+          }
+        },
+        {
+          "sel": "[data-construction-change-capacity]",
+          "rect": {
+            "left": 24,
+            "right": 366,
+            "top": 416,
+            "bottom": 456,
+            "width": 342,
+            "height": 40
+          }
+        },
+        {
+          "sel": "[data-construction-change-submit]",
+          "rect": {
+            "left": 24,
+            "right": 366,
+            "top": 817,
+            "bottom": 857,
+            "width": 342,
+            "height": 40
+          }
+        }
+      ],
+      "manageOffsetPx": 0,
+      "manageVisible": true,
+      "siteId": "emu-power-qld",
+      "action": "expand",
+      "submitLabel": "Queue expansion",
+      "scrollTop": 367,
+      "text": "Construction ✕ Engine-computed · orders apply next tick Constrained ledger Country Emutopia Unit Dollars Ticks 1 Last tick 2016-01-31 YOUR COUNTRY Emutopia FACTORY POOL Shared with production lines TOTAL IC/DAY 22 IC/day PRODUCTION LINES 0 IC/day CONSTRUCTION 0 IC/day SPARE IC/DAY 22 IC/day FACTORY "
+    },
+    "region": {
+      "innerWidth": 390,
+      "scrollWidth": 374,
+      "clientWidth": 374,
+      "horizontalOverflow": false,
+      "docScrollWidth": 390,
+      "docOverflow": false,
+      "buttonInside": true,
+      "buttonText": "Construction",
+      "buttonValue": "EMU-QLD",
+      "rootRect": {
+        "left": 8,
+        "right": 382,
+        "top": 513,
+        "bottom": 764,
+        "width": 374,
+        "height": 251
+      },
+      "rootZIndex": 9998,
+      "hudButtons": [
+        {
+          "sel": "[data-oh-construction-button]",
+          "present": true,
+          "zIndex": 9997,
+          "position": "fixed",
+          "rect": {
+            "left": 331,
+            "right": 382,
+            "top": 623,
+            "bottom": 674,
+            "width": 51,
+            "height": 51
+          }
+        },
+        {
+          "sel": "[data-oh-industry-button]",
+          "present": true,
+          "zIndex": 9997,
+          "position": "fixed",
+          "rect": {
+            "left": 331,
+            "right": 382,
+            "top": 567,
+            "bottom": 618,
+            "width": 51,
+            "height": 51
+          }
+        },
+        {
+          "sel": "[data-oh-war-room-button]",
+          "present": false,
+          "zIndex": null,
+          "rect": null
+        }
+      ],
+      "overlappingHud": [
+        {
+          "label": "Advisor",
+          "zIndex": 9997,
+          "rect": {
+            "left": 331,
+            "right": 382,
+            "top": 735,
+            "bottom": 786,
+            "width": 51,
+            "height": 51
+          },
+          "overlapping": true
+        },
+        {
+          "label": "Ledger",
+          "zIndex": 9997,
+          "rect": {
+            "left": 331,
+            "right": 382,
+            "top": 679,
+            "bottom": 730,
+            "width": 51,
+            "height": 51
+          },
+          "overlapping": true
+        },
+        {
+          "label": "Construction",
+          "zIndex": 9997,
+          "rect": {
+            "left": 331,
+            "right": 382,
+            "top": 623,
+            "bottom": 674,
+            "width": 51,
+            "height": 51
+          },
+          "overlapping": true
+        },
+        {
+          "label": "Industry",
+          "zIndex": 9997,
+          "rect": {
+            "left": 331,
+            "right": 382,
+            "top": 567,
+            "bottom": 618,
+            "width": 51,
+            "height": 51
+          },
+          "overlapping": true
+        }
+      ],
+      "maxHudZIndex": 9997,
+      "elementCheck": {
+        "center": {
+          "x": 195,
+          "y": 703
+        },
+        "topElement": "SPAN|Construction",
+        "hitsButton": true
+      },
+      "occluded": false,
+      "sheetAboveHud": true,
+      "styleCheck": {
+        "oldSheetZIndex": 20,
+        "newSheetZIndex": 9998,
+        "hudMaxZIndex": 9997,
+        "oldWouldBeBelowHud": true,
+        "newIsAboveHud": true,
+        "expectedNewSheetZIndex": 9998
+      },
+      "regionName": "Queensland",
+      "text": "No flag available ✕ Emutopia ⧉ ⓘ Queensland ⧉ ⓘ Construction Check in Rostra",
+      "click": {
+        "x": 156,
+        "y": 351,
+        "lng": 144,
+        "lat": -22,
+        "expectedRegionId": "EMU-QLD",
+        "expectedRegionName": "Queensland",
+        "owner": "Emutopia",
+        "method": "real CDP Input.dispatchMouseEvent (mousePressed/mouseReleased left) at an inland point selected with map.queryRenderedFeatures"
+      }
+    }
+  },
+  "notice": {
+    "ariaLabel": "Work on your sites right from the map",
+    "titleSeen": true,
+    "lineCount": 5,
+    "lines": [
+      "Selecting a site you own on the map now shows Expand, Retool and Demolish buttons on its card, so you can act on the site you are looking at.",
+      "Those buttons open the Construction panel already set to that site and action; Demolish still asks you to confirm the order before it is queued.",
+      "Own regions now have a Construction button on their card that opens the panel with that region chosen for a new project.",
+      "The existing-site list can be searched by site, type or region and is grouped by region, with a count of the sites shown.",
+      "An occupied site says who holds it and why it cannot be worked; a site already being changed or queued says so instead of showing the buttons."
+    ],
+    "text": "UPDATE · DECEMBER 30, 2026 Work on your sites right from the map Selecting a site you own on the map now shows Expand, Retool and Demolish buttons on its card, so you can act on the site you are looking at. Those buttons open the Construction panel already set to that site and action; Demolish still asks you to confirm the order before it is queued. Own regions now have a Construction button on their card that opens the panel with that region chosen for a new project. The existing-site list can be searched by site, type or region and is grouped by region, with a count of the sites shown. An occupied site says who holds it and why it cannot be worked; a site already being changed or queued says so instead of showing the buttons. Continue",
+    "innerWidth": 1424,
+    "dialogScrollWidth": 1424,
+    "dialogClientWidth": 1424,
+    "horizontalOverflow": false,
+    "docOverflow": false,
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1424,
+      "height": 905
+    },
+    "hasContinueButton": true,
+    "ok": true,
+    "phone": {
+      "titleSeen": true,
+      "lineCount": 5,
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "docOverflow": false
+    },
+    "phoneOverflow": {
+      "titleSeen": true,
+      "lineCount": 5,
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "docOverflow": false
+    }
+  },
+  "assertions": [
+    {
+      "name": "setup: evidence game created and active",
+      "ok": true,
+      "detail": {
+        "gameId": "emutopia-sites-evidence",
+        "active": true
+      }
+    },
+    {
+      "name": "setup: fresh game starts on 2016-01-01",
+      "ok": true,
+      "detail": {
+        "startDate": "2016-01-01",
+        "gameDate": "2016-01-01"
+      }
+    },
+    {
+      "name": "setup: scenario snapshot counts (15 regions, 58 sites, 72 markers)",
+      "ok": true,
+      "detail": {
+        "regions": 15,
+        "sites": 58,
+        "markers": 72
+      }
+    },
+    {
+      "name": "browser entered the evidence game (activeGameId = emutopia-sites-evidence)",
+      "ok": true,
+      "detail": {
+        "activeGameId": "emutopia-sites-evidence"
+      }
+    },
+    {
+      "name": "turn zero: fresh game still on 2016-01-01 with no ledger economy yet (expected; card reads raw definition + authored marker owner)",
+      "ok": true,
+      "detail": {
+        "gameDate": "2016-01-01",
+        "turnZeroEconomyPresent": false,
+        "turnZeroTokens": 0,
+        "rawDefinitionHasModernBuildable": false
+      }
+    },
+    {
+      "name": "no console errors / AI requests before the flows",
+      "ok": true,
+      "detail": {
+        "consoleErrors": [],
+        "aiRequests": []
+      }
+    },
+    {
+      "name": "map popup: Cassowary Power card shows Owner/Status/Type (Power Plant)/Capacity/Region",
+      "ok": true,
+      "detail": {
+        "markerName": "Cassowary Power",
+        "owner": "Emutopia",
+        "status": "Active",
+        "actions": [
+          "expand",
+          "retool",
+          "demolish"
+        ],
+        "buttonsText": [
+          "Expand",
+          "Retool",
+          "Demolish"
+        ],
+        "type": "Power Plant",
+        "capacity": "2",
+        "region": "Queensland",
+        "hasActionsRow": true,
+        "click": {
+          "x": 775,
+          "y": 429,
+          "projected": {
+            "x": 775,
+            "y": 429
+          },
+          "hitId": "marker-site-emu-power-qld",
+          "hitName": "Cassowary Power",
+          "hitToken": "emu-power-qld",
+          "layer": "markers-shapes-regional",
+          "zoom": 7.2,
+          "center": [
+            152.3,
+            -27.5
+          ],
+          "method": "real CDP Input.dispatchMouseEvent (mousePressed/mouseReleased left) on window.__OH_MAP__.project([lng,lat]) / marker geometry"
+        },
+        "text": "⚡ Cassowary Power Map Feature · Power Plant ACTIVE ✕ Owner Emutopia Status Active Type Power Plant Capacity 2 Region Queensland Economy site · Power Plant SITE ACTIONS Expand Retool Demolish",
+        "typeLabelFromDefinition": "Power Plant"
+      }
+    },
+    {
+      "name": "map popup: Site actions row has Expand, Retool, Demolish",
+      "ok": true,
+      "detail": {
+        "actions": [
+          "expand",
+          "retool",
+          "demolish"
+        ],
+        "buttonsText": [
+          "Expand",
+          "Retool",
+          "Demolish"
+        ]
+      }
+    },
+    {
+      "name": "Expand button clickable in the map card",
+      "ok": true
+    },
+    {
+      "name": "Expand: card closed and Construction drawer opened on the Manage section at the top",
+      "ok": true,
+      "detail": {
+        "cardClosed": true,
+        "manageOffset": 0,
+        "scrollTop": 501,
+        "startOffset": 898
+      }
+    },
+    {
+      "name": "Expand: prefilled on Cassowary Power with action expand, capacity field and Queue expansion",
+      "ok": true,
+      "detail": {
+        "siteId": "emu-power-qld",
+        "action": "expand",
+        "submitLabel": "Queue expansion",
+        "hasCapacityField": true,
+        "infoText": "Site Cassowary Power Site type Power Plant Capacity 2 Region Queensland"
+      }
+    },
+    {
+      "name": "marker re-opened after closing the Expand drawer",
+      "ok": true
+    },
+    {
+      "name": "Retool button clickable in the map card",
+      "ok": true
+    },
+    {
+      "name": "Retool: card closed, drawer on Manage section, prefilled on Cassowary Power + retool with New site type",
+      "ok": true,
+      "detail": {
+        "cardClosed": true,
+        "siteId": "emu-power-qld",
+        "action": "retool",
+        "hasTypeSelect": true,
+        "manageOffset": 0
+      }
+    },
+    {
+      "name": "Retool: 7 other buildable types, first selected, Queue retool label",
+      "ok": true,
+      "detail": {
+        "optionCount": 7,
+        "selectedType": "office",
+        "submitLabel": "Queue retool",
+        "typeOptions": [
+          "Office / City — Office role",
+          "Welfare / Services — Welfare role",
+          "Factory — Factory role",
+          "Metal Mine — Resource role",
+          "Rare-materials Mine — Resource role",
+          "Onshore Oil Rig — Resource role",
+          "Offshore Oil Rig — Resource role"
+        ]
+      }
+    },
+    {
+      "name": "marker re-opened after closing the Retool drawer",
+      "ok": true
+    },
+    {
+      "name": "Demolish button clickable in the map card",
+      "ok": true
+    },
+    {
+      "name": "Demolish: card closed, drawer on Manage section, prefilled on Cassowary Power + demolish with warning",
+      "ok": true,
+      "detail": {
+        "cardClosed": true,
+        "siteId": "emu-power-qld",
+        "action": "demolish",
+        "warningHeadline": "Demolition removes the site on the next tick. No refund.",
+        "warningText": "Demolition removes the site on the next tick. No refund. The site leaves your Ledger and the map when the order is applied. Materials, money and capacity already spent are lost.",
+        "manageOffset": 0
+      }
+    },
+    {
+      "name": "Demolish: Queue demolition label, costs/IC hidden, site info present",
+      "ok": true,
+      "detail": {
+        "submitLabel": "Queue demolition",
+        "costHidden": true,
+        "infoText": "Site Cassowary Power Site type Power Plant Capacity 2 Region Queensland"
+      }
+    },
+    {
+      "name": "no demolition order queued by the card previews",
+      "ok": true,
+      "detail": {
+        "pendingOrders": []
+      }
+    },
+    {
+      "name": "Construction HUD button opens the drawer at turn zero",
+      "ok": true
+    },
+    {
+      "name": "picker turn-zero baseline: 24 sites grouped by region, QLD 4",
+      "ok": true,
+      "detail": {
+        "total": 24,
+        "countText": "24 sites grouped by region",
+        "groups": [
+          {
+            "label": "New South Wales",
+            "count": 4
+          },
+          {
+            "label": "Northern Territory",
+            "count": 3
+          },
+          {
+            "label": "Queensland",
+            "count": 4
+          },
+          {
+            "label": "South Australia",
+            "count": 3
+          },
+          {
+            "label": "Tasmania",
+            "count": 3
+          },
+          {
+            "label": "Victoria",
+            "count": 4
+          },
+          {
+            "label": "Western Australia",
+            "count": 3
+          }
+        ],
+        "qldCount": 4,
+        "note": "Turn zero (2016-01-01, no ledger economy yet): only Emutopia's 24 owned tokens are eligible; the 12 unowned source sites (2 in Queensland) adopt the region controller on the first ledger tick."
+      }
+    },
+    {
+      "name": "pre-tick: one real skip initialises the ledger and Emutopia owns 32 buildable sites (6 in Queensland) for the picker capture",
+      "ok": true,
+      "detail": {
+        "note": "One real Timeline 1-month skip (no orders queued) before the picker capture, so the unowned EMU-region source sites have adopted Emutopia as controller.",
+        "gameDate": "2016-01-31",
+        "ticks": 1,
+        "tokenCount": 58,
+        "emutopiaTokens": 32,
+        "qldEmuTokens": 6,
+        "qldTokenIds": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "events": []
+      }
+    },
+    {
+      "name": "Construction HUD button opens the drawer",
+      "ok": true
+    },
+    {
+      "name": "picker: 32 eligible owned sites before demolition, grouped into 7 regions, 6 in Queensland",
+      "ok": true,
+      "detail": {
+        "total": 32,
+        "countText": "32 sites grouped by region",
+        "groups": [
+          {
+            "label": "New South Wales",
+            "count": 4
+          },
+          {
+            "label": "Northern Territory",
+            "count": 4
+          },
+          {
+            "label": "Queensland",
+            "count": 6
+          },
+          {
+            "label": "South Australia",
+            "count": 5
+          },
+          {
+            "label": "Tasmania",
+            "count": 4
+          },
+          {
+            "label": "Victoria",
+            "count": 4
+          },
+          {
+            "label": "Western Australia",
+            "count": 5
+          }
+        ]
+      }
+    },
+    {
+      "name": "picker: every option is `${label} — ${typeLabel} · capacity N` with the region not repeated and grouped by region name",
+      "ok": true,
+      "detail": {
+        "optionFormat": true,
+        "regionNotAppended": true,
+        "groupsSorted": true,
+        "groupValuesCoverAllOptions": true,
+        "options": [
+          {
+            "value": "emu-office-nsw",
+            "label": "Coral Vale Office District — Office / City · capacity 130",
+            "group": "New South Wales"
+          },
+          {
+            "value": "emu-power-nsw",
+            "label": "Coral Vale Power — Power Plant · capacity 2",
+            "group": "New South Wales"
+          },
+          {
+            "value": "emu-welfare-nsw",
+            "label": "Coral Vale Welfare — Welfare / Services · capacity 26",
+            "group": "New South Wales"
+          },
+          {
+            "value": "emu-factory-nsw",
+            "label": "Coral Vale Works — Factory · capacity 6",
+            "group": "New South Wales"
+          },
+          {
+            "value": "emu-rare-nt",
+            "label": "Ember Rare-earth Mine — Rare-materials Mine · capacity 1",
+            "group": "Northern Territory"
+          }
+        ]
+      }
+    },
+    {
+      "name": "picker search 'queensland': Showing 6 of 32 sites, one Queensland optgroup of 6, only QLD site values",
+      "ok": true,
+      "detail": {
+        "countText": "Showing 6 of 32 sites",
+        "groups": [
+          {
+            "label": "Queensland",
+            "count": 6
+          }
+        ],
+        "visibleValues": [
+          "emu-office-qld",
+          "emu-power-qld",
+          "emu-offshore-rig-qld",
+          "emu-factory-qld",
+          "emu-welfare-qld",
+          "emu-metal-qld"
+        ]
+      }
+    },
+    {
+      "name": "picker search: selected QLD site (emu-power-qld) in the collapsed select, option text has no region repeated",
+      "ok": true,
+      "detail": {
+        "siteId": "emu-power-qld",
+        "selectedOptionText": "Cassowary Power — Power Plant · capacity 2",
+        "searchValue": "queensland"
+      }
+    },
+    {
+      "name": "picker search: no empty message while there are matches, submit enabled for the selected site",
+      "ok": true,
+      "detail": {
+        "searchEmpty": false,
+        "submitDisabled": false
+      }
+    },
+    {
+      "name": "picker empty search 'zzz': Showing 0 of 32 sites, empty message, submit disabled, no selectable site",
+      "ok": true,
+      "detail": {
+        "query": "zzz",
+        "countText": "Showing 0 of 32 sites",
+        "emptyText": "No sites match your search. Clear it to see every site.",
+        "submitDisabled": true,
+        "searchEmpty": true,
+        "selectValue": "",
+        "selectOptionText": "No sites match your search",
+        "searchValue": "zzz"
+      }
+    },
+    {
+      "name": "picker: clearing the search restores all 32 sites",
+      "ok": true,
+      "detail": {
+        "total": 32,
+        "countText": "32 sites grouped by region",
+        "searchEmpty": false
+      }
+    },
+    {
+      "name": "picker: still no pending orders after search-only interactions",
+      "ok": true
+    },
+    {
+      "name": "region card: Queensland popup shows a Construction button with text 'Construction' and data-region-construction=EMU-QLD",
+      "ok": true,
+      "detail": {
+        "regionName": "Queensland",
+        "hasConstructionButton": true,
+        "constructionText": "Construction",
+        "constructionValue": "EMU-QLD",
+        "click": {
+          "x": 673,
+          "y": 381,
+          "lng": 144,
+          "lat": -22,
+          "expectedRegionId": "EMU-QLD",
+          "expectedRegionName": "Queensland",
+          "owner": "Emutopia",
+          "method": "real CDP Input.dispatchMouseEvent (mousePressed/mouseReleased left) at an inland point selected with map.queryRenderedFeatures"
+        }
+      }
+    },
+    {
+      "name": "region Construction button clickable",
+      "ok": true
+    },
+    {
+      "name": "region prefill: card closed, drawer opens on 'Start a construction project' at the top with Region = EMU-QLD",
+      "ok": true,
+      "detail": {
+        "regionCardClosed": true,
+        "selectedRegion": "EMU-QLD",
+        "regionOptionsCount": 7,
+        "startOffset": 0,
+        "manageOffset": -916,
+        "scrollTop": 1308,
+        "startVisible": true
+      }
+    },
+    {
+      "name": "foreign region card: a Kiwiland-controlled region has NO Construction button",
+      "ok": true,
+      "detail": {
+        "regionName": "Canterbury – West Coast",
+        "countryName": "Kiwiland",
+        "hasConstructionButton": false,
+        "click": {
+          "x": 709,
+          "y": 493,
+          "lng": 172.5,
+          "lat": -42,
+          "expectedRegionId": "KIW-CS",
+          "expectedRegionName": "Canterbury – West Coast",
+          "owner": "Kiwiland",
+          "method": "real CDP Input.dispatchMouseEvent (mousePressed/mouseReleased left) at an inland point selected with map.queryRenderedFeatures"
+        }
+      }
+    },
+    {
+      "name": "foreign site card: Kauri Sound Power is owned by Kiwiland, no site actions, no occupied/busy note",
+      "ok": true,
+      "detail": {
+        "markerName": "Kauri Sound Power",
+        "owner": "Kiwiland",
+        "hasActions": false,
+        "hasOccupiedNote": false,
+        "text": "⚡ Kauri Sound Power Map Feature · Power Plant ACTIVE ✕ Owner Kiwiland Status Active Type Power Plant Capacity 1 Region Northland – Auckland Economy site · Power Plant",
+        "status": "Active",
+        "click": {
+          "x": 712,
+          "y": 413,
+          "projected": {
+            "x": 712,
+            "y": 413
+          },
+          "hitId": "marker-site-kiw-power-na",
+          "hitName": "Kauri Sound Power",
+          "hitToken": "kiw-power-na",
+          "layer": "markers-shapes-regional",
+          "zoom": 8.8,
+          "center": [
+            174.6,
+            -36.8
+          ],
+          "method": "real CDP Input.dispatchMouseEvent (mousePressed/mouseReleased left) on window.__OH_MAP__.project([lng,lat]) / marker geometry"
+        }
+      }
+    },
+    {
+      "name": "phone: viewport is 390x844 after reload",
+      "ok": true,
+      "detail": {
+        "w": 390,
+        "h": 844
+      }
+    },
+    {
+      "name": "phone popup: Cassowary Power sheet shows the three action buttons inside the 390px viewport with no horizontal overflow",
+      "ok": true,
+      "detail": {
+        "innerWidth": 390,
+        "scrollWidth": 374,
+        "clientWidth": 374,
+        "horizontalOverflow": false,
+        "buttonsInside": true,
+        "buttonCount": 3,
+        "buttons": [
+          {
+            "action": "expand",
+            "text": "Expand",
+            "rect": {
+              "left": 21,
+              "right": 134,
+              "top": 729,
+              "bottom": 753,
+              "width": 113,
+              "height": 24
+            }
+          },
+          {
+            "action": "retool",
+            "text": "Retool",
+            "rect": {
+              "left": 139,
+              "right": 251,
+              "top": 729,
+              "bottom": 753,
+              "width": 113,
+              "height": 24
+            }
+          },
+          {
+            "action": "demolish",
+            "text": "Demolish",
+            "rect": {
+              "left": 256,
+              "right": 369,
+              "top": 729,
+              "bottom": 753,
+              "width": 113,
+              "height": 24
+            }
+          }
+        ],
+        "rootRect": {
+          "left": 8,
+          "right": 382,
+          "top": 542,
+          "bottom": 764,
+          "width": 374,
+          "height": 222
+        },
+        "rootZIndex": 9998,
+        "hudButtons": [
+          {
+            "sel": "[data-oh-construction-button]",
+            "present": true,
+            "zIndex": 9997,
+            "position": "fixed",
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 623,
+              "bottom": 674,
+              "width": 51,
+              "height": 51
+            }
+          },
+          {
+            "sel": "[data-oh-industry-button]",
+            "present": true,
+            "zIndex": 9997,
+            "position": "fixed",
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 567,
+              "bottom": 618,
+              "width": 51,
+              "height": 51
+            }
+          },
+          {
+            "sel": "[data-oh-war-room-button]",
+            "present": false,
+            "zIndex": null,
+            "rect": null
+          }
+        ],
+        "overlappingHud": [
+          {
+            "label": "Advisor",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 735,
+              "bottom": 786,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          },
+          {
+            "label": "Ledger",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 679,
+              "bottom": 730,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          },
+          {
+            "label": "Construction",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 623,
+              "bottom": 674,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          },
+          {
+            "label": "Industry",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 567,
+              "bottom": 618,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          }
+        ],
+        "maxHudZIndex": 9997,
+        "elementChecks": [
+          {
+            "action": "expand",
+            "center": {
+              "x": 77,
+              "y": 741
+            },
+            "topElement": "BUTTON|Expand",
+            "hitsButton": true
+          },
+          {
+            "action": "retool",
+            "center": {
+              "x": 195,
+              "y": 741
+            },
+            "topElement": "BUTTON|Retool",
+            "hitsButton": true
+          },
+          {
+            "action": "demolish",
+            "center": {
+              "x": 313,
+              "y": 741
+            },
+            "topElement": "BUTTON|Demolish",
+            "hitsButton": true
+          }
+        ],
+        "occluded": false,
+        "sheetAboveHud": true,
+        "styleCheck": {
+          "oldSheetZIndex": 21,
+          "newSheetZIndex": 9998,
+          "hudMaxZIndex": 9997,
+          "oldWouldBeBelowHud": true,
+          "newIsAboveHud": true,
+          "expectedNewSheetZIndex": 9998
+        },
+        "docScrollWidth": 390,
+        "docOverflow": false,
+        "text": "⚡ Cassowary Power Map Feature · Power Plant ACTIVE ✕ Owner Emutopia Status Active Type Power Plant Capacity 2 Region Queensland Economy site · Power Plant SITE ACTIONS Expand Retool Demolish"
+      }
+    },
+    {
+      "name": "phone popup: sheet is above the HUD dock (z-index 9998 vs 9997) and elementFromPoint at every action button's centre hits that button (not occluded)",
+      "ok": true,
+      "detail": {
+        "occluded": false,
+        "rootZIndex": 9998,
+        "maxHudZIndex": 9997,
+        "styleCheck": {
+          "oldSheetZIndex": 21,
+          "newSheetZIndex": 9998,
+          "hudMaxZIndex": 9997,
+          "oldWouldBeBelowHud": true,
+          "newIsAboveHud": true,
+          "expectedNewSheetZIndex": 9998
+        },
+        "elementChecks": [
+          {
+            "action": "expand",
+            "center": {
+              "x": 77,
+              "y": 741
+            },
+            "topElement": "BUTTON|Expand",
+            "hitsButton": true
+          },
+          {
+            "action": "retool",
+            "center": {
+              "x": 195,
+              "y": 741
+            },
+            "topElement": "BUTTON|Retool",
+            "hitsButton": true
+          },
+          {
+            "action": "demolish",
+            "center": {
+              "x": 313,
+              "y": 741
+            },
+            "topElement": "BUTTON|Demolish",
+            "hitsButton": true
+          }
+        ],
+        "overlappingHud": [
+          {
+            "label": "Advisor",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 735,
+              "bottom": 786,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          },
+          {
+            "label": "Ledger",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 679,
+              "bottom": 730,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          },
+          {
+            "label": "Construction",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 623,
+              "bottom": 674,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          },
+          {
+            "label": "Industry",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 567,
+              "bottom": 618,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "phone: Expand button tap in the sheet",
+      "ok": true
+    },
+    {
+      "name": "phone drawer: prefilled on Cassowary Power + Expand, Manage section at top, controls inside the viewport with no horizontal overflow",
+      "ok": true,
+      "detail": {
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "docScrollWidth": 390,
+        "docOverflow": false,
+        "panelRect": {
+          "left": 0,
+          "right": 390,
+          "top": 0,
+          "bottom": 844,
+          "width": 390,
+          "height": 844
+        },
+        "controlsInside": true,
+        "controls": [
+          {
+            "sel": "[data-construction-change-site-search]",
+            "rect": {
+              "left": 24,
+              "right": 366,
+              "top": 135,
+              "bottom": 175,
+              "width": 342,
+              "height": 40
+            }
+          },
+          {
+            "sel": "[data-construction-change-site]",
+            "rect": {
+              "left": 24,
+              "right": 366,
+              "top": 222,
+              "bottom": 262,
+              "width": 342,
+              "height": 40
+            }
+          },
+          {
+            "sel": "[data-construction-change-action]",
+            "rect": {
+              "left": 24,
+              "right": 366,
+              "top": 350,
+              "bottom": 390,
+              "width": 342,
+              "height": 40
+            }
+          },
+          {
+            "sel": "[data-construction-change-capacity]",
+            "rect": {
+              "left": 24,
+              "right": 366,
+              "top": 416,
+              "bottom": 456,
+              "width": 342,
+              "height": 40
+            }
+          },
+          {
+            "sel": "[data-construction-change-submit]",
+            "rect": {
+              "left": 24,
+              "right": 366,
+              "top": 817,
+              "bottom": 857,
+              "width": 342,
+              "height": 40
+            }
+          }
+        ],
+        "manageOffsetPx": 0,
+        "manageVisible": true,
+        "siteId": "emu-power-qld",
+        "action": "expand",
+        "submitLabel": "Queue expansion",
+        "scrollTop": 367,
+        "text": "Construction ✕ Engine-computed · orders apply next tick Constrained ledger Country Emutopia Unit Dollars Ticks 1 Last tick 2016-01-31 YOUR COUNTRY Emutopia FACTORY POOL Shared with production lines TOTAL IC/DAY 22 IC/day PRODUCTION LINES 0 IC/day CONSTRUCTION 0 IC/day SPARE IC/DAY 22 IC/day FACTORY "
+      }
+    },
+    {
+      "name": "phone region card: Queensland popup shows an on-screen Construction button with no horizontal overflow",
+      "ok": true,
+      "detail": {
+        "innerWidth": 390,
+        "scrollWidth": 374,
+        "clientWidth": 374,
+        "horizontalOverflow": false,
+        "docScrollWidth": 390,
+        "docOverflow": false,
+        "buttonInside": true,
+        "buttonText": "Construction",
+        "buttonValue": "EMU-QLD",
+        "rootRect": {
+          "left": 8,
+          "right": 382,
+          "top": 513,
+          "bottom": 764,
+          "width": 374,
+          "height": 251
+        },
+        "rootZIndex": 9998,
+        "hudButtons": [
+          {
+            "sel": "[data-oh-construction-button]",
+            "present": true,
+            "zIndex": 9997,
+            "position": "fixed",
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 623,
+              "bottom": 674,
+              "width": 51,
+              "height": 51
+            }
+          },
+          {
+            "sel": "[data-oh-industry-button]",
+            "present": true,
+            "zIndex": 9997,
+            "position": "fixed",
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 567,
+              "bottom": 618,
+              "width": 51,
+              "height": 51
+            }
+          },
+          {
+            "sel": "[data-oh-war-room-button]",
+            "present": false,
+            "zIndex": null,
+            "rect": null
+          }
+        ],
+        "overlappingHud": [
+          {
+            "label": "Advisor",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 735,
+              "bottom": 786,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          },
+          {
+            "label": "Ledger",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 679,
+              "bottom": 730,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          },
+          {
+            "label": "Construction",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 623,
+              "bottom": 674,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          },
+          {
+            "label": "Industry",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 567,
+              "bottom": 618,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          }
+        ],
+        "maxHudZIndex": 9997,
+        "elementCheck": {
+          "center": {
+            "x": 195,
+            "y": 703
+          },
+          "topElement": "SPAN|Construction",
+          "hitsButton": true
+        },
+        "occluded": false,
+        "sheetAboveHud": true,
+        "styleCheck": {
+          "oldSheetZIndex": 20,
+          "newSheetZIndex": 9998,
+          "hudMaxZIndex": 9997,
+          "oldWouldBeBelowHud": true,
+          "newIsAboveHud": true,
+          "expectedNewSheetZIndex": 9998
+        },
+        "regionName": "Queensland",
+        "text": "No flag available ✕ Emutopia ⧉ ⓘ Queensland ⧉ ⓘ Construction Check in Rostra"
+      }
+    },
+    {
+      "name": "phone region card: sheet is above the HUD dock (z-index 9998 vs 9997) and elementFromPoint at the Construction button's centre hits that button (not occluded)",
+      "ok": true,
+      "detail": {
+        "occluded": false,
+        "rootZIndex": 9998,
+        "maxHudZIndex": 9997,
+        "styleCheck": {
+          "oldSheetZIndex": 20,
+          "newSheetZIndex": 9998,
+          "hudMaxZIndex": 9997,
+          "oldWouldBeBelowHud": true,
+          "newIsAboveHud": true,
+          "expectedNewSheetZIndex": 9998
+        },
+        "elementCheck": {
+          "center": {
+            "x": 195,
+            "y": 703
+          },
+          "topElement": "SPAN|Construction",
+          "hitsButton": true
+        },
+        "overlappingHud": [
+          {
+            "label": "Advisor",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 735,
+              "bottom": 786,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          },
+          {
+            "label": "Ledger",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 679,
+              "bottom": 730,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          },
+          {
+            "label": "Construction",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 623,
+              "bottom": 674,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          },
+          {
+            "label": "Industry",
+            "zIndex": 9997,
+            "rect": {
+              "left": 331,
+              "right": 382,
+              "top": 567,
+              "bottom": 618,
+              "width": 51,
+              "height": 51
+            },
+            "overlapping": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "phone interactions did not mutate the game (no pending orders, date unchanged since the pre-tick)",
+      "ok": true,
+      "detail": {
+        "pendingOrders": [],
+        "gameDate": "2016-01-31",
+        "expected": "2016-01-31"
+      }
+    },
+    {
+      "name": "desktop viewport restored after the phone phase",
+      "ok": true,
+      "detail": {
+        "restored": {
+          "w": 1424,
+          "h": 905
+        },
+        "initial": {
+          "w": 1424,
+          "h": 905
+        }
+      }
+    },
+    {
+      "name": "Tasmanian Welfare card offers Expand / Retool / Demolish before the order",
+      "ok": true,
+      "detail": {
+        "actions": [
+          "expand",
+          "retool",
+          "demolish"
+        ],
+        "title": "Tasmanian Welfare"
+      }
+    },
+    {
+      "name": "Tasmanian Welfare Demolish button clickable in the map card",
+      "ok": true
+    },
+    {
+      "name": "Tasmanian demolition drawer is prefilled (site value, Queue demolition, warning, no costs)",
+      "ok": true,
+      "detail": {
+        "siteId": "emu-welfare-tas",
+        "action": "demolish",
+        "submitLabel": "Queue demolition",
+        "warning": "Demolition removes the site on the next tick. No refund.",
+        "manageOffset": 0
+      }
+    },
+    {
+      "name": "Queue demolition submit button enabled and clicked",
+      "ok": true
+    },
+    {
+      "name": "demolition order queued: pendingOrders has orderDemolition for emu-welfare-tas and drawer confirms 'Order queued'",
+      "ok": true,
+      "detail": {
+        "order": {
+          "type": "orderDemolition",
+          "polity": "Emutopia",
+          "tokenId": "emu-welfare-tas"
+        },
+        "feedback": "Order queued. It takes effect on the next tick. Demolish Tasmanian Welfare — removes the site next tick, no refund",
+        "postQueue": {
+          "action": "expand",
+          "searchValue": "",
+          "siteStillInPicker": false
+        }
+      }
+    },
+    {
+      "name": "busy site card: queued demolition shows the busy note, no site action buttons",
+      "ok": true,
+      "detail": {
+        "busyNote": "Work or a change order is already under way on this site.",
+        "actions": [],
+        "hasActionsRow": false,
+        "text": "📍 Tasmanian Welfare Map Feature · Welfare Site ACTIVE ✕ Owner Emutopia Status Active Type Welfare / Services Capacity 8 Region Tasmania Economy site · Welfare / Services Work or a change order is already under way on this site."
+      }
+    },
+    {
+      "name": "Timeline skip: game advanced to the next month and applied the demolition",
+      "ok": true,
+      "detail": {
+        "before": "2016-01-31",
+        "after": "2016-03-01",
+        "ticksBefore": 1,
+        "ticks": 2,
+        "events": [
+          "Site demolished"
+        ]
+      }
+    },
+    {
+      "name": "engine emitted the 'Site demolished' event for Tasmanian Welfare",
+      "ok": true,
+      "detail": {
+        "demoEvents": [
+          {
+            "title": "Site demolished",
+            "description": "Emutopia: Tasmanian Welfare demolished in EMU-TAS."
+          }
+        ],
+        "allTickEvents": [
+          "Site demolished"
+        ]
+      }
+    },
+    {
+      "name": "demolition applied: ledger token gone and bound marker gone/destroyed",
+      "ok": true,
+      "detail": {
+        "tokenGone": true,
+        "markerStatus": "destroyed",
+        "markerPresent": true
+      }
+    },
+    {
+      "name": "Events panel shows the 'Site demolished' card for Tasmanian Welfare",
+      "ok": true,
+      "detail": {
+        "cards": [
+          "Mar 1, 2016 Economy SITE DEMOLISHED Emutopia: Tasmanian Welfare demolished in EMU-TAS."
+        ]
+      }
+    },
+    {
+      "name": "destroyed site card: no site actions or busy/occupied note",
+      "ok": true,
+      "detail": {
+        "markerPresentInWorld": true,
+        "markerStatus": "destroyed",
+        "clickable": true,
+        "clicked": true,
+        "hasActions": false,
+        "hasNote": false,
+        "text": "📍 Tasmanian Welfare Map Feature · Welfare Site DESTROYED ✕ Owner Emutopia Status Destroyed Type Welfare / Services Capacity 8 Region Tasmania Economy site · Welfare / Services"
+      }
+    },
+    {
+      "name": "destroyed site: marker removed from the map (or, if still drawn, opens a card with no actions)",
+      "ok": true,
+      "detail": {
+        "markerPresentInWorld": true,
+        "markerStatus": "destroyed",
+        "clickable": true,
+        "clicked": true,
+        "hasActions": false,
+        "hasNote": false,
+        "text": "📍 Tasmanian Welfare Map Feature · Welfare Site DESTROYED ✕ Owner Emutopia Status Destroyed Type Welfare / Services Capacity 8 Region Tasmania Economy site · Welfare / Services"
+      }
+    },
+    {
+      "name": "occupation: after the skip at least one Emutopia-owned QLD token is occupiedBy Kiwiland and has a live marker",
+      "ok": true,
+      "detail": {
+        "qldEmuTokens": [
+          {
+            "id": "emu-welfare-qld",
+            "label": "Cassowary Welfare",
+            "type": "welfare",
+            "owner": "Emutopia",
+            "occupiedBy": "Kiwiland",
+            "capacity": 24
+          },
+          {
+            "id": "emu-power-qld",
+            "label": "Cassowary Power",
+            "type": "power",
+            "owner": "Emutopia",
+            "occupiedBy": "Kiwiland",
+            "capacity": 2
+          },
+          {
+            "id": "emu-factory-qld",
+            "label": "Cassowary Shipyard & Works",
+            "type": "factory",
+            "owner": "Emutopia",
+            "occupiedBy": "Kiwiland",
+            "capacity": 10
+          }
+        ],
+        "occupiedTokens": [
+          "emu-welfare-qld",
+          "emu-power-qld",
+          "emu-factory-qld"
+        ],
+        "withMarkers": [
+          {
+            "id": "emu-welfare-qld",
+            "marker": "Cassowary Welfare"
+          },
+          {
+            "id": "emu-power-qld",
+            "marker": "Cassowary Power"
+          },
+          {
+            "id": "emu-factory-qld",
+            "marker": "Cassowary Shipyard & Works"
+          }
+        ]
+      }
+    },
+    {
+      "name": "occupied site card: Occupied status, occupied note naming Kiwiland, no site actions or buttons",
+      "ok": true,
+      "detail": {
+        "statusText": "Occupied",
+        "noteText": "Occupied by Kiwiland — this site can't be worked until it is liberated.",
+        "hasActions": false,
+        "markerName": "Cassowary Welfare",
+        "siteId": "emu-welfare-qld",
+        "text": "📍 Cassowary Welfare Map Feature · Welfare Site OCCUPIED ✕ Owner Emutopia Status Occupied Type Welfare / Services Capacity 24 Region Queensland Economy site · Welfare / Services Occupied by Kiwiland — this site can't be worked until it is liberated."
+      }
+    },
+    {
+      "name": "update notice: title 'Work on your sites right from the map' with 5 lines on desktop and phone",
+      "ok": true,
+      "detail": {
+        "titleSeen": true,
+        "lineCount": 5,
+        "ariaLabel": "Work on your sites right from the map",
+        "lines": [
+          "Selecting a site you own on the map now shows Expand, Retool and Demolish buttons on its card, so you can act on the site you are looking at.",
+          "Those buttons open the Construction panel already set to that site and action; Demolish still asks you to confirm the order before it is queued.",
+          "Own regions now have a Construction button on their card that opens the panel with that region chosen for a new project.",
+          "The existing-site list can be searched by site, type or region and is grouped by region, with a count of the sites shown.",
+          "An occupied site says who holds it and why it cannot be worked; a site already being changed or queued says so instead of showing the buttons."
+        ],
+        "phone": {
+          "titleSeen": true,
+          "lineCount": 5,
+          "innerWidth": 390,
+          "horizontalOverflow": false,
+          "docOverflow": false
+        }
+      }
+    },
+    {
+      "name": "update notice: no horizontal overflow at 390px phone width",
+      "ok": true,
+      "detail": {
+        "titleSeen": true,
+        "lineCount": 5,
+        "innerWidth": 390,
+        "horizontalOverflow": false,
+        "docOverflow": false
+      }
+    },
+    {
+      "name": "no pending orders remain after the evidence run",
+      "ok": true,
+      "detail": {
+        "pendingOrders": []
+      }
+    },
+    {
+      "name": "cleanup: evidence game deleted and active game restored to emutopia-playtest with 0 ticks (2016-01-01)",
+      "ok": true,
+      "detail": {
+        "serverStillRunning": true,
+        "evidenceGameDeleted": true,
+        "activeGameId": "emutopia-playtest",
+        "playtestGameDate": "2016-01-01",
+        "playtestStartDate": "2016-01-01",
+        "playtestTicks": 0,
+        "playtestName": "Emutopia vs Kiwiland - Playtest",
+        "playtestCurrentDate": "2016-01-01"
+      }
+    }
+  ],
+  "cleanup": {
+    "serverStillRunning": true,
+    "evidenceGameDeleted": true,
+    "activeGameId": "emutopia-playtest",
+    "playtestGameDate": "2016-01-01",
+    "playtestStartDate": "2016-01-01",
+    "playtestTicks": 0,
+    "playtestName": "Emutopia vs Kiwiland - Playtest",
+    "playtestCurrentDate": "2016-01-01"
+  },
+  "preTick": {
+    "note": "One real Timeline 1-month skip (no orders queued) before the picker capture, so the unowned EMU-region source sites have adopted Emutopia as controller.",
+    "gameDate": "2016-01-31",
+    "ticks": 1,
+    "tokenCount": 58,
+    "emutopiaTokens": 32,
+    "qldEmuTokens": 6,
+    "qldTokenIds": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "events": []
+  }
+}

@@ -36,6 +36,7 @@ import { dismissRegionPopup } from "../Selection/Regions.jsx";
 import { dismissUnitPopup } from "../Selection/Units.jsx";
 import { dismissFeaturePopup } from "../Selection/Features.jsx";
 import { OPEN_COUNTRY_STATS_EVENT, openCountryPanel } from "../Selection/CountryPanel.jsx";
+import { onConstructionRequest } from "./constructionOpen.js";
 import { logDebugEvent, logSettingChange } from "../../runtime/debugLog.js";
 import {
   DEFAULT_PROVIDER,
@@ -515,6 +516,10 @@ const Main = ({
   const [shouldLoadCountry, setShouldLoadCountry] = useState(false);
   const [shouldLoadLedger, setShouldLoadLedger] = useState(false);
   const [shouldLoadConstruction, setShouldLoadConstruction] = useState(false);
+  // The site or region a map card asked the Construction drawer to open on
+  // (constructionOpen.js): each request carries a fresh nonce so the drawer
+  // applies it once, even when the lazy panel is mounting for the first time.
+  const [constructionRequest, setConstructionRequest] = useState(null);
   const [shouldLoadIndustry, setShouldLoadIndustry] = useState(false);
   const [isFullscreenEnabled, setIsFullscreenEnabled] = useState(false);
   const [showWebGLWarning, setShowWebGLWarning] = useState(false);
@@ -969,6 +974,20 @@ const Main = ({
     return () => window.removeEventListener(OPEN_COUNTRY_STATS_EVENT, openCountryStats);
   }, []);
 
+  // "Expand / Retool / Demolish" on a site's map card and "Construction" on a
+  // region's card open the Construction drawer on that site or region, closing
+  // the other right-hand drawers just as its HUD button does.
+  useEffect(() => onConstructionRequest((request) => {
+    setConstructionRequest(request);
+    setShouldLoadConstruction(true);
+    setIsWarRoomOpen(false);
+    setIsCountryOpen(false);
+    setIsAdvisorOpen(false);
+    setIsLedgerOpen(false);
+    setIsIndustryOpen(false);
+    setIsConstructionOpen(true);
+  }), []);
+
   // An interactive event opens from the card of the event a time skip offered,
   // and from the time panel's note while one is offered or in progress (time.jsx
   // dispatches this).
@@ -1153,6 +1172,7 @@ const Main = ({
             width={advisorCssWidth}
             onResize={handleAdvisorResize}
             onResizeEnd={handleAdvisorResizeEnd}
+            request={constructionRequest}
           />
         )}
       </Suspense>
