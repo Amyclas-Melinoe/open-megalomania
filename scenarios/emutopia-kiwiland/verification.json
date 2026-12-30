@@ -1,11 +1,11 @@
 {
   "schema": "open-megalomania-emutopia-kiwiland-verification/2",
-  "generatedAt": "2026-12-30T12:23:59.499Z",
+  "generatedAt": "2026-12-30T12:56:24.889Z",
   "scenario": {
     "id": "emutopia-kiwiland",
     "name": "Emutopia vs Kiwiland",
     "subtitle": "The Kaguland arms race",
-    "description": "Five years. Two rivals. One contested archipelago. Emutopia fields a $2,099B economy and a $167B military against Kiwiland's $312B economy and $31B military, while a Cassowary insurgency simmers in the Northern Territory. Run your factories, set your tax rate, build and expand sites, and see who can out-produce the other over Kaguland.",
+    "description": "Five years. Two rivals. One contested archipelago. Emutopia fields a $2,099B economy and a $167B military against Kiwiland's $312B economy and $31B military, while the Cassowary Rebels have declared a breakaway state in North-East Australia. Run your factories, set your tax rate, build and expand sites, and see who can out-produce the other over Kaguland.",
     "accentColor": "#3f9e8c",
     "features": {
       "economy": {
@@ -21,6 +21,7 @@
       }
     },
     "ownerCodes": [
+      "Cassowary Rebels",
       "Emutopia",
       "Kaguland",
       "Kiwiland"
@@ -33,7 +34,7 @@
   },
   "bundle": {
     "path": "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\emutopia-kiwiland.bundle.json",
-    "bytes": 498588,
+    "bytes": 511544,
     "schema": "open-historia-scenario-bundle/2",
     "version": 2,
     "mode": "full",
@@ -107,6 +108,9 @@
       "EMU-QLD": [
         "AUS.7_1"
       ],
+      "CSW-NE": [
+        "AUS.7_1"
+      ],
       "EMU-NSW": [
         "AUS.5_1",
         "AUS.2_1",
@@ -163,17 +167,18 @@
     ]
   },
   "map": {
-    "regions": 15,
-    "landRegions": 15,
-    "coastalLandRegions": 15,
-    "landAdjacencyPairs": 13,
-    "fingerprint": "mf1-1th1rpa0rw9la7",
-    "expectedFingerprint": "mf1-1th1rpa0rw9la7",
+    "regions": 16,
+    "landRegions": 16,
+    "coastalLandRegions": 16,
+    "landAdjacencyPairs": 15,
+    "fingerprint": "mf1-1x1kghu1p8jiqa",
+    "expectedFingerprint": "mf1-1x1kghu1p8jiqa",
     "fingerprintMatchesExpected": true,
     "projection": {
       "type": "mercator"
     },
     "regionIds": [
+      "CSW-NE",
       "EMU-NSW",
       "EMU-NT",
       "EMU-QLD",
@@ -191,6 +196,7 @@
       "KIW-WB"
     ],
     "regionNames": {
+      "CSW-NE": "North-East Australia",
       "EMU-NSW": "New South Wales",
       "EMU-NT": "Northern Territory",
       "EMU-QLD": "Queensland",
@@ -233,7 +239,7 @@
           "EMU-NT",
           "EMU-WA"
         ],
-        "areaKm2": 7699158.02
+        "areaKm2": 7159596.515
       },
       "Kiwiland": {
         "regions": [
@@ -274,20 +280,39 @@
           "KAG-N"
         ],
         "areaKm2": 18091.954
+      },
+      "Cassowary Rebels": {
+        "regions": [
+          "CSW-NE"
+        ],
+        "regionNames": [
+          "North-East Australia"
+        ],
+        "coastal": 1,
+        "portRegions": [
+          "CSW-NE"
+        ],
+        "areaKm2": 539561.511
       }
     },
     "adjacency": {
+      "CSW-NE": [
+        "EMU-NT",
+        "EMU-QLD"
+      ],
       "EMU-NSW": [
         "EMU-QLD",
         "EMU-SA",
         "EMU-VIC"
       ],
       "EMU-NT": [
+        "CSW-NE",
         "EMU-QLD",
         "EMU-SA",
         "EMU-WA"
       ],
       "EMU-QLD": [
+        "CSW-NE",
         "EMU-NSW",
         "EMU-NT",
         "EMU-SA"
@@ -338,6 +363,7 @@
         "EMU-SA"
       ],
       "EMU-NT": [
+        "CSW-NE",
         "EMU-QLD",
         "EMU-SA",
         "EMU-WA"
@@ -350,9 +376,14 @@
         "EMU-WA"
       ],
       "EMU-QLD": [
+        "CSW-NE",
         "EMU-NSW",
         "EMU-NT",
         "EMU-SA"
+      ],
+      "CSW-NE": [
+        "EMU-NT",
+        "EMU-QLD"
       ],
       "EMU-NSW": [
         "EMU-QLD",
@@ -389,7 +420,38 @@
       "KAG-I": []
     },
     "adjacencyMatches": true,
-    "noCrossCountryLandBorders": true,
+    "crossCountryLandBorders": [
+      "CSW-NE|EMU-NT",
+      "CSW-NE|EMU-QLD"
+    ],
+    "polityColors": {
+      "Emutopia": [
+        86,
+        156,
+        110
+      ],
+      "Kiwiland": [
+        72,
+        124,
+        190
+      ],
+      "Kaguland": [
+        214,
+        132,
+        70
+      ],
+      "Cassowary Rebels": [
+        232,
+        198,
+        42
+      ]
+    },
+    "polityColorHex": {
+      "Emutopia": "#569c6e",
+      "Kiwiland": "#487cbe",
+      "Kaguland": "#d68446",
+      "Cassowary Rebels": "#e8c62a"
+    },
     "allRegionsCoastal": true,
     "gid0AllEmpty": true,
     "allNamesMatchContract": true,
@@ -421,7 +483,7 @@
   "definition": {
     "id": "emutopia-kiwiland-modern",
     "label": "Emutopia–Kiwiland industrial economy",
-    "mapFingerprint": "mf1-1th1rpa0rw9la7",
+    "mapFingerprint": "mf1-1x1kghu1p8jiqa",
     "fingerprintMatches": true,
     "tokenTypes": [
       "office",
@@ -440,7 +502,7 @@
       "offshore_rig"
     ],
     "fuelLabel": "Oil / Gas",
-    "tokenInstances": 58,
+    "tokenInstances": 67,
     "rigInstances": [
       {
         "id": "emu-rig-wa",
@@ -542,11 +604,29 @@
           "light-infantry-battalion": 1,
           "shell-155": 500
         }
+      },
+      {
+        "polity": "Cassowary Rebels",
+        "population": 480000,
+        "gdpPerPerson": 4500,
+        "treasury": 180000000,
+        "taxRate": 0.12,
+        "stocks": {
+          "metals": 2000,
+          "rare_materials": 200,
+          "parts": 500,
+          "fuel": 1500,
+          "electricity": 0
+        },
+        "equipmentStock": {
+          "light-infantry-battalion": 1,
+          "shell-155": 250
+        }
       }
     ],
     "sitesByPolity": {
       "Emutopia": {
-        "total": 32,
+        "total": 35,
         "byType": {
           "office": 570,
           "welfare": 112,
@@ -730,7 +810,15 @@
             "id": "emu-office-nsw",
             "type": "office",
             "region": "EMU-NSW",
-            "capacity": 130,
+            "capacity": 96,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-office-canberra",
+            "type": "office",
+            "region": "EMU-NSW",
+            "capacity": 34,
             "owner": "Emutopia",
             "ownerMode": "explicit"
           },
@@ -738,7 +826,15 @@
             "id": "emu-welfare-nsw",
             "type": "welfare",
             "region": "EMU-NSW",
-            "capacity": 26,
+            "capacity": 21,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-welfare-canberra",
+            "type": "welfare",
+            "region": "EMU-NSW",
+            "capacity": 5,
             "owner": "Emutopia",
             "ownerMode": "explicit"
           },
@@ -746,7 +842,15 @@
             "id": "emu-power-nsw",
             "type": "power",
             "region": "EMU-NSW",
-            "capacity": 2,
+            "capacity": 1,
+            "owner": "Emutopia",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "emu-power-canberra",
+            "type": "power",
+            "region": "EMU-NSW",
+            "capacity": 1,
             "owner": "Emutopia",
             "ownerMode": "explicit"
           },
@@ -1064,11 +1168,118 @@
             "ownerMode": "follows land"
           }
         ]
+      },
+      "Cassowary Rebels": {
+        "total": 6,
+        "byType": {
+          "office": 10,
+          "welfare": 2,
+          "power": 1,
+          "factory": 1
+        },
+        "rigs": 0,
+        "sites": [
+          {
+            "id": "csw-office-cairns",
+            "type": "office",
+            "region": "CSW-NE",
+            "capacity": 6,
+            "owner": "Cassowary Rebels",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "csw-welfare-cairns",
+            "type": "welfare",
+            "region": "CSW-NE",
+            "capacity": 1,
+            "owner": "Cassowary Rebels",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "csw-power-cairns",
+            "type": "power",
+            "region": "CSW-NE",
+            "capacity": 1,
+            "owner": "Cassowary Rebels",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "csw-office-townsville",
+            "type": "office",
+            "region": "CSW-NE",
+            "capacity": 4,
+            "owner": "Cassowary Rebels",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "csw-welfare-townsville",
+            "type": "welfare",
+            "region": "CSW-NE",
+            "capacity": 1,
+            "owner": "Cassowary Rebels",
+            "ownerMode": "explicit"
+          },
+          {
+            "id": "csw-factory-townsville",
+            "type": "factory",
+            "region": "CSW-NE",
+            "capacity": 1,
+            "owner": "Cassowary Rebels",
+            "ownerMode": "explicit"
+          }
+        ]
       }
     },
     "sitesByRegion": {
+      "CSW-NE": {
+        "total": 6,
+        "byType": {
+          "office": 10,
+          "welfare": 2,
+          "power": 1,
+          "factory": 1
+        },
+        "sites": [
+          {
+            "id": "csw-office-cairns",
+            "type": "office",
+            "capacity": 6,
+            "label": "Cairns People's Offices"
+          },
+          {
+            "id": "csw-welfare-cairns",
+            "type": "welfare",
+            "capacity": 1,
+            "label": "Cairns People's Welfare"
+          },
+          {
+            "id": "csw-power-cairns",
+            "type": "power",
+            "capacity": 1,
+            "label": "Cairns Power Station"
+          },
+          {
+            "id": "csw-office-townsville",
+            "type": "office",
+            "capacity": 4,
+            "label": "Townsville People's Offices"
+          },
+          {
+            "id": "csw-welfare-townsville",
+            "type": "welfare",
+            "capacity": 1,
+            "label": "Townsville People's Welfare"
+          },
+          {
+            "id": "csw-factory-townsville",
+            "type": "factory",
+            "capacity": 1,
+            "label": "Townsville People's Works"
+          }
+        ]
+      },
       "EMU-NSW": {
-        "total": 4,
+        "total": 7,
         "byType": {
           "office": 130,
           "welfare": 26,
@@ -1079,20 +1290,38 @@
           {
             "id": "emu-office-nsw",
             "type": "office",
-            "capacity": 130,
+            "capacity": 96,
             "label": "Coral Vale Office District"
+          },
+          {
+            "id": "emu-office-canberra",
+            "type": "office",
+            "capacity": 34,
+            "label": "Canberra Federal Offices"
           },
           {
             "id": "emu-welfare-nsw",
             "type": "welfare",
-            "capacity": 26,
+            "capacity": 21,
             "label": "Coral Vale Welfare"
+          },
+          {
+            "id": "emu-welfare-canberra",
+            "type": "welfare",
+            "capacity": 5,
+            "label": "Canberra Welfare"
           },
           {
             "id": "emu-power-nsw",
             "type": "power",
-            "capacity": 2,
+            "capacity": 1,
             "label": "Coral Vale Power"
+          },
+          {
+            "id": "emu-power-canberra",
+            "type": "power",
+            "capacity": 1,
+            "label": "Canberra Power Station"
           },
           {
             "id": "emu-factory-nsw",
@@ -1624,14 +1853,29 @@
         "onshoreRigCapacity": 0,
         "offshoreRigCapacity": 0.5,
         "rigElectricityMWh": 20
+      },
+      "Cassowary Rebels": {
+        "powerCapacity": 1,
+        "powerMWh": 1000,
+        "fullLoadDemandMWh": 185,
+        "fullLoadCovered": true,
+        "spareMWh": 815,
+        "officeCapacity": 10,
+        "housingCapacity": 500000,
+        "welfareCapacity": 2,
+        "welfareCoveragePeople": 500000,
+        "factoryICPerDay": 1,
+        "onshoreRigCapacity": 0,
+        "offshoreRigCapacity": 0,
+        "rigElectricityMWh": 0
       }
     }
   },
   "markers": {
-    "total": 72,
-    "economySites": 58,
-    "landmarks": 14,
-    "ports": 7,
+    "total": 83,
+    "economySites": 67,
+    "landmarks": 16,
+    "ports": 8,
     "portRegions": [
       {
         "id": "marker-driftwood-landing-port",
@@ -1649,6 +1893,12 @@
         "id": "marker-port-auckland",
         "name": "Port of Auckland",
         "regionId": "KIW-NA",
+        "hasPort": true
+      },
+      {
+        "id": "marker-port-cairns",
+        "name": "Port of Cairns",
+        "regionId": "CSW-NE",
         "hasPort": true
       },
       {
@@ -1687,7 +1937,13 @@
         "id": "marker-cassowary-free-front-camp",
         "name": "Cassowary Free Front Camp",
         "kind": "landmark",
-        "regionId": "EMU-NT"
+        "regionId": "CSW-NE"
+      },
+      {
+        "id": "marker-cassowary-rebel-hq",
+        "name": "Cassowary Rebel HQ",
+        "kind": "military hq",
+        "regionId": "CSW-NE"
       },
       {
         "id": "marker-cassowary-airfield",
@@ -1712,6 +1968,12 @@
         "name": "Port Jackson",
         "kind": "port",
         "regionId": "EMU-NSW"
+      },
+      {
+        "id": "marker-port-cairns",
+        "name": "Port of Cairns",
+        "kind": "port",
+        "regionId": "CSW-NE"
       },
       {
         "id": "marker-kiwiland-defence-hq",
@@ -1762,12 +2024,14 @@
         "regionId": "KAG-S"
       }
     ],
-    "cities": 17,
+    "cities": 19,
     "cityNames": [
       "Perth",
       "Darwin",
       "Adelaide",
       "Brisbane",
+      "Cairns",
+      "Townsville",
       "Sydney",
       "Canberra",
       "Melbourne",
@@ -1783,11 +2047,17 @@
       "Port Kagu"
     ],
     "capitals": [
+      "Cairns",
       "Canberra",
       "Wellington",
       "Driftwood Landing"
     ],
     "capitalDetails": [
+      {
+        "city": "Cairns",
+        "lng": 145.77,
+        "lat": -16.92
+      },
       {
         "city": "Canberra",
         "lng": 149.13,
@@ -1804,7 +2074,747 @@
         "lat": -20.7
       }
     ],
-    "units": 10,
+    "cityDetails": [
+      {
+        "city": "Perth",
+        "country": "Emutopia",
+        "capital": false,
+        "lng": 115.86,
+        "lat": -31.95
+      },
+      {
+        "city": "Darwin",
+        "country": "Emutopia",
+        "capital": false,
+        "lng": 130.87,
+        "lat": -12.46
+      },
+      {
+        "city": "Adelaide",
+        "country": "Emutopia",
+        "capital": false,
+        "lng": 138.6,
+        "lat": -34.93
+      },
+      {
+        "city": "Brisbane",
+        "country": "Emutopia",
+        "capital": false,
+        "lng": 153.03,
+        "lat": -27.47
+      },
+      {
+        "city": "Cairns",
+        "country": "Cassowary Rebels",
+        "capital": true,
+        "lng": 145.77,
+        "lat": -16.92
+      },
+      {
+        "city": "Townsville",
+        "country": "Cassowary Rebels",
+        "capital": false,
+        "lng": 146.82,
+        "lat": -19.26
+      },
+      {
+        "city": "Sydney",
+        "country": "Emutopia",
+        "capital": false,
+        "lng": 151.21,
+        "lat": -33.87
+      },
+      {
+        "city": "Canberra",
+        "country": "Emutopia",
+        "capital": true,
+        "lng": 149.13,
+        "lat": -35.28
+      },
+      {
+        "city": "Melbourne",
+        "country": "Emutopia",
+        "capital": false,
+        "lng": 144.96,
+        "lat": -37.81
+      },
+      {
+        "city": "Hobart",
+        "country": "Emutopia",
+        "capital": false,
+        "lng": 147.33,
+        "lat": -42.88
+      },
+      {
+        "city": "Auckland",
+        "country": "Kiwiland",
+        "capital": false,
+        "lng": 174.76,
+        "lat": -36.85
+      },
+      {
+        "city": "Hamilton",
+        "country": "Kiwiland",
+        "capital": false,
+        "lng": 175.28,
+        "lat": -37.79
+      },
+      {
+        "city": "Tauranga",
+        "country": "Kiwiland",
+        "capital": false,
+        "lng": 176.17,
+        "lat": -37.69
+      },
+      {
+        "city": "Wellington",
+        "country": "Kiwiland",
+        "capital": true,
+        "lng": 174.78,
+        "lat": -41.29
+      },
+      {
+        "city": "Christchurch",
+        "country": "Kiwiland",
+        "capital": false,
+        "lng": 172.64,
+        "lat": -43.53
+      },
+      {
+        "city": "Dunedin",
+        "country": "Kiwiland",
+        "capital": false,
+        "lng": 170.5,
+        "lat": -45.87
+      },
+      {
+        "city": "Driftwood Landing",
+        "country": "Kaguland",
+        "capital": true,
+        "lng": 164.6,
+        "lat": -20.7
+      },
+      {
+        "city": "Reefwatch",
+        "country": "Kaguland",
+        "capital": false,
+        "lng": 166.1,
+        "lat": -21.85
+      },
+      {
+        "city": "Port Kagu",
+        "country": "Kaguland",
+        "capital": false,
+        "lng": 167.18,
+        "lat": -20.85
+      }
+    ],
+    "siteDetails": [
+      {
+        "id": "marker-site-emu-office-wa",
+        "label": "Swan River Office District",
+        "type": "office",
+        "regionId": "EMU-WA",
+        "ownerCode": "Emutopia",
+        "lng": 115.98,
+        "lat": -31.75
+      },
+      {
+        "id": "marker-site-emu-welfare-wa",
+        "label": "Western Australia Welfare",
+        "type": "welfare",
+        "regionId": "EMU-WA",
+        "ownerCode": "Emutopia",
+        "lng": 116.2,
+        "lat": -32.1
+      },
+      {
+        "id": "marker-site-emu-power-wa",
+        "label": "Pilbara Power Grid",
+        "type": "power",
+        "regionId": "EMU-WA",
+        "ownerCode": "Emutopia",
+        "lng": 116.55,
+        "lat": -31.55
+      },
+      {
+        "id": "marker-site-emu-metal-wa",
+        "label": "Pilbara Iron Mine",
+        "type": "metal_mine",
+        "regionId": "EMU-WA",
+        "ownerCode": "Emutopia",
+        "lng": 118.6,
+        "lat": -22.3
+      },
+      {
+        "id": "marker-site-emu-rig-wa",
+        "label": "Pilbara Onshore Oil",
+        "type": "onshore_rig",
+        "regionId": "EMU-WA",
+        "ownerCode": "Emutopia",
+        "lng": 119.2,
+        "lat": -21.2
+      },
+      {
+        "id": "marker-site-emu-office-nt",
+        "label": "Top End Office District",
+        "type": "office",
+        "regionId": "EMU-NT",
+        "ownerCode": "Emutopia",
+        "lng": 130.95,
+        "lat": -12.55
+      },
+      {
+        "id": "marker-site-emu-welfare-nt",
+        "label": "Top End Welfare",
+        "type": "welfare",
+        "regionId": "EMU-NT",
+        "ownerCode": "Emutopia",
+        "lng": 131.2,
+        "lat": -12.8
+      },
+      {
+        "id": "marker-site-emu-power-nt",
+        "label": "Top End Power",
+        "type": "power",
+        "regionId": "EMU-NT",
+        "ownerCode": "Emutopia",
+        "lng": 131.4,
+        "lat": -13.1
+      },
+      {
+        "id": "marker-site-emu-rare-nt",
+        "label": "Ember Rare-earth Mine",
+        "type": "rare_mine",
+        "regionId": "EMU-NT",
+        "ownerCode": "Emutopia",
+        "lng": 133.1,
+        "lat": -14.2
+      },
+      {
+        "id": "marker-site-emu-office-sa",
+        "label": "Sunward Plains Office District",
+        "type": "office",
+        "regionId": "EMU-SA",
+        "ownerCode": "Emutopia",
+        "lng": 138.75,
+        "lat": -34.8
+      },
+      {
+        "id": "marker-site-emu-welfare-sa",
+        "label": "Sunward Plains Welfare",
+        "type": "welfare",
+        "regionId": "EMU-SA",
+        "ownerCode": "Emutopia",
+        "lng": 139,
+        "lat": -35.1
+      },
+      {
+        "id": "marker-site-emu-power-sa",
+        "label": "Sunward Plains Peaker",
+        "type": "power",
+        "regionId": "EMU-SA",
+        "ownerCode": "Emutopia",
+        "lng": 138.4,
+        "lat": -34.5
+      },
+      {
+        "id": "marker-site-emu-metal-sa",
+        "label": "Sunward Plains Mine",
+        "type": "metal_mine",
+        "regionId": "EMU-SA",
+        "ownerCode": "Emutopia",
+        "lng": 139.1,
+        "lat": -34.3
+      },
+      {
+        "id": "marker-site-emu-rig-sa",
+        "label": "Sunward Plains Oil",
+        "type": "onshore_rig",
+        "regionId": "EMU-SA",
+        "ownerCode": "Emutopia",
+        "lng": 138.3,
+        "lat": -33.9
+      },
+      {
+        "id": "marker-site-emu-office-qld",
+        "label": "Cassowary Office District",
+        "type": "office",
+        "regionId": "EMU-QLD",
+        "ownerCode": "Emutopia",
+        "lng": 153.1,
+        "lat": -27.6
+      },
+      {
+        "id": "marker-site-emu-welfare-qld",
+        "label": "Cassowary Welfare",
+        "type": "welfare",
+        "regionId": "EMU-QLD",
+        "ownerCode": "Emutopia",
+        "lng": 152.9,
+        "lat": -27.8
+      },
+      {
+        "id": "marker-site-emu-power-qld",
+        "label": "Cassowary Power",
+        "type": "power",
+        "regionId": "EMU-QLD",
+        "ownerCode": "Emutopia",
+        "lng": 152.6,
+        "lat": -27.4
+      },
+      {
+        "id": "marker-site-emu-factory-qld",
+        "label": "Cassowary Shipyard & Works",
+        "type": "factory",
+        "regionId": "EMU-QLD",
+        "ownerCode": "Emutopia",
+        "lng": 153.07,
+        "lat": -27.25
+      },
+      {
+        "id": "marker-site-emu-metal-qld",
+        "label": "Coral Vale Iron Mine",
+        "type": "metal_mine",
+        "regionId": "EMU-QLD",
+        "ownerCode": "Emutopia",
+        "lng": 148.2,
+        "lat": -23.4
+      },
+      {
+        "id": "marker-site-emu-offshore-rig-qld",
+        "label": "Cassowary Shelf Gas",
+        "type": "offshore_rig",
+        "regionId": "EMU-QLD",
+        "ownerCode": "Emutopia",
+        "lng": 153.8,
+        "lat": -27.4
+      },
+      {
+        "id": "marker-site-emu-office-nsw",
+        "label": "Coral Vale Office District",
+        "type": "office",
+        "regionId": "EMU-NSW",
+        "ownerCode": "Emutopia",
+        "lng": 151.3,
+        "lat": -33.7
+      },
+      {
+        "id": "marker-site-emu-office-canberra",
+        "label": "Canberra Federal Offices",
+        "type": "office",
+        "regionId": "EMU-NSW",
+        "ownerCode": "Emutopia",
+        "lng": 149.02,
+        "lat": -35.34
+      },
+      {
+        "id": "marker-site-emu-welfare-nsw",
+        "label": "Coral Vale Welfare",
+        "type": "welfare",
+        "regionId": "EMU-NSW",
+        "ownerCode": "Emutopia",
+        "lng": 151.1,
+        "lat": -33.6
+      },
+      {
+        "id": "marker-site-emu-welfare-canberra",
+        "label": "Canberra Welfare",
+        "type": "welfare",
+        "regionId": "EMU-NSW",
+        "ownerCode": "Emutopia",
+        "lng": 149.26,
+        "lat": -35.34
+      },
+      {
+        "id": "marker-site-emu-power-nsw",
+        "label": "Coral Vale Power",
+        "type": "power",
+        "regionId": "EMU-NSW",
+        "ownerCode": "Emutopia",
+        "lng": 150.9,
+        "lat": -33.8
+      },
+      {
+        "id": "marker-site-emu-power-canberra",
+        "label": "Canberra Power Station",
+        "type": "power",
+        "regionId": "EMU-NSW",
+        "ownerCode": "Emutopia",
+        "lng": 148.98,
+        "lat": -35.16
+      },
+      {
+        "id": "marker-site-emu-factory-nsw",
+        "label": "Coral Vale Works",
+        "type": "factory",
+        "regionId": "EMU-NSW",
+        "ownerCode": "Emutopia",
+        "lng": 151.15,
+        "lat": -33.45
+      },
+      {
+        "id": "marker-site-emu-office-vic",
+        "label": "Verdant Bay Office District",
+        "type": "office",
+        "regionId": "EMU-VIC",
+        "ownerCode": "Emutopia",
+        "lng": 145.1,
+        "lat": -37.9
+      },
+      {
+        "id": "marker-site-emu-welfare-vic",
+        "label": "Verdant Bay Welfare",
+        "type": "welfare",
+        "regionId": "EMU-VIC",
+        "ownerCode": "Emutopia",
+        "lng": 145.3,
+        "lat": -38
+      },
+      {
+        "id": "marker-site-emu-power-vic",
+        "label": "Verdant Bay Power",
+        "type": "power",
+        "regionId": "EMU-VIC",
+        "ownerCode": "Emutopia",
+        "lng": 144.7,
+        "lat": -37.6
+      },
+      {
+        "id": "marker-site-emu-factory-vic",
+        "label": "Verdant Bay Munitions",
+        "type": "factory",
+        "regionId": "EMU-VIC",
+        "ownerCode": "Emutopia",
+        "lng": 145.45,
+        "lat": -37.5
+      },
+      {
+        "id": "marker-site-emu-office-tas",
+        "label": "Tasmanian Office District",
+        "type": "office",
+        "regionId": "EMU-TAS",
+        "ownerCode": "Emutopia",
+        "lng": 147.4,
+        "lat": -42.85
+      },
+      {
+        "id": "marker-site-emu-welfare-tas",
+        "label": "Tasmanian Welfare",
+        "type": "welfare",
+        "regionId": "EMU-TAS",
+        "ownerCode": "Emutopia",
+        "lng": 147.65,
+        "lat": -43.05
+      },
+      {
+        "id": "marker-site-emu-power-tas",
+        "label": "Tasmanian Power",
+        "type": "power",
+        "regionId": "EMU-TAS",
+        "ownerCode": "Emutopia",
+        "lng": 147.1,
+        "lat": -42.6
+      },
+      {
+        "id": "marker-site-emu-metal-tas",
+        "label": "Tasmanian West Coast Mine",
+        "type": "metal_mine",
+        "regionId": "EMU-TAS",
+        "ownerCode": "Emutopia",
+        "lng": 145.6,
+        "lat": -41.9
+      },
+      {
+        "id": "marker-site-kiw-office-na",
+        "label": "Kauri Sound Office District",
+        "type": "office",
+        "regionId": "KIW-NA",
+        "ownerCode": "Kiwiland",
+        "lng": 174.85,
+        "lat": -36.95
+      },
+      {
+        "id": "marker-site-kiw-welfare-na",
+        "label": "Kauri Sound Welfare",
+        "type": "welfare",
+        "regionId": "KIW-NA",
+        "ownerCode": "Kiwiland",
+        "lng": 174.73,
+        "lat": -36.7
+      },
+      {
+        "id": "marker-site-kiw-power-na",
+        "label": "Kauri Sound Power",
+        "type": "power",
+        "regionId": "KIW-NA",
+        "ownerCode": "Kiwiland",
+        "lng": 174.6,
+        "lat": -36.75
+      },
+      {
+        "id": "marker-site-kiw-factory-na",
+        "label": "Kauri Sound Dockyard",
+        "type": "factory",
+        "regionId": "KIW-NA",
+        "ownerCode": "Kiwiland",
+        "lng": 174.55,
+        "lat": -36.95
+      },
+      {
+        "id": "marker-site-kiw-office-wb",
+        "label": "Fernmark Office District",
+        "type": "office",
+        "regionId": "KIW-WB",
+        "ownerCode": "Kiwiland",
+        "lng": 175.4,
+        "lat": -37.9
+      },
+      {
+        "id": "marker-site-kiw-welfare-wb",
+        "label": "Fernmark Welfare",
+        "type": "welfare",
+        "regionId": "KIW-WB",
+        "ownerCode": "Kiwiland",
+        "lng": 175.6,
+        "lat": -38
+      },
+      {
+        "id": "marker-site-kiw-power-wb",
+        "label": "Fernmark Power",
+        "type": "power",
+        "regionId": "KIW-WB",
+        "ownerCode": "Kiwiland",
+        "lng": 175.1,
+        "lat": -37.7
+      },
+      {
+        "id": "marker-site-kiw-metal-wb",
+        "label": "Fernmark Iron Mine",
+        "type": "metal_mine",
+        "regionId": "KIW-WB",
+        "ownerCode": "Kiwiland",
+        "lng": 175.8,
+        "lat": -38.2
+      },
+      {
+        "id": "marker-site-kiw-office-ln",
+        "label": "Taranaki–Wellington Office District",
+        "type": "office",
+        "regionId": "KIW-LN",
+        "ownerCode": "Kiwiland",
+        "lng": 174.9,
+        "lat": -41.2
+      },
+      {
+        "id": "marker-site-kiw-welfare-ln",
+        "label": "Taranaki–Wellington Welfare",
+        "type": "welfare",
+        "regionId": "KIW-LN",
+        "ownerCode": "Kiwiland",
+        "lng": 175.1,
+        "lat": -41.1
+      },
+      {
+        "id": "marker-site-kiw-rig-ln",
+        "label": "Taranaki Oil",
+        "type": "onshore_rig",
+        "regionId": "KIW-LN",
+        "ownerCode": "Kiwiland",
+        "lng": 174.2,
+        "lat": -39.3
+      },
+      {
+        "id": "marker-site-kiw-office-cs",
+        "label": "Harbour Fern Office District",
+        "type": "office",
+        "regionId": "KIW-CS",
+        "ownerCode": "Kiwiland",
+        "lng": 172.75,
+        "lat": -43.65
+      },
+      {
+        "id": "marker-site-kiw-welfare-cs",
+        "label": "Harbour Fern Welfare",
+        "type": "welfare",
+        "regionId": "KIW-CS",
+        "ownerCode": "Kiwiland",
+        "lng": 172.55,
+        "lat": -43.8
+      },
+      {
+        "id": "marker-site-kiw-power-cs",
+        "label": "Harbour Fern Power",
+        "type": "power",
+        "regionId": "KIW-CS",
+        "ownerCode": "Kiwiland",
+        "lng": 172.3,
+        "lat": -43.4
+      },
+      {
+        "id": "marker-site-kiw-factory-cs",
+        "label": "Harbour Fern Works",
+        "type": "factory",
+        "regionId": "KIW-CS",
+        "ownerCode": "Kiwiland",
+        "lng": 172.69,
+        "lat": -43.35
+      },
+      {
+        "id": "marker-site-kiw-office-sl",
+        "label": "Mount Kettle Office District",
+        "type": "office",
+        "regionId": "KIW-SL",
+        "ownerCode": "Kiwiland",
+        "lng": 170.6,
+        "lat": -45.8
+      },
+      {
+        "id": "marker-site-kiw-welfare-sl",
+        "label": "Mount Kettle Welfare",
+        "type": "welfare",
+        "regionId": "KIW-SL",
+        "ownerCode": "Kiwiland",
+        "lng": 170.3,
+        "lat": -45.6
+      },
+      {
+        "id": "marker-site-kiw-rare-sl",
+        "label": "Mount Kettle Rare-materials Mine",
+        "type": "rare_mine",
+        "regionId": "KIW-SL",
+        "ownerCode": "Kiwiland",
+        "lng": 169.2,
+        "lat": -45.2
+      },
+      {
+        "id": "marker-site-kag-office-n",
+        "label": "Driftwood Landing Office",
+        "type": "office",
+        "regionId": "KAG-N",
+        "ownerCode": "Kaguland",
+        "lng": 164.7,
+        "lat": -20.55
+      },
+      {
+        "id": "marker-site-kag-welfare-n",
+        "label": "Driftwood Landing Welfare",
+        "type": "welfare",
+        "regionId": "KAG-N",
+        "ownerCode": "Kaguland",
+        "lng": 164.95,
+        "lat": -20.75
+      },
+      {
+        "id": "marker-site-kag-factory-n",
+        "label": "Driftwood Landing Works",
+        "type": "factory",
+        "regionId": "KAG-N",
+        "ownerCode": "Kaguland",
+        "lng": 164.75,
+        "lat": -20.85
+      },
+      {
+        "id": "marker-site-kag-office-s",
+        "label": "Reefwatch Office",
+        "type": "office",
+        "regionId": "KAG-S",
+        "ownerCode": "Kaguland",
+        "lng": 166.3,
+        "lat": -21.95
+      },
+      {
+        "id": "marker-site-kag-welfare-s",
+        "label": "Reefwatch Welfare",
+        "type": "welfare",
+        "regionId": "KAG-S",
+        "ownerCode": "Kaguland",
+        "lng": 165.98,
+        "lat": -21.94
+      },
+      {
+        "id": "marker-site-kag-power-s",
+        "label": "Reefwatch Power",
+        "type": "power",
+        "regionId": "KAG-S",
+        "ownerCode": "Kaguland",
+        "lng": 166.2,
+        "lat": -21.7
+      },
+      {
+        "id": "marker-site-kag-welfare-i",
+        "label": "Kagu Isles Welfare",
+        "type": "welfare",
+        "regionId": "KAG-I",
+        "ownerCode": "Kaguland",
+        "lng": 167.25,
+        "lat": -20.95
+      },
+      {
+        "id": "marker-site-kag-offshore-rig-i",
+        "label": "Reefwatch Offshore Rig",
+        "type": "offshore_rig",
+        "regionId": "KAG-I",
+        "ownerCode": "Kaguland",
+        "lng": 167.55,
+        "lat": -21.05
+      },
+      {
+        "id": "marker-site-csw-office-cairns",
+        "label": "Cairns People's Offices",
+        "type": "office",
+        "regionId": "CSW-NE",
+        "ownerCode": "Cassowary Rebels",
+        "lng": 145.7,
+        "lat": -16.96
+      },
+      {
+        "id": "marker-site-csw-welfare-cairns",
+        "label": "Cairns People's Welfare",
+        "type": "welfare",
+        "regionId": "CSW-NE",
+        "ownerCode": "Cassowary Rebels",
+        "lng": 145.64,
+        "lat": -16.86
+      },
+      {
+        "id": "marker-site-csw-power-cairns",
+        "label": "Cairns Power Station",
+        "type": "power",
+        "regionId": "CSW-NE",
+        "ownerCode": "Cassowary Rebels",
+        "lng": 145.74,
+        "lat": -17.02
+      },
+      {
+        "id": "marker-site-csw-office-townsville",
+        "label": "Townsville People's Offices",
+        "type": "office",
+        "regionId": "CSW-NE",
+        "ownerCode": "Cassowary Rebels",
+        "lng": 146.9,
+        "lat": -19.32
+      },
+      {
+        "id": "marker-site-csw-welfare-townsville",
+        "label": "Townsville People's Welfare",
+        "type": "welfare",
+        "regionId": "CSW-NE",
+        "ownerCode": "Cassowary Rebels",
+        "lng": 146.72,
+        "lat": -19.21
+      },
+      {
+        "id": "marker-site-csw-factory-townsville",
+        "label": "Townsville People's Works",
+        "type": "factory",
+        "regionId": "CSW-NE",
+        "ownerCode": "Cassowary Rebels",
+        "lng": 146.7,
+        "lat": -19.36
+      }
+    ],
+    "units": 11,
     "unitNames": [
       "1st Cassowary Guards",
       "Canberra Capital Guards",
@@ -1814,6 +2824,7 @@
       "Wellington City Rifles",
       "Wellington Guards",
       "Southern Air Wing",
+      "Cairns People's Guards",
       "Driftwood Volunteers",
       "Kagu Home Guard"
     ],
@@ -1883,6 +2894,14 @@
         "lat": -43.33
       },
       {
+        "id": "csw-cairns-guards",
+        "name": "Cairns People's Guards",
+        "type": "infantry",
+        "ownerCode": "Cassowary Rebels",
+        "lng": 145.847,
+        "lat": -16.883
+      },
+      {
         "id": "kag-driftwood-volunteers",
         "name": "Driftwood Volunteers",
         "type": "infantry",
@@ -1899,9 +2918,9 @@
         "lat": -20.765
       }
     ],
-    "placedFeatures": 99,
+    "placedFeatures": 113,
     "distinctCoordinatePairs": true,
-    "minSeparationKm": 2.478,
+    "minSeparationKm": 1.589,
     "allSitesBound": true,
     "noMarkerIdDuplicates": true,
     "sample": [
@@ -2053,12 +3072,12 @@
       },
       "hasEconomyDefinition": true,
       "definitionId": "emutopia-kiwiland-modern",
-      "definitionFingerprint": "mf1-1th1rpa0rw9la7",
+      "definitionFingerprint": "mf1-1x1kghu1p8jiqa",
       "runtimeEconomyPresent": false,
       "customRegions": true,
       "customCities": true,
-      "regionsServed": 15,
-      "citiesServed": 17,
+      "regionsServed": 16,
+      "citiesServed": 19,
       "colorsServed": {
         "Emutopia": [
           86,
@@ -2074,13 +3093,18 @@
           214,
           132,
           70
+        ],
+        "Cassowary Rebels": [
+          232,
+          198,
+          42
         ]
       },
-      "markers": 72,
-      "units": 10,
-      "recomputedFingerprint": "mf1-1th1rpa0rw9la7",
+      "markers": 83,
+      "units": 11,
+      "recomputedFingerprint": "mf1-1x1kghu1p8jiqa",
       "fingerprintMatches": true,
-      "servedTokenInstances": 58,
+      "servedTokenInstances": 67,
       "servedSitesMatchBundle": true,
       "initialLines": 0,
       "initialConstructions": 0
@@ -2183,7 +3207,7 @@
             "count": 12000
           }
         ],
-        "tokensOwned": 32,
+        "tokensOwned": 35,
         "lines": 0,
         "constructions": 0,
         "bottlenecks": [],
@@ -2344,6 +3368,81 @@
           "fuel": 0,
           "electricity": 0
         }
+      },
+      "Cassowary Rebels": {
+        "populationBefore": 480000,
+        "populationAfter": 480720,
+        "officeWorkers": 478850,
+        "costCentreWorkers": 1150,
+        "unemployed": 0,
+        "gdpMonthly": 179568750,
+        "annualisedGdp": 2154825000,
+        "taxRevenue": 21548250,
+        "payroll": 237187.5,
+        "interest": 0,
+        "borrowing": 0,
+        "financingGap": 0,
+        "fundedRatio": 1,
+        "welfare": {
+          "coverage": 1,
+          "coveredPeople": 500000,
+          "housingCapacity": 500000,
+          "growthRate": 0.0015,
+          "populationBefore": 480000,
+          "populationAfter": 480720
+        },
+        "factory": {
+          "capacityIC": 1,
+          "allocatedIC": 0,
+          "usedIC": 0,
+          "workers": 0
+        },
+        "officeCapacity": 10,
+        "welfareCapacity": 2,
+        "factoryCapacity": 1,
+        "onshoreRigCapacity": 0,
+        "offshoreRigCapacity": 0,
+        "powerProducedMWh": 1000,
+        "powerConsumedMWh": 160,
+        "powerDiscardedMWh": 840,
+        "powerBalanced": true,
+        "treasuryBefore": 180000000,
+        "treasuryAfter": 201311062.5,
+        "debt": 0,
+        "stocks": {
+          "metals": 2000,
+          "rare_materials": 200,
+          "parts": 500,
+          "fuel": 1480,
+          "electricity": 0
+        },
+        "stockpile": [
+          {
+            "equipmentId": "light-infantry-battalion",
+            "label": "Light Infantry Battalion (motorized)",
+            "category": "land",
+            "issue": "1 battalion",
+            "count": 1
+          },
+          {
+            "equipmentId": "shell-155",
+            "label": "155 mm Artillery Shell",
+            "category": "ammunition",
+            "issue": "1 round",
+            "count": 250
+          }
+        ],
+        "tokensOwned": 6,
+        "lines": 0,
+        "constructions": 0,
+        "bottlenecks": [],
+        "flowsUnmet": {
+          "metals": 0,
+          "rare_materials": 0,
+          "parts": 0,
+          "fuel": 0,
+          "electricity": 0
+        }
       }
     }
   },
@@ -2356,6 +3455,7 @@
       "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\map-custom-regions.png",
       "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\map-world-view.png",
       "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\map-australia.png",
+      "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\map-north-east-australia.png",
       "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\map-emutopia-capital.png",
       "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\map-northern-territory.png",
       "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\map-new-zealand.png",
@@ -2396,15 +3496,15 @@
       "bodyExcerpt": "Open Historia\nEmutopia vs Kiwiland Session / Emutopia / 2016-01-01\n⌂ Exit Game\nTimeline\n1/1/2016\n1/1/2016\n6 hours\n1/2/2016\n1 day\n1/4/2016\n3 days\n1/8/2016\n1 week\n1/31/2016\n1 month\n3/31/2016\n3 months\n6/29/2016\n6 months\n12/31/2016\n1 year\nAuto-",
       "hasMapHandle": true,
       "center": {
-        "lng": 133.42914944804693,
-        "lat": -30.580299015723238
+        "lng": 133.22177666108178,
+        "lat": -31.00313824375534
       },
       "zoom": 3.546453673620079,
       "bounds": {
-        "west": 90.58183571936007,
-        "south": -50.93437360918101,
-        "east": 176.2764631767373,
-        "north": -4.908047973147632
+        "west": 90.37446293239475,
+        "south": -51.24354712938613,
+        "east": 176.06909038977227,
+        "north": -5.398285325874696
       },
       "sources": [
         "satellite-lowres",
@@ -2476,6 +3576,7 @@
       ],
       "markersInDom": 0,
       "regionIds": [
+        "CSW-NE",
         "EMU-NSW",
         "EMU-NT",
         "EMU-QLD",
@@ -2497,6 +3598,7 @@
         "Kagu Isles",
         "New South Wales",
         "Nord (Driftwood Landing)",
+        "North-East Australia",
         "Northern Territory",
         "Northland – Auckland",
         "Otago – Southland",
@@ -2514,7 +3616,7 @@
     "engineOnlySkip": {
       "attempted": true,
       "completed": true,
-      "elapsedMs": 1095,
+      "elapsedMs": 1110,
       "gameDate": "2016-01-31",
       "startDate": "2016-01-01",
       "round": 2,
@@ -2548,6 +3650,7 @@
       "hasEmutopia": true,
       "hasKiwiland": true,
       "hasKaguland": true,
+      "hasCassowaryRebels": true,
       "hasGdp": true,
       "hasWorkforce": true,
       "hasWelfare": true,
@@ -2571,7 +3674,7 @@
       "hasExpand": true,
       "hasRetool": true,
       "hasOrderControls": true,
-      "excerpt": "Construction\n✕\nEngine-computed · orders apply next tick\nConstrained ledger\nCountry Emutopia\nUnit Dollars\nTicks 1\nLast tick 2016-01-31\nYOUR COUNTRY\nEmutopia\nFACTORY POOL\nShared with production lines\nTOTAL IC/DAY\n22 IC/day\nPRODUCTION LINES\n0 IC/day\nCONSTRUCTION\n0 IC/day\nSPARE IC/DAY\n22 IC/day\nFACTORY WORKERS\n0\nUSED LAST TICK\n0 IC/day\n\nConstruction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally.\n\nACTIVE CONSTRUCTION PROJECTS\n0\nNo construction projects are under way. Start one below.\nMANAGE AN EXISTING SITE\nFor sites you already own\nSearch sites\n32 sites grouped by region\nExisting site\nCoral Vale Office District — Office / City · capacity 130\nCoral Vale Power — Power Plant · capacity 2\nCoral Vale Welfare — Welfare / Services · capacity 26\nCoral Vale Works — Factory · capacity 6\nEmber Rare-ea"
+      "excerpt": "Construction\n✕\nEngine-computed · orders apply next tick\nConstrained ledger\nCountry Emutopia\nUnit Dollars\nTicks 1\nLast tick 2016-01-31\nYOUR COUNTRY\nEmutopia\nFACTORY POOL\nShared with production lines\nTOTAL IC/DAY\n22 IC/day\nPRODUCTION LINES\n0 IC/day\nCONSTRUCTION\n0 IC/day\nSPARE IC/DAY\n22 IC/day\nFACTORY WORKERS\n0\nUSED LAST TICK\n0 IC/day\n\nConstruction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally.\n\nACTIVE CONSTRUCTION PROJECTS\n0\nNo construction projects are under way. Start one below.\nMANAGE AN EXISTING SITE\nFor sites you already own\nSearch sites\n35 sites grouped by region\nExisting site\nCanberra Federal Offices — Office / City · capacity 34\nCanberra Power Station — Power Plant · capacity 1\nCanberra Welfare — Welfare / Services · capacity 5\nCoral Vale Office District — Office / City · capacity"
     },
     "industry": {
       "buttonPresent": true,
@@ -2583,49 +3686,56 @@
     }
   },
   "limitations": [
-    "The modern factory pool starts idle by design: no production lines or construction projects are pre-seeded, so the first tick uses 0 of 22 IC/day (Emutopia), 0 of 6 (Kiwiland) and 0 of 1 (Kaguland). Full-load electricity is checked statically against the installed sites (Emutopia 11,000 MWh vs 10,020 MWh demand; Kiwiland 3,000 vs 2,070; Kaguland 1,000 vs 155).",
+    "The modern factory pool starts idle by design: no production lines or construction projects are pre-seeded, so the first tick uses 0 of 22 IC/day (Emutopia), 0 of 6 (Kiwiland), 0 of 1 (Kaguland) and 0 of 1 (Cassowary Rebels). Full-load electricity is checked statically against the installed sites (Emutopia 11,000 MWh vs 10,020 MWh demand; Kiwiland 3,000 vs 2,070; Kaguland 1,000 vs 155; Cassowary Rebels 1,000 vs 185).",
     "First-tick figures follow the §2 rig parameters: offshore rigs use 200 workers and 40 MWh of electricity per capacity. That makes Emutopia's cost-centre workforce 59,350 (one QLD offshore rig at 200 workers replaces the old oilfield's 150) and Kaguland's power draw 130 MWh (offshore rig 0.5 capacity × 40). §1 of analysis/war-economy-followups.md was corrected by the lead to match: Emutopia GDP $174,541,359,291.67, tax $48,871,580,601.67, payroll $205,375,729.17, treasury $108,666,204,872.50; Kaguland power 1,000 / 130 / 870.",
     "Kaguland is deliberately a minor economy: 2 office capacity houses 100,000 people, so its first tick employs 100,000 of 1,200,000 people, generates $33.33M monthly GDP, covers 750,000 people with welfare (62.5%) and does not grow until more offices are built. No bottleneck is recorded because its welfare sites run at full capacity.",
-    "The map is real Australia / New Zealand / New Caledonia geometry extracted from the stock regions (owner/gid0 AUS, NZL, NCL) and drawn on the built-in unlabelled ocean-relief basemap (world.basemap = 'ocean', world.background = null): no stock labels or stock cities are shown (customRegions and customCities are both true), but Earth's coastlines remain visible under the regions, now matching the real landmasses. Tiny external AU territories (Ashmore and Cartier, Coral Sea Islands) and NZ outlying islands (Chatham, Northern, Southern) are dropped from the regions.",
-    "Coastal cities whose exact centre falls in the water of the coarse stock polygons (Darwin, Port Kagu) and a few coastal ports were moved a few kilometres inland to the nearest interior point; all other cities use their real coordinates. Every site, landmark, city and unit coordinate is distinct and at least 1.5 km apart. The two offshore rigs (QLD Cassowary Shelf Gas, KAG-I Reefwatch Offshore Rig) sit just offshore (about 27 km and 9 km from their bound coast) but are bound to their coastal region id on the marker and token.",
-    "The two offshore rig markers are intentionally outside all region polygons (just offshore) while carrying regionId EMU-QLD / KAG-I; every other marker, city and unit is inside its region. Port markers (7) all sit inside their regions so MapFacts detects those regions as hasPort.",
+    "The Cassowary Rebels are deliberately a small breakaway economy: 480,000 people, 10 office capacity, welfare for 500,000 and one power plant; its first tick employs 478,850 office workers and 1,150 cost-centre workers, generates $179.57M monthly GDP, covers its population with welfare (100%) and grows by 0.15% like the other full-welfare polities. Its one factory sits idle until the player or AI starts a line.",
+    "The map is real Australia / New Zealand / New Caledonia geometry extracted from the stock regions (owner/gid0 AUS, NZL, NCL) and drawn on the built-in unlabelled ocean-relief basemap (world.basemap = 'ocean', world.background = null): no stock labels or stock cities are shown (customRegions and customCities are both true), but Earth's coastlines remain visible under the regions, now matching the real landmasses. North-East Australia is the part of stock Queensland north of latitude -20.5 (Cape York, Cairns and Townsville); the rest stays Emutopia's Queensland. Tiny external AU territories (Ashmore and Cartier, Coral Sea Islands) and NZ outlying islands (Chatham, Northern, Southern) are dropped from the regions.",
+    "Coastal cities whose exact centre falls in the water of the coarse stock polygons (Darwin, Port Kagu, Cairns) and a few coastal ports were moved a few kilometres inland to the nearest interior point; all other cities use their real coordinates. Every site, landmark, city and unit coordinate is distinct and at least 1.5 km apart. The two offshore rigs (QLD Cassowary Shelf Gas, KAG-I Reefwatch Offshore Rig) sit just offshore (about 27 km and 9 km from their bound coast) but are bound to their coastal region id on the marker and token. Every Australian city has at least one starting building within 150 km; the NSW office/welfare/power capacities are split between Sydney and Canberra so the regional totals and first-tick figures stay unchanged.",
+    "The two offshore rig markers are intentionally outside all region polygons (just offshore) while carrying regionId EMU-QLD / KAG-I; every other marker, city and unit is inside its region. Port markers (8) all sit inside their regions so MapFacts detects those regions as hasPort. The only cross-country land border is the Cassowary Rebels' front with Emutopia along the North-East Australia–Northern Territory and North-East Australia–Queensland borders.",
     "UI evidence was captured against the dist/ build present at verification time. Re-run `node analysis/emutopia-scenario-build.mjs --ui` after the final UI build to refresh the UI evidence.",
     "The isolated verification starts from a fresh data dir copied from server/data minus ai-secrets.json, logs, agent and games; it never touches the live save or ports 3000/3021. The offline first-tick check and the headless UI skip are independent: the offline check runs on a copy of the game world, while the UI skip commits to the isolated game (games/emutopia-session) through the real runtime APIs."
   ],
   "checks": [
     {
-      "name": "map has 15 regions: 7 Emutopia, 5 Kiwiland, 3 Kaguland (exact ids and names)",
+      "name": "map has 16 regions: 7 Emutopia, 5 Kiwiland, 3 Kaguland, 1 Cassowary Rebels (exact ids and names)",
       "pass": true,
-      "detail": "{\"regions\":15,\"byCountry\":{\"Emutopia\":[\"EMU-NSW\",\"EMU-NT\",\"EMU-QLD\",\"EMU-SA\",\"EMU-TAS\",\"EMU-VIC\",\"EMU-WA\"],\"Kiwiland\":[\"KIW-CS\",\"KIW-LN\",\"KIW-NA\",\"KIW-SL\",\"KIW-WB\"],\"Kaguland\":[\"KAG-I\",\"KAG-N\",\"KAG-S\"]},\"names\":{\"EMU-NSW\":\"New South Wales\",\"EMU-NT\":\"Northern Territory\",\"EMU-QLD\":\"Queensland\",\"EMU-SA\":\"South Australia\",\"EMU-TAS\":\"Tasmania\",\"EMU-VIC\":\"Victoria\",\"EMU-WA\":\"Western Australia\",\"KAG-I\":\"Kagu Isles\",\"KAG-N\":\"Nord (Driftwood Landing)\",\"KAG-S\":\"Sud (Reefwatch)\",\"KIW-CS\":\"Canterbury – West Coast\",\"KIW-LN\":\"Taranaki – Wellington\",\"KIW-NA\":\"Northland – Auckland\",\"KIW-SL\":\"Otago – Southland\",\"KIW-WB\":\"Waikato – Bay of Plenty\"}}"
+      "detail": "{\"regions\":16,\"byCountry\":{\"Emutopia\":[\"EMU-NSW\",\"EMU-NT\",\"EMU-QLD\",\"EMU-SA\",\"EMU-TAS\",\"EMU-VIC\",\"EMU-WA\"],\"Kiwiland\":[\"KIW-CS\",\"KIW-LN\",\"KIW-NA\",\"KIW-SL\",\"KIW-WB\"],\"Kaguland\":[\"KAG-I\",\"KAG-N\",\"KAG-S\"],\"Cassowary Rebels\":[\"CSW-NE\"]},\"names\":{\"CSW-NE\":\"North-East Australia\",\"EMU-NSW\":\"New South Wales\",\"EMU-NT\":\"Northern Territory\",\"EMU-QLD\":\"Queensland\",\"EMU-SA\":\"South Australia\",\"EMU-TAS\":\"Tasmania\",\"EMU-VIC\":\"Victoria\",\"EMU-WA\":\"Western Australia\",\"KAG-I\":\"Kagu Isles\",\"KAG-N\":\"Nord (Driftwood Landing)\",\"KAG-S\":\"Sud (Reefwatch)\",\"KIW-CS\":\"Canterbury – West Coast\",\"KIW-LN\":\"Taranaki – Wellington\",\"KIW-NA\":\"Northland – Auckland\",\"KIW-SL\":\"Otago – Southland\",\"KIW-WB\":\"Waikato – Bay of Plenty\"}}"
     },
     {
-      "name": "all 15 regions are coastal (typeId coastal); every country has port regions detected as hasPort",
+      "name": "all 16 regions are coastal (typeId coastal); every country has port regions detected as hasPort",
       "pass": true,
-      "detail": "{\"coastal\":{\"Emutopia\":7,\"Kiwiland\":5,\"Kaguland\":3},\"portRegions\":{\"Emutopia\":[\"EMU-NSW\",\"EMU-NT\",\"EMU-WA\"],\"Kiwiland\":[\"KIW-LN\",\"KIW-NA\"],\"Kaguland\":[\"KAG-I\",\"KAG-N\"]}}"
+      "detail": "{\"coastal\":{\"Emutopia\":7,\"Kiwiland\":5,\"Kaguland\":3,\"Cassowary Rebels\":1},\"portRegions\":{\"Emutopia\":[\"EMU-NSW\",\"EMU-NT\",\"EMU-WA\"],\"Kiwiland\":[\"KIW-LN\",\"KIW-NA\"],\"Kaguland\":[\"KAG-I\",\"KAG-N\"],\"Cassowary Rebels\":[\"CSW-NE\"]}}"
     },
     {
-      "name": "no cross-country land borders (Australia, New Zealand and New Caledonia are separate landmasses)",
-      "pass": true
+      "name": "the only cross-country land border is the Cassowary Rebels' front with Emutopia (North-East Australia against the Northern Territory and Queensland)",
+      "pass": true,
+      "detail": "[\"CSW-NE|EMU-NT\",\"CSW-NE|EMU-QLD\"]"
     },
     {
-      "name": "expected within-country adjacency: Emutopia 9 pairs, Kiwiland 3 pairs, Kaguland 1 pair (13 total)",
+      "name": "expected land adjacency: Emutopia 9 internal pairs, Kiwiland 3, Kaguland 1, Cassowary Rebels 0 internal; 2 cross-country pairs (15 total)",
       "pass": true,
-      "detail": "pairs=13 adjacency={\"EMU-NSW\":[\"EMU-QLD\",\"EMU-SA\",\"EMU-VIC\"],\"EMU-NT\":[\"EMU-QLD\",\"EMU-SA\",\"EMU-WA\"],\"EMU-QLD\":[\"EMU-NSW\",\"EMU-NT\",\"EMU-SA\"],\"EMU-SA\":[\"EMU-NSW\",\"EMU-NT\",\"EMU-QLD\",\"EMU-VIC\",\"EMU-WA\"],\"EMU-TAS\":[],\"EMU-VIC\":[\"EMU-NSW\",\"EMU-SA\"],\"EMU-WA\":[\"EMU-NT\",\"EMU-SA\"],\"KAG-I\":[],\"KAG-N\":[\"KAG-S\"],\"KAG-S\":[\"KAG-N\"],\"KIW-CS\":[\"KIW-SL\"],\"KIW-LN\":[\"KIW-WB\"],\"KIW-NA\":[\"KIW-WB\"],\"KIW-SL\":[\"KIW-CS\"],\"KIW-WB\":[\"KIW-LN\",\"KIW-NA\"]}"
+      "detail": "pairs=15 adjacency={\"CSW-NE\":[\"EMU-NT\",\"EMU-QLD\"],\"EMU-NSW\":[\"EMU-QLD\",\"EMU-SA\",\"EMU-VIC\"],\"EMU-NT\":[\"CSW-NE\",\"EMU-QLD\",\"EMU-SA\",\"EMU-WA\"],\"EMU-QLD\":[\"CSW-NE\",\"EMU-NSW\",\"EMU-NT\",\"EMU-SA\"],\"EMU-SA\":[\"EMU-NSW\",\"EMU-NT\",\"EMU-QLD\",\"EMU-VIC\",\"EMU-WA\"],\"EMU-TAS\":[],\"EMU-VIC\":[\"EMU-NSW\",\"EMU-SA\"],\"EMU-WA\":[\"EMU-NT\",\"EMU-SA\"],\"KAG-I\":[],\"KAG-N\":[\"KAG-S\"],\"KAG-S\":[\"KAG-N\"],\"KIW-CS\":[\"KIW-SL\"],\"KIW-LN\":[\"KIW-WB\"],\"KIW-NA\":[\"KIW-WB\"],\"KIW-SL\":[\"KIW-CS\"],\"KIW-WB\":[\"KIW-LN\",\"KIW-NA\"]}"
+    },
+    {
+      "name": "Cassowary Rebels hold North-East Australia as a yellow nation (CSW-NE, color #e8c62a), with Cairns as their capital",
+      "pass": true,
+      "detail": "{\"regions\":[\"CSW-NE\"],\"color\":[232,198,42],\"hex\":\"#e8c62a\",\"capitals\":[\"Cairns\",\"Canberra\",\"Wellington\",\"Driftwood Landing\"]}"
     },
     {
       "name": "definition mapFingerprint matches bundle MapFacts and the expected real-geography fingerprint",
       "pass": true,
-      "detail": "mf1-1th1rpa0rw9la7 / map mf1-1th1rpa0rw9la7 / expected mf1-1th1rpa0rw9la7"
+      "detail": "mf1-1x1kghu1p8jiqa / map mf1-1x1kghu1p8jiqa / expected mf1-1x1kghu1p8jiqa"
     },
     {
       "name": "served scenario fingerprint matches runtime world + definition",
       "pass": true,
-      "detail": "mf1-1th1rpa0rw9la7"
+      "detail": "mf1-1x1kghu1p8jiqa"
     },
     {
-      "name": "economy catalog has 90 equipment items and 58 token instances",
+      "name": "economy catalog has 90 equipment items and 67 token instances",
       "pass": true,
-      "detail": "equipment=90 tokens=58"
+      "detail": "equipment=90 tokens=67"
     },
     {
       "name": "buildable token types are the 8 modern types with onshore_rig + offshore_rig (no oilfield); 5 rig instances (3 onshore, 2 offshore)",
@@ -2637,19 +3747,24 @@
       "pass": true
     },
     {
-      "name": "all 58 economy sites have markers with regionId + economySite bindings; 72 markers = 58 sites + 14 landmarks; 7 ports; 17 cities; 10 units",
+      "name": "all 67 economy sites have markers with regionId + economySite bindings; 83 markers = 67 sites + 16 landmarks; 8 ports; 19 cities; 11 units",
       "pass": true,
-      "detail": "{\"economySites\":58,\"landmarks\":14,\"total\":72,\"ports\":7,\"cities\":17,\"units\":10,\"capitals\":[\"Canberra\",\"Wellington\",\"Driftwood Landing\"]}"
+      "detail": "{\"economySites\":67,\"landmarks\":16,\"total\":83,\"ports\":8,\"cities\":19,\"units\":11,\"capitals\":[\"Cairns\",\"Canberra\",\"Wellington\",\"Driftwood Landing\"]}"
     },
     {
       "name": "every site, landmark, city and unit coordinate is distinct (min separation >= 1.5 km)",
       "pass": true,
-      "detail": "{\"placedFeatures\":99,\"distinct\":true,\"minSeparationKm\":2.478}"
+      "detail": "{\"placedFeatures\":113,\"distinct\":true,\"minSeparationKm\":1.589}"
     },
     {
-      "name": "Emutopia and Kiwiland each start with an infantry battalion at their capital (Canberra, Wellington)",
+      "name": "Emutopia, Kiwiland and the Cassowary Rebels each start with an infantry battalion at their capital (Canberra, Wellington, Cairns)",
       "pass": true,
-      "detail": "{\"emutopia\":{\"name\":\"Canberra Capital Guards\",\"type\":\"infantry\",\"kmFromCanberra\":15.2},\"kiwiland\":{\"name\":\"Wellington City Rifles\",\"type\":\"infantry\",\"kmFromWellington\":11.1}}"
+      "detail": "{\"emutopia\":{\"name\":\"Canberra Capital Guards\",\"type\":\"infantry\",\"kmFromCanberra\":15.2},\"kiwiland\":{\"name\":\"Wellington City Rifles\",\"type\":\"infantry\",\"kmFromWellington\":11.1},\"cassowaryRebels\":{\"name\":\"Cairns People's Guards\",\"type\":\"infantry\",\"kmFromCairns\":9.2}}"
+    },
+    {
+      "name": "every Australian city starts with at least one building nearby (within 150 km): Perth, Darwin, Adelaide, Brisbane, Cairns, Townsville, Sydney, Canberra, Melbourne, Hobart",
+      "pass": true,
+      "detail": "[{\"city\":\"Perth\",\"country\":\"Emutopia\",\"nearest\":\"Swan River Office District\",\"nearestType\":\"office\",\"km\":25},{\"city\":\"Darwin\",\"country\":\"Emutopia\",\"nearest\":\"Top End Office District\",\"nearestType\":\"office\",\"km\":13.3},{\"city\":\"Adelaide\",\"country\":\"Emutopia\",\"nearest\":\"Sunward Plains Office District\",\"nearestType\":\"office\",\"km\":19.9},{\"city\":\"Brisbane\",\"country\":\"Emutopia\",\"nearest\":\"Cassowary Office District\",\"nearestType\":\"office\",\"km\":16},{\"city\":\"Cairns\",\"country\":\"Cassowary Rebels\",\"nearest\":\"Cairns People's Offices\",\"nearestType\":\"office\",\"km\":8.7},{\"city\":\"Townsville\",\"country\":\"Cassowary Rebels\",\"nearest\":\"Townsville People's Offices\",\"nearestType\":\"office\",\"km\":10.7},{\"city\":\"Sydney\",\"country\":\"Emutopia\",\"nearest\":\"Coral Vale Office District\",\"nearestType\":\"office\",\"km\":20.7},{\"city\":\"Canberra\",\"country\":\"Emutopia\",\"nearest\":\"Canberra Federal Offices\",\"nearestType\":\"office\",\"km\":12},{\"city\":\"Melbourne\",\"country\":\"Emutopia\",\"nearest\":\"Verdant Bay Office District\",\"nearestType\":\"office\",\"km\":15.9},{\"city\":\"Hobart\",\"country\":\"Emutopia\",\"nearest\":\"Tasmanian Office District\",\"nearestType\":\"office\",\"km\":6.6}]"
     },
     {
       "name": "offshore rig markers sit just offshore (outside all land, within 45 km of their bound coastal region) and are bound to EMU-QLD / KAG-I",
@@ -2657,18 +3772,18 @@
       "detail": "[{\"id\":\"marker-site-emu-offshore-rig-qld\",\"name\":\"Cassowary Shelf Gas\",\"regionId\":\"EMU-QLD\",\"lng\":153.8,\"lat\":-27.4,\"tokenId\":\"emu-offshore-rig-qld\",\"outsideAllLand\":true,\"distanceToBoundRegionKm\":27.83,\"distanceToNearestLandKm\":27.83},{\"id\":\"marker-site-kag-offshore-rig-i\",\"name\":\"Reefwatch Offshore Rig\",\"regionId\":\"KAG-I\",\"lng\":167.55,\"lat\":-21.05,\"tokenId\":\"kag-offshore-rig-i\",\"outsideAllLand\":true,\"distanceToBoundRegionKm\":9.35,\"distanceToNearestLandKm\":9.35}]"
     },
     {
-      "name": "every port marker region is detected as hasPort; Camp Cassowary is in northern Emutopia (EMU-NT) and Kagu Anchorage in KAG-I",
+      "name": "every port marker region is detected as hasPort; Camp Cassowary is in EMU-NT, Port of Cairns in CSW-NE (rebel-held) and Kagu Anchorage in KAG-I",
       "pass": true,
-      "detail": "{\"ports\":[{\"id\":\"marker-driftwood-landing-port\",\"name\":\"Driftwood Landing Port\",\"regionId\":\"KAG-N\",\"hasPort\":true},{\"id\":\"marker-kagu-anchorage\",\"name\":\"Kagu Anchorage\",\"regionId\":\"KAG-I\",\"hasPort\":true},{\"id\":\"marker-port-auckland\",\"name\":\"Port of Auckland\",\"regionId\":\"KIW-NA\",\"hasPort\":true},{\"id\":\"marker-port-darwin\",\"name\":\"Port of Darwin\",\"regionId\":\"EMU-NT\",\"hasPort\":true},{\"id\":\"marker-port-hedland\",\"name\":\"Port Hedland\",\"regionId\":\"EMU-WA\",\"hasPort\":true},{\"id\":\"marker-port-jackson\",\"name\":\"Port Jackson\",\"regionId\":\"EMU-NSW\",\"hasPort\":true},{\"id\":\"marker-port-wellington\",\"name\":\"Port of Wellington\",\"regionId\":\"KIW-LN\",\"hasPort\":true}],\"campCassowary\":{\"id\":\"marker-camp-cassowary\",\"name\":\"Camp Cassowary\",\"kind\":\"military base\",\"regionId\":\"EMU-NT\"},\"kaguAnchorage\":{\"id\":\"marker-kagu-anchorage\",\"name\":\"Kagu Anchorage\",\"kind\":\"port\",\"regionId\":\"KAG-I\"}}"
+      "detail": "{\"ports\":[{\"id\":\"marker-driftwood-landing-port\",\"name\":\"Driftwood Landing Port\",\"regionId\":\"KAG-N\",\"hasPort\":true},{\"id\":\"marker-kagu-anchorage\",\"name\":\"Kagu Anchorage\",\"regionId\":\"KAG-I\",\"hasPort\":true},{\"id\":\"marker-port-auckland\",\"name\":\"Port of Auckland\",\"regionId\":\"KIW-NA\",\"hasPort\":true},{\"id\":\"marker-port-cairns\",\"name\":\"Port of Cairns\",\"regionId\":\"CSW-NE\",\"hasPort\":true},{\"id\":\"marker-port-darwin\",\"name\":\"Port of Darwin\",\"regionId\":\"EMU-NT\",\"hasPort\":true},{\"id\":\"marker-port-hedland\",\"name\":\"Port Hedland\",\"regionId\":\"EMU-WA\",\"hasPort\":true},{\"id\":\"marker-port-jackson\",\"name\":\"Port Jackson\",\"regionId\":\"EMU-NSW\",\"hasPort\":true},{\"id\":\"marker-port-wellington\",\"name\":\"Port of Wellington\",\"regionId\":\"KIW-LN\",\"hasPort\":true}],\"campCassowary\":{\"id\":\"marker-camp-cassowary\",\"name\":\"Camp Cassowary\",\"kind\":\"military base\",\"regionId\":\"EMU-NT\"},\"kaguAnchorage\":{\"id\":\"marker-kagu-anchorage\",\"name\":\"Kagu Anchorage\",\"kind\":\"port\",\"regionId\":\"KAG-I\"},\"portCairns\":{\"id\":\"marker-port-cairns\",\"name\":\"Port of Cairns\",\"kind\":\"port\",\"regionId\":\"CSW-NE\"}}"
     },
     {
       "name": "scenario metadata / features / worldRules as specified",
       "pass": true
     },
     {
-      "name": "new-game country picker offers only the scenario's three playable nations (Emutopia, Kiwiland, Kaguland)",
+      "name": "new-game country picker offers only the scenario's four playable nations (Emutopia, Kiwiland, Kaguland, Cassowary Rebels)",
       "pass": true,
-      "detail": "[\"Emutopia\",\"Kaguland\",\"Kiwiland\"]"
+      "detail": "[\"Cassowary Rebels\",\"Emutopia\",\"Kaguland\",\"Kiwiland\"]"
     },
     {
       "name": "scenario library lists the imported scenario with the economy feature on",
@@ -2694,9 +3809,14 @@
       "detail": "{\"powerCapacity\":1,\"powerMWh\":1000,\"fullLoadDemandMWh\":155,\"fullLoadCovered\":true,\"spareMWh\":845,\"officeCapacity\":2,\"housingCapacity\":100000,\"welfareCapacity\":3,\"welfareCoveragePeople\":750000,\"factoryICPerDay\":1,\"onshoreRigCapacity\":0,\"offshoreRigCapacity\":0.5,\"rigElectricityMWh\":20}"
     },
     {
-      "name": "Emutopia site distribution per §1: 32 sites (office 570, welfare 112, power 11, factory 22, metal 5, rare 1, onshore_rig 2, offshore_rig 1)",
+      "name": "Cassowary Rebels full-load electricity covered: power 1 (1,000 MWh) vs 185 MWh demand (offices 10, welfare 2, factory 1)",
       "pass": true,
-      "detail": "{\"total\":32,\"byType\":{\"office\":570,\"welfare\":112,\"power\":11,\"metal_mine\":5,\"onshore_rig\":2,\"rare_mine\":1,\"factory\":22,\"offshore_rig\":1},\"rigs\":3}"
+      "detail": "{\"powerCapacity\":1,\"powerMWh\":1000,\"fullLoadDemandMWh\":185,\"fullLoadCovered\":true,\"spareMWh\":815,\"officeCapacity\":10,\"housingCapacity\":500000,\"welfareCapacity\":2,\"welfareCoveragePeople\":500000,\"factoryICPerDay\":1,\"onshoreRigCapacity\":0,\"offshoreRigCapacity\":0,\"rigElectricityMWh\":0}"
+    },
+    {
+      "name": "Emutopia site distribution: 35 sites (office 570, welfare 112, power 11, factory 22, metal 5, rare 1, onshore_rig 2, offshore_rig 1)",
+      "pass": true,
+      "detail": "{\"total\":35,\"byType\":{\"office\":570,\"welfare\":112,\"power\":11,\"metal_mine\":5,\"onshore_rig\":2,\"rare_mine\":1,\"factory\":22,\"offshore_rig\":1},\"rigs\":3}"
     },
     {
       "name": "Kiwiland site distribution per §1: 18 sites (office 112, welfare 22, power 3, factory 6, metal 1, rare 1, onshore_rig 1)",
@@ -2709,9 +3829,14 @@
       "detail": "{\"total\":8,\"byType\":{\"office\":2,\"welfare\":3,\"factory\":1,\"power\":1,\"offshore_rig\":0.5},\"rigs\":1}"
     },
     {
-      "name": "every region's site capacities match the §1 table exactly (15 regions, 58 sites)",
+      "name": "Cassowary Rebels site distribution: 6 sites (office 10, welfare 2, power 1, factory 1)",
       "pass": true,
-      "detail": "{\"EMU-NSW\":\"4:office=130 welfare=26 power=2 factory=6\",\"EMU-NT\":\"4:office=55 welfare=12 power=2 rare_mine=1\",\"EMU-QLD\":\"6:office=120 welfare=24 power=2 factory=10 metal_mine=1 offshore_rig=1\",\"EMU-SA\":\"5:office=55 welfare=10 power=1 metal_mine=1 onshore_rig=1\",\"EMU-TAS\":\"4:office=40 welfare=8 power=1 metal_mine=1\",\"EMU-VIC\":\"4:office=100 welfare=18 power=1 factory=6\",\"EMU-WA\":\"5:office=70 welfare=14 power=2 metal_mine=2 onshore_rig=1\",\"KAG-I\":\"2:welfare=1 offshore_rig=0.5\",\"KAG-N\":\"3:office=1 welfare=1 factory=1\",\"KAG-S\":\"3:office=1 welfare=1 power=1\",\"KIW-CS\":\"4:office=18 welfare=3 power=1 factory=2\",\"KIW-LN\":\"3:office=22 welfare=4 onshore_rig=1\",\"KIW-NA\":\"4:office=38 welfare=8 power=1 factory=4\",\"KIW-SL\":\"3:office=10 welfare=2 rare_mine=1\",\"KIW-WB\":\"4:office=24 welfare=5 power=1 metal_mine=1\"}"
+      "detail": "{\"total\":6,\"byType\":{\"office\":10,\"welfare\":2,\"power\":1,\"factory\":1},\"rigs\":0}"
+    },
+    {
+      "name": "every region's site capacities match the table exactly (16 regions, 67 sites)",
+      "pass": true,
+      "detail": "{\"CSW-NE\":\"6:office=10 welfare=2 power=1 factory=1\",\"EMU-NSW\":\"7:office=130 welfare=26 power=2 factory=6\",\"EMU-NT\":\"4:office=55 welfare=12 power=2 rare_mine=1\",\"EMU-QLD\":\"6:office=120 welfare=24 power=2 factory=10 metal_mine=1 offshore_rig=1\",\"EMU-SA\":\"5:office=55 welfare=10 power=1 metal_mine=1 onshore_rig=1\",\"EMU-TAS\":\"4:office=40 welfare=8 power=1 metal_mine=1\",\"EMU-VIC\":\"4:office=100 welfare=18 power=1 factory=6\",\"EMU-WA\":\"5:office=70 welfare=14 power=2 metal_mine=2 onshore_rig=1\",\"KAG-I\":\"2:welfare=1 offshore_rig=0.5\",\"KAG-N\":\"3:office=1 welfare=1 factory=1\",\"KAG-S\":\"3:office=1 welfare=1 power=1\",\"KIW-CS\":\"4:office=18 welfare=3 power=1 factory=2\",\"KIW-LN\":\"3:office=22 welfare=4 onshore_rig=1\",\"KIW-NA\":\"4:office=38 welfare=8 power=1 factory=4\",\"KIW-SL\":\"3:office=10 welfare=2 rare_mine=1\",\"KIW-WB\":\"4:office=24 welfare=5 power=1 metal_mine=1\"}"
     },
     {
       "name": "first skip is one engine-only month (2016-01-01 -> 2016-01-31)",
@@ -2738,48 +3863,53 @@
       "detail": "{\"costCentreWorkers\":1750,\"officeWorkers\":100000,\"gdpMonthly\":33333333.33,\"taxRevenue\":5000000,\"payroll\":320833.33,\"treasuryAfter\":404679166.67,\"welfare\":{\"coverage\":0.625,\"coveredPeople\":750000,\"housingCapacity\":100000,\"growthRate\":0.0011250000000000001,\"populationBefore\":1200000,\"populationAfter\":1200000},\"populationAfter\":1200000}"
     },
     {
+      "name": "Cassowary Rebels first tick: cost-centre 1,150, GDP $179,568,750, tax $21,548,250, payroll $237,187.50, treasury $201,311,062.50, population 480,720, welfare 100%",
+      "pass": true,
+      "detail": "{\"costCentreWorkers\":1150,\"officeWorkers\":478850,\"gdpMonthly\":179568750,\"taxRevenue\":21548250,\"payroll\":237187.5,\"treasuryAfter\":201311062.5,\"populationAfter\":480720,\"welfare\":{\"coverage\":1,\"coveredPeople\":500000,\"housingCapacity\":500000,\"growthRate\":0.0015,\"populationBefore\":480000,\"populationAfter\":480720}}"
+    },
+    {
       "name": "first tick has no bottlenecks and no ledger events for any polity",
       "pass": true,
-      "detail": "{\"bottlenecks\":{\"Emutopia\":[],\"Kiwiland\":[],\"Kaguland\":[]},\"events\":0}"
+      "detail": "{\"bottlenecks\":{\"Emutopia\":[],\"Kiwiland\":[],\"Kaguland\":[],\"Cassowary Rebels\":[]},\"events\":0}"
     },
     {
-      "name": "electricity balances with rigs: produced = consumed + discarded; Emutopia 11,000 / 9,470 / 1,530; Kiwiland 3,000 / 1,920 / 1,080; Kaguland 1,000 / 130 / 870",
+      "name": "electricity balances with rigs: produced = consumed + discarded; Emutopia 11,000 / 9,470 / 1,530; Kiwiland 3,000 / 1,920 / 1,080; Kaguland 1,000 / 130 / 870; Cassowary Rebels 1,000 / 160 / 840",
       "pass": true,
-      "detail": "{\"Emutopia\":{\"produced\":11000,\"consumed\":9470,\"discarded\":1530},\"Kiwiland\":{\"produced\":3000,\"consumed\":1920,\"discarded\":1080},\"Kaguland\":{\"produced\":1000,\"consumed\":130,\"discarded\":870}}"
+      "detail": "{\"Emutopia\":{\"produced\":11000,\"consumed\":9470,\"discarded\":1530},\"Kiwiland\":{\"produced\":3000,\"consumed\":1920,\"discarded\":1080},\"Kaguland\":{\"produced\":1000,\"consumed\":130,\"discarded\":870},\"Cassowary Rebels\":{\"produced\":1000,\"consumed\":160,\"discarded\":840}}"
     },
     {
-      "name": "office / welfare run at full capacity (Emutopia offices 570, welfare 112; Kiwiland 112 / 22); factories idle at 0 used IC",
+      "name": "office / welfare run at full capacity (Emutopia offices 570, welfare 112; Kiwiland 112 / 22; Cassowary Rebels offices 10, welfare 2); factories idle at 0 used IC",
       "pass": true,
-      "detail": "{\"emuWelfare\":{\"coverage\":1,\"coveredPeople\":28000000,\"housingCapacity\":28500000,\"growthRate\":0.0015,\"populationBefore\":27801023,\"populationAfter\":27842724.5345},\"kiwWelfare\":{\"coverage\":1,\"coveredPeople\":5500000,\"housingCapacity\":5600000,\"growthRate\":0.0015,\"populationBefore\":5358100,\"populationAfter\":5366137.15},\"kagWelfare\":{\"coverage\":0.625,\"coveredPeople\":750000,\"housingCapacity\":100000,\"growthRate\":0.0011250000000000001,\"populationBefore\":1200000,\"populationAfter\":1200000},\"factories\":{\"Emutopia\":{\"capacityIC\":22,\"allocatedIC\":0,\"usedIC\":0,\"workers\":0},\"Kiwiland\":{\"capacityIC\":6,\"allocatedIC\":0,\"usedIC\":0,\"workers\":0},\"Kaguland\":{\"capacityIC\":1,\"allocatedIC\":0,\"usedIC\":0,\"workers\":0}}}"
+      "detail": "{\"emuWelfare\":{\"coverage\":1,\"coveredPeople\":28000000,\"housingCapacity\":28500000,\"growthRate\":0.0015,\"populationBefore\":27801023,\"populationAfter\":27842724.5345},\"kiwWelfare\":{\"coverage\":1,\"coveredPeople\":5500000,\"housingCapacity\":5600000,\"growthRate\":0.0015,\"populationBefore\":5358100,\"populationAfter\":5366137.15},\"kagWelfare\":{\"coverage\":0.625,\"coveredPeople\":750000,\"housingCapacity\":100000,\"growthRate\":0.0011250000000000001,\"populationBefore\":1200000,\"populationAfter\":1200000},\"cswWelfare\":{\"coverage\":1,\"coveredPeople\":500000,\"housingCapacity\":500000,\"growthRate\":0.0015,\"populationBefore\":480000,\"populationAfter\":480720},\"factories\":{\"Emutopia\":{\"capacityIC\":22,\"allocatedIC\":0,\"usedIC\":0,\"workers\":0},\"Kiwiland\":{\"capacityIC\":6,\"allocatedIC\":0,\"usedIC\":0,\"workers\":0},\"Kaguland\":{\"capacityIC\":1,\"allocatedIC\":0,\"usedIC\":0,\"workers\":0},\"CassowaryRebels\":{\"capacityIC\":1,\"allocatedIC\":0,\"usedIC\":0,\"workers\":0}}}"
     },
     {
-      "name": "Oil / Gas stock rises to 118,780 (Emutopia), 34,940 (Kiwiland), 7,480 (Kaguland): start + rig output - power-plant fuel",
+      "name": "Oil / Gas stock rises to 118,780 (Emutopia), 34,940 (Kiwiland), 7,480 (Kaguland), 1,480 (Cassowary Rebels): start + rig output - power-plant fuel",
       "pass": true,
-      "detail": "{\"Emutopia\":118780,\"Kiwiland\":34940,\"Kaguland\":7480}"
+      "detail": "{\"Emutopia\":118780,\"Kiwiland\":34940,\"Kaguland\":7480,\"CassowaryRebels\":1480}"
     },
     {
-      "name": "stocks: Emutopia 425k metals / 40.5k rare / 60k parts / 118,780 Oil-Gas; Kiwiland 125k / 12.5k / 20k / 34,940; Kaguland 5k / 500 / 1k / 7,480",
+      "name": "stocks: Emutopia 425k metals / 40.5k rare / 60k parts / 118,780 Oil-Gas; Kiwiland 125k / 12.5k / 20k / 34,940; Kaguland 5k / 500 / 1k / 7,480; Cassowary Rebels 2k / 200 / 500 / 1,480",
       "pass": true,
-      "detail": "{\"Emutopia\":{\"metals\":425000,\"rare_materials\":40500,\"parts\":60000,\"fuel\":118780,\"electricity\":0},\"Kiwiland\":{\"metals\":125000,\"rare_materials\":12500,\"parts\":20000,\"fuel\":34940,\"electricity\":0},\"Kaguland\":{\"metals\":5000,\"rare_materials\":500,\"parts\":1000,\"fuel\":7480,\"electricity\":0}}"
+      "detail": "{\"Emutopia\":{\"metals\":425000,\"rare_materials\":40500,\"parts\":60000,\"fuel\":118780,\"electricity\":0},\"Kiwiland\":{\"metals\":125000,\"rare_materials\":12500,\"parts\":20000,\"fuel\":34940,\"electricity\":0},\"Kaguland\":{\"metals\":5000,\"rare_materials\":500,\"parts\":1000,\"fuel\":7480,\"electricity\":0},\"Cassowary Rebels\":{\"metals\":2000,\"rare_materials\":200,\"parts\":500,\"fuel\":1480,\"electricity\":0}}"
     },
     {
       "name": "starting equipment stockpiles preserved after the tick",
       "pass": true,
-      "detail": "{\"Emutopia\":{\"mbt-battalion\":2,\"light-infantry-battalion\":3,\"cruise-2\":18,\"shell-155\":12000},\"Kiwiland\":{\"light-infantry-battalion\":2,\"shell-155\":4000},\"Kaguland\":{\"light-infantry-battalion\":1,\"shell-155\":500}}"
+      "detail": "{\"Emutopia\":{\"mbt-battalion\":2,\"light-infantry-battalion\":3,\"cruise-2\":18,\"shell-155\":12000},\"Kiwiland\":{\"light-infantry-battalion\":2,\"shell-155\":4000},\"Kaguland\":{\"light-infantry-battalion\":1,\"shell-155\":500},\"CassowaryRebels\":{\"light-infantry-battalion\":1,\"shell-155\":250}}"
     },
     {
       "name": "ending stocks/demand flows are shortage-free (unmet=0 for every polity/resource)",
       "pass": true
     },
     {
-      "name": "headless UI: Scenarios lists the scenario, game opens, custom-regions map renders the 15 real Australia/NZ/Kaguland regions, engine-only 1-month skip completes (2016-01-31, ticks=1, zero console errors)",
+      "name": "headless UI: Scenarios lists the scenario, game opens, custom-regions map renders the 16 real Australia/NZ/Kaguland/North-East Australia regions, engine-only 1-month skip completes (2016-01-31, ticks=1, zero console errors)",
       "pass": true,
-      "detail": "{\"ok\":true,\"scenarioCard\":true,\"mapHandle\":true,\"customRegionLayers\":[\"custom-regions-fill-far\",\"custom-regions-fill\",\"custom-regions-local-outline\"],\"mapRegionIds\":[\"EMU-NSW\",\"EMU-NT\",\"EMU-QLD\",\"EMU-SA\",\"EMU-TAS\",\"EMU-VIC\",\"EMU-WA\",\"KAG-I\",\"KAG-N\",\"KAG-S\",\"KIW-CS\",\"KIW-LN\",\"KIW-NA\",\"KIW-SL\",\"KIW-WB\"],\"mapRegionNames\":[\"Canterbury – West Coast\",\"Kagu Isles\",\"New South Wales\",\"Nord (Driftwood Landing)\",\"Northern Territory\",\"Northland – Auckland\",\"Otago – Southland\",\"Queensland\",\"South Australia\",\"Sud (Reefwatch)\",\"Taranaki – Wellington\",\"Tasmania\",\"Victoria\",\"Waikato – Bay of Plenty\",\"Western Australia\"],\"mapRealRegionIdsAndNames\":true,\"skip\":{\"attempted\":true,\"completed\":true,\"gameDate\":\"2016-01-31\",\"ticks\":1},\"consoleErrors\":0}"
+      "detail": "{\"ok\":true,\"scenarioCard\":true,\"mapHandle\":true,\"customRegionLayers\":[\"custom-regions-fill-far\",\"custom-regions-fill\",\"custom-regions-local-outline\"],\"mapRegionIds\":[\"CSW-NE\",\"EMU-NSW\",\"EMU-NT\",\"EMU-QLD\",\"EMU-SA\",\"EMU-TAS\",\"EMU-VIC\",\"EMU-WA\",\"KAG-I\",\"KAG-N\",\"KAG-S\",\"KIW-CS\",\"KIW-LN\",\"KIW-NA\",\"KIW-SL\",\"KIW-WB\"],\"mapRegionNames\":[\"Canterbury – West Coast\",\"Kagu Isles\",\"New South Wales\",\"Nord (Driftwood Landing)\",\"North-East Australia\",\"Northern Territory\",\"Northland – Auckland\",\"Otago – Southland\",\"Queensland\",\"South Australia\",\"Sud (Reefwatch)\",\"Taranaki – Wellington\",\"Tasmania\",\"Victoria\",\"Waikato – Bay of Plenty\",\"Western Australia\"],\"mapRealRegionIdsAndNames\":true,\"skip\":{\"attempted\":true,\"completed\":true,\"gameDate\":\"2016-01-31\",\"ticks\":1},\"consoleErrors\":0}"
     },
     {
       "name": "headless UI: Ledger shows the tick-1 ledger after the skip (Ticks 1, last tick 2016-01-31, GDP figure, Oil / Gas stockpile, no bottlenecks)",
       "pass": true,
-      "detail": "{\"ranAtLeastOneTick\":true,\"ticksOne\":true,\"lastTickShowsJan31\":true,\"hasGdpFigure\":true,\"hasOilGas\":true}"
+      "detail": "{\"ranAtLeastOneTick\":true,\"ticksOne\":true,\"lastTickShowsJan31\":true,\"hasGdpFigure\":true,\"hasOilGas\":true,\"hasCassowaryRebels\":true}"
     },
     {
       "name": "headless UI: Construction drawer offers Onshore Oil Rig and Offshore Oil Rig",

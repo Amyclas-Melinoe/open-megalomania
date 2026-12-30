@@ -54,6 +54,26 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // North-East Australia and the Cassowary Rebels (yellow, capital Cairns,
+    // capital infantry battalion), plus starting buildings in every Australian
+    // city (Canberra split from Sydney, Cairns/Townsville with the rebels).
+    id: "2026-12-cassowary-rebels",
+    kind: "minor",
+    date: "2026-12-30",
+    channel: "beta",
+    banners: [
+      {
+        title: "The Cassowary Rebels raise their flag",
+        items: [
+          "North-East Australia is now on the map: the northern Queensland coast and Cape York, around Cairns and Townsville, shown in yellow under the Cassowary Rebels.",
+          "The country picker now offers four playable nations for Emutopia vs Kiwiland: Emutopia, Kiwiland, Kaguland and the Cassowary Rebels.",
+          "The Cassowary Rebels start with an infantry battalion at their capital, Cairns — the Cairns People's Guards.",
+          "Australian cities now start with buildings of their own: Canberra gains federal offices, welfare and power, while Cairns and Townsville gain their own offices, welfare, power and works.",
+        ],
+      },
+    ],
+  },
+  {
     // Scenario country picker (ownerCodes) and map Move / Hold orders for the
     // player's own military tokens (unitMapOrders.js + Units.jsx + Nations.jsx).
     id: "2026-12-map-orders-and-countries",

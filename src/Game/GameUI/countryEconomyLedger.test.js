@@ -121,8 +121,8 @@ test("the country-economy-ledger notice is the newest minor notice and tells pla
   assert.ok(notice, "the notice entry exists");
   assert.deepEqual(
     NOTICE_UPDATES.slice(0, NOTICE_UPDATES.indexOf(notice)).map((update) => update.id),
-    ["2026-12-map-orders-and-countries"],
-    "only the newer map-orders-and-countries notice sits above it",
+    ["2026-12-cassowary-rebels", "2026-12-map-orders-and-countries"],
+    "only the newer Cassowary Rebels and map-orders-and-countries notices sit above it",
   );
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");

@@ -2,9 +2,10 @@
 // Run: node --test src/Game/GameUI/mapOrdersUi.test.js
 //
 // Covers the two map/playability fixes:
-//   1. the Emutopia vs Kiwiland scenario declares its three playable nations, so
-//      the new-game country picker offers Emutopia, Kiwiland and Kaguland only
-//      (and a world with owners but no ownerCodes derives the same list);
+//   1. the Emutopia vs Kiwiland scenario declares its four playable nations, so
+//      the new-game country picker offers Emutopia, Kiwiland, Kaguland and the
+//      Cassowary Rebels only (and a world with owners but no ownerCodes derives
+//      the same list); North-East Australia is rebel-held and yellow;
 //   2. military tokens: clicking a token, its flag icon or its name label selects
 //      it; an own moveable formation's card offers Move (enter map mode) and
 //      Hold position (clear the order); the next map click writes the standing
@@ -31,14 +32,22 @@ const gameplay = read("../AI/gameplay.js");
 const catalog = JSON.parse(read("../../../public/lang/catalog-en.json"));
 const catalogSet = new Set(catalog);
 
-test("the Emutopia scenario declares its three playable nations, so the new-game picker offers only them", () => {
+test("the Emutopia scenario declares its four playable nations, so the new-game picker offers only them", () => {
   const world = JSON.parse(read("../../../scenarios/emutopia-kiwiland/source/world.json"));
   const bundle = JSON.parse(read("../../../scenarios/emutopia-kiwiland/emutopia-kiwiland.bundle.json"));
   for (const source of [world, bundle.data.world]) {
     assert.ok(Array.isArray(source.ownerCodes), "ownerCodes is declared in both the source world and the bundle");
-    assert.deepEqual([...source.ownerCodes].sort(), ["Emutopia", "Kaguland", "Kiwiland"]);
-    assert.deepEqual(Object.keys(source.polityOverrides).sort(), ["Emutopia", "Kaguland", "Kiwiland"]);
+    assert.deepEqual([...source.ownerCodes].sort(), ["Cassowary Rebels", "Emutopia", "Kaguland", "Kiwiland"]);
+    assert.deepEqual(Object.keys(source.polityOverrides).sort(), ["Cassowary Rebels", "Emutopia", "Kaguland", "Kiwiland"]);
+    assert.equal(source.regionOwnershipOverrides["CSW-NE"], "Cassowary Rebels");
+    assert.equal(source.regionOwnershipOverrides["EMU-QLD"], "Emutopia");
   }
+  assert.deepEqual(bundle.assets.colors.data["Cassowary Rebels"], [232, 198, 42], "the Cassowary Rebels are yellow");
+  assert.equal(world.polityOverrides["Cassowary Rebels"].color, "#e8c62a");
+  const rebelRegion = bundle.assets.regionsGeojson.data.features.find((feature) => feature.properties.id === "CSW-NE");
+  assert.ok(rebelRegion, "North-East Australia is a region in the bundle");
+  assert.equal(rebelRegion.properties.name, "North-East Australia");
+  assert.equal(rebelRegion.properties.owner, "Cassowary Rebels");
   // Feed the picker the stock 242-country list plus the base country names, as
   // libraryBar.jsx does: only the scenario's own nations come back.
   const all = [
@@ -49,9 +58,11 @@ test("the Emutopia scenario declares its three playable nations, so the new-game
     { code: "Emutopia", name: "Emutopia" },
     { code: "Kiwiland", name: "Kiwiland" },
     { code: "Kaguland", name: "Kaguland" },
+    { code: "Cassowary Rebels", name: "Cassowary Rebels" },
   ];
   const options = buildScenarioCountryOptions(bundle.data.world, all, bundle.scenario.countryNameOverrides);
   assert.deepEqual(options, [
+    { code: "Cassowary Rebels", name: "Cassowary Rebels" },
     { code: "Emutopia", name: "Emutopia" },
     { code: "Kaguland", name: "Kaguland" },
     { code: "Kiwiland", name: "Kiwiland" },
@@ -60,17 +71,18 @@ test("the Emutopia scenario declares its three playable nations, so the new-game
   // A scenario world with region owners but no ownerCodes gets the same list
   // from its owners instead of the whole world.
   const derived = buildScenarioCountryOptions({ regionOwnershipOverrides: world.regionOwnershipOverrides, polityOverrides: world.polityOverrides }, all);
-  assert.deepEqual(derived.map((entry) => entry.name), ["Emutopia", "Kaguland", "Kiwiland"]);
+  assert.deepEqual(derived.map((entry) => entry.name), ["Cassowary Rebels", "Emutopia", "Kaguland", "Kiwiland"]);
 });
 
-test("the scenario starts Emutopia and Kiwiland with an infantry battalion at each capital", () => {
+test("the scenario starts Emutopia, Kiwiland and the Cassowary Rebels with an infantry battalion at each capital", () => {
   const world = JSON.parse(read("../../../scenarios/emutopia-kiwiland/source/world.json"));
   const bundle = JSON.parse(read("../../../scenarios/emutopia-kiwiland/emutopia-kiwiland.bundle.json"));
   const capitalUnit = (units, id) => units.find((unit) => unit.id === id);
   for (const source of [world, bundle.data.world]) {
-    assert.equal(source.units.length, 10, "ten starting formations travel in the scenario");
+    assert.equal(source.units.length, 11, "eleven starting formations travel in the scenario");
     const emu = capitalUnit(source.units, "emu-canberra-capital-guards");
     const kiw = capitalUnit(source.units, "kiw-wellington-city-rifles");
+    const csw = capitalUnit(source.units, "csw-cairns-guards");
     assert.ok(emu, "the Canberra Capital Guards exist");
     assert.equal(emu.name, "Canberra Capital Guards");
     assert.equal(emu.type, "infantry");
@@ -83,15 +95,25 @@ test("the scenario starts Emutopia and Kiwiland with an infantry battalion at ea
     assert.equal(kiw.ownerCode, "Kiwiland");
     assert.equal(kiw.composition, "1 light infantry battalion");
     assert.ok(Math.abs(kiw.lng - 174.78) < 0.5 && Math.abs(kiw.lat - -41.29) < 0.5, "the Wellington battalion musters at Wellington");
+    assert.ok(csw, "the Cairns People's Guards exist");
+    assert.equal(csw.name, "Cairns People's Guards");
+    assert.equal(csw.type, "infantry");
+    assert.equal(csw.ownerCode, "Cassowary Rebels");
+    assert.equal(csw.composition, "1 light infantry battalion");
+    assert.ok(Math.abs(csw.lng - 145.77) < 0.5 && Math.abs(csw.lat - -16.92) < 0.5, "the rebel battalion musters at Cairns");
   }
-  // Both are movable infantry (not garrisons): the Move action is available.
+  // All three are movable infantry (not garrisons): the Move action is available.
   const source = JSON.parse(read("../../../scenarios/emutopia-kiwiland/source/world.json"));
-  for (const id of ["emu-canberra-capital-guards", "kiw-wellington-city-rifles"]) {
+  for (const id of ["emu-canberra-capital-guards", "kiw-wellington-city-rifles", "csw-cairns-guards"]) {
     assert.equal(source.units.find((unit) => unit.id === id).type, "infantry");
   }
   const verification = JSON.parse(read("../../../scenarios/emutopia-kiwiland/verification.json"));
-  const capitalCheck = verification.checks.find((check) => check.name === "Emutopia and Kiwiland each start with an infantry battalion at their capital (Canberra, Wellington)");
-  assert.ok(capitalCheck?.pass, "the scenario verification asserts both capital battalions");
+  const capitalCheck = verification.checks.find((check) => check.name === "Emutopia, Kiwiland and the Cassowary Rebels each start with an infantry battalion at their capital (Canberra, Wellington, Cairns)");
+  assert.ok(capitalCheck?.pass, "the scenario verification asserts all three capital battalions");
+  const cityCheck = verification.checks.find((check) => check.name.startsWith("every Australian city starts with at least one building nearby"));
+  assert.ok(cityCheck?.pass, "the scenario verification asserts every Australian city has starting buildings");
+  const rebelCheck = verification.checks.find((check) => check.name.startsWith("Cassowary Rebels hold North-East Australia as a yellow nation"));
+  assert.ok(rebelCheck?.pass, "the scenario verification asserts the yellow rebel region and Cairns capital");
 });
 
 test("the unit map layers are all clickable targets and a unit-move mode turns the next map click into a destination", () => {
@@ -167,10 +189,11 @@ test("the apply step hands the requested skip length to the engine's standing-or
   assert.match(gameplay, /requestedDays: safeDays,/);
 });
 
-test("the map-orders-and-countries notice is the newest minor notice and tells players what changed", () => {
+test("the map-orders-and-countries notice sits just below the newest notice and tells players what changed", () => {
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-map-orders-and-countries");
   assert.ok(notice, "the notice entry exists");
-  assert.equal(NOTICE_UPDATES[0].id, "2026-12-map-orders-and-countries", "it is the newest notice");
+  assert.equal(NOTICE_UPDATES[0].id, "2026-12-cassowary-rebels", "the Cassowary Rebels notice is the newest notice");
+  assert.equal(NOTICE_UPDATES[1].id, "2026-12-map-orders-and-countries", "the map-orders-and-countries notice is next");
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");
   assert.equal(notice.channel, "beta");
@@ -210,4 +233,32 @@ test("the map-orders-and-countries notice is the newest minor notice and tells p
     "Pick a destination at least 60 km away.",
     "You can only move your own formations.",
   ]) assert.ok(catalogSet.has(line), `catalog-en.json is missing the interface string: ${line}`);
+});
+
+test("the Cassowary Rebels notice is the newest minor notice and tells players what changed", () => {
+  const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-cassowary-rebels");
+  assert.ok(notice, "the notice entry exists");
+  assert.equal(NOTICE_UPDATES[0].id, "2026-12-cassowary-rebels", "it is the newest notice");
+  assert.equal(notice.kind, "minor");
+  assert.equal(notice.date, "2026-12-30");
+  assert.equal(notice.channel, "beta");
+  assert.equal(notice.banners.length, 1);
+  const [banner] = notice.banners;
+  assert.equal(banner.title, "The Cassowary Rebels raise their flag");
+  assert.equal(Object.hasOwn(banner, "theme"), false, "a minor update gets the plain card");
+  assert.equal(Object.hasOwn(banner, "sections"), false, "a minor card has plain lines, not major sections");
+  assert.ok(Array.isArray(banner.items));
+  assert.equal(banner.items.length, 4);
+  const text = [banner.title, ...banner.items].join("\n");
+  assert.match(text, /North-East Australia is now on the map/i);
+  assert.match(text, /Cairns and Townsville/i);
+  assert.match(text, /shown in yellow under the Cassowary Rebels/i);
+  assert.match(text, /four playable nations/i);
+  assert.match(text, /Emutopia, Kiwiland, Kaguland and the Cassowary Rebels/i);
+  assert.match(text, /infantry battalion at their capital, Cairns/i);
+  assert.match(text, /Cairns People's Guards/i);
+  assert.match(text, /Australian cities now start with buildings of their own/i);
+  assert.match(text, /Canberra gains federal offices, welfare and power/i);
+  assert.doesNotMatch(text, /ownerCodes|unitMapOrders|applyUnitMoveOrder|unitsController|buildScenarioBuild\.mjs|src\/|\.jsx|\.js|2026-12-cassowary-rebels/i);
+  for (const line of [banner.title, ...banner.items]) assert.ok(catalogSet.has(line), `catalog-en.json is missing the notice line: ${line}`);
 });

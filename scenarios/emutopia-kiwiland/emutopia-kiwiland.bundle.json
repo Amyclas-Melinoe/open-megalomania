@@ -20,6 +20,11 @@
           214,
           132,
           70
+        ],
+        "Cassowary Rebels": [
+          232,
+          198,
+          42
         ]
       },
       "fileName": "colors.json",
@@ -5043,8 +5048,8 @@
                 [
                   [
                     [
-                      137.99619,
-                      -19.33706
+                      137.996791,
+                      -20.5
                     ],
                     [
                       137.99686,
@@ -5793,6 +5798,257 @@
                     [
                       148.69034,
                       -20.59904
+                    ],
+                    [
+                      148.710369,
+                      -20.5
+                    ],
+                    [
+                      137.996791,
+                      -20.5
+                    ]
+                  ]
+                ],
+                [
+                  [
+                    [
+                      150.45914,
+                      -22.29672
+                    ],
+                    [
+                      150.49965,
+                      -22.34404
+                    ],
+                    [
+                      150.55218,
+                      -22.27957
+                    ],
+                    [
+                      150.48935,
+                      -22.2068
+                    ],
+                    [
+                      150.45914,
+                      -22.29672
+                    ]
+                  ]
+                ],
+                [
+                  [
+                    [
+                      150.97893,
+                      -23.49159
+                    ],
+                    [
+                      151.03249,
+                      -23.5706
+                    ],
+                    [
+                      151.04759,
+                      -23.62282
+                    ],
+                    [
+                      151.12965,
+                      -23.66937
+                    ],
+                    [
+                      151.19831,
+                      -23.77969
+                    ],
+                    [
+                      151.29684,
+                      -23.75392
+                    ],
+                    [
+                      151.23951,
+                      -23.64327
+                    ],
+                    [
+                      151.19968,
+                      -23.51048
+                    ],
+                    [
+                      151.10081,
+                      -23.48844
+                    ],
+                    [
+                      151.05995,
+                      -23.44907
+                    ],
+                    [
+                      150.97893,
+                      -23.49159
+                    ]
+                  ]
+                ],
+                [
+                  [
+                    [
+                      152.93793,
+                      -25.56288
+                    ],
+                    [
+                      153.02925,
+                      -25.78629
+                    ],
+                    [
+                      153.08933,
+                      -25.75846
+                    ],
+                    [
+                      153.07766,
+                      -25.67557
+                    ],
+                    [
+                      153.10787,
+                      -25.5601
+                    ],
+                    [
+                      153.18821,
+                      -25.37071
+                    ],
+                    [
+                      153.36056,
+                      -25.00628
+                    ],
+                    [
+                      153.29356,
+                      -24.93904
+                    ],
+                    [
+                      153.26031,
+                      -24.84345
+                    ],
+                    [
+                      153.26649,
+                      -24.70099
+                    ],
+                    [
+                      153.2119,
+                      -24.71627
+                    ],
+                    [
+                      153.12366,
+                      -24.80263
+                    ],
+                    [
+                      153.22632,
+                      -24.91197
+                    ],
+                    [
+                      153.2222,
+                      -24.9957
+                    ],
+                    [
+                      153.1604,
+                      -25.08373
+                    ],
+                    [
+                      153.02959,
+                      -25.17636
+                    ],
+                    [
+                      153.05157,
+                      -25.34527
+                    ],
+                    [
+                      152.98668,
+                      -25.44823
+                    ],
+                    [
+                      152.98874,
+                      -25.51208
+                    ],
+                    [
+                      152.93793,
+                      -25.56288
+                    ]
+                  ]
+                ],
+                [
+                  [
+                    [
+                      153.07938,
+                      -26.90738
+                    ],
+                    [
+                      153.08109,
+                      -26.97685
+                    ],
+                    [
+                      153.16864,
+                      -27.10009
+                    ],
+                    [
+                      153.20057,
+                      -27.05913
+                    ],
+                    [
+                      153.13019,
+                      -26.87431
+                    ],
+                    [
+                      153.07938,
+                      -26.90738
+                    ]
+                  ]
+                ],
+                [
+                  [
+                    [
+                      153.36159,
+                      -27.13584
+                    ],
+                    [
+                      153.36571,
+                      -27.20182
+                    ],
+                    [
+                      153.41824,
+                      -27.21647
+                    ],
+                    [
+                      153.4687,
+                      -27.02855
+                    ],
+                    [
+                      153.3633,
+                      -27.05913
+                    ],
+                    [
+                      153.36159,
+                      -27.13584
+                    ]
+                  ]
+                ]
+              ]
+            },
+            "properties": {
+              "id": "EMU-QLD",
+              "owner": "Emutopia",
+              "gid0": "",
+              "name": "Queensland",
+              "typeId": "coastal"
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "MultiPolygon",
+              "coordinates": [
+                [
+                  [
+                    [
+                      137.99619,
+                      -19.33706
+                    ],
+                    [
+                      137.996791,
+                      -20.5
+                    ],
+                    [
+                      148.710369,
+                      -20.5
                     ],
                     [
                       148.71368,
@@ -6935,226 +7191,14 @@
                       -20.29086
                     ]
                   ]
-                ],
-                [
-                  [
-                    [
-                      150.45914,
-                      -22.29672
-                    ],
-                    [
-                      150.49965,
-                      -22.34404
-                    ],
-                    [
-                      150.55218,
-                      -22.27957
-                    ],
-                    [
-                      150.48935,
-                      -22.2068
-                    ],
-                    [
-                      150.45914,
-                      -22.29672
-                    ]
-                  ]
-                ],
-                [
-                  [
-                    [
-                      150.97893,
-                      -23.49159
-                    ],
-                    [
-                      151.03249,
-                      -23.5706
-                    ],
-                    [
-                      151.04759,
-                      -23.62282
-                    ],
-                    [
-                      151.12965,
-                      -23.66937
-                    ],
-                    [
-                      151.19831,
-                      -23.77969
-                    ],
-                    [
-                      151.29684,
-                      -23.75392
-                    ],
-                    [
-                      151.23951,
-                      -23.64327
-                    ],
-                    [
-                      151.19968,
-                      -23.51048
-                    ],
-                    [
-                      151.10081,
-                      -23.48844
-                    ],
-                    [
-                      151.05995,
-                      -23.44907
-                    ],
-                    [
-                      150.97893,
-                      -23.49159
-                    ]
-                  ]
-                ],
-                [
-                  [
-                    [
-                      152.93793,
-                      -25.56288
-                    ],
-                    [
-                      153.02925,
-                      -25.78629
-                    ],
-                    [
-                      153.08933,
-                      -25.75846
-                    ],
-                    [
-                      153.07766,
-                      -25.67557
-                    ],
-                    [
-                      153.10787,
-                      -25.5601
-                    ],
-                    [
-                      153.18821,
-                      -25.37071
-                    ],
-                    [
-                      153.36056,
-                      -25.00628
-                    ],
-                    [
-                      153.29356,
-                      -24.93904
-                    ],
-                    [
-                      153.26031,
-                      -24.84345
-                    ],
-                    [
-                      153.26649,
-                      -24.70099
-                    ],
-                    [
-                      153.2119,
-                      -24.71627
-                    ],
-                    [
-                      153.12366,
-                      -24.80263
-                    ],
-                    [
-                      153.22632,
-                      -24.91197
-                    ],
-                    [
-                      153.2222,
-                      -24.9957
-                    ],
-                    [
-                      153.1604,
-                      -25.08373
-                    ],
-                    [
-                      153.02959,
-                      -25.17636
-                    ],
-                    [
-                      153.05157,
-                      -25.34527
-                    ],
-                    [
-                      152.98668,
-                      -25.44823
-                    ],
-                    [
-                      152.98874,
-                      -25.51208
-                    ],
-                    [
-                      152.93793,
-                      -25.56288
-                    ]
-                  ]
-                ],
-                [
-                  [
-                    [
-                      153.07938,
-                      -26.90738
-                    ],
-                    [
-                      153.08109,
-                      -26.97685
-                    ],
-                    [
-                      153.16864,
-                      -27.10009
-                    ],
-                    [
-                      153.20057,
-                      -27.05913
-                    ],
-                    [
-                      153.13019,
-                      -26.87431
-                    ],
-                    [
-                      153.07938,
-                      -26.90738
-                    ]
-                  ]
-                ],
-                [
-                  [
-                    [
-                      153.36159,
-                      -27.13584
-                    ],
-                    [
-                      153.36571,
-                      -27.20182
-                    ],
-                    [
-                      153.41824,
-                      -27.21647
-                    ],
-                    [
-                      153.4687,
-                      -27.02855
-                    ],
-                    [
-                      153.3633,
-                      -27.05913
-                    ],
-                    [
-                      153.36159,
-                      -27.13584
-                    ]
-                  ]
                 ]
               ]
             },
             "properties": {
-              "id": "EMU-QLD",
-              "owner": "Emutopia",
+              "id": "CSW-NE",
+              "owner": "Cassowary Rebels",
               "gid0": "",
-              "name": "Queensland",
+              "name": "North-East Australia",
               "typeId": "coastal"
             }
           },
@@ -13796,6 +13840,41 @@
             "geometry": {
               "type": "Point",
               "coordinates": [
+                145.77,
+                -16.92
+              ]
+            },
+            "properties": {
+              "city": "Cairns",
+              "population": 170000,
+              "capital": "primary",
+              "tier": 2,
+              "symbol": "star",
+              "country": "Cassowary Rebels"
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                146.82,
+                -19.26
+              ]
+            },
+            "properties": {
+              "city": "Townsville",
+              "population": 195000,
+              "capital": "",
+              "tier": 2,
+              "country": "Cassowary Rebels"
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
                 151.21,
                 -33.87
               ]
@@ -14049,6 +14128,7 @@
         "EMU-NT": "Emutopia",
         "EMU-SA": "Emutopia",
         "EMU-QLD": "Emutopia",
+        "CSW-NE": "Cassowary Rebels",
         "EMU-NSW": "Emutopia",
         "EMU-VIC": "Emutopia",
         "EMU-TAS": "Emutopia",
@@ -14070,7 +14150,20 @@
             "Emu Republic"
           ],
           "color": "#569c6e",
-          "note": "The Australian continent. 27,801,023 Emus, a $2,099B economy and a $167B military; a Cassowary insurgency simmers in the Northern Territory's Ember Highlands.",
+          "note": "The Australian continent. 27,801,023 Emus, a $2,099B economy and a $167B military; the Cassowary Rebels have broken away with North-East Australia.",
+          "status": "active",
+          "verbatim": false
+        },
+        "Cassowary Rebels": {
+          "code": "CSW",
+          "name": "Cassowary Rebels",
+          "aliases": [
+            "Cassowary Rebels",
+            "Cassowary Free Front",
+            "Cassowary Republic"
+          ],
+          "color": "#e8c62a",
+          "note": "The Cassowary Free Front's breakaway state in north-east Australia: the rainforest and reef coast around Cairns and Townsville, in open rebellion against Emutopia.",
           "status": "active",
           "verbatim": false
         },
@@ -14205,6 +14298,19 @@
           "lat": -43.33,
           "composition": "Air defence squadron",
           "note": "Covers the South Island and the Kaguland passage.",
+          "status": "idle",
+          "source": "scenario"
+        },
+        {
+          "id": "csw-cairns-guards",
+          "name": "Cairns People's Guards",
+          "type": "infantry",
+          "ownerCode": "Cassowary Rebels",
+          "strength": 100,
+          "lng": 145.847,
+          "lat": -16.883,
+          "composition": "1 light infantry battalion",
+          "note": "The Cassowary Rebels' capital infantry battalion, mustered at Cairns.",
           "status": "idle",
           "source": "scenario"
         },
@@ -14616,8 +14722,26 @@
           "economySite": {
             "tokenId": "emu-office-nsw",
             "type": "office",
-            "capacity": 130,
+            "capacity": 96,
             "label": "Coral Vale Office District"
+          },
+          "createdAt": "2016-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "marker-site-emu-office-canberra",
+          "name": "Canberra Federal Offices",
+          "kind": "office district",
+          "ownerCode": "Emutopia",
+          "lng": 149.02,
+          "lat": -35.34,
+          "note": "Economy site · Office / City",
+          "status": "active",
+          "regionId": "EMU-NSW",
+          "economySite": {
+            "tokenId": "emu-office-canberra",
+            "type": "office",
+            "capacity": 34,
+            "label": "Canberra Federal Offices"
           },
           "createdAt": "2016-01-01T00:00:00.000Z"
         },
@@ -14634,8 +14758,26 @@
           "economySite": {
             "tokenId": "emu-welfare-nsw",
             "type": "welfare",
-            "capacity": 26,
+            "capacity": 21,
             "label": "Coral Vale Welfare"
+          },
+          "createdAt": "2016-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "marker-site-emu-welfare-canberra",
+          "name": "Canberra Welfare",
+          "kind": "welfare site",
+          "ownerCode": "Emutopia",
+          "lng": 149.26,
+          "lat": -35.34,
+          "note": "Economy site · Welfare / Services",
+          "status": "active",
+          "regionId": "EMU-NSW",
+          "economySite": {
+            "tokenId": "emu-welfare-canberra",
+            "type": "welfare",
+            "capacity": 5,
+            "label": "Canberra Welfare"
           },
           "createdAt": "2016-01-01T00:00:00.000Z"
         },
@@ -14652,8 +14794,26 @@
           "economySite": {
             "tokenId": "emu-power-nsw",
             "type": "power",
-            "capacity": 2,
+            "capacity": 1,
             "label": "Coral Vale Power"
+          },
+          "createdAt": "2016-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "marker-site-emu-power-canberra",
+          "name": "Canberra Power Station",
+          "kind": "power plant",
+          "ownerCode": "Emutopia",
+          "lng": 148.98,
+          "lat": -35.16,
+          "note": "Economy site · Power Plant",
+          "status": "active",
+          "regionId": "EMU-NSW",
+          "economySite": {
+            "tokenId": "emu-power-canberra",
+            "type": "power",
+            "capacity": 1,
+            "label": "Canberra Power Station"
           },
           "createdAt": "2016-01-01T00:00:00.000Z"
         },
@@ -15293,6 +15453,114 @@
           "createdAt": "2016-01-01T00:00:00.000Z"
         },
         {
+          "id": "marker-site-csw-office-cairns",
+          "name": "Cairns People's Offices",
+          "kind": "office district",
+          "ownerCode": "Cassowary Rebels",
+          "lng": 145.7,
+          "lat": -16.96,
+          "note": "Economy site · Office / City",
+          "status": "active",
+          "regionId": "CSW-NE",
+          "economySite": {
+            "tokenId": "csw-office-cairns",
+            "type": "office",
+            "capacity": 6,
+            "label": "Cairns People's Offices"
+          },
+          "createdAt": "2016-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "marker-site-csw-welfare-cairns",
+          "name": "Cairns People's Welfare",
+          "kind": "welfare site",
+          "ownerCode": "Cassowary Rebels",
+          "lng": 145.64,
+          "lat": -16.86,
+          "note": "Economy site · Welfare / Services",
+          "status": "active",
+          "regionId": "CSW-NE",
+          "economySite": {
+            "tokenId": "csw-welfare-cairns",
+            "type": "welfare",
+            "capacity": 1,
+            "label": "Cairns People's Welfare"
+          },
+          "createdAt": "2016-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "marker-site-csw-power-cairns",
+          "name": "Cairns Power Station",
+          "kind": "power plant",
+          "ownerCode": "Cassowary Rebels",
+          "lng": 145.74,
+          "lat": -17.02,
+          "note": "Economy site · Power Plant",
+          "status": "active",
+          "regionId": "CSW-NE",
+          "economySite": {
+            "tokenId": "csw-power-cairns",
+            "type": "power",
+            "capacity": 1,
+            "label": "Cairns Power Station"
+          },
+          "createdAt": "2016-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "marker-site-csw-office-townsville",
+          "name": "Townsville People's Offices",
+          "kind": "office district",
+          "ownerCode": "Cassowary Rebels",
+          "lng": 146.9,
+          "lat": -19.32,
+          "note": "Economy site · Office / City",
+          "status": "active",
+          "regionId": "CSW-NE",
+          "economySite": {
+            "tokenId": "csw-office-townsville",
+            "type": "office",
+            "capacity": 4,
+            "label": "Townsville People's Offices"
+          },
+          "createdAt": "2016-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "marker-site-csw-welfare-townsville",
+          "name": "Townsville People's Welfare",
+          "kind": "welfare site",
+          "ownerCode": "Cassowary Rebels",
+          "lng": 146.72,
+          "lat": -19.21,
+          "note": "Economy site · Welfare / Services",
+          "status": "active",
+          "regionId": "CSW-NE",
+          "economySite": {
+            "tokenId": "csw-welfare-townsville",
+            "type": "welfare",
+            "capacity": 1,
+            "label": "Townsville People's Welfare"
+          },
+          "createdAt": "2016-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "marker-site-csw-factory-townsville",
+          "name": "Townsville People's Works",
+          "kind": "factory",
+          "ownerCode": "Cassowary Rebels",
+          "lng": 146.7,
+          "lat": -19.36,
+          "note": "Economy site · Factory",
+          "status": "active",
+          "regionId": "CSW-NE",
+          "economySite": {
+            "tokenId": "csw-factory-townsville",
+            "type": "factory",
+            "capacity": 1,
+            "label": "Townsville People's Works"
+          },
+          "createdAt": "2016-01-01T00:00:00.000Z"
+        },
+        {
           "id": "marker-camp-cassowary",
           "name": "Camp Cassowary",
           "kind": "military base",
@@ -15308,12 +15576,24 @@
           "id": "marker-cassowary-free-front-camp",
           "name": "Cassowary Free Front Camp",
           "kind": "landmark",
-          "ownerCode": "Emutopia",
-          "lng": 133.5,
-          "lat": -14.6,
-          "note": "Ember Highlands redoubt of the Cassowary insurgency.",
+          "ownerCode": "Cassowary Rebels",
+          "lng": 145.32,
+          "lat": -17.2,
+          "note": "Training camp of the Cassowary Free Front in the North-East Australian rainforest.",
           "status": "active",
-          "regionId": "EMU-NT",
+          "regionId": "CSW-NE",
+          "createdAt": "2016-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "marker-cassowary-rebel-hq",
+          "name": "Cassowary Rebel HQ",
+          "kind": "military hq",
+          "ownerCode": "Cassowary Rebels",
+          "lng": 145.45,
+          "lat": -16.8,
+          "note": "Headquarters of the Cassowary Rebels in the hills behind Cairns.",
+          "status": "active",
+          "regionId": "CSW-NE",
           "createdAt": "2016-01-01T00:00:00.000Z"
         },
         {
@@ -15362,6 +15642,18 @@
           "note": "Emutopia's principal naval anchorage and container port.",
           "status": "active",
           "regionId": "EMU-NSW",
+          "createdAt": "2016-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "marker-port-cairns",
+          "name": "Port of Cairns",
+          "kind": "port",
+          "ownerCode": "Cassowary Rebels",
+          "lng": 145.86,
+          "lat": -16.89,
+          "note": "The Cassowary Rebels' harbour in the Wet Tropics, facing the Coral Sea.",
+          "status": "active",
+          "regionId": "CSW-NE",
           "createdAt": "2016-01-01T00:00:00.000Z"
         },
         {
@@ -15465,7 +15757,7 @@
         "version": 1,
         "id": "emutopia-kiwiland-modern",
         "label": "Emutopia–Kiwiland industrial economy",
-        "mapFingerprint": "mf1-1th1rpa0rw9la7",
+        "mapFingerprint": "mf1-1x1kghu1p8jiqa",
         "unit": {
           "label": "Dollars",
           "symbol": "$"
@@ -15558,6 +15850,23 @@
             },
             "policies": {
               "taxRate": 0.15,
+              "spendingPerCapita": 0
+            }
+          },
+          {
+            "polity": "Cassowary Rebels",
+            "population": 480000,
+            "treasury": 180000000,
+            "debt": 0,
+            "stocks": {
+              "metals": 2000,
+              "rare_materials": 200,
+              "parts": 500,
+              "fuel": 1500,
+              "electricity": 0
+            },
+            "policies": {
+              "taxRate": 0.12,
               "spendingPerCapita": 0
             }
           }
@@ -16142,7 +16451,17 @@
               "label": "Coral Vale Office District",
               "owner": "Emutopia",
               "region": "EMU-NSW",
-              "capacity": 130,
+              "capacity": 96,
+              "variables": {},
+              "links": []
+            },
+            {
+              "id": "emu-office-canberra",
+              "type": "office",
+              "label": "Canberra Federal Offices",
+              "owner": "Emutopia",
+              "region": "EMU-NSW",
+              "capacity": 34,
               "variables": {},
               "links": []
             },
@@ -16152,7 +16471,17 @@
               "label": "Coral Vale Welfare",
               "owner": "Emutopia",
               "region": "EMU-NSW",
-              "capacity": 26,
+              "capacity": 21,
+              "variables": {},
+              "links": []
+            },
+            {
+              "id": "emu-welfare-canberra",
+              "type": "welfare",
+              "label": "Canberra Welfare",
+              "owner": "Emutopia",
+              "region": "EMU-NSW",
+              "capacity": 5,
               "variables": {},
               "links": []
             },
@@ -16162,7 +16491,17 @@
               "label": "Coral Vale Power",
               "owner": "Emutopia",
               "region": "EMU-NSW",
-              "capacity": 2,
+              "capacity": 1,
+              "variables": {},
+              "links": []
+            },
+            {
+              "id": "emu-power-canberra",
+              "type": "power",
+              "label": "Canberra Power Station",
+              "owner": "Emutopia",
+              "region": "EMU-NSW",
+              "capacity": 1,
               "variables": {},
               "links": []
             },
@@ -16520,6 +16859,66 @@
               "reserve": 250000,
               "variables": {},
               "links": []
+            },
+            {
+              "id": "csw-office-cairns",
+              "type": "office",
+              "label": "Cairns People's Offices",
+              "owner": "Cassowary Rebels",
+              "region": "CSW-NE",
+              "capacity": 6,
+              "variables": {},
+              "links": []
+            },
+            {
+              "id": "csw-welfare-cairns",
+              "type": "welfare",
+              "label": "Cairns People's Welfare",
+              "owner": "Cassowary Rebels",
+              "region": "CSW-NE",
+              "capacity": 1,
+              "variables": {},
+              "links": []
+            },
+            {
+              "id": "csw-power-cairns",
+              "type": "power",
+              "label": "Cairns Power Station",
+              "owner": "Cassowary Rebels",
+              "region": "CSW-NE",
+              "capacity": 1,
+              "variables": {},
+              "links": []
+            },
+            {
+              "id": "csw-office-townsville",
+              "type": "office",
+              "label": "Townsville People's Offices",
+              "owner": "Cassowary Rebels",
+              "region": "CSW-NE",
+              "capacity": 4,
+              "variables": {},
+              "links": []
+            },
+            {
+              "id": "csw-welfare-townsville",
+              "type": "welfare",
+              "label": "Townsville People's Welfare",
+              "owner": "Cassowary Rebels",
+              "region": "CSW-NE",
+              "capacity": 1,
+              "variables": {},
+              "links": []
+            },
+            {
+              "id": "csw-factory-townsville",
+              "type": "factory",
+              "label": "Townsville People's Works",
+              "owner": "Cassowary Rebels",
+              "region": "CSW-NE",
+              "capacity": 1,
+              "variables": {},
+              "links": []
             }
           ]
         },
@@ -16529,7 +16928,8 @@
           "gdpPerPersonByPolity": {
             "Emutopia": 75500,
             "Kiwiland": 58200,
-            "Kaguland": 4000
+            "Kaguland": 4000,
+            "Cassowary Rebels": 4500
           },
           "wageShare": 0.55,
           "workersPerIC": 50,
@@ -16555,6 +16955,10 @@
             "Kaguland": {
               "light-infantry-battalion": 1,
               "shell-155": 500
+            },
+            "Cassowary Rebels": {
+              "light-infantry-battalion": 1,
+              "shell-155": 250
             }
           },
           "equipment": [
@@ -17891,9 +18295,10 @@
       "customCities": true,
       "author": "Open Megalomania",
       "mapCredit": "Made by Open Megalomania",
-      "simulationRules": "Fictional 2016 setting on real Australia, New Zealand and New Caledonia geography. Five-year arms race between Emutopia and Kiwiland over Kaguland, with a Cassowary insurgency in the Northern Territory's Ember Highlands. Onshore and offshore oil rigs feed an Oil/Gas stockpile. The modern industrial ledger runs constrained with the engine-only plan: no AI provider is needed to skip time.",
-      "startingTimelineText": "January 2016. Emutopia and Kiwiland enter the fifth year of their arms race over the Kaguland islands. Emutopia's factories stand idle and its treasury is full; Kiwiland's smaller works wait for orders; Kaguland watches from Driftwood Landing.",
+      "simulationRules": "Fictional 2016 setting on real Australia, New Zealand and New Caledonia geography. Five-year arms race between Emutopia and Kiwiland over Kaguland, while the Cassowary Rebels hold North-East Australia (northern Queensland and Cape York, around Cairns and Townsville). Onshore and offshore oil rigs feed an Oil/Gas stockpile. The modern industrial ledger runs constrained with the engine-only plan: no AI provider is needed to skip time.",
+      "startingTimelineText": "January 2016. Emutopia and Kiwiland enter the fifth year of their arms race over the Kaguland islands. In North-East Australia the Cassowary Free Front has raised its flag over Cairns and Townsville; Emutopia's 1st Cassowary Guards keep watch from Darwin. Emutopia's factories stand idle and its treasury is full; Kiwiland's smaller works wait for orders; Kaguland watches from Driftwood Landing.",
       "ownerCodes": [
+        "Cassowary Rebels",
         "Emutopia",
         "Kaguland",
         "Kiwiland"
@@ -17907,7 +18312,7 @@
       }
     }
   },
-  "exportedAt": "2026-12-30T12:23:56.924Z",
+  "exportedAt": "2026-12-30T12:55:03.542Z",
   "mode": "full",
   "scenario": {
     "accentColor": "#3f9e8c",
@@ -17918,7 +18323,7 @@
         "plan": "engine-only"
       }
     },
-    "description": "Five years. Two rivals. One contested archipelago. Emutopia fields a $2,099B economy and a $167B military against Kiwiland's $312B economy and $31B military, while a Cassowary insurgency simmers in the Northern Territory. Run your factories, set your tax rate, build and expand sites, and see who can out-produce the other over Kaguland.",
+    "description": "Five years. Two rivals. One contested archipelago. Emutopia fields a $2,099B economy and a $167B military against Kiwiland's $312B economy and $31B military, while the Cassowary Rebels have declared a breakaway state in North-East Australia. Run your factories, set your tax rate, build and expand sites, and see who can out-produce the other over Kaguland.",
     "eyebrow": "Scenario",
     "heroSubtitle": "27,801,023 Emus. 5,358,100 Kiwis. Five years to decide who holds Kaguland.",
     "heroTitle": "Emutopia vs Kiwiland",
