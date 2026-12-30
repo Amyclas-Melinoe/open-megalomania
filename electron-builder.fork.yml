@@ -1,0 +1,81 @@
+# Packaging config for the Open Megalomania fork's Windows desktop app.
+# Used as `electron-builder --config electron-builder.fork.yml`; passing --config
+# makes electron-builder IGNORE the `build` block in package.json entirely, so
+# this is a complete config rather than a patch — the upstream stable and beta
+# builds keep their own configs untouched.
+#
+# The fork is its OWN application to Windows, with its own identity and its own
+# save library (productName matches FORK_APP_NAME in electron/channel.cjs, and
+# electron/bootstrap.cjs + electron/main.cjs rename the app for the "fork"
+# channel stamped by scripts/stamp-channel.mjs fork). Installing it never
+# upgrades or overwrites an upstream Open Historia install, and its saves live
+# in %APPDATA%\Open Megalomania, not in upstream's folder.
+#
+# No `publish` block: the fork publishes its installer by hand on its own GitHub
+# release, has no signed update feed, and the fork build disables both updaters
+# and the upstream install count in electron/main.cjs. There is therefore no
+# app-update.yml inside the build and no latest.yml beside it.
+appId: io.github.amyclas-melinoe.open-megalomania
+# Deliberately WITHOUT parentheses: Windows uses productName for the install
+# folder/name only while it matches electron-builder's allow-list
+# /^[-_+0-9a-zA-Z .]+$/; anything else falls back to package.json's `name`
+# ("open-historia"), which would collide with an upstream install's folder.
+productName: Open Megalomania
+
+# Copyright for the executable's version information (the author/company name
+# and description come from package.json's author/description).
+copyright: Copyright 2026 Nicholas Krol and Open Megalomania contributors (AGPL-3.0-or-later)
+
+# Explicitly no publish provider: electron-builder would otherwise infer GitHub
+# from the checkout's git remote and pack an app-update.yml / write a latest.yml
+# (the fork has no self-update). No app-update.yml and no latest.yml are produced.
+publish: null
+
+# Identical to package.json's `build.files`. server/seed carries the default
+# scenario; fmg/dist is the map editor's generator (fetched before packaging).
+files:
+  - LICENSE
+  - dist/**
+  - "!dist/screenshots/**"
+  - "!dist/screenshot.png"
+  - server/**
+  - "!server/data/**"
+  - "!server/**/*.test.js"
+  - electron/**
+  - "!electron/speech/*.{cs,swift,plist}"
+  - scripts/fetch-map-assets.mjs
+  - scripts/map-assets.json
+  - fmg/dist/**
+  - package.json
+  - "!**/*.map"
+
+asarUnpack:
+  - scripts/**
+  - electron/speech/**
+
+directories:
+  output: release
+  buildResources: build
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: public/icon-512.png
+  artifactName: Open-Megalomania-Setup.${ext}
+
+nsis:
+  # The app turns differential downloads off, and building for them costs the
+  # installer its compression.
+  differentialPackage: false
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Open Megalomania
+  uninstallDisplayName: Open Megalomania
+  artifactName: Open-Megalomania-Setup.${ext}
+  # Keep a player's saves/library when uninstalling: only the program goes.
+  deleteAppDataOnUninstall: false

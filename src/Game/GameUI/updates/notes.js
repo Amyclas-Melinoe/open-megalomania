@@ -54,6 +54,26 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The fork's Windows desktop app: its own installer (electron-builder.fork.yml,
+    // the "fork" channel), its own identity and save library, no self-update.
+    // Copy for players: analysis/windows-desktop.md.
+    id: "2026-12-windows-desktop",
+    kind: "minor",
+    date: "2026-12-31",
+    channel: "beta",
+    banners: [
+      {
+        title: "Open Megalomania on Windows",
+        items: [
+          "Open Megalomania now has a Windows desktop app: download the installer from the release page and play without opening a browser or starting the server yourself.",
+          "It runs the game in its own window and keeps your games and settings in their own library; it is a separate application from the Open Historia desktop app, so installing one leaves the other alone.",
+          "It is the same game as this release, including the AI Command desk and the computer nations' own orders. It does not update itself: a newer installer is how you move to a newer version.",
+          "Windows does not yet know who published the installer, so it may show \"Windows protected your PC\": choose More info, then Run anyway.",
+        ],
+      },
+    ],
+  },
+  {
     // Stage 4: computer nations give their own land orders (move, attack,
     // capture, hold, withdraw), raise and reinforce through the normal system,
     // and may declare war by a coalition-aware policy; engine-opened wars call

@@ -86,6 +86,9 @@
       const failedCount = document.getElementById("failedCount");
       const retry = document.getElementById("retry");
       const skip = document.getElementById("skip");
+      // The window's name: the fork's desktop build passes its own ("Open Megalomania");
+      // upstream builds pass nothing and keep the default.
+      const APP_NAME = new URLSearchParams(location.search).get("app") || "Open Historia";
       const title = document.getElementById("title");
       const lede = document.getElementById("lede");
       const update = document.getElementById("update");
@@ -98,8 +101,8 @@
       // The same window shows two things: an update installing as the game opens
       // (electron/launchUpdate.cjs), then the map download when one is needed.
       const showMapDownload = () => {
-        document.title = "Setting up Open Historia";
-        title.textContent = "Setting up Open Historia";
+        document.title = `Setting up ${APP_NAME}`;
+        title.textContent = `Setting up ${APP_NAME}`;
         lede.textContent = "Downloading the world map. This happens once — it is not downloaded again on future launches.";
         update.hidden = true;
         beta.hidden = true;
@@ -109,8 +112,8 @@
         // The stable app offers the beta for as long as this screen is up; the
         // beta itself is never told to.
         beta.hidden = !betaOffer;
-        document.title = "Updating Open Historia";
-        title.textContent = "Updating Open Historia";
+        document.title = `Updating ${APP_NAME}`;
+        title.textContent = `Updating ${APP_NAME}`;
         lede.textContent = version
           ? `Version ${version} is downloading. The game opens on it as soon as it is installed — your games are kept.`
           : "A new version is downloading. The game opens on it as soon as it is installed — your games are kept.";

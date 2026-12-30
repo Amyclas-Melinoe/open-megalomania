@@ -358,7 +358,7 @@ test("the map-site-actions notice sits just below the newest minor notice and te
   assert.ok(notice, "the notice entry exists");
   assert.deepEqual(
     NOTICE_UPDATES.slice(0, NOTICE_UPDATES.indexOf(notice)).map((update) => update.id),
-    ["2026-12-ai-command", "2026-12-captures-and-control", "2026-12-operations-and-supply", "2026-12-fronts-off-and-fleets", "2026-12-cassowary-rebels", "2026-12-map-orders-and-countries", "2026-12-country-economy-ledger"],
+    ["2026-12-windows-desktop", "2026-12-ai-command", "2026-12-captures-and-control", "2026-12-operations-and-supply", "2026-12-fronts-off-and-fleets", "2026-12-cassowary-rebels", "2026-12-map-orders-and-countries", "2026-12-country-economy-ledger"],
     "only the newer captures-and-control, fronts-off-and-fleets, Cassowary Rebels, map-orders-and-countries and country-economy-ledger notices sit above it",
   );
   assert.equal(notice.kind, "minor");

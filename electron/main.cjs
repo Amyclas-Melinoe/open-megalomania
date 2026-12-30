@@ -16,7 +16,7 @@ const net = require("node:net");
 const crypto = require("node:crypto");
 const { spawn } = require("node:child_process");
 const { runLaunchUpdate } = require("./launchUpdate.cjs");
-const { BETA_APP_NAME, readChannel } = require("./channel.cjs");
+const { BETA_APP_NAME, FORK_APP_NAME, readChannel } = require("./channel.cjs");
 const { createLayeredUpdater } = require("./layeredUpdate.cjs");
 const { attachZoomKeys } = require("./zoomKeys.cjs");
 const { installMicrophonePermission } = require("./microphone.cjs");
@@ -47,7 +47,8 @@ app.commandLine.appendSwitch("disable-gpu-process-crash-limit");
 // needs both before this file runs, and the two must agree.
 const CHANNEL = readChannel(__dirname);
 const IS_BETA = CHANNEL === "beta";
-const APP_NAME = IS_BETA ? BETA_APP_NAME : "Open Historia";
+const IS_FORK = CHANNEL === "fork";
+const APP_NAME = IS_BETA ? BETA_APP_NAME : IS_FORK ? FORK_APP_NAME : "Open Historia";
 
 // Electron derives userData — the Chromium profile, and with it the single-instance
 // lock — from the app name, which for both builds would otherwise be package.json's
@@ -57,7 +58,7 @@ const APP_NAME = IS_BETA ? BETA_APP_NAME : "Open Historia";
 // has to happen HERE, before anything reads a path: the installer's productName
 // does NOT reach Electron (it only names the exe, the install folder and the
 // shortcut).
-if (IS_BETA) app.setName(APP_NAME);
+if (IS_BETA || IS_FORK) app.setName(APP_NAME);
 
 // Where a beta build looks for ITS updates. server.js defaults the desktop track to
 // .../desktop-stable/latest.json, so without this override a tester would be offered
@@ -74,6 +75,14 @@ if (IS_BETA) app.setName(APP_NAME);
 // server/betaPackaging.test.js is what keeps the two honest.
 const BETA_UPDATE_MANIFEST =
   "https://github.com/Open-Historia/open-historia/releases/download/desktop-beta/latest.json";
+
+// Where the fork's desktop build looks for updates: its own repository, never
+// upstream's. No fork update feed is published yet, so a check finds nothing;
+// the installer and chunk updaters are disabled for fork builds below, so a
+// fork install can never be offered or replaced by an upstream Open Historia
+// release.
+const FORK_UPDATE_MANIFEST =
+  "https://github.com/Amyclas-Melinoe/open-megalomania/releases/download/desktop-stable/latest.json";
 
 // Where the stable app's update screen sends a player who wants the beta: the
 // Windows installer itself, and elsewhere the release page, which lists the
@@ -133,6 +142,11 @@ configureUiWords({ dataDir: DATA_DIR, langDirs: [path.join(__dirname, "..", "dis
 // neither and server.js keeps its own defaults.
 process.env.OH_CHANNEL = CHANNEL;
 if (IS_BETA) process.env.OH_DESKTOP_UPDATE_URL = BETA_UPDATE_MANIFEST;
+if (IS_FORK) process.env.OH_DESKTOP_UPDATE_URL = FORK_UPDATE_MANIFEST;
+// The fork sends no visit count either: no consent prompt, no Google Analytics
+// or Umami tag, and no install-count request (see appKindOf and fetchAppFileOnce
+// below). Its only launch-time download is the shared map data.
+if (IS_FORK) process.env.OH_VISIT_COUNT = "0";
 
 // Main-process crashes are the ones that reach the player as a bare "A
 // JavaScript error occurred in the main process" dialog with nothing to act on —
@@ -240,7 +254,9 @@ const setUpdateState = (patch) => {
 const setupInstallerUpdater = () => {
   // A dev run has no app-update.yml inside it, so electron-updater would only
   // ever error; an unpackaged app also cannot be replaced by an installer.
-  if (!AUTO_UPDATE_SUPPORTED || !app.isPackaged) return null;
+  // The fork's Windows installer is published by hand on its own releases with
+  // no signed update feed of its own, so it never installs an update over itself.
+  if (IS_FORK || !AUTO_UPDATE_SUPPORTED || !app.isPackaged) return null;
   let autoUpdater;
   try {
     ({ autoUpdater } = require("electron-updater"));
@@ -297,7 +313,8 @@ const payloadFeed = () => {
 const setupPayloadUpdater = () => {
   const build = String(process.env.OH_DESKTOP_BUILD || "");
   // An unstamped build is nobody's release: nothing published is its update.
-  if (!app.isPackaged || !PAYLOAD_PLATFORM || !build) return null;
+  // A fork build never reads upstream's chunk feed (and has none of its own).
+  if (IS_FORK || !app.isPackaged || !PAYLOAD_PLATFORM || !build) return null;
   return createPayloadUpdater({
     feed: payloadFeed(),
     manifestName: `payload-${PAYLOAD_PLATFORM}.json`,
@@ -697,7 +714,7 @@ const sendToSetup = (channel, payload) => {
 const openSetupWindow = async () => {
   if (setupWindow) return;
   setupWindow = createSetupWindow();
-  await setupWindow.loadFile(path.join(__dirname, "setup.html"));
+  await setupWindow.loadFile(path.join(__dirname, "setup.html"), { query: { app: APP_NAME } });
   setupWindow.show();
 };
 
@@ -980,7 +997,7 @@ const startServer = async () => {
   requestedPort = requested;
   const port = await findFreePort(requested);
   if (port !== requested) {
-    console.log(`Port ${requested} is in use — starting Open Historia on ${port} instead.`);
+    console.log(`Port ${requested} is in use — starting ${APP_NAME} on ${port} instead.`);
     logMain("warn", "server.portInUse", `Port ${requested} is in use; using ${port} instead.`);
   }
   // Both server.js and the loadURL below read this, so they cannot disagree.
@@ -1029,7 +1046,7 @@ const boot = async () => {
     showWindow: openSetupWindow,
     // The stable app's update screen also offers the beta (setup.html); the
     // beta has nothing newer to offer.
-    send: (payload) => sendToSetup("setup:update", { ...payload, betaOffer: !IS_BETA }),
+    send: (payload) => sendToSetup("setup:update", { ...payload, betaOffer: !IS_BETA && !IS_FORK }),
     waitForLater: waitForUpdateLater,
     canRestart: () => !runsTranslocated(),
     log: logMain,
@@ -1043,7 +1060,8 @@ const boot = async () => {
   // This app's own file, downloaded once per install or update and never
   // again (electron/appFile.cjs): how installs are counted. In the background;
   // the game opens whether it goes through or not.
-  void fetchAppFileOnce({
+  // The fork does not send this install count at all.
+  if (!IS_FORK) void fetchAppFileOnce({
     channel: CHANNEL,
     packaged: app.isPackaged,
     markFile: path.join(USER_ROOT, "app-file.json"),

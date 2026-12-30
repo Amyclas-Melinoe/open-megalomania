@@ -12,6 +12,14 @@ const path = require("node:path");
 // nothing derives one from the other.
 const BETA_APP_NAME = "Open Historia Beta";
 
+// The Open Megalomania fork's own desktop app. It also has its own Chromium
+// profile and save library, so installing the fork never touches an upstream
+// Open Historia install's games. (The game page keeps its own "Open Historia"
+// HTML title; this name is the app, installer and data-folder identity.)
+// Matches `productName` in electron-builder.fork.yml; `scripts/stamp-channel.mjs
+// fork` stamps it.
+const FORK_APP_NAME = "Open Megalomania";
+
 // Which build this is. scripts/stamp-channel.mjs writes electron/channel.json for
 // the beta build (`npm run dist:win:beta` and the beta release workflow); the
 // stable build ships no such file, reads "stable", and every branch that asks is
@@ -28,4 +36,4 @@ const readChannel = (dir, env = process.env) => {
   }
 };
 
-module.exports = { BETA_APP_NAME, readChannel };
+module.exports = { BETA_APP_NAME, FORK_APP_NAME, readChannel };

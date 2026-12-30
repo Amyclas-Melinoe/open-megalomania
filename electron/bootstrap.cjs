@@ -13,11 +13,13 @@ const { app } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const boot = require("./payloadBoot.cjs");
-const { BETA_APP_NAME, readChannel } = require("./channel.cjs");
+const { BETA_APP_NAME, FORK_APP_NAME, readChannel } = require("./channel.cjs");
 
 // Before the data folder is asked for: Electron names it after the app, and
 // the beta has a name, and so a folder, of its own (see main.cjs).
 if (readChannel(__dirname) === "beta") app.setName(BETA_APP_NAME);
+// The fork's desktop build has its own name, and so its own data folder.
+if (readChannel(__dirname) === "fork") app.setName(FORK_APP_NAME);
 
 const bundledBuild = () => {
   try {

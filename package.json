@@ -3,6 +3,10 @@
   "private": true,
   "license": "AGPL-3.0-or-later",
   "version": "2.5.6",
+  "description": "Open Megalomania - a modern-economy grand-strategy campaign game",
+  "author": {
+    "name": "Open Megalomania contributors"
+  },
   "type": "module",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
@@ -24,6 +28,7 @@
     "test": "node --test \"server/**/*.test.js\" \"src/**/*.test.js\"",
     "electron": "electron .",
     "dist:win": "node scripts/stamp-channel.mjs stable && node scripts/fetch-fmg.mjs && npm run build && node scripts/package-desktop.mjs --win",
+    "dist:win:fork": "node scripts/stamp-channel.mjs fork && node scripts/fetch-fmg.mjs --required && npm run build && node scripts/package-desktop.mjs --win --config electron-builder.fork.yml --publish never && node scripts/stamp-channel.mjs stable",
     "dist:mac": "node scripts/stamp-channel.mjs stable && node scripts/fetch-fmg.mjs && npm run build && node scripts/package-desktop.mjs --mac",
     "dist:linux": "node scripts/stamp-channel.mjs stable && node scripts/fetch-fmg.mjs && npm run build && node scripts/package-desktop.mjs --linux",
     "dist:win:beta": "node scripts/stamp-channel.mjs beta && node scripts/fetch-fmg.mjs && npm run build && node scripts/package-desktop.mjs --win --config electron-builder.beta.yml",

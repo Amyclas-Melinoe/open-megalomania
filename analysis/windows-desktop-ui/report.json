@@ -1,0 +1,102 @@
+{
+  "ok": true,
+  "error": null,
+  "noticeId": "2026-12-windows-desktop",
+  "distEntry": "assets/index-D8QUqKvf.js",
+  "expectedDist": "assets/index-D8QUqKvf.js",
+  "assertions": [
+    {
+      "name": "desktop: the Windows desktop notice is shown with its title",
+      "ok": true
+    },
+    {
+      "name": "desktop: it tells the player where the installer is and how it runs",
+      "ok": true
+    },
+    {
+      "name": "desktop: it explains the unsigned SmartScreen step (More info -> Run anyway)",
+      "ok": true
+    },
+    {
+      "name": "desktop: it says it does not self-update and keeps its own library apart from Open Historia",
+      "ok": true
+    },
+    {
+      "name": "desktop: no horizontal overflow",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "desktop: no console errors",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "phone 390px: the notice fits the viewport",
+      "ok": true,
+      "detail": {
+        "text": "UPDATE · DECEMBER 31, 2026 Open Megalomania on Windows Open Megalomania now has a Windows desktop app: download the installer from the release page and play without opening a browser or starting the server yourself. It runs the game in its own window and keeps your games and settings in their own library; it is a separate application from the Open Historia desktop app, so installing one leaves the other alone. It is the same game as this release, including the AI Command desk and the computer na",
+        "width": 390,
+        "overflow": 0,
+        "fits": true
+      }
+    },
+    {
+      "name": "phone 390px: the title and SmartScreen line are still there",
+      "ok": true
+    },
+    {
+      "name": "the notice closes with its own button",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "label": "Continue"
+      }
+    },
+    {
+      "name": "the Windows desktop notice is gone after closing",
+      "ok": true
+    },
+    {
+      "name": "still no console errors after closing",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "screenshots": [
+    "notice-windows-desktop.png",
+    "notice-windows-desktop-phone.png"
+  ],
+  "consoleErrors": [],
+  "live3022": "up (read only, never written)",
+  "desktop": {
+    "text": "UPDATE · DECEMBER 31, 2026 Open Megalomania on Windows Open Megalomania now has a Windows desktop app: download the installer from the release page and play without opening a browser or starting the server yourself. It runs the game in its own window and keeps your games and settings in their own library; it is a separate application from the Open Historia desktop app, so installing one leaves the other alone. It is the same game as this release, including the AI Command desk and the computer nations' own orders. It does not update itself: a newer installer is how you move to a newer version. Windows does not yet know who published the installer, so it may show \"Windows protected your PC\": choose More info, then Run anyway. Continue",
+    "buttons": [
+      "Continue"
+    ],
+    "hasTitle": true,
+    "hasInstaller": true,
+    "hasSmartScreen": true,
+    "hasNoSelfUpdate": true,
+    "hasOwnLibrary": true,
+    "overflow": 0
+  },
+  "phone": {
+    "text": "UPDATE · DECEMBER 31, 2026 Open Megalomania on Windows Open Megalomania now has a Windows desktop app: download the installer from the release page and play without opening a browser or starting the server yourself. It runs the game in its own window and keeps your games and settings in their own library; it is a separate application from the Open Historia desktop app, so installing one leaves the other alone. It is the same game as this release, including the AI Command desk and the computer na",
+    "width": 390,
+    "overflow": 0,
+    "fits": true
+  },
+  "close": {
+    "ok": true,
+    "label": "Continue"
+  },
+  "summary": {
+    "ok": true,
+    "assertions": 11,
+    "passed": 11,
+    "screenshots": 2,
+    "consoleErrors": 0,
+    "distEntry": "assets/index-D8QUqKvf.js"
+  }
+}
