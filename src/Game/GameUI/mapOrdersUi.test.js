@@ -1,0 +1,200 @@
+/*! Open Megalomania — fork: scenario country picker + map Move / Hold wiring tests, 2026-12-30. AGPL-3.0-or-later; see LICENSE. */
+// Run: node --test src/Game/GameUI/mapOrdersUi.test.js
+//
+// Covers the two map/playability fixes:
+//   1. the Emutopia vs Kiwiland scenario declares its three playable nations, so
+//      the new-game country picker offers Emutopia, Kiwiland and Kaguland only
+//      (and a world with owners but no ownerCodes derives the same list);
+//   2. military tokens: clicking a token, its flag icon or its name label selects
+//      it; an own moveable formation's card offers Move (enter map mode) and
+//      Hold position (clear the order); the next map click writes the standing
+//      move order through unitsController, and the banner explains/cancels it.
+//   3. the scenario starts each rival with an infantry battalion at its capital
+//      (Canberra Capital Guards, Wellington City Rifles);
+//   4. the 2026-12-map-orders-and-countries notice and its catalog lines.
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+import { buildScenarioCountryOptions } from "../../runtime/newGameWorld.js";
+import { NOTICE_UPDATES } from "./updates/notes.js";
+
+const read = (relative) => fs.readFileSync(new URL(relative, import.meta.url), "utf8");
+const units = read("../Selection/Units.jsx");
+const nations = read("../Map/Nations.jsx");
+const forces = read("./forces.jsx");
+const controller = read("../Map/unitsController.js");
+const orders = read("../../runtime/unitMapOrders.js");
+const notes = read("./updates/notes.js");
+const catalog = JSON.parse(read("../../../public/lang/catalog-en.json"));
+const catalogSet = new Set(catalog);
+
+test("the Emutopia scenario declares its three playable nations, so the new-game picker offers only them", () => {
+  const world = JSON.parse(read("../../../scenarios/emutopia-kiwiland/source/world.json"));
+  const bundle = JSON.parse(read("../../../scenarios/emutopia-kiwiland/emutopia-kiwiland.bundle.json"));
+  for (const source of [world, bundle.data.world]) {
+    assert.ok(Array.isArray(source.ownerCodes), "ownerCodes is declared in both the source world and the bundle");
+    assert.deepEqual([...source.ownerCodes].sort(), ["Emutopia", "Kaguland", "Kiwiland"]);
+    assert.deepEqual(Object.keys(source.polityOverrides).sort(), ["Emutopia", "Kaguland", "Kiwiland"]);
+  }
+  // Feed the picker the stock 242-country list plus the base country names, as
+  // libraryBar.jsx does: only the scenario's own nations come back.
+  const all = [
+    { code: "AFG", name: "Afghanistan" },
+    { code: "AUS", name: "Australia" },
+    { code: "NZL", name: "New Zealand" },
+    { code: "NCL", name: "New Caledonia" },
+    { code: "Emutopia", name: "Emutopia" },
+    { code: "Kiwiland", name: "Kiwiland" },
+    { code: "Kaguland", name: "Kaguland" },
+  ];
+  const options = buildScenarioCountryOptions(bundle.data.world, all, bundle.scenario.countryNameOverrides);
+  assert.deepEqual(options, [
+    { code: "Emutopia", name: "Emutopia" },
+    { code: "Kaguland", name: "Kaguland" },
+    { code: "Kiwiland", name: "Kiwiland" },
+  ]);
+  assert.equal(options.some((entry) => /Afghanistan|Australia|New Zealand|New Caledonia/.test(entry.name)), false);
+  // A scenario world with region owners but no ownerCodes gets the same list
+  // from its owners instead of the whole world.
+  const derived = buildScenarioCountryOptions({ regionOwnershipOverrides: world.regionOwnershipOverrides, polityOverrides: world.polityOverrides }, all);
+  assert.deepEqual(derived.map((entry) => entry.name), ["Emutopia", "Kaguland", "Kiwiland"]);
+});
+
+test("the scenario starts Emutopia and Kiwiland with an infantry battalion at each capital", () => {
+  const world = JSON.parse(read("../../../scenarios/emutopia-kiwiland/source/world.json"));
+  const bundle = JSON.parse(read("../../../scenarios/emutopia-kiwiland/emutopia-kiwiland.bundle.json"));
+  const capitalUnit = (units, id) => units.find((unit) => unit.id === id);
+  for (const source of [world, bundle.data.world]) {
+    assert.equal(source.units.length, 10, "ten starting formations travel in the scenario");
+    const emu = capitalUnit(source.units, "emu-canberra-capital-guards");
+    const kiw = capitalUnit(source.units, "kiw-wellington-city-rifles");
+    assert.ok(emu, "the Canberra Capital Guards exist");
+    assert.equal(emu.name, "Canberra Capital Guards");
+    assert.equal(emu.type, "infantry");
+    assert.equal(emu.ownerCode, "Emutopia");
+    assert.equal(emu.composition, "1 light infantry battalion");
+    assert.ok(Math.abs(emu.lng - 149.13) < 0.5 && Math.abs(emu.lat - -35.28) < 0.5, "the Canberra battalion musters at Canberra");
+    assert.ok(kiw, "the Wellington City Rifles exist");
+    assert.equal(kiw.name, "Wellington City Rifles");
+    assert.equal(kiw.type, "infantry");
+    assert.equal(kiw.ownerCode, "Kiwiland");
+    assert.equal(kiw.composition, "1 light infantry battalion");
+    assert.ok(Math.abs(kiw.lng - 174.78) < 0.5 && Math.abs(kiw.lat - -41.29) < 0.5, "the Wellington battalion musters at Wellington");
+  }
+  // Both are movable infantry (not garrisons): the Move action is available.
+  const source = JSON.parse(read("../../../scenarios/emutopia-kiwiland/source/world.json"));
+  for (const id of ["emu-canberra-capital-guards", "kiw-wellington-city-rifles"]) {
+    assert.equal(source.units.find((unit) => unit.id === id).type, "infantry");
+  }
+  const verification = JSON.parse(read("../../../scenarios/emutopia-kiwiland/verification.json"));
+  const capitalCheck = verification.checks.find((check) => check.name === "Emutopia and Kiwiland each start with an infantry battalion at their capital (Canberra, Wellington)");
+  assert.ok(capitalCheck?.pass, "the scenario verification asserts both capital battalions");
+});
+
+test("the unit map layers are all clickable targets and a unit-move mode turns the next map click into a destination", () => {
+  // Selection: disc, flag icon and name label all select the formation.
+  assert.match(nations, /for \(const layer of \["units-fill", "units-icons", "units-name"\]\) \{/);
+  assert.match(nations, /const hit = hits\.find\(\(feature\) => feature\?\.properties\?\.id\);/);
+  assert.match(nations, /import \{ onUnitSelected, focusUnit, dismissUnitPopup \} from "\.\.\/Selection\/Units";/);
+  assert.match(nations, /import \{[\s\S]{0,300}?moveUnit,[\s\S]{0,120}?ORDER_NOT_SAVED,[\s\S]{0,120}?UNIT_NOT_SAVED,[\s\S]{0,40}?\} from "\.\/unitsController\.js";/);
+  // The unit-move branch runs before placement, unit-selection and feature clicks.
+  const branch = nations.indexOf('if (mode.kind === "unit-move") {');
+  assert.ok(branch > 0, "a unit-move branch exists");
+  assert.ok(branch < nations.indexOf('if (mode.kind === "structure-place") {'), "unit-move is handled before structure placement");
+  assert.ok(branch < nations.indexOf("const unitHits = unitsAt();"), "unit-move is handled before a token click selects a unit");
+  const slice = nations.slice(branch, branch + 1200);
+  assert.match(slice, /const host = resolveRegionHit\(\);/);
+  assert.match(slice, /const targetLabel = host\?\.regionName \|\| "";/);
+  assert.match(slice, /void moveUnit\(mode\.unitId, \{ lng: clicked\.lng, lat: clicked\.lat, targetLabel \}\)/);
+  assert.match(slice, /if \(getInteractionMode\(\)\.kind === "unit-move"\) setInteractionMode\(\{ \.\.\.mode, error: result\?\.error \|\| ORDER_NOT_SAVED \}\);/);
+  assert.match(slice, /clearInteractionMode\(\);\s*focusUnit\(\{ id: mode\.unitId, lngLat: \{ lng: clicked\.lng, lat: clicked\.lat \} \}\);/);
+  // The map's mode banner has an instruction for the mode and the Cancel button.
+  assert.match(forces, /"unit-move": "Click the map to set the destination",/);
+  assert.match(forces, /"unit-move": "Tap the map to set the destination",/);
+  assert.match(forces, /\{mode\.kind !== "idle" && \(/);
+  assert.match(forces, /useBackToClose\(mode\.kind !== "idle", clearInteractionMode\);/);
+});
+
+test("an own movable formation's card offers Move and Hold position; enemy and garrison cards do not", () => {
+  // Imports and gate.
+  assert.match(units, /import \{ UNIT_MAP_ORDER_MESSAGES, unitMapMoveBlockReason \} from "\.\.\/\.\.\/runtime\/unitMapOrders\.js";/);
+  assert.match(units, /import \{[\s\S]{0,320}?setInteractionMode,[\s\S]{0,80}?holdUnit,[\s\S]{0,40}?\} from "\.\.\/Map\/unitsController\.js";/);
+  assert.match(units, /const moveBlocked = isOwn \? unitMapMoveBlockReason\(unit, getPlayerCode\(\)\) : "notMine";/);
+  assert.match(units, /const canMove = isOwn && moveBlocked === "";/);
+  // Move enters map mode and closes the card so the map can be clicked.
+  assert.match(units, /const beginMove = \(\) => \{\s*if \(!canMove \|\| turnRunning \|\| holding\) return;\s*setInteractionMode\(\{ kind: "unit-move", unitId: unit\.id \}\);\s*_dismiss\?\.\(\);\s*\};/);
+  assert.match(units, /const hold = async \(\) => \{[\s\S]{0,500}?result = await holdUnit\(unit\.id\);[\s\S]{0,320}?if \(!result\?\.ok\) setOrderError\(result\?\.error \|\| ORDER_NOT_SAVED\);/);
+  // The buttons live inside the isOwn block; enemy formations get inspection only.
+  const ownStart = units.indexOf("{isOwn && (");
+  const ownBlock = units.slice(ownStart, units.indexOf("document.body", ownStart));
+  assert.ok(ownBlock.includes("data-unit-map-actions"));
+  assert.match(ownBlock, /\{\(canMove \|\| order\) && \(/);
+  assert.match(ownBlock, /\{canMove && \(\s*<ActionButton\s+label="Move"\s+action="move"\s+tone="primary"\s+disabled=\{turnRunning \|\| holding\}\s+onClick=\{beginMove\}\s*\/>/);
+  assert.match(ownBlock, /\{order && \(\s*<ActionButton\s+label=\{holding \? "Holding…" : "Hold position"\}\s+action="hold"\s+tone="neutral"\s+disabled=\{turnRunning \|\| holding \|\| disbanding\}\s+onClick=\{hold\}\s*\/>/);
+  assert.match(ownBlock, /\{moveBlocked === "garrison" && \(\s*<div data-unit-note="garrison"/);
+  assert.match(ownBlock, /\{UNIT_MAP_ORDER_MESSAGES\.garrison\}/);
+  assert.match(units, /data-unit-action=\{action \|\| undefined\}/);
+  // The phone unit sheet sits above the HUD dock (same stacking as the site and
+  // region cards); desktop keeps 21.
+  assert.match(units, /zIndex: asSheet \? 9998 : 21,/);
+  // The order helpers exist in the pure module with plain refusal messages.
+  assert.match(orders, /export const applyUnitMoveOrder = \(world, \{/);
+  assert.match(orders, /export const applyUnitHoldOrder = \(world, \{ unitId, player = "" \} = \{\}\) => \{/);
+  assert.match(orders, /status: "moving",/);
+  assert.match(orders, /posture: "holding",/);
+});
+
+test("unitsController persists Move and Hold through one world write and refuses while a turn runs", () => {
+  assert.match(controller, /import \{ applyUnitHoldOrder, applyUnitMoveOrder \} from "\.\.\/\.\.\/runtime\/unitMapOrders\.js";/);
+  assert.match(controller, /const commitUnitOrder = async \(transform\) => \{\s*if \(busy\) return \{ ok: false, error: ORDER_NOT_SAVED \};\s*busy = true;\s*try \{\s*const world = await readWorldState\(\{ force: true \}\);\s*const result = transform\(world\);\s*if \(!result\?\.ok\) return \{ ok: false, error: result\?\.error \|\| ORDER_NOT_SAVED \};\s*const saved = await writeWorldState\(result\.world\);/);
+  assert.match(controller, /units = saved\.units \?\? result\.world\.units \?\? units;\s*pendingOrders = saved\.pendingUnitOrders \?\? result\.world\.pendingUnitOrders \?\? pendingOrders;\s*emit\(\);/);
+  assert.match(controller, /export const moveUnit = async \(unitId, \{ lng, lat, targetLabel = "" \} = \{\}\) => \{\s*if \(unitsLocked\(\)\) return \{ ok: false, error: TURN_RUNNING_NOTE \};\s*return commitUnitOrder\(\(world\) => applyUnitMoveOrder\(world, \{\s*unitId,\s*toLng: lng,\s*toLat: lat,\s*targetLabel,\s*player: playerCode,\s*gameDate,\s*round,\s*\}\)\);/);
+  assert.match(controller, /export const holdUnit = async \(unitId\) => \{\s*if \(unitsLocked\(\)\) return \{ ok: false, error: TURN_RUNNING_NOTE \};\s*return commitUnitOrder\(\(world\) => applyUnitHoldOrder\(world, \{ unitId, player: playerCode \}\)\);/);
+});
+
+test("the map-orders-and-countries notice is the newest minor notice and tells players what changed", () => {
+  const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-map-orders-and-countries");
+  assert.ok(notice, "the notice entry exists");
+  assert.equal(NOTICE_UPDATES[0].id, "2026-12-map-orders-and-countries", "it is the newest notice");
+  assert.equal(notice.kind, "minor");
+  assert.equal(notice.date, "2026-12-30");
+  assert.equal(notice.channel, "beta");
+  assert.equal(notice.banners.length, 1);
+  const [banner] = notice.banners;
+  assert.equal(banner.title, "Pick a side, move your forces");
+  assert.equal(Object.hasOwn(banner, "theme"), false, "a minor update gets the plain card");
+  assert.equal(Object.hasOwn(banner, "sections"), false, "a minor card has plain lines, not major sections");
+  assert.ok(Array.isArray(banner.items));
+  assert.ok(banner.items.length >= 3 && banner.items.length <= 6, "a minor notice carries 3 to 6 player lines");
+  assert.equal(banner.items.length, 5);
+  const text = [banner.title, ...banner.items].join("\n");
+  // What is true: the picker lists only the scenario's nations; own tokens get
+  // Move and Hold position; name labels are clickable; garrisons stay put.
+  assert.match(text, /new-game country picker now offers only the nations on that scenario's map/i);
+  assert.match(text, /Emutopia, Kiwiland and Kaguland/i);
+  assert.match(text, /instead of every country in the world/i);
+  assert.match(text, /one of your own military tokens now shows a Move button/i);
+  assert.match(text, /click the map to set its destination/i);
+  assert.match(text, /marches there over the following time skips/i);
+  assert.match(text, /Hold position calls the order off/i);
+  assert.match(text, /name label can be clicked to select it/i);
+  assert.match(text, /garrisons cannot be moved/i);
+  assert.match(text, /start with an infantry battalion at their capitals/i);
+  assert.match(text, /Canberra Capital Guards/i);
+  assert.match(text, /Wellington City Rifles/i);
+  // No internal names, ids, file names or claims of editing.
+  assert.doesNotMatch(text, /ownerCodes|buildScenarioCountryOptions|unitMapOrders|applyUnitMoveOrder|pendingUnitOrders|unitsController|unit-move|src\/|\.jsx|\.js|2026-12-map-orders-and-countries/i);
+  for (const line of [banner.title, ...banner.items]) assert.ok(catalogSet.has(line), `catalog-en.json is missing the notice line: ${line}`);
+  for (const line of [
+    "Move",
+    "Hold position",
+    "Holding…",
+    "Click the map to set the destination",
+    "Tap the map to set the destination",
+    "Garrisons hold their station and cannot be moved.",
+    "Pick a destination at least 60 km away.",
+    "You can only move your own formations.",
+  ]) assert.ok(catalogSet.has(line), `catalog-en.json is missing the interface string: ${line}`);
+});

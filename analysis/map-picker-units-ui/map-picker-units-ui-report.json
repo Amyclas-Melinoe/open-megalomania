@@ -1,0 +1,1525 @@
+{
+  "ok": true,
+  "error": null,
+  "steps": [
+    {
+      "name": "scenario-country-picker.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-picker-units-ui\\scenario-country-picker.png"
+    },
+    {
+      "name": "scenario-country-picker-search.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-picker-units-ui\\scenario-country-picker-search.png"
+    },
+    {
+      "name": "unit-card-move.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-picker-units-ui\\unit-card-move.png"
+    },
+    {
+      "name": "unit-selected-by-name.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-picker-units-ui\\unit-selected-by-name.png"
+    },
+    {
+      "name": "unit-card-canberra-capital-guards.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-picker-units-ui\\unit-card-canberra-capital-guards.png"
+    },
+    {
+      "name": "unit-card-wellington-city-rifles.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-picker-units-ui\\unit-card-wellington-city-rifles.png"
+    },
+    {
+      "name": "unit-card-enemy.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-picker-units-ui\\unit-card-enemy.png"
+    },
+    {
+      "name": "unit-move-mode.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-picker-units-ui\\unit-move-mode.png"
+    },
+    {
+      "name": "unit-move-ordered.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-picker-units-ui\\unit-move-ordered.png"
+    },
+    {
+      "name": "unit-hold-position.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-picker-units-ui\\unit-hold-position.png"
+    },
+    {
+      "name": "unit-marching-after-week.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-picker-units-ui\\unit-marching-after-week.png"
+    },
+    {
+      "name": "unit-arrived-after-skip.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-picker-units-ui\\unit-arrived-after-skip.png"
+    },
+    {
+      "name": "unit-card-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-picker-units-ui\\unit-card-phone.png"
+    },
+    {
+      "name": "update-notice-map-orders.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-picker-units-ui\\update-notice-map-orders.png"
+    },
+    {
+      "name": "update-notice-map-orders-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\map-picker-units-ui\\update-notice-map-orders-phone.png"
+    }
+  ],
+  "consoleErrors": [],
+  "consoleWarnings": [
+    "You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.",
+    "[ai] pregame bootstrap failed; the next open retries. Error: AI task \"pregameHistory\" failed: No model in your Fallback list can answer. default model (OpenAI Compatible): no endpoint set. Fix it in Settings → AI.\n    at pn (http://127.0.0.1:3023/assets/gameplay-PPElT1iN.js:572:11652)\n    at async _R (http://127.0.0.1:3023/assets/gameplay-PPElT1iN.js:841:155)\n    at async Module.Xae (http://127.0.0.1:3023/assets/gameplay-PPElT1iN.js:843:867)",
+    "You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.",
+    "You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality."
+  ],
+  "aiRequests": [],
+  "assertions": [
+    {
+      "name": "evidence server on 3023 is running the fresh scenario game",
+      "ok": true,
+      "detail": {
+        "gameId": "emutopia-map-evidence",
+        "games": [
+          "emutopia-map-evidence"
+        ],
+        "gameDate": "2016-01-01",
+        "startDate": "2016-01-01",
+        "country": "Emutopia",
+        "units": 10,
+        "orders": 0,
+        "positions": {
+          "emu-1st-cassowary-guards": {
+            "lng": 131.12,
+            "lat": -12.36,
+            "status": "idle",
+            "posture": "",
+            "order": null
+          },
+          "emu-canberra-capital-guards": {
+            "lng": 149.21,
+            "lat": -35.16,
+            "status": "idle",
+            "posture": "",
+            "order": null
+          },
+          "emu-sunward-armoured": {
+            "lng": 139,
+            "lat": -34.83,
+            "status": "idle",
+            "posture": "",
+            "order": null
+          },
+          "emu-coral-sea-fleet": {
+            "lng": 150.66,
+            "lat": -33.62,
+            "status": "idle",
+            "posture": "",
+            "order": null
+          },
+          "kiw-auckland-rifles": {
+            "lng": 174.88,
+            "lat": -36.86,
+            "status": "idle",
+            "posture": "",
+            "order": null
+          },
+          "kiw-wellington-city-rifles": {
+            "lng": 174.7,
+            "lat": -41.21,
+            "status": "idle",
+            "posture": "",
+            "order": null
+          },
+          "kiw-wellington-guards": {
+            "lng": 175.03,
+            "lat": -41.19,
+            "status": "idle",
+            "posture": "",
+            "order": null
+          },
+          "kag-kagu-home-guard": {
+            "lng": 167.11,
+            "lat": -20.765,
+            "status": "idle",
+            "posture": "",
+            "order": null
+          }
+        },
+        "unitDetails": [
+          {
+            "id": "emu-1st-cassowary-guards",
+            "name": "1st Cassowary Guards",
+            "type": "infantry",
+            "ownerCode": "Emutopia",
+            "lng": 131.12,
+            "lat": -12.36
+          },
+          {
+            "id": "emu-canberra-capital-guards",
+            "name": "Canberra Capital Guards",
+            "type": "infantry",
+            "ownerCode": "Emutopia",
+            "lng": 149.21,
+            "lat": -35.16
+          },
+          {
+            "id": "emu-sunward-armoured",
+            "name": "Sunward Armoured Group",
+            "type": "armor",
+            "ownerCode": "Emutopia",
+            "lng": 139,
+            "lat": -34.83
+          },
+          {
+            "id": "emu-coral-sea-fleet",
+            "name": "Coral Sea Fleet",
+            "type": "naval",
+            "ownerCode": "Emutopia",
+            "lng": 150.66,
+            "lat": -33.62
+          },
+          {
+            "id": "kiw-auckland-rifles",
+            "name": "Auckland Rifles",
+            "type": "infantry",
+            "ownerCode": "Kiwiland",
+            "lng": 174.88,
+            "lat": -36.86
+          },
+          {
+            "id": "kiw-wellington-city-rifles",
+            "name": "Wellington City Rifles",
+            "type": "infantry",
+            "ownerCode": "Kiwiland",
+            "lng": 174.7,
+            "lat": -41.21
+          },
+          {
+            "id": "kiw-wellington-guards",
+            "name": "Wellington Guards",
+            "type": "garrison",
+            "ownerCode": "Kiwiland",
+            "lng": 175.03,
+            "lat": -41.19
+          },
+          {
+            "id": "kiw-southern-air-wing",
+            "name": "Southern Air Wing",
+            "type": "air",
+            "ownerCode": "Kiwiland",
+            "lng": 172.34,
+            "lat": -43.33
+          },
+          {
+            "id": "kag-driftwood-volunteers",
+            "name": "Driftwood Volunteers",
+            "type": "infantry",
+            "ownerCode": "Kaguland",
+            "lng": 164.65,
+            "lat": -20.82
+          },
+          {
+            "id": "kag-kagu-home-guard",
+            "name": "Kagu Home Guard",
+            "type": "garrison",
+            "ownerCode": "Kaguland",
+            "lng": 167.11,
+            "lat": -20.765
+          }
+        ]
+      }
+    },
+    {
+      "name": "the fresh game starts with ten formations and no standing orders",
+      "ok": true,
+      "detail": {
+        "units": 10,
+        "orders": 0
+      }
+    },
+    {
+      "name": "Emutopia and Kiwiland each start with an infantry battalion at their capital (Canberra, Wellington)",
+      "ok": true,
+      "detail": {
+        "emuCapital": {
+          "id": "emu-canberra-capital-guards",
+          "name": "Canberra Capital Guards",
+          "type": "infantry",
+          "ownerCode": "Emutopia",
+          "lng": 149.21,
+          "lat": -35.16
+        },
+        "kiwCapital": {
+          "id": "kiw-wellington-city-rifles",
+          "name": "Wellington City Rifles",
+          "type": "infantry",
+          "ownerCode": "Kiwiland",
+          "lng": 174.7,
+          "lat": -41.21
+        }
+      }
+    },
+    {
+      "name": "the Emutopia scenario card's New Game opens the picker",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "count": 4
+      }
+    },
+    {
+      "name": "the Emutopia scenario picker lists only Emutopia, Kaguland and Kiwiland (not the 242 stock countries)",
+      "ok": true,
+      "detail": {
+        "rows": [
+          "Emutopia",
+          "Kaguland",
+          "Kiwiland"
+        ],
+        "playable": "3 playable nations"
+      }
+    },
+    {
+      "name": "picker shows three playable nations and keeps the Scenario default row",
+      "ok": true,
+      "detail": {
+        "playable": "3 playable nations",
+        "hasScenarioDefault": true
+      }
+    },
+    {
+      "name": "searching the picker for 'kiw' leaves only Kiwiland",
+      "ok": true,
+      "detail": {
+        "rows": [
+          "Kiwiland"
+        ]
+      }
+    },
+    {
+      "name": "cancelling the picker creates no game",
+      "ok": true,
+      "detail": {
+        "games": [
+          "emutopia-map-evidence"
+        ]
+      }
+    },
+    {
+      "name": "browser entered the fresh Emutopia evidence game",
+      "ok": true
+    },
+    {
+      "name": "clicking an own military token opens its unit card",
+      "ok": true,
+      "detail": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions Strength 100% Status idle Location -12."
+    },
+    {
+      "name": "own movable formation offers Move (and no Hold before it has an order)",
+      "ok": true,
+      "detail": {
+        "move": true,
+        "hold": false,
+        "buttons": [
+          {
+            "text": "✕",
+            "action": ""
+          },
+          {
+            "text": "Move",
+            "action": "move"
+          },
+          {
+            "text": "Request orders",
+            "action": ""
+          },
+          {
+            "text": "Disband",
+            "action": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "own unit card has no garrison note",
+      "ok": true
+    },
+    {
+      "name": "clicking the formation's name label also selects it",
+      "ok": true,
+      "detail": {
+        "labelHit": {
+          "found": true,
+          "x": 677,
+          "y": 455,
+          "dy": 6,
+          "name": "1st Cassowary Guards"
+        },
+        "card": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions"
+      }
+    },
+    {
+      "name": "the Canberra Capital Guards are selectable at Canberra and offer Move as Emutopia's infantry",
+      "ok": true,
+      "detail": "🛡 Canberra Capital Guards Infantry · Emutopia ✕ Emutopia's capital infantry battalion, on station at Canberra. 1 light infantry battalion Strength 100% Status idle Location -35.2, 149.2 Move Request orders Disband"
+    },
+    {
+      "name": "the Wellington City Rifles are selectable at Wellington as Kiwiland's infantry (foreign token: inspection only)",
+      "ok": true,
+      "detail": "🛡 Wellington City Rifles Infantry · Kiwiland ✕ Kiwiland's capital infantry battalion, on station at Wellington. 1 light infantry battalion Strength 100% Status idle Location -41.2, 174.7"
+    },
+    {
+      "name": "an enemy military token is selectable but offers no Move / Hold",
+      "ok": true,
+      "detail": {
+        "text": "🛡 Auckland Rifles Infantry · Kiwiland ✕ Kiwiland's northern division. 2 light infantry battalions Strength 100% Status idle Location -36.9, 174.9",
+        "buttons": [
+          {
+            "text": "✕",
+            "action": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "own unit card reopened before the Move flow",
+      "ok": true
+    },
+    {
+      "name": "clicking Move closes the card and shows the map mode banner with Cancel",
+      "ok": true,
+      "detail": {
+        "present": true,
+        "text": "Click the map to set the destination Cancel",
+        "hasCancel": true
+      }
+    },
+    {
+      "name": "Cancel clears the mode with no order written and the unit unmoved",
+      "ok": true,
+      "detail": {
+        "bannerAfterCancel": {
+          "present": false,
+          "text": "",
+          "hasCancel": false
+        },
+        "orders": 0,
+        "unit": {
+          "lng": 131.12,
+          "lat": -12.36,
+          "status": "idle",
+          "posture": "",
+          "order": null
+        }
+      }
+    },
+    {
+      "name": "own unit card reopened for the Move order",
+      "ok": true
+    },
+    {
+      "name": "clicking the destination writes a standing move order and reopens the card reading 'En route to …'",
+      "ok": true,
+      "detail": {
+        "order": {
+          "id": "player-move-emu-1st-cassowary-guards",
+          "unitId": "emu-1st-cassowary-guards",
+          "kind": "move",
+          "toLng": 145.0052,
+          "toLat": -21.9925,
+          "radiusKm": 0,
+          "untilRound": 0,
+          "targetId": "",
+          "targetLabel": "Queensland",
+          "note": "",
+          "issuedAt": "2016-01-01",
+          "issuedRound": 1
+        },
+        "status": "moving",
+        "card": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions Strength 100% Orders En route to Queens",
+        "banner": {
+          "present": false,
+          "text": "",
+          "hasCancel": false
+        }
+      }
+    },
+    {
+      "name": "the destination's region label is used in the order",
+      "ok": true,
+      "detail": {
+        "targetLabel": "Queensland",
+        "card": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions Strength 100% Orders En route to Queens"
+      }
+    },
+    {
+      "name": "the naval formation's card opens with Move",
+      "ok": true,
+      "detail": "⚓ Coral Sea Fleet Naval · Emutopia ✕ Emutopia's principal fleet, based at Port Jackson. Surface task group Strength 100% Status idle Location -33.6, 150.7 Move "
+    },
+    {
+      "name": "the fleet receives its own move order and the card offers Hold position",
+      "ok": true,
+      "detail": {
+        "order": {
+          "id": "player-move-emu-coral-sea-fleet",
+          "unitId": "emu-coral-sea-fleet",
+          "kind": "move",
+          "toLng": 156,
+          "toLat": -34.9843,
+          "radiusKm": 0,
+          "untilRound": 0,
+          "targetId": "",
+          "targetLabel": "",
+          "note": "",
+          "issuedAt": "2016-01-01",
+          "issuedRound": 1
+        },
+        "card": "⚓ Coral Sea Fleet Naval · Emutopia ✕ Emutopia's principal fleet, based at Port Jackson. Surface task group Strength 100% Orders En route to -35.0, 156.0 — about 513 km to go Status"
+      }
+    },
+    {
+      "name": "Hold position clears the fleet's order and leaves it on station (Holding position, idle)",
+      "ok": true,
+      "detail": {
+        "orderBefore": {
+          "id": "player-move-emu-coral-sea-fleet",
+          "unitId": "emu-coral-sea-fleet",
+          "kind": "move",
+          "toLng": 156,
+          "toLat": -34.9843,
+          "radiusKm": 0,
+          "untilRound": 0,
+          "targetId": "",
+          "targetLabel": "",
+          "note": "",
+          "issuedAt": "2016-01-01",
+          "issuedRound": 1
+        },
+        "orderAfter": null,
+        "unit": {
+          "lng": 150.66,
+          "lat": -33.62,
+          "status": "idle",
+          "posture": "holding",
+          "order": null
+        },
+        "card": {
+          "text": "⚓ Coral Sea Fleet Naval · Emutopia ✕ Emutopia's principal fleet, based at Port Jackson. Surface task group Strength 100% Posture Holding position Location -33.6, 150.7 Move Request orders Disband",
+          "buttons": [
+            {
+              "text": "✕",
+              "action": ""
+            },
+            {
+              "text": "Move",
+              "action": "move"
+            },
+            {
+              "text": "Request orders",
+              "action": ""
+            },
+            {
+              "text": "Disband",
+              "action": ""
+            }
+          ],
+          "hasMove": true,
+          "hasHold": false,
+          "garrisonNote": false,
+          "mapActions": true,
+          "rootZIndex": 21,
+          "rect": {
+            "left": 451,
+            "right": 691,
+            "top": 124,
+            "bottom": 394,
+            "width": 240
+          },
+          "docOverflow": false,
+          "viewport": {
+            "w": 1424,
+            "h": 905
+          }
+        }
+      }
+    },
+    {
+      "name": "the guards card reopens while en route (Move offered to re-target)",
+      "ok": true,
+      "detail": {
+        "card": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions Strength 100% Order"
+      }
+    },
+    {
+      "name": "re-targeting replaces the earlier order with the far destination",
+      "ok": true,
+      "detail": {
+        "order": {
+          "id": "player-move-emu-1st-cassowary-guards",
+          "unitId": "emu-1st-cassowary-guards",
+          "kind": "move",
+          "toLng": 75.0263,
+          "toLat": -15.0001,
+          "radiusKm": 0,
+          "untilRound": 0,
+          "targetId": "",
+          "targetLabel": "",
+          "note": "",
+          "issuedAt": "2016-01-01",
+          "issuedRound": 1
+        },
+        "unit": {
+          "lng": 131.12,
+          "lat": -12.36,
+          "status": "moving",
+          "posture": "",
+          "order": {
+            "id": "player-move-emu-1st-cassowary-guards",
+            "unitId": "emu-1st-cassowary-guards",
+            "kind": "move",
+            "toLng": 75.0263,
+            "toLat": -15.0001,
+            "radiusKm": 0,
+            "untilRound": 0,
+            "targetId": "",
+            "targetLabel": "",
+            "note": "",
+            "issuedAt": "2016-01-01",
+            "issuedRound": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "after a one-week skip the formation is mid-way, still moving, its order still standing, and its card reads En route",
+      "ok": true,
+      "detail": {
+        "gameDate": "2016-01-08",
+        "status": "moving",
+        "movedKm": 3854.7,
+        "order": {
+          "id": "player-move-emu-1st-cassowary-guards",
+          "unitId": "emu-1st-cassowary-guards",
+          "kind": "move",
+          "toLng": 75.0263,
+          "toLat": -15.0001,
+          "radiusKm": 0,
+          "untilRound": 0,
+          "targetId": "",
+          "targetLabel": "",
+          "note": "",
+          "issuedAt": "2016-01-01",
+          "issuedRound": 1
+        },
+        "card": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions Strength 100% Orders En route to -15.0,"
+      }
+    },
+    {
+      "name": "the held fleet did not move during the skip",
+      "ok": true,
+      "detail": {
+        "fleet": {
+          "lng": 150.66,
+          "lat": -33.62,
+          "status": "idle",
+          "posture": "holding",
+          "order": null
+        },
+        "before": {
+          "lng": 150.66,
+          "lat": -33.62,
+          "status": "idle",
+          "posture": "",
+          "order": null
+        }
+      }
+    },
+    {
+      "name": "after the month skip the formation has arrived: near its destination, idle, order cleared",
+      "ok": true,
+      "detail": {
+        "gameDate": "2016-02-07",
+        "guards": {
+          "lng": 75.0263,
+          "lat": -15.0001,
+          "status": "idle",
+          "posture": "",
+          "order": null
+        },
+        "remainKm": 2.8,
+        "order": null,
+        "card": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions Strength 100% Status idle Location -15.0, 75.0 Move Request"
+      }
+    },
+    {
+      "name": "the held fleet still has not moved after the month skip",
+      "ok": true,
+      "detail": {
+        "fleet": {
+          "lng": 150.66,
+          "lat": -33.62,
+          "status": "idle",
+          "posture": "holding",
+          "order": null
+        }
+      }
+    },
+    {
+      "name": "after a page reload the formation's new position is still on the map and selectable",
+      "ok": true,
+      "detail": {
+        "card": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions Strength 100% Status idle Location -15.",
+        "movedTo": {
+          "lng": 75.0263,
+          "lat": -15.0001
+        }
+      }
+    },
+    {
+      "name": "phone 390: the unit card fits, shows Move, and sits above the HUD dock",
+      "ok": true,
+      "detail": {
+        "card": {
+          "text": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions Strength 100% Status idle Location -15.0, 75.0 Move Request orders Disband",
+          "buttons": [
+            {
+              "text": "✕",
+              "action": ""
+            },
+            {
+              "text": "Move",
+              "action": "move"
+            },
+            {
+              "text": "Request orders",
+              "action": ""
+            },
+            {
+              "text": "Disband",
+              "action": ""
+            }
+          ],
+          "hasMove": true,
+          "hasHold": false,
+          "garrisonNote": false,
+          "mapActions": true,
+          "rootZIndex": 9998,
+          "rect": {
+            "left": 8,
+            "right": 382,
+            "top": 494,
+            "bottom": 764,
+            "width": 374
+          },
+          "docOverflow": false,
+          "viewport": {
+            "w": 390,
+            "h": 844
+          }
+        },
+        "hud": {
+          "construction": 9997,
+          "industry": 9997,
+          "ledger": null
+        }
+      }
+    },
+    {
+      "name": "desktop notice shows the title and 5 lines with no overflow",
+      "ok": true,
+      "detail": {
+        "ariaLabel": "Pick a side, move your forces",
+        "titleSeen": true,
+        "lineCount": 5,
+        "lines": [
+          "A scenario's new-game country picker now offers only the nations on that scenario's map — Emutopia, Kiwiland and Kaguland for Emutopia vs Kiwiland — instead of every country in the world.",
+          "Selecting one of your own military tokens now shows a Move button: click the map to set its destination and the formation marches there over the following time skips.",
+          "While a formation is on the move, Hold position calls the order off and leaves it where it stands.",
+          "A formation's name label can be clicked to select it too, and enemy or garrison tokens still open their card for inspection; garrisons cannot be moved.",
+          "Emutopia and Kiwiland also start with an infantry battalion at their capitals — the Canberra Capital Guards and the Wellington City Rifles — ready for orders from the first turn."
+        ],
+        "innerWidth": 1424,
+        "horizontalOverflow": false,
+        "docOverflow": false,
+        "hasContinueButton": true
+      }
+    },
+    {
+      "name": "desktop notice announces the two capital battalions",
+      "ok": true,
+      "detail": [
+        "A scenario's new-game country picker now offers only the nations on that scenario's map — Emutopia, Kiwiland and Kaguland for Emutopia vs Kiwiland — instead of every country in the world.",
+        "Selecting one of your own military tokens now shows a Move button: click the map to set its destination and the formation marches there over the following time skips.",
+        "While a formation is on the move, Hold position calls the order off and leaves it where it stands.",
+        "A formation's name label can be clicked to select it too, and enemy or garrison tokens still open their card for inspection; garrisons cannot be moved.",
+        "Emutopia and Kiwiland also start with an infantry battalion at their capitals — the Canberra Capital Guards and the Wellington City Rifles — ready for orders from the first turn."
+      ]
+    },
+    {
+      "name": "phone notice shows the title and 5 lines with no overflow",
+      "ok": true,
+      "detail": {
+        "ariaLabel": "Pick a side, move your forces",
+        "titleSeen": true,
+        "lineCount": 5,
+        "lines": [
+          "A scenario's new-game country picker now offers only the nations on that scenario's map — Emutopia, Kiwiland and Kaguland for Emutopia vs Kiwiland — instead of every country in the world.",
+          "Selecting one of your own military tokens now shows a Move button: click the map to set its destination and the formation marches there over the following time skips.",
+          "While a formation is on the move, Hold position calls the order off and leaves it where it stands.",
+          "A formation's name label can be clicked to select it too, and enemy or garrison tokens still open their card for inspection; garrisons cannot be moved.",
+          "Emutopia and Kiwiland also start with an infantry battalion at their capitals — the Canberra Capital Guards and the Wellington City Rifles — ready for orders from the first turn."
+        ],
+        "innerWidth": 390,
+        "horizontalOverflow": false,
+        "docOverflow": false,
+        "hasContinueButton": true
+      }
+    },
+    {
+      "name": "no AI provider requests were made during capture",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no browser console errors were recorded",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "setup": {
+    "gameId": "emutopia-map-evidence",
+    "games": [
+      "emutopia-map-evidence"
+    ],
+    "gameDate": "2016-01-01",
+    "startDate": "2016-01-01",
+    "country": "Emutopia",
+    "units": 10,
+    "orders": 0,
+    "positions": {
+      "emu-1st-cassowary-guards": {
+        "lng": 131.12,
+        "lat": -12.36,
+        "status": "idle",
+        "posture": "",
+        "order": null
+      },
+      "emu-canberra-capital-guards": {
+        "lng": 149.21,
+        "lat": -35.16,
+        "status": "idle",
+        "posture": "",
+        "order": null
+      },
+      "emu-sunward-armoured": {
+        "lng": 139,
+        "lat": -34.83,
+        "status": "idle",
+        "posture": "",
+        "order": null
+      },
+      "emu-coral-sea-fleet": {
+        "lng": 150.66,
+        "lat": -33.62,
+        "status": "idle",
+        "posture": "",
+        "order": null
+      },
+      "kiw-auckland-rifles": {
+        "lng": 174.88,
+        "lat": -36.86,
+        "status": "idle",
+        "posture": "",
+        "order": null
+      },
+      "kiw-wellington-city-rifles": {
+        "lng": 174.7,
+        "lat": -41.21,
+        "status": "idle",
+        "posture": "",
+        "order": null
+      },
+      "kiw-wellington-guards": {
+        "lng": 175.03,
+        "lat": -41.19,
+        "status": "idle",
+        "posture": "",
+        "order": null
+      },
+      "kag-kagu-home-guard": {
+        "lng": 167.11,
+        "lat": -20.765,
+        "status": "idle",
+        "posture": "",
+        "order": null
+      }
+    },
+    "unitDetails": [
+      {
+        "id": "emu-1st-cassowary-guards",
+        "name": "1st Cassowary Guards",
+        "type": "infantry",
+        "ownerCode": "Emutopia",
+        "lng": 131.12,
+        "lat": -12.36
+      },
+      {
+        "id": "emu-canberra-capital-guards",
+        "name": "Canberra Capital Guards",
+        "type": "infantry",
+        "ownerCode": "Emutopia",
+        "lng": 149.21,
+        "lat": -35.16
+      },
+      {
+        "id": "emu-sunward-armoured",
+        "name": "Sunward Armoured Group",
+        "type": "armor",
+        "ownerCode": "Emutopia",
+        "lng": 139,
+        "lat": -34.83
+      },
+      {
+        "id": "emu-coral-sea-fleet",
+        "name": "Coral Sea Fleet",
+        "type": "naval",
+        "ownerCode": "Emutopia",
+        "lng": 150.66,
+        "lat": -33.62
+      },
+      {
+        "id": "kiw-auckland-rifles",
+        "name": "Auckland Rifles",
+        "type": "infantry",
+        "ownerCode": "Kiwiland",
+        "lng": 174.88,
+        "lat": -36.86
+      },
+      {
+        "id": "kiw-wellington-city-rifles",
+        "name": "Wellington City Rifles",
+        "type": "infantry",
+        "ownerCode": "Kiwiland",
+        "lng": 174.7,
+        "lat": -41.21
+      },
+      {
+        "id": "kiw-wellington-guards",
+        "name": "Wellington Guards",
+        "type": "garrison",
+        "ownerCode": "Kiwiland",
+        "lng": 175.03,
+        "lat": -41.19
+      },
+      {
+        "id": "kiw-southern-air-wing",
+        "name": "Southern Air Wing",
+        "type": "air",
+        "ownerCode": "Kiwiland",
+        "lng": 172.34,
+        "lat": -43.33
+      },
+      {
+        "id": "kag-driftwood-volunteers",
+        "name": "Driftwood Volunteers",
+        "type": "infantry",
+        "ownerCode": "Kaguland",
+        "lng": 164.65,
+        "lat": -20.82
+      },
+      {
+        "id": "kag-kagu-home-guard",
+        "name": "Kagu Home Guard",
+        "type": "garrison",
+        "ownerCode": "Kaguland",
+        "lng": 167.11,
+        "lat": -20.765
+      }
+    ]
+  },
+  "picker": {
+    "dialogOpen": true,
+    "rows": [
+      "Emutopia",
+      "Kaguland",
+      "Kiwiland"
+    ],
+    "rowCount": 3,
+    "playableNationsText": "3 playable nations",
+    "hasScenarioDefault": true,
+    "searchValue": "",
+    "bodySnippet": "SCENARIO Emutopia vs Kiwiland Choose your country Pick a country Play as a group + – 🌍 Drag to pan • Scroll to zoom • Click any nation to select 3 playable nations Select Nation ⭐ Scenario default Start with the scenario's designated country Emutopia Kaguland Kiwiland Cancel Open Historia Games Scenarios Community Settings Scenarios Refresh Import Scenario 🕐 Recently Used The scenarios behind your latest games and edits. SCENARIO 1 game Emutopia vs Kiwiland 27,801,023 Emus. 5,358,100 Kiwis. Five years to decide who holds Kaguland. The Kaguland arms race New Game Edit Clone Scenario SCENARIO BUILT-IN 0 games Modern Day Lead any nation from 1 January 2016 on the built-in world map. Base template New Game Edit Clone Scenario Scenario Library Everything you can start a new game from, in one place. All Yours Community Updates Recently used Recently updated Most played Name + Create Scenario",
+    "docOverflow": false,
+    "search": [
+      "Kiwiland"
+    ]
+  },
+  "unitCard": {
+    "pos": {
+      "x": 677.4104019154255,
+      "y": 448.7723102797578
+    },
+    "card": {
+      "text": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions Strength 100% Status idle Location -12.4, 131.1 Move Request orders Disband",
+      "buttons": [
+        {
+          "text": "✕",
+          "action": ""
+        },
+        {
+          "text": "Move",
+          "action": "move"
+        },
+        {
+          "text": "Request orders",
+          "action": ""
+        },
+        {
+          "text": "Disband",
+          "action": ""
+        }
+      ],
+      "hasMove": true,
+      "hasHold": false,
+      "garrisonNote": false,
+      "mapActions": true,
+      "rootZIndex": 21,
+      "rect": {
+        "left": 557,
+        "right": 797,
+        "top": 153,
+        "bottom": 435,
+        "width": 240
+      },
+      "docOverflow": false,
+      "viewport": {
+        "w": 1424,
+        "h": 905
+      }
+    }
+  },
+  "labelClick": {
+    "labelHit": {
+      "found": true,
+      "x": 677,
+      "y": 455,
+      "dy": 6,
+      "name": "1st Cassowary Guards"
+    },
+    "card": {
+      "text": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions Strength 100% Status idle Location -12.4, 131.1 Move Request orders Disband",
+      "buttons": [
+        {
+          "text": "✕",
+          "action": ""
+        },
+        {
+          "text": "Move",
+          "action": "move"
+        },
+        {
+          "text": "Request orders",
+          "action": ""
+        },
+        {
+          "text": "Disband",
+          "action": ""
+        }
+      ],
+      "hasMove": true,
+      "hasHold": false,
+      "garrisonNote": false,
+      "mapActions": true,
+      "rootZIndex": 21,
+      "rect": {
+        "left": 557,
+        "right": 797,
+        "top": 153,
+        "bottom": 435,
+        "width": 240
+      },
+      "docOverflow": false,
+      "viewport": {
+        "w": 1424,
+        "h": 905
+      }
+    }
+  },
+  "enemyCard": {
+    "pos": {
+      "x": 712,
+      "y": 452.4999999999945
+    },
+    "card": {
+      "text": "🛡 Auckland Rifles Infantry · Kiwiland ✕ Kiwiland's northern division. 2 light infantry battalions Strength 100% Status idle Location -36.9, 174.9",
+      "buttons": [
+        {
+          "text": "✕",
+          "action": ""
+        }
+      ],
+      "hasMove": false,
+      "hasHold": false,
+      "garrisonNote": false,
+      "mapActions": false,
+      "rootZIndex": 21,
+      "rect": {
+        "left": 592,
+        "right": 832,
+        "top": 295,
+        "bottom": 439,
+        "width": 240
+      },
+      "docOverflow": false,
+      "viewport": {
+        "w": 1424,
+        "h": 905
+      }
+    }
+  },
+  "moveMode": {
+    "banner": {
+      "present": true,
+      "text": "Click the map to set the destination Cancel",
+      "hasCancel": true
+    }
+  },
+  "cancel": {
+    "bannerAfterCancel": {
+      "present": false,
+      "text": "",
+      "hasCancel": false
+    },
+    "orders": 0,
+    "unit": {
+      "lng": 131.12,
+      "lat": -12.36,
+      "status": "idle",
+      "posture": "",
+      "order": null
+    }
+  },
+  "orders": {
+    "first": {
+      "order": {
+        "id": "player-move-emu-1st-cassowary-guards",
+        "unitId": "emu-1st-cassowary-guards",
+        "kind": "move",
+        "toLng": 145.0052,
+        "toLat": -21.9925,
+        "radiusKm": 0,
+        "untilRound": 0,
+        "targetId": "",
+        "targetLabel": "Queensland",
+        "note": "",
+        "issuedAt": "2016-01-01",
+        "issuedRound": 1
+      },
+      "unit": {
+        "lng": 131.12,
+        "lat": -12.36,
+        "status": "moving",
+        "posture": "",
+        "order": {
+          "id": "player-move-emu-1st-cassowary-guards",
+          "unitId": "emu-1st-cassowary-guards",
+          "kind": "move",
+          "toLng": 145.0052,
+          "toLat": -21.9925,
+          "radiusKm": 0,
+          "untilRound": 0,
+          "targetId": "",
+          "targetLabel": "Queensland",
+          "note": "",
+          "issuedAt": "2016-01-01",
+          "issuedRound": 1
+        }
+      },
+      "card": {
+        "text": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions Strength 100% Orders En route to Queensland — about 1821 km to go Status moving Location -12.4, 131.1 Move Hold position Request orders Disband",
+        "buttons": [
+          {
+            "text": "✕",
+            "action": ""
+          },
+          {
+            "text": "Move",
+            "action": "move"
+          },
+          {
+            "text": "Hold position",
+            "action": "hold"
+          },
+          {
+            "text": "Request orders",
+            "action": ""
+          },
+          {
+            "text": "Disband",
+            "action": ""
+          }
+        ],
+        "hasMove": true,
+        "hasHold": true,
+        "garrisonNote": false,
+        "mapActions": true,
+        "rootZIndex": 21,
+        "rect": {
+          "left": 203,
+          "right": 443,
+          "top": -164,
+          "bottom": 146,
+          "width": 240
+        },
+        "docOverflow": false,
+        "viewport": {
+          "w": 1424,
+          "h": 905
+        }
+      },
+      "banner": {
+        "present": false,
+        "text": "",
+        "hasCancel": false
+      }
+    },
+    "long": {
+      "order": {
+        "id": "player-move-emu-1st-cassowary-guards",
+        "unitId": "emu-1st-cassowary-guards",
+        "kind": "move",
+        "toLng": 75.0263,
+        "toLat": -15.0001,
+        "radiusKm": 0,
+        "untilRound": 0,
+        "targetId": "",
+        "targetLabel": "",
+        "note": "",
+        "issuedAt": "2016-01-01",
+        "issuedRound": 1
+      },
+      "unit": {
+        "lng": 131.12,
+        "lat": -12.36,
+        "status": "moving",
+        "posture": "",
+        "order": {
+          "id": "player-move-emu-1st-cassowary-guards",
+          "unitId": "emu-1st-cassowary-guards",
+          "kind": "move",
+          "toLng": 75.0263,
+          "toLat": -15.0001,
+          "radiusKm": 0,
+          "untilRound": 0,
+          "targetId": "",
+          "targetLabel": "",
+          "note": "",
+          "issuedAt": "2016-01-01",
+          "issuedRound": 1
+        }
+      }
+    }
+  },
+  "hold": {
+    "orderBefore": {
+      "id": "player-move-emu-coral-sea-fleet",
+      "unitId": "emu-coral-sea-fleet",
+      "kind": "move",
+      "toLng": 156,
+      "toLat": -34.9843,
+      "radiusKm": 0,
+      "untilRound": 0,
+      "targetId": "",
+      "targetLabel": "",
+      "note": "",
+      "issuedAt": "2016-01-01",
+      "issuedRound": 1
+    },
+    "orderAfter": null,
+    "unit": {
+      "lng": 150.66,
+      "lat": -33.62,
+      "status": "idle",
+      "posture": "holding",
+      "order": null
+    },
+    "card": {
+      "text": "⚓ Coral Sea Fleet Naval · Emutopia ✕ Emutopia's principal fleet, based at Port Jackson. Surface task group Strength 100% Posture Holding position Location -33.6, 150.7 Move Request orders Disband",
+      "buttons": [
+        {
+          "text": "✕",
+          "action": ""
+        },
+        {
+          "text": "Move",
+          "action": "move"
+        },
+        {
+          "text": "Request orders",
+          "action": ""
+        },
+        {
+          "text": "Disband",
+          "action": ""
+        }
+      ],
+      "hasMove": true,
+      "hasHold": false,
+      "garrisonNote": false,
+      "mapActions": true,
+      "rootZIndex": 21,
+      "rect": {
+        "left": 451,
+        "right": 691,
+        "top": 124,
+        "bottom": 394,
+        "width": 240
+      },
+      "docOverflow": false,
+      "viewport": {
+        "w": 1424,
+        "h": 905
+      }
+    }
+  },
+  "skips": [
+    {
+      "label": "1 week",
+      "gameDate": "2016-01-08",
+      "guards": {
+        "lng": 94.57583507932503,
+        "lat": -15.673584069252094,
+        "status": "moving",
+        "posture": "",
+        "order": {
+          "id": "player-move-emu-1st-cassowary-guards",
+          "unitId": "emu-1st-cassowary-guards",
+          "kind": "move",
+          "toLng": 75.0263,
+          "toLat": -15.0001,
+          "radiusKm": 0,
+          "untilRound": 0,
+          "targetId": "",
+          "targetLabel": "",
+          "note": "",
+          "issuedAt": "2016-01-01",
+          "issuedRound": 1
+        }
+      },
+      "guardsOrder": {
+        "id": "player-move-emu-1st-cassowary-guards",
+        "unitId": "emu-1st-cassowary-guards",
+        "kind": "move",
+        "toLng": 75.0263,
+        "toLat": -15.0001,
+        "radiusKm": 0,
+        "untilRound": 0,
+        "targetId": "",
+        "targetLabel": "",
+        "note": "",
+        "issuedAt": "2016-01-01",
+        "issuedRound": 1
+      },
+      "fleet": {
+        "lng": 150.66,
+        "lat": -33.62,
+        "status": "idle",
+        "posture": "holding",
+        "order": null
+      },
+      "movedKm": 3854.7
+    },
+    {
+      "label": "1 month",
+      "gameDate": "2016-02-07",
+      "guards": {
+        "lng": 75.0263,
+        "lat": -15.0001,
+        "status": "idle",
+        "posture": "",
+        "order": null
+      },
+      "guardsOrder": null,
+      "fleet": {
+        "lng": 150.66,
+        "lat": -33.62,
+        "status": "idle",
+        "posture": "holding",
+        "order": null
+      },
+      "remainKm": 2.8
+    }
+  ],
+  "phone": {
+    "card": {
+      "text": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions Strength 100% Status idle Location -15.0, 75.0 Move Request orders Disband",
+      "buttons": [
+        {
+          "text": "✕",
+          "action": ""
+        },
+        {
+          "text": "Move",
+          "action": "move"
+        },
+        {
+          "text": "Request orders",
+          "action": ""
+        },
+        {
+          "text": "Disband",
+          "action": ""
+        }
+      ],
+      "hasMove": true,
+      "hasHold": false,
+      "garrisonNote": false,
+      "mapActions": true,
+      "rootZIndex": 9998,
+      "rect": {
+        "left": 8,
+        "right": 382,
+        "top": 494,
+        "bottom": 764,
+        "width": 374
+      },
+      "docOverflow": false,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      }
+    },
+    "hud": {
+      "construction": 9997,
+      "industry": 9997,
+      "ledger": null
+    }
+  },
+  "notice": {
+    "desktop": {
+      "ariaLabel": "Pick a side, move your forces",
+      "titleSeen": true,
+      "lineCount": 5,
+      "lines": [
+        "A scenario's new-game country picker now offers only the nations on that scenario's map — Emutopia, Kiwiland and Kaguland for Emutopia vs Kiwiland — instead of every country in the world.",
+        "Selecting one of your own military tokens now shows a Move button: click the map to set its destination and the formation marches there over the following time skips.",
+        "While a formation is on the move, Hold position calls the order off and leaves it where it stands.",
+        "A formation's name label can be clicked to select it too, and enemy or garrison tokens still open their card for inspection; garrisons cannot be moved.",
+        "Emutopia and Kiwiland also start with an infantry battalion at their capitals — the Canberra Capital Guards and the Wellington City Rifles — ready for orders from the first turn."
+      ],
+      "innerWidth": 1424,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "hasContinueButton": true
+    },
+    "phone": {
+      "ariaLabel": "Pick a side, move your forces",
+      "titleSeen": true,
+      "lineCount": 5,
+      "lines": [
+        "A scenario's new-game country picker now offers only the nations on that scenario's map — Emutopia, Kiwiland and Kaguland for Emutopia vs Kiwiland — instead of every country in the world.",
+        "Selecting one of your own military tokens now shows a Move button: click the map to set its destination and the formation marches there over the following time skips.",
+        "While a formation is on the move, Hold position calls the order off and leaves it where it stands.",
+        "A formation's name label can be clicked to select it too, and enemy or garrison tokens still open their card for inspection; garrisons cannot be moved.",
+        "Emutopia and Kiwiland also start with an infantry battalion at their capitals — the Canberra Capital Guards and the Wellington City Rifles — ready for orders from the first turn."
+      ],
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "hasContinueButton": true
+    },
+    "ok": true
+  },
+  "cleanup": {
+    "activeGameId": "emutopia-map-evidence",
+    "games": [
+      "emutopia-map-evidence"
+    ],
+    "gameDate": "2016-02-07",
+    "serverStillRunning": true
+  },
+  "capitalUnits": {
+    "canberra": {
+      "pos": {
+        "x": 666.384718517911,
+        "y": 470.1130743720352
+      },
+      "card": {
+        "text": "🛡 Canberra Capital Guards Infantry · Emutopia ✕ Emutopia's capital infantry battalion, on station at Canberra. 1 light infantry battalion Strength 100% Status idle Location -35.2, 149.2 Move Request orders Disband",
+        "buttons": [
+          {
+            "text": "✕",
+            "action": ""
+          },
+          {
+            "text": "Move",
+            "action": "move"
+          },
+          {
+            "text": "Request orders",
+            "action": ""
+          },
+          {
+            "text": "Disband",
+            "action": ""
+          }
+        ],
+        "hasMove": true,
+        "hasHold": false,
+        "garrisonNote": false,
+        "mapActions": true,
+        "rootZIndex": 21,
+        "rect": {
+          "left": 546,
+          "right": 786,
+          "top": 171,
+          "bottom": 456,
+          "width": 240
+        },
+        "docOverflow": false,
+        "viewport": {
+          "w": 1424,
+          "h": 905
+        }
+      }
+    },
+    "wellington": {
+      "pos": {
+        "x": 632.8891607748274,
+        "y": 448.2933328183308
+      },
+      "card": {
+        "text": "🛡 Wellington City Rifles Infantry · Kiwiland ✕ Kiwiland's capital infantry battalion, on station at Wellington. 1 light infantry battalion Strength 100% Status idle Location -41.2, 174.7",
+        "buttons": [
+          {
+            "text": "✕",
+            "action": ""
+          }
+        ],
+        "hasMove": false,
+        "hasHold": false,
+        "garrisonNote": false,
+        "mapActions": false,
+        "rootZIndex": 21,
+        "rect": {
+          "left": 513,
+          "right": 753,
+          "top": 278,
+          "bottom": 434,
+          "width": 240
+        },
+        "docOverflow": false,
+        "viewport": {
+          "w": 1424,
+          "h": 905
+        }
+      }
+    }
+  },
+  "reload": {
+    "card": "🛡 1st Cassowary Guards Infantry · Emutopia ✕ Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency. 3 light infantry battalions Strength 100% Status idle Location -15.",
+    "movedTo": {
+      "lng": 75.0263,
+      "lat": -15.0001
+    }
+  }
+}

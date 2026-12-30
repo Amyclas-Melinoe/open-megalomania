@@ -1,6 +1,6 @@
 # Emutopia vs Kiwiland
 
-A compact, self-contained modern-economy scenario on **real geography**: **Emutopia is Australia**, **Kiwiland is New Zealand** and **Kaguland is New Caledonia** — **15 regions**, **58 economy sites** (including **5 onshore/offshore oil & gas rigs**), **17 authored cities**, **14 landmarks/ports** and **8 named starting formations**.
+A compact, self-contained modern-economy scenario on **real geography**: **Emutopia is Australia**, **Kiwiland is New Zealand** and **Kaguland is New Caledonia** — **15 regions**, **58 economy sites** (including **5 onshore/offshore oil & gas rigs**), **17 authored cities**, **14 landmarks/ports** and **10 named starting formations** (including an infantry battalion at each rival capital).
 
 > **Five years. Two rivals. One contested archipelago.**
 >
@@ -14,7 +14,7 @@ A compact, self-contained modern-economy scenario on **real geography**: **Emuto
 - **Start date:** 1 January 2016 (`2016-01-01`, round 1)
 - **Economy:** `constrained` mode, `engine-only` plan — time skips run the engine ledger natively and need **no AI provider**
 - **Accent colour:** `#3f9e8c` (flat)
-- **Bundle:** [`emutopia-kiwiland.bundle.json`](emutopia-kiwiland.bundle.json) (~486 KB, `open-historia-scenario-bundle/2`)
+- **Bundle:** [`emutopia-kiwiland.bundle.json`](emutopia-kiwiland.bundle.json) (~487 KB, `open-historia-scenario-bundle/2`)
 - **Map fingerprint:** `mf1-1th1rpa0rw9la7` (15 coastal land regions, 13 land border pairs, no cross-country land borders)
 
 ---
@@ -28,7 +28,7 @@ A compact, self-contained modern-economy scenario on **real geography**: **Emuto
 3. Open the Scenarios menu and choose **Import Scenario**.
 4. Pick [`emutopia-kiwiland.bundle.json`](emutopia-kiwiland.bundle.json). It is embedded and complete: geometry, cities, colours, world, economy definition and markers all travel inside the one file.
 5. The card **Emutopia vs Kiwiland** appears under Your Scenarios (with the economy feature already on). Choose **New Game**.
-6. Pick **Emutopia** as the country you lead (it is the scenario default) and start. A new game starts on its own clock at 1 January 2016.
+6. Pick **Emutopia** as the country you lead (it is the scenario default) and start. The picker offers only the scenario's three nations — Emutopia, Kiwiland and Kaguland — so the stock 242-country list never appears. A new game starts on its own clock at 1 January 2016.
 
 ### Through the API (isolated servers / scripts)
 
@@ -76,9 +76,9 @@ Map fingerprint: **`mf1-1th1rpa0rw9la7`** — 15 land regions, all 15 coastal (`
 
 **Landmarks** (`world.markers`, 14 features besides the economy sites; 7 are ports): **Camp Cassowary** and the **Cassowary Free Front Camp** in the Northern Territory (the Cassowary insurgency), the **Cassowary Airfield**, **Kiwiland Defence HQ** (Wellington), **Canterbury Airfield**, **Mount Kettle Radar**, **Reefwatch Lookout**, and seven ports: **Port of Darwin**, **Port Hedland**, **Port Jackson**, **Port of Auckland**, **Port of Wellington**, **Driftwood Landing Port** and **Kagu Anchorage**. Every port marker sits inside its region, so MapFacts marks those regions `hasPort`.
 
-**Starting formations** (`world.units`, 8, flavour only — the ledger does not consume them): 1st Cassowary Guards (near Darwin/Katherine), Sunward Armoured Group (near Adelaide), Coral Sea Fleet (Sydney); Auckland Rifles, Wellington Guards, Southern Air Wing (Christchurch); Driftwood Volunteers, Kagu Home Guard. Every unit sits near its anchor city, inside the region and clear of every site.
+**Starting formations** (`world.units`, 10, flavour only — the ledger does not consume them): 1st Cassowary Guards (near Darwin/Katherine), **Canberra Capital Guards** (Emutopia's capital infantry battalion at Canberra), Sunward Armoured Group (near Adelaide), Coral Sea Fleet (Sydney); Auckland Rifles, **Wellington City Rifles** (Kiwiland's capital infantry battalion at Wellington), Wellington Guards, Southern Air Wing (Christchurch); Driftwood Volunteers, Kagu Home Guard. Every unit sits near its anchor city, inside the region and clear of every site. Both capital battalions are ordinary `infantry` formations (not `garrison`), so the player can select them and order them to Move from the first turn.
 
-**Markers and coordinates:** 72 markers = 58 economy sites + 14 landmarks. Every site has an authored marker with `regionId` and an `economySite` binding (`tokenId`, `type`, `capacity`, `reserve?`, `label`). The two **offshore rig** markers (Cassowary Shelf Gas, Reefwatch Offshore Rig) sit just offshore — outside all land, about 28 km and 9 km from their bound coast — but carry `regionId: "EMU-QLD"` / `"KAG-I"` matching their token. All other markers, all 17 cities and all 8 units are inside their regions; every site, landmark, city and unit coordinate is distinct (minimum separation ~2.5 km).
+**Markers and coordinates:** 72 markers = 58 economy sites + 14 landmarks. Every site has an authored marker with `regionId` and an `economySite` binding (`tokenId`, `type`, `capacity`, `reserve?`, `label`). The two **offshore rig** markers (Cassowary Shelf Gas, Reefwatch Offshore Rig) sit just offshore — outside all land, about 28 km and 9 km from their bound coast — but carry `regionId: "EMU-QLD"` / `"KAG-I"` matching their token. All other markers, all 17 cities and all 10 units are inside their regions; every site, landmark, city and unit coordinate is distinct (minimum separation ~2.5 km).
 
 ---
 
@@ -220,6 +220,8 @@ Open **Construction** (hammer icon, right edge) to grow capacity through the fac
 | [`../../analysis/war-economy-ui/`](../../analysis/war-economy-ui/) | Root's real-UI evidence of the war-economy update: rigs, Oil/Gas stockpile, demolition, occupied/captured sites, events and phone layouts. |
 | [`../../analysis/map-site-actions-ui/`](../../analysis/map-site-actions-ui/) | Root's real-UI evidence of the map/region site shortcuts on this scenario: map-card Expand/Retool/Demolish, region-card Construction, searchable site picker, occupied/busy/foreign/destroyed cards, map-queued demolition and the notice. |
 | [`../../analysis/country-economy-tab-ui/`](../../analysis/country-economy-tab-ui/) | Root's real-UI evidence that the ledger-mode Country panel hides the legacy AI-assessed Economy tab and opens the engine Ledger instead (desktop + phone), while a narrative game keeps the old tab. |
+| [`../../analysis/map-picker-units-ui/`](../../analysis/map-picker-units-ui/) | Root's real-UI evidence for the country picker offering only the scenario's three nations, selecting military tokens (disc, flag, name label), Move / Hold orders advancing over timeline skips, the two new capital battalions, and the phone layouts. |
+| [`../../analysis/map-picker-and-unit-orders.md`](../../analysis/map-picker-and-unit-orders.md) | The slice write-up: scenario `ownerCodes`, selectable/movable tokens with direct Move/Hold standing orders, and the Canberra Capital Guards and Wellington City Rifles. |
 
 ## Rebuild and verify
 
@@ -234,4 +236,4 @@ node analysis/emutopia-scenario-build.mjs --ui           # also run the headless
 
 The script never reads the live save: it copies `open-megalomania/server/data` into `C:/Python/Open Megalomania/analysis/emutopia-data` omitting `ai-secrets.json`, logs, agent and games, starts its own server on `127.0.0.1:3022`, imports the bundle, creates `emutopia-session`, checks the served region/city/colour assets and recomputed fingerprint against `economyDefinition.mapFingerprint`, then forecasts and commits one engine-only month offline and asserts the exact first-tick figures above. It stops the server before returning unless `--keep-server` is passed.
 
-Verification checks (35 offline, plus 3 when `--ui` runs): 15 regions / all coastal / exact adjacency and names, expected fingerprint, 58 sites and 5 rigs, per-region and per-polity capacity tables, power balances with rig electricity, 72 markers / 17 cities / 8 units with distinct coordinates, offshore rig marker placement, ports detected by `hasPort`, the first engine-only tick metrics, Oil/Gas stock 118,780 / 34,940 / 7,480, zero bottlenecks/events, and the headless UI on the real map (library card, custom-regions map, 1-month skip, Ledger with Oil / Gas, Construction rig options).
+Verification checks (37 offline, plus 3 when `--ui` runs): 15 regions / all coastal / exact adjacency and names, expected fingerprint, 58 sites and 5 rigs, per-region and per-polity capacity tables, power balances with rig electricity, 72 markers / 17 cities / 10 units with distinct coordinates, the two capital infantry battalions (Canberra Capital Guards 15.2 km from Canberra, Wellington City Rifles 11.1 km from Wellington), offshore rig marker placement, ports detected by `hasPort`, the scenario's three `ownerCodes` offered by the country picker, the first engine-only tick metrics, Oil/Gas stock 118,780 / 34,940 / 7,480, zero bottlenecks/events, and the headless UI on the real map (library card, custom-regions map, 1-month skip, Ledger with Oil / Gas, Construction rig options).

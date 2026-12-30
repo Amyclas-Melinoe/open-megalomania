@@ -582,14 +582,16 @@ const LANDMARK_DEFS = [
   { id: "reefwatch-lookout", name: "Reefwatch Lookout", kind: "landmark", region: "KAG-S", coord: [166.70, -22.10], note: "A cliff-top lookout over the contested reef passage." },
 ];
 
-// 8 named starting formations (flavour; they do not touch the ledger). Real
+// 10 named starting formations (flavour; they do not touch the ledger). Real
 // UNIT_TYPES: infantry, armor, air, naval, artillery, garrison. Coordinates
 // are placed near the anchor city, inside its region and clear of every site.
 const UNIT_DEFS = [
   { id: "emu-1st-cassowary-guards", name: "1st Cassowary Guards", type: "infantry", owner: "Emutopia", at: "Darwin", offset: [0.25, 0.10], composition: "3 light infantry battalions", note: "Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency." },
+  { id: "emu-canberra-capital-guards", name: "Canberra Capital Guards", type: "infantry", owner: "Emutopia", at: "Canberra", offset: [0.08, 0.12], composition: "1 light infantry battalion", note: "Emutopia's capital infantry battalion, on station at Canberra." },
   { id: "emu-sunward-armoured", name: "Sunward Armoured Group", type: "armor", owner: "Emutopia", at: "Adelaide", offset: [0.40, 0.10], composition: "2 MBT battalions", note: "Emutopia's mobile reserve on the Sunward Plains." },
   { id: "emu-coral-sea-fleet", name: "Coral Sea Fleet", type: "naval", owner: "Emutopia", at: "Sydney", offset: [-0.55, 0.25], composition: "Surface task group", note: "Emutopia's principal fleet, based at Port Jackson." },
   { id: "kiw-auckland-rifles", name: "Auckland Rifles", type: "infantry", owner: "Kiwiland", at: "Auckland", offset: [0.20, 0.15], composition: "2 light infantry battalions", note: "Kiwiland's northern division." },
+  { id: "kiw-wellington-city-rifles", name: "Wellington City Rifles", type: "infantry", owner: "Kiwiland", at: "Wellington", offset: [-0.08, 0.14], composition: "1 light infantry battalion", note: "Kiwiland's capital infantry battalion, on station at Wellington." },
   { id: "kiw-wellington-guards", name: "Wellington Guards", type: "garrison", owner: "Kiwiland", at: "Wellington", offset: [0.25, 0.10], composition: "1 light infantry battalion, 4,000 shells", note: "Capital garrison at the Cook Strait approaches." },
   { id: "kiw-southern-air-wing", name: "Southern Air Wing", type: "air", owner: "Kiwiland", at: "Christchurch", offset: [-0.30, 0.20], composition: "Air defence squadron", note: "Covers the South Island and the Kaguland passage." },
   { id: "kag-driftwood-volunteers", name: "Driftwood Volunteers", type: "infantry", owner: "Kaguland", at: "Driftwood Landing", offset: [0.05, -0.12], composition: "1 light infantry battalion", note: "Kaguland's small home force." },
@@ -777,6 +779,11 @@ const buildScenario = async () => {
   };
 
   const seed = buildGameSeed(doc, regionsFC, PALETTE, { playerCountry: SCENARIO.playerCountry });
+  // Playable nations for the new-game country picker: the scenario's owners.
+  // buildGameSeed does not emit ownerCodes itself (the Workshop's save path
+  // adds it), so a bundle built from code would otherwise fall back to every
+  // stock country in the picker.
+  seed.world.ownerCodes = [...new Set(Object.values(seed.world.regionOwnershipOverrides ?? {}))].sort();
 
   // Normalize the definition buildGameSeed merged from the feature bindings and
   // confirm it is exactly the scenario definition (all 58 sites, same order).
@@ -1142,6 +1149,7 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
       accentColor: SCENARIO.accentColor,
       features: bundle.scenario.features,
       worldRules: bundle.data.world.worldRules,
+      ownerCodes: bundle.data.world.ownerCodes ?? null,
       playerCountry: bundle.data.game.country,
       startDate: bundle.data.game.startDate,
       gameDate: bundle.data.game.gameDate,
@@ -1267,8 +1275,10 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
       cities: cityFeatures.length,
       cityNames: cityFeatures.map((feature) => feature.properties.city),
       capitals: cityFeatures.filter((feature) => feature.properties.capital === "primary").map((feature) => feature.properties.city),
+      capitalDetails: cityFeatures.filter((feature) => feature.properties.capital === "primary").map((feature) => ({ city: feature.properties.city, lng: feature.geometry.coordinates[0], lat: feature.geometry.coordinates[1] })),
       units: worldUnits.length,
       unitNames: worldUnits.map((unit) => unit.name),
+      unitDetails: worldUnits.map((unit) => ({ id: unit.id, name: unit.name, type: unit.type, ownerCode: unit.ownerCode, lng: unit.lng, lat: unit.lat })),
       placedFeatures: placedCoords.length,
       distinctCoordinatePairs: duplicateCoords === 0,
       minSeparationKm: Number(minSeparationKm.toFixed(3)),
@@ -1600,14 +1610,32 @@ const runChecks = (verification, buildFacts, definition) => {
     JSON.stringify({ tokenTypes: def.tokenTypes, rigs: def.rigInstances, coastalOnlyTypes: def.coastalOnlyTypes, fuelLabel: def.fuelLabel }));
   add("scenario world has no runtime economy and no pre-seeded lines/constructions",
     def.runtimeEconomyInScenarioWorld === false && def.productionLinesPreSeeded === 0 && runtime.runtimeEconomyPresent === false && runtime.initialLines === 0 && runtime.initialConstructions === 0);
-  add("all 58 economy sites have markers with regionId + economySite bindings; 72 markers = 58 sites + 14 landmarks; 7 ports; 17 cities; 8 units",
+  add("all 58 economy sites have markers with regionId + economySite bindings; 72 markers = 58 sites + 14 landmarks; 7 ports; 17 cities; 10 units",
     markers.allSitesBound === true && markers.economySites === 58 && markers.landmarks === 14 && markers.total === 72 && markers.ports === 7
-      && markers.cities === 17 && markers.units === 8 && markers.noMarkerIdDuplicates === true
-      && runtime.markers === 72 && runtime.units === 8 && runtime.citiesServed === 17,
+      && markers.cities === 17 && markers.units === 10 && markers.noMarkerIdDuplicates === true
+      && runtime.markers === 72 && runtime.units === 10 && runtime.citiesServed === 17,
     JSON.stringify({ economySites: markers.economySites, landmarks: markers.landmarks, total: markers.total, ports: markers.ports, cities: markers.cities, units: markers.units, capitals: markers.capitals }));
   add("every site, landmark, city and unit coordinate is distinct (min separation >= 1.5 km)",
-    markers.distinctCoordinatePairs === true && markers.minSeparationKm >= 1.5 && markers.placedFeatures === 97,
+    markers.distinctCoordinatePairs === true && markers.minSeparationKm >= 1.5 && markers.placedFeatures === 99,
     JSON.stringify({ placedFeatures: markers.placedFeatures, distinct: markers.distinctCoordinatePairs, minSeparationKm: markers.minSeparationKm }));
+  const unitById = Object.fromEntries((markers.unitDetails ?? []).map((unit) => [unit.id, unit]));
+  const capitalByName = Object.fromEntries((markers.capitalDetails ?? []).map((capital) => [capital.city, capital]));
+  const kmFromCapital = (unit, city) => {
+    const capital = capitalByName[city];
+    if (!unit || !capital) return Infinity;
+    const meanLat = ((unit.lat + capital.lat) / 2) * Math.PI / 180;
+    return Math.hypot((unit.lng - capital.lng) * Math.cos(meanLat), unit.lat - capital.lat) * 111.32;
+  };
+  const emuCapitalUnit = unitById["emu-canberra-capital-guards"];
+  const kiwCapitalUnit = unitById["kiw-wellington-city-rifles"];
+  add("Emutopia and Kiwiland each start with an infantry battalion at their capital (Canberra, Wellington)",
+    emuCapitalUnit?.type === "infantry" && emuCapitalUnit?.ownerCode === "Emutopia" && emuCapitalUnit?.name === "Canberra Capital Guards"
+      && kiwCapitalUnit?.type === "infantry" && kiwCapitalUnit?.ownerCode === "Kiwiland" && kiwCapitalUnit?.name === "Wellington City Rifles"
+      && kmFromCapital(emuCapitalUnit, "Canberra") <= 75 && kmFromCapital(kiwCapitalUnit, "Wellington") <= 75,
+    JSON.stringify({
+      emutopia: emuCapitalUnit ? { name: emuCapitalUnit.name, type: emuCapitalUnit.type, kmFromCanberra: Number(kmFromCapital(emuCapitalUnit, "Canberra").toFixed(1)) } : null,
+      kiwiland: kiwCapitalUnit ? { name: kiwCapitalUnit.name, type: kiwCapitalUnit.type, kmFromWellington: Number(kmFromCapital(kiwCapitalUnit, "Wellington").toFixed(1)) } : null,
+    }));
   add("offshore rig markers sit just offshore (outside all land, within 45 km of their bound coastal region) and are bound to EMU-QLD / KAG-I",
     markers.economySites === 58 && map.offshoreRigMarkers.length === 2
       && map.offshoreRigMarkers.every((marker) => marker.outsideAllLand === true && marker.distanceToBoundRegionKm > 0 && marker.distanceToBoundRegionKm <= 45 && marker.distanceToNearestLandKm > 0)
@@ -1630,6 +1658,10 @@ const runChecks = (verification, buildFacts, definition) => {
       && verification.scenario.playerCountry === "Emutopia"
       && verification.scenario.startDate === "2016-01-01"
       && verification.scenario.gameDate === "2016-01-01");
+  add("new-game country picker offers only the scenario's three playable nations (Emutopia, Kiwiland, Kaguland)",
+    Array.isArray(verification.scenario.ownerCodes)
+      && JSON.stringify([...verification.scenario.ownerCodes].sort()) === JSON.stringify([...POLITY_ORDER].sort()),
+    JSON.stringify(verification.scenario.ownerCodes));
   add("scenario library lists the imported scenario with the economy feature on",
     verification.isolated.library.listed === true && verification.isolated.library.listedEconomyEnabled === true);
   add("new game created from the scenario is active and loads",

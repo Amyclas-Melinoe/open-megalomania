@@ -18,7 +18,10 @@ import {
   disbandUnit,
   requestUnitOrders,
   ORDER_NOT_SAVED,
+  setInteractionMode,
+  holdUnit,
 } from "../Map/unitsController.js";
+import { UNIT_MAP_ORDER_MESSAGES, unitMapMoveBlockReason } from "../../runtime/unitMapOrders.js";
 import { useEventsById } from "./eventLookup.js";
 // One posture vocabulary and one set of strength bands for the popup and the
 // Forces panel — duplicates of either would drift and describe the same formation
@@ -124,7 +127,7 @@ const SIDEWAYS_SHEET_PLACEMENT = {
 };
 const SIDEWAYS_SHEET_MAX_HEIGHT = `calc(${APP_HEIGHT} - 4.5rem - ${SAFE_TOP} - 7.75rem - ${SAFE_BOTTOM})`;
 
-const ActionButton = ({ label, onClick, tone = "neutral", disabled = false }) => {
+const ActionButton = ({ label, onClick, tone = "neutral", disabled = false, action = "" }) => {
   const [hovered, setHovered] = useState(false);
   // A tap fires mouseenter, so on a touch screen the hover shade stuck until
   // the next tap elsewhere and hid the button's tone (the red "Disband?").
@@ -137,6 +140,7 @@ const ActionButton = ({ label, onClick, tone = "neutral", disabled = false }) =>
   return (
     <button
       className="oh-tap-row"
+      data-unit-action={action || undefined}
       onClick={onClick}
       disabled={disabled}
       onMouseEnter={() => setHovered(true)}
@@ -206,6 +210,7 @@ const UnitPopup = () => {
   // Said when an order (a request or a disband) could not be saved.
   const [orderError, setOrderError] = useState("");
   const [disbanding, setDisbanding] = useState(false);
+  const [holding, setHolding] = useState(false);
   const { current: map } = useMap();
   // On a touch screen Disband sits a thumb's width from Request orders, and on
   // a phone just above the toolbar; one stray tap would stand the formation
@@ -231,6 +236,7 @@ const UnitPopup = () => {
     setRequest("");
     setRequestState("idle");
     setConfirmingDisband(false);
+    setHolding(false);
     setOrderError("");
     if (value !== null) setAnimKey((key) => key + 1);
   };
@@ -307,6 +313,10 @@ const UnitPopup = () => {
 
   const POPUP_WIDTH = 240;
   const isOwn = unit.ownerCode === getPlayerCode();
+  // What stops this formation being given a map Move (garrison, pending
+  // confirmation, committed to a battle) — "" when it can be moved.
+  const moveBlocked = isOwn ? unitMapMoveBlockReason(unit, getPlayerCode()) : "notMine";
+  const canMove = isOwn && moveBlocked === "";
   // Strength is a percentage of established strength, so the bar is the value.
   const strengthPct = Math.max(2, Math.min(100, unit.strength));
   const orderText = describeOrder(unit, order);
@@ -333,6 +343,31 @@ const UnitPopup = () => {
     setDisbanding(false);
     if (result?.ok) _dismiss?.();
     else setOrderError(result?.error || ORDER_NOT_SAVED);
+  };
+
+  // Move: close the card and arm the map's mode banner; the next click on the
+  // map becomes the destination (Nations.jsx → unitsController.moveUnit). The
+  // formation marches at its own pace on the following time skips.
+  const beginMove = () => {
+    if (!canMove || turnRunning || holding) return;
+    setInteractionMode({ kind: "unit-move", unitId: unit.id });
+    _dismiss?.();
+  };
+
+  // Hold position: call off the formation's standing order (Nations.jsx's
+  // engine standing orders), leaving it on station.
+  const hold = async () => {
+    if (turnRunning || holding) return;
+    setOrderError("");
+    setHolding(true);
+    let result = null;
+    try {
+      result = await holdUnit(unit.id);
+    } catch (error) {
+      console.error("Failed to hold the unit's position:", error);
+    }
+    setHolding(false);
+    if (!result?.ok) setOrderError(result?.error || ORDER_NOT_SAVED);
   };
 
   // A request that could not be saved keeps its text in the box, to try again.
@@ -362,7 +397,10 @@ const UnitPopup = () => {
           top: screenPos.y - 14,
           width: `${POPUP_WIDTH}px`,
         }),
-        zIndex: 21,
+        // Above the phone's HUD dock (9997) so a bottom sheet's Move / Hold
+        // buttons are never drawn under the dock icons; below Search (9999)
+        // and the full-screen drawers (10040). Desktop keeps 21.
+        zIndex: asSheet ? 9998 : 21,
         pointerEvents: dismissing ? "none" : "auto",
         animation: dismissing
           ? `${asSheet ? "unitSheetFadeOut" : "unitPopupFadeOut"} 0.18s cubic-bezier(0.4, 0, 1, 1) both`
@@ -478,6 +516,33 @@ const UnitPopup = () => {
 
           {isOwn && (
             <>
+              {(canMove || order) && (
+                <div data-unit-map-actions="" style={{ display: "flex", gap: "5px", marginTop: "10px" }}>
+                  {canMove && (
+                    <ActionButton
+                      label="Move"
+                      action="move"
+                      tone="primary"
+                      disabled={turnRunning || holding}
+                      onClick={beginMove}
+                    />
+                  )}
+                  {order && (
+                    <ActionButton
+                      label={holding ? "Holding…" : "Hold position"}
+                      action="hold"
+                      tone="neutral"
+                      disabled={turnRunning || holding || disbanding}
+                      onClick={hold}
+                    />
+                  )}
+                </div>
+              )}
+              {moveBlocked === "garrison" && (
+                <div data-unit-note="garrison" style={{ marginTop: "10px", fontSize: "10.5px", lineHeight: 1.45, color: "rgba(255,255,255,0.55)" }}>
+                  {UNIT_MAP_ORDER_MESSAGES.garrison}
+                </div>
+              )}
               {/* Intent, not control: this queues an action for the AI to weigh on
                   the next jump. Nothing on the map moves now. */}
               <textarea

@@ -27,8 +27,11 @@ const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 const FALLBACK_COLOR = "#a1a1aa";
 
 // Build the start-country list for a scenario: only the factions that actually
-// exist in it (world.ownerCodes), named as era polities where defined. Falls
-// back to every country for scenarios without an owner list.
+// exist in it (world.ownerCodes), named as era polities where defined. A world
+// with region owners but no owner list (an older exported scenario, or one
+// built without the editor's ownerCodes save) derives the list from those
+// owners rather than offering every stock country. Falls back to every country
+// only for a world with neither.
 export const buildScenarioCountryOptions = (world, allCountries, nameOverrides = {}) => {
   const entries = Array.isArray(allCountries) ? allCountries : [];
   const entriesByCode = new Map();
@@ -40,7 +43,13 @@ export const buildScenarioCountryOptions = (world, allCountries, nameOverrides =
     if (!existing || existing.name === code) entriesByCode.set(code, { code, name });
   }
   const list = [...entriesByCode.values()];
-  const ownerCodes = Array.isArray(world?.ownerCodes) ? world.ownerCodes : null;
+  const declaredOwners = Array.isArray(world?.ownerCodes) ? world.ownerCodes : null;
+  const overrideOwners = world?.regionOwnershipOverrides && typeof world.regionOwnershipOverrides === "object"
+    ? [...new Set(Object.values(world.regionOwnershipOverrides).map((value) => String(value ?? "").trim()).filter(Boolean))]
+    : [];
+  const ownerCodes = declaredOwners && declaredOwners.length
+    ? declaredOwners
+    : (overrideOwners.length ? overrideOwners : null);
   const nameByCode = new Map(list.map((entry) => [entry.code, entry.name]));
   const polity = world?.polityOverrides ?? {};
   const overrides = nameOverrides ?? {};

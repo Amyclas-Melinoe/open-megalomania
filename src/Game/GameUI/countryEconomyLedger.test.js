@@ -119,7 +119,11 @@ test("main.jsx opens the Ledger from the Country panel shortcut and closes the o
 test("the country-economy-ledger notice is the newest minor notice and tells players what changed", () => {
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-country-economy-ledger");
   assert.ok(notice, "the notice entry exists");
-  assert.equal(NOTICE_UPDATES[0].id, "2026-12-country-economy-ledger", "it is the newest notice");
+  assert.deepEqual(
+    NOTICE_UPDATES.slice(0, NOTICE_UPDATES.indexOf(notice)).map((update) => update.id),
+    ["2026-12-map-orders-and-countries"],
+    "only the newer map-orders-and-countries notice sits above it",
+  );
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");
   assert.equal(notice.channel, "beta");

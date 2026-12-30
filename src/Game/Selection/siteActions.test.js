@@ -356,8 +356,8 @@ test("the map-site-actions notice sits just below the newest minor notice and te
   assert.ok(notice, "the notice entry exists");
   assert.deepEqual(
     NOTICE_UPDATES.slice(0, NOTICE_UPDATES.indexOf(notice)).map((update) => update.id),
-    ["2026-12-country-economy-ledger"],
-    "only the newer country-economy-ledger notice sits above it",
+    ["2026-12-map-orders-and-countries", "2026-12-country-economy-ledger"],
+    "only the newer map-orders-and-countries and country-economy-ledger notices sit above it",
   );
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");

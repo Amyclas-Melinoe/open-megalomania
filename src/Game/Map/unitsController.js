@@ -27,6 +27,7 @@ import {
 } from "../../runtime/gameState.js";
 import { activeWars } from "../../runtime/gameFeatures.js";
 import { wrapLng } from "../../runtime/unitMotion.js";
+import { applyUnitHoldOrder, applyUnitMoveOrder } from "../../runtime/unitMapOrders.js";
 import { TURN_RUNNING_NOTE, isSimulationBusy } from "../AI/simulationStatus.js";
 
 // A turn reads world.json when it starts and writes it back whole when it
@@ -619,4 +620,57 @@ export const disbandUnit = async (unitId) => {
     ];
   const saved = await commitWithActions(edit, removeIt);
   return saved ? { ok: true } : { ok: false, error: ORDER_NOT_SAVED };
+};
+
+// A player Move / Hold from the map (Selection/Units.jsx → runtime/
+// unitMapOrders.js). The pure helper validates ownership and the destination
+// and returns the next world; this seam reads the canonical world, writes it
+// once through writeWorldState and refreshes the controller's units/orders so
+// the map heading, the unit card and the next time skip all see the order at
+// once. Resolves to { ok: true, unit, order, distanceKm } or
+// { ok: false, error } in words a person can read.
+const commitUnitOrder = async (transform) => {
+  if (busy) return { ok: false, error: ORDER_NOT_SAVED };
+  busy = true;
+  try {
+    const world = await readWorldState({ force: true });
+    const result = transform(world);
+    if (!result?.ok) return { ok: false, error: result?.error || ORDER_NOT_SAVED };
+    const saved = await writeWorldState(result.world);
+    units = saved.units ?? result.world.units ?? units;
+    pendingOrders = saved.pendingUnitOrders ?? result.world.pendingUnitOrders ?? pendingOrders;
+    emit();
+    return {
+      ok: true,
+      unit: result.unit ?? null,
+      order: result.order ?? null,
+      distanceKm: result.distanceKm ?? null,
+    };
+  } catch (error) {
+    console.error("Failed to save the unit's map order:", error);
+    return { ok: false, error: ORDER_NOT_SAVED };
+  } finally {
+    busy = false;
+  }
+};
+
+// Give one of the player's own formations a destination clicked on the map.
+// The engine advances the standing order on each time skip; nothing moves now.
+export const moveUnit = async (unitId, { lng, lat, targetLabel = "" } = {}) => {
+  if (unitsLocked()) return { ok: false, error: TURN_RUNNING_NOTE };
+  return commitUnitOrder((world) => applyUnitMoveOrder(world, {
+    unitId,
+    toLng: lng,
+    toLat: lat,
+    targetLabel,
+    player: playerCode,
+    gameDate,
+    round,
+  }));
+};
+
+// Call the formation's standing order off and leave it on station.
+export const holdUnit = async (unitId) => {
+  if (unitsLocked()) return { ok: false, error: TURN_RUNNING_NOTE };
+  return commitUnitOrder((world) => applyUnitHoldOrder(world, { unitId, player: playerCode }));
 };

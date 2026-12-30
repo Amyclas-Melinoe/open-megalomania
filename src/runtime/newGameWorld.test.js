@@ -113,6 +113,25 @@ test("a scenario with no owner list offers every country it is given", () => {
   assert.deepEqual(buildScenarioCountryOptions(null, null, null), []);
 });
 
+test("a scenario with region owners but no owner list offers those owners (and declared polities), not every country", () => {
+  const world = {
+    regionOwnershipOverrides: { r1: "Emutopia", r2: "Kiwiland", r3: "Kiwiland", r4: "Kaguland" },
+    polityOverrides: { "Government in Exile": { name: "Government in Exile" } },
+  };
+  const options = buildScenarioCountryOptions(
+    world,
+    [{ code: "AFG", name: "Afghanistan" }, { code: "Emutopia", name: "Emutopia" }, { code: "Kiwiland", name: "Kiwiland" }, { code: "Kaguland", name: "Kaguland" }],
+  );
+  assert.deepEqual(options.map((entry) => entry.name), ["Emutopia", "Government in Exile", "Kaguland", "Kiwiland"]);
+  // An owner missing from the supplied country list still appears under its own name.
+  assert.deepEqual(
+    buildScenarioCountryOptions({ regionOwnershipOverrides: { r1: "Emutopia" }, polityOverrides: {} }, [{ code: "FRA", name: "France" }]),
+    [{ code: "Emutopia", name: "Emutopia" }],
+  );
+  // A world with neither list still offers every country (the stock map).
+  assert.equal(buildScenarioCountryOptions({ oil: true }, [{ code: "FRA", name: "France" }, { code: "DEU", name: "Germany" }]).length, 2);
+});
+
 test("a new game's world that could not be read stops the start instead of being merged into nothing", () => {
   const world = seeded();
   assert.equal(seededWorldOf({ data: { world } }, "Ezo Republic"), world);

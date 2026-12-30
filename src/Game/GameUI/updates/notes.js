@@ -54,6 +54,26 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Scenario country picker (ownerCodes) and map Move / Hold orders for the
+    // player's own military tokens (unitMapOrders.js + Units.jsx + Nations.jsx).
+    id: "2026-12-map-orders-and-countries",
+    kind: "minor",
+    date: "2026-12-30",
+    channel: "beta",
+    banners: [
+      {
+        title: "Pick a side, move your forces",
+        items: [
+          "A scenario's new-game country picker now offers only the nations on that scenario's map — Emutopia, Kiwiland and Kaguland for Emutopia vs Kiwiland — instead of every country in the world.",
+          "Selecting one of your own military tokens now shows a Move button: click the map to set its destination and the formation marches there over the following time skips.",
+          "While a formation is on the move, Hold position calls the order off and leaves it where it stands.",
+          "A formation's name label can be clicked to select it too, and enemy or garrison tokens still open their card for inspection; garrisons cannot be moved.",
+          "Emutopia and Kiwiland also start with an infantry battalion at their capitals — the Canberra Capital Guards and the Wellington City Rifles — ready for orders from the first turn.",
+        ],
+      },
+    ],
+  },
+  {
     // Country panel: in ledger-mode games the legacy AI-assessed Economy tab is
     // hidden (its separate estimate conflicted with the engine's books) and a
     // Ledger shortcut in the same row opens the engine economy instead.

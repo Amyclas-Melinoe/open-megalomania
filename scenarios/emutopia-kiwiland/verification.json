@@ -1,6 +1,6 @@
 {
   "schema": "open-megalomania-emutopia-kiwiland-verification/2",
-  "generatedAt": "2026-12-30T10:40:41.647Z",
+  "generatedAt": "2026-12-30T12:23:59.499Z",
   "scenario": {
     "id": "emutopia-kiwiland",
     "name": "Emutopia vs Kiwiland",
@@ -20,6 +20,11 @@
         "plan": "engine-only"
       }
     },
+    "ownerCodes": [
+      "Emutopia",
+      "Kaguland",
+      "Kiwiland"
+    ],
     "playerCountry": "Emutopia",
     "startDate": "2016-01-01",
     "gameDate": "2016-01-01",
@@ -28,7 +33,7 @@
   },
   "bundle": {
     "path": "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\emutopia-kiwiland.bundle.json",
-    "bytes": 497593,
+    "bytes": 498588,
     "schema": "open-historia-scenario-bundle/2",
     "version": 2,
     "mode": "full",
@@ -1782,18 +1787,119 @@
       "Wellington",
       "Driftwood Landing"
     ],
-    "units": 8,
+    "capitalDetails": [
+      {
+        "city": "Canberra",
+        "lng": 149.13,
+        "lat": -35.28
+      },
+      {
+        "city": "Wellington",
+        "lng": 174.78,
+        "lat": -41.29
+      },
+      {
+        "city": "Driftwood Landing",
+        "lng": 164.6,
+        "lat": -20.7
+      }
+    ],
+    "units": 10,
     "unitNames": [
       "1st Cassowary Guards",
+      "Canberra Capital Guards",
       "Sunward Armoured Group",
       "Coral Sea Fleet",
       "Auckland Rifles",
+      "Wellington City Rifles",
       "Wellington Guards",
       "Southern Air Wing",
       "Driftwood Volunteers",
       "Kagu Home Guard"
     ],
-    "placedFeatures": 97,
+    "unitDetails": [
+      {
+        "id": "emu-1st-cassowary-guards",
+        "name": "1st Cassowary Guards",
+        "type": "infantry",
+        "ownerCode": "Emutopia",
+        "lng": 131.12,
+        "lat": -12.36
+      },
+      {
+        "id": "emu-canberra-capital-guards",
+        "name": "Canberra Capital Guards",
+        "type": "infantry",
+        "ownerCode": "Emutopia",
+        "lng": 149.21,
+        "lat": -35.16
+      },
+      {
+        "id": "emu-sunward-armoured",
+        "name": "Sunward Armoured Group",
+        "type": "armor",
+        "ownerCode": "Emutopia",
+        "lng": 139,
+        "lat": -34.83
+      },
+      {
+        "id": "emu-coral-sea-fleet",
+        "name": "Coral Sea Fleet",
+        "type": "naval",
+        "ownerCode": "Emutopia",
+        "lng": 150.66,
+        "lat": -33.62
+      },
+      {
+        "id": "kiw-auckland-rifles",
+        "name": "Auckland Rifles",
+        "type": "infantry",
+        "ownerCode": "Kiwiland",
+        "lng": 174.88,
+        "lat": -36.86
+      },
+      {
+        "id": "kiw-wellington-city-rifles",
+        "name": "Wellington City Rifles",
+        "type": "infantry",
+        "ownerCode": "Kiwiland",
+        "lng": 174.7,
+        "lat": -41.21
+      },
+      {
+        "id": "kiw-wellington-guards",
+        "name": "Wellington Guards",
+        "type": "garrison",
+        "ownerCode": "Kiwiland",
+        "lng": 175.03,
+        "lat": -41.19
+      },
+      {
+        "id": "kiw-southern-air-wing",
+        "name": "Southern Air Wing",
+        "type": "air",
+        "ownerCode": "Kiwiland",
+        "lng": 172.34,
+        "lat": -43.33
+      },
+      {
+        "id": "kag-driftwood-volunteers",
+        "name": "Driftwood Volunteers",
+        "type": "infantry",
+        "ownerCode": "Kaguland",
+        "lng": 164.65,
+        "lat": -20.82
+      },
+      {
+        "id": "kag-kagu-home-guard",
+        "name": "Kagu Home Guard",
+        "type": "garrison",
+        "ownerCode": "Kaguland",
+        "lng": 167.11,
+        "lat": -20.765
+      }
+    ],
+    "placedFeatures": 99,
     "distinctCoordinatePairs": true,
     "minSeparationKm": 2.478,
     "allSitesBound": true,
@@ -1829,8 +1935,8 @@
     ]
   },
   "isolated": {
-    "dataDir": "C:\\Python\\Open Megalomania\\analysis\\emutopia-data",
-    "port": 3022,
+    "dataDir": "C:\\Python\\Open Megalomania\\analysis\\emutopia-verify-data",
+    "port": 3030,
     "copiedFrom": "C:\\Python\\Open Megalomania\\open-megalomania\\server\\data",
     "skipped": [
       "ai-secrets.json",
@@ -1971,7 +2077,7 @@
         ]
       },
       "markers": 72,
-      "units": 8,
+      "units": 10,
       "recomputedFingerprint": "mf1-1th1rpa0rw9la7",
       "fingerprintMatches": true,
       "servedTokenInstances": 58,
@@ -2260,7 +2366,7 @@
       "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\construction-emutopia.png",
       "C:\\Python\\Open Megalomania\\open-megalomania\\scenarios\\emutopia-kiwiland\\ui\\industry-emutopia.png"
     ],
-    "noticesDismissed": 1,
+    "noticesDismissed": 2,
     "library": {
       "tabClicked": true,
       "hasScenarioCard": true,
@@ -2408,7 +2514,7 @@
     "engineOnlySkip": {
       "attempted": true,
       "completed": true,
-      "elapsedMs": 1114,
+      "elapsedMs": 1095,
       "gameDate": "2016-01-31",
       "startDate": "2016-01-01",
       "round": 2,
@@ -2465,7 +2571,7 @@
       "hasExpand": true,
       "hasRetool": true,
       "hasOrderControls": true,
-      "excerpt": "Construction\n✕\nEngine-computed · orders apply next tick\nConstrained ledger\nCountry Emutopia\nUnit Dollars\nTicks 1\nLast tick 2016-01-31\nYOUR COUNTRY\nEmutopia\nFACTORY POOL\nShared with production lines\nTOTAL IC/DAY\n22 IC/day\nPRODUCTION LINES\n0 IC/day\nCONSTRUCTION\n0 IC/day\nSPARE IC/DAY\n22 IC/day\nFACTORY WORKERS\n0\nUSED LAST TICK\n0 IC/day\n\nConstruction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally.\n\nACTIVE CONSTRUCTION PROJECTS\n0\nNo construction projects are under way. Start one below.\nMANAGE AN EXISTING SITE\nFor sites you already own\nExisting site\nCassowary Office District — Office / City · capacity 120 · Queensland\nCassowary Power — Power Plant · capacity 2 · Queensland\nCassowary Shelf Gas — Offshore Oil Rig · capacity 1 · Queensland\nCassowary Shipyard & Works — Factory · capacity 10 · Queen"
+      "excerpt": "Construction\n✕\nEngine-computed · orders apply next tick\nConstrained ledger\nCountry Emutopia\nUnit Dollars\nTicks 1\nLast tick 2016-01-31\nYOUR COUNTRY\nEmutopia\nFACTORY POOL\nShared with production lines\nTOTAL IC/DAY\n22 IC/day\nPRODUCTION LINES\n0 IC/day\nCONSTRUCTION\n0 IC/day\nSPARE IC/DAY\n22 IC/day\nFACTORY WORKERS\n0\nUSED LAST TICK\n0 IC/day\n\nConstruction projects and production lines draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally.\n\nACTIVE CONSTRUCTION PROJECTS\n0\nNo construction projects are under way. Start one below.\nMANAGE AN EXISTING SITE\nFor sites you already own\nSearch sites\n32 sites grouped by region\nExisting site\nCoral Vale Office District — Office / City · capacity 130\nCoral Vale Power — Power Plant · capacity 2\nCoral Vale Welfare — Welfare / Services · capacity 26\nCoral Vale Works — Factory · capacity 6\nEmber Rare-ea"
     },
     "industry": {
       "buttonPresent": true,
@@ -2531,14 +2637,19 @@
       "pass": true
     },
     {
-      "name": "all 58 economy sites have markers with regionId + economySite bindings; 72 markers = 58 sites + 14 landmarks; 7 ports; 17 cities; 8 units",
+      "name": "all 58 economy sites have markers with regionId + economySite bindings; 72 markers = 58 sites + 14 landmarks; 7 ports; 17 cities; 10 units",
       "pass": true,
-      "detail": "{\"economySites\":58,\"landmarks\":14,\"total\":72,\"ports\":7,\"cities\":17,\"units\":8,\"capitals\":[\"Canberra\",\"Wellington\",\"Driftwood Landing\"]}"
+      "detail": "{\"economySites\":58,\"landmarks\":14,\"total\":72,\"ports\":7,\"cities\":17,\"units\":10,\"capitals\":[\"Canberra\",\"Wellington\",\"Driftwood Landing\"]}"
     },
     {
       "name": "every site, landmark, city and unit coordinate is distinct (min separation >= 1.5 km)",
       "pass": true,
-      "detail": "{\"placedFeatures\":97,\"distinct\":true,\"minSeparationKm\":2.478}"
+      "detail": "{\"placedFeatures\":99,\"distinct\":true,\"minSeparationKm\":2.478}"
+    },
+    {
+      "name": "Emutopia and Kiwiland each start with an infantry battalion at their capital (Canberra, Wellington)",
+      "pass": true,
+      "detail": "{\"emutopia\":{\"name\":\"Canberra Capital Guards\",\"type\":\"infantry\",\"kmFromCanberra\":15.2},\"kiwiland\":{\"name\":\"Wellington City Rifles\",\"type\":\"infantry\",\"kmFromWellington\":11.1}}"
     },
     {
       "name": "offshore rig markers sit just offshore (outside all land, within 45 km of their bound coastal region) and are bound to EMU-QLD / KAG-I",
@@ -2553,6 +2664,11 @@
     {
       "name": "scenario metadata / features / worldRules as specified",
       "pass": true
+    },
+    {
+      "name": "new-game country picker offers only the scenario's three playable nations (Emutopia, Kiwiland, Kaguland)",
+      "pass": true,
+      "detail": "[\"Emutopia\",\"Kaguland\",\"Kiwiland\"]"
     },
     {
       "name": "scenario library lists the imported scenario with the economy feature on",

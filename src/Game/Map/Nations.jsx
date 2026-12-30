@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExtern
 import { markPolitiesReady } from "../../runtime/mapReadiness.js";
 import { Layer, Source, useMap } from "react-map-gl/maplibre";
 import { onRegionSelected, onOceanClicked, dismissRegionPopup } from "../Selection/Regions";
-import { onUnitSelected, dismissUnitPopup } from "../Selection/Units";
+import { onUnitSelected, focusUnit, dismissUnitPopup } from "../Selection/Units";
 import { onFeatureSelected, dismissFeaturePopup } from "../Selection/Features";
 import { saveSettledStructure } from "../../runtime/structurePlacement.js";
 import {
@@ -11,7 +11,9 @@ import {
   setInteractionMode,
   clearInteractionMode,
   deployUnit,
+  moveUnit,
   placeUnitAdmin,
+  ORDER_NOT_SAVED,
   UNIT_NOT_SAVED,
 } from "./unitsController.js";
 import { recordMapTrace, recordMapWork } from "../../runtime/mapPerfTrace.js";
@@ -1013,10 +1015,19 @@ const WorldMap = ({ isGlobe = false }) => {
   ], [currentLabelZoom, legacyPtrOwnerFilter, visibleDerivedOwnerFilter]);
 
   const handleRegionClick = useCallback(async (event) => {
-    const unitsAt = () =>
-      map.getLayer("units-fill")
-        ? map.queryRenderedFeatures(event.point, { layers: ["units-fill"] })
-        : [];
+    // The counter's disc is a small target. Its flag icon and its name label
+    // are part of the same formation token, so clicking any of them selects the
+    // formation: query the three unit layers, most precise first, and take the
+    // first feature that carries the unit id.
+    const unitsAt = () => {
+      for (const layer of ["units-fill", "units-icons", "units-name"]) {
+        if (!map.getLayer(layer)) continue;
+        const hits = map.queryRenderedFeatures(event.point, { layers: [layer] });
+        const hit = hits.find((feature) => feature?.properties?.id);
+        if (hit) return [hit];
+      }
+      return [];
+    };
 
     // Resolve the province under this click using the existing region layer
     // stack. Fully authored worlds must never fall through to leftover GADM Earth.
@@ -1139,6 +1150,24 @@ const WorldMap = ({ isGlobe = false }) => {
     // The map draws world copies either side of the date line and a click on
     // one reports its unwrapped longitude (e.g. 210); a unit is stored in range.
     const clicked = event.lngLat?.wrap?.() ?? event.lngLat;
+
+    // A Move order from the unit card: the next click names the destination.
+    // A refusal (too close, the formation gone, committed to a battle) keeps
+    // the banner armed with the reason, as a failed deploy does. On success the
+    // card reopens on the formation, already reading "En route to …".
+    if (mode.kind === "unit-move") {
+      const host = resolveRegionHit();
+      const targetLabel = host?.regionName || "";
+      void moveUnit(mode.unitId, { lng: clicked.lng, lat: clicked.lat, targetLabel }).then((result) => {
+        if (!result?.ok) {
+          if (getInteractionMode().kind === "unit-move") setInteractionMode({ ...mode, error: result?.error || ORDER_NOT_SAVED });
+          return;
+        }
+        clearInteractionMode();
+        focusUnit({ id: mode.unitId, lngLat: { lng: clicked.lng, lat: clicked.lat } });
+      });
+      return;
+    }
 
     // Move on an approximately placed structure's popup (Selection/Features.jsx):
     // it goes where the player clicks, sea included, and is settled.

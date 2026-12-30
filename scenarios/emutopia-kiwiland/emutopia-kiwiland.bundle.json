@@ -14118,6 +14118,19 @@
           "source": "scenario"
         },
         {
+          "id": "emu-canberra-capital-guards",
+          "name": "Canberra Capital Guards",
+          "type": "infantry",
+          "ownerCode": "Emutopia",
+          "strength": 100,
+          "lng": 149.21,
+          "lat": -35.16,
+          "composition": "1 light infantry battalion",
+          "note": "Emutopia's capital infantry battalion, on station at Canberra.",
+          "status": "idle",
+          "source": "scenario"
+        },
+        {
           "id": "emu-sunward-armoured",
           "name": "Sunward Armoured Group",
           "type": "armor",
@@ -14153,6 +14166,19 @@
           "lat": -36.86,
           "composition": "2 light infantry battalions",
           "note": "Kiwiland's northern division.",
+          "status": "idle",
+          "source": "scenario"
+        },
+        {
+          "id": "kiw-wellington-city-rifles",
+          "name": "Wellington City Rifles",
+          "type": "infantry",
+          "ownerCode": "Kiwiland",
+          "strength": 100,
+          "lng": 174.7,
+          "lat": -41.21,
+          "composition": "1 light infantry battalion",
+          "note": "Kiwiland's capital infantry battalion, on station at Wellington.",
           "status": "idle",
           "source": "scenario"
         },
@@ -17867,6 +17893,11 @@
       "mapCredit": "Made by Open Megalomania",
       "simulationRules": "Fictional 2016 setting on real Australia, New Zealand and New Caledonia geography. Five-year arms race between Emutopia and Kiwiland over Kaguland, with a Cassowary insurgency in the Northern Territory's Ember Highlands. Onshore and offshore oil rigs feed an Oil/Gas stockpile. The modern industrial ledger runs constrained with the engine-only plan: no AI provider is needed to skip time.",
       "startingTimelineText": "January 2016. Emutopia and Kiwiland enter the fifth year of their arms race over the Kaguland islands. Emutopia's factories stand idle and its treasury is full; Kiwiland's smaller works wait for orders; Kaguland watches from Driftwood Landing.",
+      "ownerCodes": [
+        "Emutopia",
+        "Kaguland",
+        "Kiwiland"
+      ],
       "worldRules": {
         "schemaVersion": 1,
         "economy": {
@@ -17876,7 +17907,7 @@
       }
     }
   },
-  "exportedAt": "2026-12-30T10:40:41.632Z",
+  "exportedAt": "2026-12-30T12:23:56.924Z",
   "mode": "full",
   "scenario": {
     "accentColor": "#3f9e8c",
