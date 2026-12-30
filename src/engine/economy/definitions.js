@@ -552,6 +552,10 @@ const normalizeTokens = (value, { resources, polities, mapFacts }) => {
       // Optional map/editor icon hint, preserved so map markers and the editor
       // can present a scenario's own site kinds; empty by default.
       markerKind: cleanText(item.markerKind).slice(0, 48),
+      // Optional build-site restriction: coastalOnly types may only be built
+      // in coastal regions. Normalized to a boolean, default false, so engine
+      // code can always read `type.coastalOnly`.
+      coastalOnly: requireBoolean(item.coastalOnly, `tokens.types[${index}].coastalOnly`, false),
       ...(construction === undefined ? {} : { construction }),
       // Construction economics: costs in the ledger's money unit, durations in
       // whole monthly ticks. Zero ticks completes at command time.

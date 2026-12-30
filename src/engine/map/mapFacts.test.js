@@ -117,3 +117,74 @@ test("a subset of the Modern Day map keeps cross-border adjacency and its own fi
     assert.ok(facts.regions[left].areaKm2 > 0 && facts.regions[right].areaKm2 > 0);
   }
 });
+
+test("sovereigns map carries legal sovereignty: the controller by default, regionSovereigntyOverrides when set", () => {
+  const base = buildMapFacts({ regions: syntheticRegionsFeatureCollection(), world: SYNTHETIC_WORLD });
+  assert.equal(base.sovereigns["reg-ali-1"], "Aland");
+  assert.equal(base.sovereigns["reg-bor-1"], "Borland");
+  assert.equal(base.sovereigns["reg-isl-1"], "Cisland");
+  assert.equal(base.sovereigns["reg-cor-1"], "", "an unowned region has no sovereign");
+  assert.equal(Object.keys(base.sovereigns).length, base.regionIds.length, "every region has a sovereign entry");
+  assert.equal(Object.prototype.hasOwnProperty.call(base.regions["reg-ali-1"], "sovereign"), false, "region objects keep their shape");
+  assert.equal(base.regions["reg-ali-1"].owner, "Aland", "the controller is unchanged");
+
+  // An occupation: Borland holds the region but Aland is still its legal sovereign.
+  const occupiedWorld = {
+    ...SYNTHETIC_WORLD,
+    regionOwnershipOverrides: { "reg-ali-1": "Borland" },
+    regionSovereigntyOverrides: { "reg-ali-1": "Aland" },
+  };
+  const occupied = buildMapFacts({ regions: syntheticRegionsFeatureCollection(), world: occupiedWorld });
+  assert.equal(occupied.regions["reg-ali-1"].owner, "Borland", "controller is the occupier");
+  assert.equal(occupied.sovereigns["reg-ali-1"], "Aland", "sovereign stays the lawful owner");
+  assert.equal(occupied.sovereigns["reg-ali-2"], "Aland", "other regions keep their owner as sovereign");
+  assert.equal(occupied.fingerprint, base.fingerprint, "sovereignty is not part of the map fingerprint");
+
+  // A sparse sovereignty override alone: the controller stays the base owner.
+  const ceded = buildMapFacts({
+    regions: syntheticRegionsFeatureCollection(),
+    world: { ...SYNTHETIC_WORLD, regionSovereigntyOverrides: { "reg-bor-1": "Cisland" } },
+  });
+  assert.equal(ceded.regions["reg-bor-1"].owner, "Borland");
+  assert.equal(ceded.sovereigns["reg-bor-1"], "Cisland");
+});
+
+test("withMapOwners recomputes controllers and sovereigns: a plain transfer moves both, an override pins the sovereign", () => {
+  const base = buildMapFacts({ regions: syntheticRegionsFeatureCollection(), world: SYNTHETIC_WORLD });
+  const moved = withMapOwners(base, { regionOwnershipOverrides: { "reg-ali-2": "Borland" } });
+  assert.equal(moved.regions["reg-ali-2"].owner, "Borland");
+  assert.equal(moved.sovereigns["reg-ali-2"], "Borland", "a plain ownership change is a legal transfer");
+  assert.equal(moved.fingerprint, base.fingerprint);
+  assert.equal(base.regions["reg-ali-2"].owner, "Aland", "the original facts are not mutated");
+  assert.equal(base.sovereigns["reg-ali-2"], "Aland");
+
+  // Occupation: controller moves to Borland, the sovereignty override keeps Aland.
+  const occupied = withMapOwners(base, {
+    regionOwnershipOverrides: { "reg-ali-2": "Borland" },
+    regionSovereigntyOverrides: { "reg-ali-2": "Aland" },
+  });
+  assert.equal(occupied.regions["reg-ali-2"].owner, "Borland");
+  assert.equal(occupied.sovereigns["reg-ali-2"], "Aland");
+  assert.equal(occupied.sovereigns["reg-ali-1"], "Aland");
+
+  // A sovereignty override alone pins the sovereign while the controller stays put.
+  const ceded = withMapOwners(base, {
+    regionOwnershipOverrides: { "reg-ali-2": "Aland" },
+    regionSovereigntyOverrides: { "reg-ali-2": "Borland" },
+  });
+  assert.equal(ceded.regions["reg-ali-2"].owner, "Aland");
+  assert.equal(ceded.sovereigns["reg-ali-2"], "Borland");
+
+  // An empty override entry falls back to the new controller.
+  const cleared = withMapOwners(base, {
+    regionOwnershipOverrides: { "reg-ali-2": "Borland" },
+    regionSovereigntyOverrides: { "reg-ali-2": "" },
+  });
+  assert.equal(cleared.sovereigns["reg-ali-2"], "Borland");
+
+  // Bare ownerOf overrides (no world) mean sovereign = controller.
+  const bare = withMapOwners(base, null, (id) => (id === "reg-bor-2" ? "Aland" : undefined));
+  assert.equal(bare.regions["reg-bor-2"].owner, "Aland");
+  assert.equal(bare.sovereigns["reg-bor-2"], "Aland");
+  assert.equal(bare.sovereigns["reg-bor-1"], "Borland");
+});

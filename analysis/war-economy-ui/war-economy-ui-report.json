@@ -1,0 +1,2348 @@
+{
+  "ok": true,
+  "steps": [
+    {
+      "name": "map-australia-nz-kaguland.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\map-australia-nz-kaguland.png"
+    },
+    {
+      "name": "map-australia.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\map-australia.png"
+    },
+    {
+      "name": "map-new-zealand-kaguland.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\map-new-zealand-kaguland.png"
+    },
+    {
+      "name": "construction-manage-existing.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\construction-manage-existing.png"
+    },
+    {
+      "name": "construction-offshore-rig-filled.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\construction-offshore-rig-filled.png"
+    },
+    {
+      "name": "construction-phone-offshore.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\construction-phone-offshore.png"
+    },
+    {
+      "name": "construction-onshore-rig-filled.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\construction-onshore-rig-filled.png"
+    },
+    {
+      "name": "construction-rigs-queued.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\construction-rigs-queued.png"
+    },
+    {
+      "name": "events-rigs-complete.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\events-rigs-complete.png"
+    },
+    {
+      "name": "ledger-oil-gas-stockpile.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\ledger-oil-gas-stockpile.png"
+    },
+    {
+      "name": "ledger-sites-after-rigs.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\ledger-sites-after-rigs.png"
+    },
+    {
+      "name": "construction-demolish-filled.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\construction-demolish-filled.png"
+    },
+    {
+      "name": "construction-phone-demolish.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\construction-phone-demolish.png"
+    },
+    {
+      "name": "construction-demolition-queued.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\construction-demolition-queued.png"
+    },
+    {
+      "name": "events-site-demolished.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\events-site-demolished.png"
+    },
+    {
+      "name": "ledger-after-demolition.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\ledger-after-demolition.png"
+    },
+    {
+      "name": "events-occupation-destruction.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\events-occupation-destruction.png"
+    },
+    {
+      "name": "ledger-occupied-sites.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\ledger-occupied-sites.png"
+    },
+    {
+      "name": "construction-occupied-note.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\construction-occupied-note.png"
+    },
+    {
+      "name": "industry-occupied-pool.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\industry-occupied-pool.png"
+    },
+    {
+      "name": "events-capture-and-destruction.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\events-capture-and-destruction.png"
+    },
+    {
+      "name": "ledger-after-capture-emutopia.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\ledger-after-capture-emutopia.png"
+    },
+    {
+      "name": "ledger-kiwiland-captured-sites.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\ledger-kiwiland-captured-sites.png"
+    },
+    {
+      "name": "map-queensland-after-capture.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\map-queensland-after-capture.png"
+    },
+    {
+      "name": "update-notice-war-economy.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\update-notice-war-economy.png"
+    },
+    {
+      "name": "update-notice-war-economy-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\war-economy-ui\\update-notice-war-economy-phone.png"
+    }
+  ],
+  "consoleErrors": [],
+  "aiRequests": [],
+  "setup": {
+    "deletedPrevious": true,
+    "gameId": "emutopia-session",
+    "active": true,
+    "startDate": "2016-01-01",
+    "gameDate": "2016-01-01",
+    "regions": [
+      "EMU-WA",
+      "EMU-NT",
+      "EMU-SA",
+      "EMU-QLD",
+      "EMU-NSW",
+      "EMU-VIC",
+      "EMU-TAS",
+      "KIW-NA",
+      "KIW-WB",
+      "KIW-LN",
+      "KIW-CS",
+      "KIW-SL",
+      "KAG-N",
+      "KAG-S",
+      "KAG-I"
+    ],
+    "sites": 58,
+    "buildableTypes": [
+      {
+        "id": "office",
+        "label": "Office / City",
+        "coastalOnly": false
+      },
+      {
+        "id": "welfare",
+        "label": "Welfare / Services",
+        "coastalOnly": false
+      },
+      {
+        "id": "factory",
+        "label": "Factory",
+        "coastalOnly": false
+      },
+      {
+        "id": "power",
+        "label": "Power Plant",
+        "coastalOnly": false
+      },
+      {
+        "id": "metal_mine",
+        "label": "Metal Mine",
+        "coastalOnly": false
+      },
+      {
+        "id": "rare_mine",
+        "label": "Rare-materials Mine",
+        "coastalOnly": false
+      },
+      {
+        "id": "onshore_rig",
+        "label": "Onshore Oil Rig",
+        "coastalOnly": false
+      },
+      {
+        "id": "offshore_rig",
+        "label": "Offshore Oil Rig",
+        "coastalOnly": true
+      }
+    ],
+    "resources": [
+      {
+        "id": "metals",
+        "label": "Metals"
+      },
+      {
+        "id": "rare_materials",
+        "label": "Rare materials"
+      },
+      {
+        "id": "parts",
+        "label": "Parts"
+      },
+      {
+        "id": "fuel",
+        "label": "Oil / Gas"
+      },
+      {
+        "id": "electricity",
+        "label": "Electricity"
+      }
+    ],
+    "markers": 72,
+    "captureDestructionChance": 0.25
+  },
+  "skips": [
+    {
+      "targetTick": 1,
+      "gameDate": "2016-01-31",
+      "world": {
+        "gameDate": "2016-01-31",
+        "ticks": 1,
+        "stocks": {
+          "metals": 420178.571429,
+          "rare_materials": 40415.357143,
+          "parts": 59121.428571,
+          "fuel": 118780,
+          "electricity": 0
+        },
+        "fuelFlow": {
+          "output": 19000,
+          "consumed": 220
+        },
+        "factory": null,
+        "tokensCount": 58,
+        "pendingOrders": 0,
+        "constructions": [
+          {
+            "id": "build-offshore_rig-1",
+            "kind": "build",
+            "label": "Bass Strait Offshore Rig",
+            "tokenId": "site-offshore_rig-1",
+            "tokenType": "offshore_rig",
+            "progress": 150,
+            "ic": 10,
+            "status": "active"
+          },
+          {
+            "id": "build-onshore_rig-1",
+            "kind": "build",
+            "label": "Pilbara Onshore Rig",
+            "tokenId": "site-onshore_rig-1",
+            "tokenType": "onshore_rig",
+            "progress": 150,
+            "ic": 10,
+            "status": "active"
+          }
+        ],
+        "sites": {
+          "emu-office-qld": {
+            "owner": "Emutopia",
+            "type": "office",
+            "label": "Cassowary Office District",
+            "capacity": 120,
+            "occupiedBy": ""
+          },
+          "emu-welfare-qld": {
+            "owner": "Emutopia",
+            "type": "welfare",
+            "label": "Cassowary Welfare",
+            "capacity": 24,
+            "occupiedBy": ""
+          },
+          "emu-power-qld": {
+            "owner": "Emutopia",
+            "type": "power",
+            "label": "Cassowary Power",
+            "capacity": 2,
+            "occupiedBy": ""
+          },
+          "emu-factory-qld": {
+            "owner": "Emutopia",
+            "type": "factory",
+            "label": "Cassowary Shipyard & Works",
+            "capacity": 10,
+            "occupiedBy": ""
+          },
+          "emu-metal-qld": {
+            "owner": "Emutopia",
+            "type": "metal_mine",
+            "label": "Coral Vale Iron Mine",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 295000
+          },
+          "emu-offshore-rig-qld": {
+            "owner": "Emutopia",
+            "type": "offshore_rig",
+            "label": "Cassowary Shelf Gas",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 491000
+          },
+          "emu-welfare-tas": {
+            "owner": "Emutopia",
+            "type": "welfare",
+            "label": "Tasmanian Welfare",
+            "capacity": 8,
+            "occupiedBy": ""
+          },
+          "emu-rig-wa": {
+            "owner": "Emutopia",
+            "type": "onshore_rig",
+            "label": "Pilbara Onshore Oil",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 245000
+          }
+        },
+        "builtRigs": [
+          {
+            "id": "emu-rig-wa",
+            "label": "Pilbara Onshore Oil",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-WA",
+            "capacity": 1,
+            "reserve": 245000
+          },
+          {
+            "id": "emu-rig-sa",
+            "label": "Sunward Plains Oil",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-SA",
+            "capacity": 1,
+            "reserve": 245000
+          },
+          {
+            "id": "emu-offshore-rig-qld",
+            "label": "Cassowary Shelf Gas",
+            "type": "offshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-QLD",
+            "capacity": 1,
+            "reserve": 491000
+          },
+          {
+            "id": "kiw-rig-ln",
+            "label": "Taranaki Oil",
+            "type": "onshore_rig",
+            "owner": "Kiwiland",
+            "region": "KIW-LN",
+            "capacity": 1,
+            "reserve": 245000
+          },
+          {
+            "id": "kag-offshore-rig-i",
+            "label": "Reefwatch Offshore Rig",
+            "type": "offshore_rig",
+            "owner": "Kaguland",
+            "region": "KAG-I",
+            "capacity": 0.5,
+            "reserve": 245500
+          }
+        ],
+        "markers": [
+          {
+            "id": "marker-site-emu-office-qld",
+            "tokenId": "emu-office-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-welfare-qld",
+            "tokenId": "emu-welfare-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-power-qld",
+            "tokenId": "emu-power-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-factory-qld",
+            "tokenId": "emu-factory-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-welfare-tas",
+            "tokenId": "emu-welfare-tas",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          }
+        ]
+      },
+      "events": []
+    },
+    {
+      "targetTick": 2,
+      "gameDate": "2016-03-01",
+      "world": {
+        "gameDate": "2016-03-01",
+        "ticks": 2,
+        "stocks": {
+          "metals": 439585.714286,
+          "rare_materials": 40817.171429,
+          "parts": 58102.285714,
+          "fuel": 137560,
+          "electricity": 0
+        },
+        "fuelFlow": {
+          "output": 19000,
+          "consumed": 220
+        },
+        "factory": null,
+        "tokensCount": 58,
+        "pendingOrders": 0,
+        "constructions": [
+          {
+            "id": "build-offshore_rig-1",
+            "kind": "build",
+            "label": "Bass Strait Offshore Rig",
+            "tokenId": "site-offshore_rig-1",
+            "tokenType": "offshore_rig",
+            "progress": 324,
+            "ic": 10,
+            "status": "active"
+          },
+          {
+            "id": "build-onshore_rig-1",
+            "kind": "build",
+            "label": "Pilbara Onshore Rig",
+            "tokenId": "site-onshore_rig-1",
+            "tokenType": "onshore_rig",
+            "progress": 324,
+            "ic": 10,
+            "status": "active"
+          }
+        ],
+        "sites": {
+          "emu-office-qld": {
+            "owner": "Emutopia",
+            "type": "office",
+            "label": "Cassowary Office District",
+            "capacity": 120,
+            "occupiedBy": ""
+          },
+          "emu-welfare-qld": {
+            "owner": "Emutopia",
+            "type": "welfare",
+            "label": "Cassowary Welfare",
+            "capacity": 24,
+            "occupiedBy": ""
+          },
+          "emu-power-qld": {
+            "owner": "Emutopia",
+            "type": "power",
+            "label": "Cassowary Power",
+            "capacity": 2,
+            "occupiedBy": ""
+          },
+          "emu-factory-qld": {
+            "owner": "Emutopia",
+            "type": "factory",
+            "label": "Cassowary Shipyard & Works",
+            "capacity": 10,
+            "occupiedBy": ""
+          },
+          "emu-metal-qld": {
+            "owner": "Emutopia",
+            "type": "metal_mine",
+            "label": "Coral Vale Iron Mine",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 290000
+          },
+          "emu-offshore-rig-qld": {
+            "owner": "Emutopia",
+            "type": "offshore_rig",
+            "label": "Cassowary Shelf Gas",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 482000
+          },
+          "emu-welfare-tas": {
+            "owner": "Emutopia",
+            "type": "welfare",
+            "label": "Tasmanian Welfare",
+            "capacity": 8,
+            "occupiedBy": ""
+          },
+          "emu-rig-wa": {
+            "owner": "Emutopia",
+            "type": "onshore_rig",
+            "label": "Pilbara Onshore Oil",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 240000
+          }
+        },
+        "builtRigs": [
+          {
+            "id": "emu-rig-wa",
+            "label": "Pilbara Onshore Oil",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-WA",
+            "capacity": 1,
+            "reserve": 240000
+          },
+          {
+            "id": "emu-rig-sa",
+            "label": "Sunward Plains Oil",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-SA",
+            "capacity": 1,
+            "reserve": 240000
+          },
+          {
+            "id": "emu-offshore-rig-qld",
+            "label": "Cassowary Shelf Gas",
+            "type": "offshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-QLD",
+            "capacity": 1,
+            "reserve": 482000
+          },
+          {
+            "id": "kiw-rig-ln",
+            "label": "Taranaki Oil",
+            "type": "onshore_rig",
+            "owner": "Kiwiland",
+            "region": "KIW-LN",
+            "capacity": 1,
+            "reserve": 240000
+          },
+          {
+            "id": "kag-offshore-rig-i",
+            "label": "Reefwatch Offshore Rig",
+            "type": "offshore_rig",
+            "owner": "Kaguland",
+            "region": "KAG-I",
+            "capacity": 0.5,
+            "reserve": 241000
+          }
+        ],
+        "markers": [
+          {
+            "id": "marker-site-emu-office-qld",
+            "tokenId": "emu-office-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-welfare-qld",
+            "tokenId": "emu-welfare-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-power-qld",
+            "tokenId": "emu-power-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-factory-qld",
+            "tokenId": "emu-factory-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-welfare-tas",
+            "tokenId": "emu-welfare-tas",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          }
+        ]
+      },
+      "events": []
+    },
+    {
+      "targetTick": 3,
+      "gameDate": "2016-03-31",
+      "world": {
+        "gameDate": "2016-03-31",
+        "ticks": 3,
+        "stocks": {
+          "metals": 460051.428572,
+          "rare_materials": 41235.942858,
+          "parts": 57308.571428,
+          "fuel": 156340,
+          "electricity": 0
+        },
+        "fuelFlow": {
+          "output": 19000,
+          "consumed": 220
+        },
+        "factory": null,
+        "tokensCount": 59,
+        "pendingOrders": 0,
+        "constructions": [
+          {
+            "id": "build-offshore_rig-1",
+            "kind": "build",
+            "label": "Bass Strait Offshore Rig",
+            "tokenId": "site-offshore_rig-1",
+            "tokenType": "offshore_rig",
+            "progress": 522,
+            "ic": 10,
+            "status": "active"
+          }
+        ],
+        "sites": {
+          "emu-office-qld": {
+            "owner": "Emutopia",
+            "type": "office",
+            "label": "Cassowary Office District",
+            "capacity": 120,
+            "occupiedBy": ""
+          },
+          "emu-welfare-qld": {
+            "owner": "Emutopia",
+            "type": "welfare",
+            "label": "Cassowary Welfare",
+            "capacity": 24,
+            "occupiedBy": ""
+          },
+          "emu-power-qld": {
+            "owner": "Emutopia",
+            "type": "power",
+            "label": "Cassowary Power",
+            "capacity": 2,
+            "occupiedBy": ""
+          },
+          "emu-factory-qld": {
+            "owner": "Emutopia",
+            "type": "factory",
+            "label": "Cassowary Shipyard & Works",
+            "capacity": 10,
+            "occupiedBy": ""
+          },
+          "emu-metal-qld": {
+            "owner": "Emutopia",
+            "type": "metal_mine",
+            "label": "Coral Vale Iron Mine",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 285000
+          },
+          "emu-offshore-rig-qld": {
+            "owner": "Emutopia",
+            "type": "offshore_rig",
+            "label": "Cassowary Shelf Gas",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 473000
+          },
+          "emu-welfare-tas": {
+            "owner": "Emutopia",
+            "type": "welfare",
+            "label": "Tasmanian Welfare",
+            "capacity": 8,
+            "occupiedBy": ""
+          },
+          "emu-rig-wa": {
+            "owner": "Emutopia",
+            "type": "onshore_rig",
+            "label": "Pilbara Onshore Oil",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 235000
+          }
+        },
+        "builtRigs": [
+          {
+            "id": "emu-rig-wa",
+            "label": "Pilbara Onshore Oil",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-WA",
+            "capacity": 1,
+            "reserve": 235000
+          },
+          {
+            "id": "emu-rig-sa",
+            "label": "Sunward Plains Oil",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-SA",
+            "capacity": 1,
+            "reserve": 235000
+          },
+          {
+            "id": "emu-offshore-rig-qld",
+            "label": "Cassowary Shelf Gas",
+            "type": "offshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-QLD",
+            "capacity": 1,
+            "reserve": 473000
+          },
+          {
+            "id": "kiw-rig-ln",
+            "label": "Taranaki Oil",
+            "type": "onshore_rig",
+            "owner": "Kiwiland",
+            "region": "KIW-LN",
+            "capacity": 1,
+            "reserve": 235000
+          },
+          {
+            "id": "kag-offshore-rig-i",
+            "label": "Reefwatch Offshore Rig",
+            "type": "offshore_rig",
+            "owner": "Kaguland",
+            "region": "KAG-I",
+            "capacity": 0.5,
+            "reserve": 236500
+          },
+          {
+            "id": "site-onshore_rig-1",
+            "label": "Pilbara Onshore Rig",
+            "type": "onshore_rig",
+            "owner": "",
+            "region": "EMU-WA",
+            "capacity": 1,
+            "reserve": 250000
+          }
+        ],
+        "markers": [
+          {
+            "id": "marker-site-emu-office-qld",
+            "tokenId": "emu-office-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-welfare-qld",
+            "tokenId": "emu-welfare-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-power-qld",
+            "tokenId": "emu-power-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-factory-qld",
+            "tokenId": "emu-factory-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-welfare-tas",
+            "tokenId": "emu-welfare-tas",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          }
+        ]
+      },
+      "events": [
+        {
+          "title": "Construction complete",
+          "description": "Emutopia: Pilbara Onshore Rig complete in EMU-WA.",
+          "code": "construction_complete"
+        }
+      ]
+    },
+    {
+      "targetTick": 4,
+      "gameDate": "2016-04-30",
+      "world": {
+        "gameDate": "2016-04-30",
+        "ticks": 4,
+        "stocks": {
+          "metals": 482000.000001,
+          "rare_materials": 41680.000001,
+          "parts": 56799.999999,
+          "fuel": 180120,
+          "electricity": 0
+        },
+        "fuelFlow": {
+          "output": 24000,
+          "consumed": 220
+        },
+        "factory": null,
+        "tokensCount": 60,
+        "pendingOrders": 0,
+        "constructions": [],
+        "sites": {
+          "emu-office-qld": {
+            "owner": "Emutopia",
+            "type": "office",
+            "label": "Cassowary Office District",
+            "capacity": 120,
+            "occupiedBy": ""
+          },
+          "emu-welfare-qld": {
+            "owner": "Emutopia",
+            "type": "welfare",
+            "label": "Cassowary Welfare",
+            "capacity": 24,
+            "occupiedBy": ""
+          },
+          "emu-power-qld": {
+            "owner": "Emutopia",
+            "type": "power",
+            "label": "Cassowary Power",
+            "capacity": 2,
+            "occupiedBy": ""
+          },
+          "emu-factory-qld": {
+            "owner": "Emutopia",
+            "type": "factory",
+            "label": "Cassowary Shipyard & Works",
+            "capacity": 10,
+            "occupiedBy": ""
+          },
+          "emu-metal-qld": {
+            "owner": "Emutopia",
+            "type": "metal_mine",
+            "label": "Coral Vale Iron Mine",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 280000
+          },
+          "emu-offshore-rig-qld": {
+            "owner": "Emutopia",
+            "type": "offshore_rig",
+            "label": "Cassowary Shelf Gas",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 464000
+          },
+          "emu-welfare-tas": {
+            "owner": "Emutopia",
+            "type": "welfare",
+            "label": "Tasmanian Welfare",
+            "capacity": 8,
+            "occupiedBy": ""
+          },
+          "emu-rig-wa": {
+            "owner": "Emutopia",
+            "type": "onshore_rig",
+            "label": "Pilbara Onshore Oil",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 230000
+          }
+        },
+        "builtRigs": [
+          {
+            "id": "emu-rig-wa",
+            "label": "Pilbara Onshore Oil",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-WA",
+            "capacity": 1,
+            "reserve": 230000
+          },
+          {
+            "id": "emu-rig-sa",
+            "label": "Sunward Plains Oil",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-SA",
+            "capacity": 1,
+            "reserve": 230000
+          },
+          {
+            "id": "emu-offshore-rig-qld",
+            "label": "Cassowary Shelf Gas",
+            "type": "offshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-QLD",
+            "capacity": 1,
+            "reserve": 464000
+          },
+          {
+            "id": "kiw-rig-ln",
+            "label": "Taranaki Oil",
+            "type": "onshore_rig",
+            "owner": "Kiwiland",
+            "region": "KIW-LN",
+            "capacity": 1,
+            "reserve": 230000
+          },
+          {
+            "id": "kag-offshore-rig-i",
+            "label": "Reefwatch Offshore Rig",
+            "type": "offshore_rig",
+            "owner": "Kaguland",
+            "region": "KAG-I",
+            "capacity": 0.5,
+            "reserve": 232000
+          },
+          {
+            "id": "site-onshore_rig-1",
+            "label": "Pilbara Onshore Rig",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-WA",
+            "capacity": 1,
+            "reserve": 245000
+          },
+          {
+            "id": "site-offshore_rig-1",
+            "label": "Bass Strait Offshore Rig",
+            "type": "offshore_rig",
+            "owner": "",
+            "region": "EMU-VIC",
+            "capacity": 1,
+            "reserve": 500000
+          }
+        ],
+        "markers": [
+          {
+            "id": "marker-site-emu-office-qld",
+            "tokenId": "emu-office-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-welfare-qld",
+            "tokenId": "emu-welfare-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-power-qld",
+            "tokenId": "emu-power-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-factory-qld",
+            "tokenId": "emu-factory-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-welfare-tas",
+            "tokenId": "emu-welfare-tas",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          }
+        ]
+      },
+      "events": [
+        {
+          "title": "Construction complete",
+          "description": "Emutopia: Bass Strait Offshore Rig complete in EMU-VIC.",
+          "code": "construction_complete"
+        }
+      ]
+    },
+    {
+      "targetTick": 5,
+      "gameDate": "2016-05-30",
+      "world": {
+        "gameDate": "2016-05-30",
+        "ticks": 5,
+        "stocks": {
+          "metals": 507000.000001,
+          "rare_materials": 42180.000001,
+          "parts": 56799.999999,
+          "fuel": 212900,
+          "electricity": 0
+        },
+        "fuelFlow": {
+          "output": 33000,
+          "consumed": 220
+        },
+        "factory": null,
+        "tokensCount": 59,
+        "pendingOrders": 0,
+        "constructions": [],
+        "sites": {
+          "emu-office-qld": {
+            "owner": "Emutopia",
+            "type": "office",
+            "label": "Cassowary Office District",
+            "capacity": 120,
+            "occupiedBy": ""
+          },
+          "emu-welfare-qld": {
+            "owner": "Emutopia",
+            "type": "welfare",
+            "label": "Cassowary Welfare",
+            "capacity": 24,
+            "occupiedBy": ""
+          },
+          "emu-power-qld": {
+            "owner": "Emutopia",
+            "type": "power",
+            "label": "Cassowary Power",
+            "capacity": 2,
+            "occupiedBy": ""
+          },
+          "emu-factory-qld": {
+            "owner": "Emutopia",
+            "type": "factory",
+            "label": "Cassowary Shipyard & Works",
+            "capacity": 10,
+            "occupiedBy": ""
+          },
+          "emu-metal-qld": {
+            "owner": "Emutopia",
+            "type": "metal_mine",
+            "label": "Coral Vale Iron Mine",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 275000
+          },
+          "emu-offshore-rig-qld": {
+            "owner": "Emutopia",
+            "type": "offshore_rig",
+            "label": "Cassowary Shelf Gas",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 455000
+          },
+          "emu-welfare-tas": null,
+          "emu-rig-wa": {
+            "owner": "Emutopia",
+            "type": "onshore_rig",
+            "label": "Pilbara Onshore Oil",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 225000
+          }
+        },
+        "builtRigs": [
+          {
+            "id": "emu-rig-wa",
+            "label": "Pilbara Onshore Oil",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-WA",
+            "capacity": 1,
+            "reserve": 225000
+          },
+          {
+            "id": "emu-rig-sa",
+            "label": "Sunward Plains Oil",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-SA",
+            "capacity": 1,
+            "reserve": 225000
+          },
+          {
+            "id": "emu-offshore-rig-qld",
+            "label": "Cassowary Shelf Gas",
+            "type": "offshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-QLD",
+            "capacity": 1,
+            "reserve": 455000
+          },
+          {
+            "id": "kiw-rig-ln",
+            "label": "Taranaki Oil",
+            "type": "onshore_rig",
+            "owner": "Kiwiland",
+            "region": "KIW-LN",
+            "capacity": 1,
+            "reserve": 225000
+          },
+          {
+            "id": "kag-offshore-rig-i",
+            "label": "Reefwatch Offshore Rig",
+            "type": "offshore_rig",
+            "owner": "Kaguland",
+            "region": "KAG-I",
+            "capacity": 0.5,
+            "reserve": 227500
+          },
+          {
+            "id": "site-onshore_rig-1",
+            "label": "Pilbara Onshore Rig",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-WA",
+            "capacity": 1,
+            "reserve": 240000
+          },
+          {
+            "id": "site-offshore_rig-1",
+            "label": "Bass Strait Offshore Rig",
+            "type": "offshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-VIC",
+            "capacity": 1,
+            "reserve": 491000
+          }
+        ],
+        "markers": [
+          {
+            "id": "marker-site-emu-office-qld",
+            "tokenId": "emu-office-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-welfare-qld",
+            "tokenId": "emu-welfare-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-power-qld",
+            "tokenId": "emu-power-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-factory-qld",
+            "tokenId": "emu-factory-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-welfare-tas",
+            "tokenId": "emu-welfare-tas",
+            "ownerCode": "Emutopia",
+            "status": "destroyed"
+          }
+        ]
+      },
+      "events": [
+        {
+          "title": "Site demolished",
+          "description": "Emutopia: Tasmanian Welfare demolished in EMU-TAS.",
+          "code": "site_demolished"
+        }
+      ]
+    },
+    {
+      "targetTick": 6,
+      "gameDate": "2016-06-29",
+      "world": {
+        "gameDate": "2016-06-29",
+        "ticks": 6,
+        "stocks": {
+          "metals": 527000.000001,
+          "rare_materials": 42680.000001,
+          "parts": 56799.999999,
+          "fuel": 236720,
+          "electricity": 0
+        },
+        "fuelFlow": {
+          "output": 24000,
+          "consumed": 180
+        },
+        "factory": null,
+        "tokensCount": 57,
+        "pendingOrders": 0,
+        "constructions": [],
+        "sites": {
+          "emu-office-qld": null,
+          "emu-welfare-qld": {
+            "owner": "Emutopia",
+            "type": "welfare",
+            "label": "Cassowary Welfare",
+            "capacity": 24,
+            "occupiedBy": "Kiwiland"
+          },
+          "emu-power-qld": null,
+          "emu-factory-qld": {
+            "owner": "Emutopia",
+            "type": "factory",
+            "label": "Cassowary Shipyard & Works",
+            "capacity": 10,
+            "occupiedBy": "Kiwiland"
+          },
+          "emu-metal-qld": {
+            "owner": "Kiwiland",
+            "type": "metal_mine",
+            "label": "Coral Vale Iron Mine",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 270000
+          },
+          "emu-offshore-rig-qld": {
+            "owner": "Kiwiland",
+            "type": "offshore_rig",
+            "label": "Cassowary Shelf Gas",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 446000
+          },
+          "emu-welfare-tas": null,
+          "emu-rig-wa": {
+            "owner": "Emutopia",
+            "type": "onshore_rig",
+            "label": "Pilbara Onshore Oil",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 220000
+          }
+        },
+        "builtRigs": [
+          {
+            "id": "emu-rig-wa",
+            "label": "Pilbara Onshore Oil",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-WA",
+            "capacity": 1,
+            "reserve": 220000
+          },
+          {
+            "id": "emu-rig-sa",
+            "label": "Sunward Plains Oil",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-SA",
+            "capacity": 1,
+            "reserve": 220000
+          },
+          {
+            "id": "emu-offshore-rig-qld",
+            "label": "Cassowary Shelf Gas",
+            "type": "offshore_rig",
+            "owner": "Kiwiland",
+            "region": "EMU-QLD",
+            "capacity": 1,
+            "reserve": 446000
+          },
+          {
+            "id": "kiw-rig-ln",
+            "label": "Taranaki Oil",
+            "type": "onshore_rig",
+            "owner": "Kiwiland",
+            "region": "KIW-LN",
+            "capacity": 1,
+            "reserve": 220000
+          },
+          {
+            "id": "kag-offshore-rig-i",
+            "label": "Reefwatch Offshore Rig",
+            "type": "offshore_rig",
+            "owner": "Kaguland",
+            "region": "KAG-I",
+            "capacity": 0.5,
+            "reserve": 223000
+          },
+          {
+            "id": "site-onshore_rig-1",
+            "label": "Pilbara Onshore Rig",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-WA",
+            "capacity": 1,
+            "reserve": 235000
+          },
+          {
+            "id": "site-offshore_rig-1",
+            "label": "Bass Strait Offshore Rig",
+            "type": "offshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-VIC",
+            "capacity": 1,
+            "reserve": 482000
+          }
+        ],
+        "markers": [
+          {
+            "id": "marker-site-emu-office-qld",
+            "tokenId": "emu-office-qld",
+            "ownerCode": "Emutopia",
+            "status": "destroyed"
+          },
+          {
+            "id": "marker-site-emu-welfare-qld",
+            "tokenId": "emu-welfare-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-power-qld",
+            "tokenId": "emu-power-qld",
+            "ownerCode": "Emutopia",
+            "status": "destroyed"
+          },
+          {
+            "id": "marker-site-emu-factory-qld",
+            "tokenId": "emu-factory-qld",
+            "ownerCode": "Emutopia",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-welfare-tas",
+            "tokenId": "emu-welfare-tas",
+            "ownerCode": "Emutopia",
+            "status": "destroyed"
+          }
+        ]
+      },
+      "events": [
+        {
+          "title": "Site destroyed",
+          "description": "Emutopia: Cassowary Office District destroyed in EMU-QLD.",
+          "code": "site_destroyed"
+        },
+        {
+          "title": "Site destroyed",
+          "description": "Emutopia: Cassowary Power destroyed in EMU-QLD.",
+          "code": "site_destroyed"
+        }
+      ]
+    },
+    {
+      "targetTick": 7,
+      "gameDate": "2016-07-29",
+      "world": {
+        "gameDate": "2016-07-29",
+        "ticks": 7,
+        "stocks": {
+          "metals": 547000.000001,
+          "rare_materials": 43180.000001,
+          "parts": 56799.999999,
+          "fuel": 260540,
+          "electricity": 0
+        },
+        "fuelFlow": {
+          "output": 24000,
+          "consumed": 180
+        },
+        "factory": null,
+        "tokensCount": 56,
+        "pendingOrders": 0,
+        "constructions": [],
+        "sites": {
+          "emu-office-qld": null,
+          "emu-welfare-qld": {
+            "owner": "Kiwiland",
+            "type": "welfare",
+            "label": "Cassowary Welfare",
+            "capacity": 24,
+            "occupiedBy": ""
+          },
+          "emu-power-qld": null,
+          "emu-factory-qld": null,
+          "emu-metal-qld": {
+            "owner": "Kiwiland",
+            "type": "metal_mine",
+            "label": "Coral Vale Iron Mine",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 265000
+          },
+          "emu-offshore-rig-qld": {
+            "owner": "Kiwiland",
+            "type": "offshore_rig",
+            "label": "Cassowary Shelf Gas",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 437000
+          },
+          "emu-welfare-tas": null,
+          "emu-rig-wa": {
+            "owner": "Emutopia",
+            "type": "onshore_rig",
+            "label": "Pilbara Onshore Oil",
+            "capacity": 1,
+            "occupiedBy": "",
+            "reserve": 215000
+          }
+        },
+        "builtRigs": [
+          {
+            "id": "emu-rig-wa",
+            "label": "Pilbara Onshore Oil",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-WA",
+            "capacity": 1,
+            "reserve": 215000
+          },
+          {
+            "id": "emu-rig-sa",
+            "label": "Sunward Plains Oil",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-SA",
+            "capacity": 1,
+            "reserve": 215000
+          },
+          {
+            "id": "emu-offshore-rig-qld",
+            "label": "Cassowary Shelf Gas",
+            "type": "offshore_rig",
+            "owner": "Kiwiland",
+            "region": "EMU-QLD",
+            "capacity": 1,
+            "reserve": 437000
+          },
+          {
+            "id": "kiw-rig-ln",
+            "label": "Taranaki Oil",
+            "type": "onshore_rig",
+            "owner": "Kiwiland",
+            "region": "KIW-LN",
+            "capacity": 1,
+            "reserve": 215000
+          },
+          {
+            "id": "kag-offshore-rig-i",
+            "label": "Reefwatch Offshore Rig",
+            "type": "offshore_rig",
+            "owner": "Kaguland",
+            "region": "KAG-I",
+            "capacity": 0.5,
+            "reserve": 218500
+          },
+          {
+            "id": "site-onshore_rig-1",
+            "label": "Pilbara Onshore Rig",
+            "type": "onshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-WA",
+            "capacity": 1,
+            "reserve": 230000
+          },
+          {
+            "id": "site-offshore_rig-1",
+            "label": "Bass Strait Offshore Rig",
+            "type": "offshore_rig",
+            "owner": "Emutopia",
+            "region": "EMU-VIC",
+            "capacity": 1,
+            "reserve": 473000
+          }
+        ],
+        "markers": [
+          {
+            "id": "marker-site-emu-office-qld",
+            "tokenId": "emu-office-qld",
+            "ownerCode": "Emutopia",
+            "status": "destroyed"
+          },
+          {
+            "id": "marker-site-emu-welfare-qld",
+            "tokenId": "emu-welfare-qld",
+            "ownerCode": "Kiwiland",
+            "status": "active"
+          },
+          {
+            "id": "marker-site-emu-power-qld",
+            "tokenId": "emu-power-qld",
+            "ownerCode": "Emutopia",
+            "status": "destroyed"
+          },
+          {
+            "id": "marker-site-emu-factory-qld",
+            "tokenId": "emu-factory-qld",
+            "ownerCode": "Emutopia",
+            "status": "destroyed"
+          },
+          {
+            "id": "marker-site-emu-welfare-tas",
+            "tokenId": "emu-welfare-tas",
+            "ownerCode": "Emutopia",
+            "status": "destroyed"
+          }
+        ]
+      },
+      "events": [
+        {
+          "title": "Site captured",
+          "description": "Kiwiland: Cassowary Welfare captured in EMU-QLD from Emutopia.",
+          "code": "site_captured"
+        },
+        {
+          "title": "Site destroyed",
+          "description": "Emutopia: Cassowary Shipyard & Works destroyed in EMU-QLD.",
+          "code": "site_destroyed"
+        }
+      ]
+    }
+  ],
+  "events": [],
+  "rigs": {
+    "eventsAfterTick4": {
+      "panel": {
+        "count": 1,
+        "cards": [
+          {
+            "id": "engine-econ-20160430-01",
+            "text": "Apr 30, 2016 Economy CONSTRUCTION COMPLETE Emutopia: Bass Strait Offshore Rig complete in EMU-VIC."
+          }
+        ]
+      },
+      "asset": [
+        {
+          "title": "Construction complete",
+          "description": "Emutopia: Pilbara Onshore Rig complete in EMU-WA.",
+          "code": "construction_complete"
+        },
+        {
+          "title": "Construction complete",
+          "description": "Emutopia: Bass Strait Offshore Rig complete in EMU-VIC.",
+          "code": "construction_complete"
+        }
+      ]
+    }
+  },
+  "demolition": {
+    "form": {
+      "site": "emu-welfare-tas",
+      "action": "demolish",
+      "warning": "Demolition removes the site on the next tick. No refund. The site leaves your Ledger and the map when the order is applied. Materials, money and capacity already spent are lost.",
+      "text": "Existing site Cassowary Office District — Office / City · capacity 120 · Queensland Cassowary Power — Power Plant · capacity 2 · Queensland Cassowary Shelf Gas — Offshore Oil Rig · capacity 1 · Queensland Cassowary Shipyard & Works — Factory · capacity 10 · Queensland Cassowary Welfare — Welfare / Services · capacity 24 · Queensland Coral Vale Iron Mine — Metal Mine · capacity 1 · Queensland Coral Vale Office District — Office / City · capacity 130 · New South Wales Coral Vale Power — Power Plant · capacity 2 · New South Wales Coral Vale Welfare — Welfare / Services · capacity 26 · New South Wales Coral Vale Works — Factory · capacity 6 · New South Wales Ember Rare-earth Mine — Rare-materials Mine · capacity 1 · Northern Territory Pilbara Iron Mine — Metal Mine · capacity 2 · Western Australia Pilbara Onshore Oil — Onshore Oil Rig · capacity 1 · Western Australia Pilbara Onshore Rig — Onshore Oil Rig · capacity 1 · Western Australia Pilbara Power Grid — Power Plant · capacity 2 · Weste",
+      "submitLabel": "Queue demolition",
+      "submitDisabled": false
+    },
+    "queued": {
+      "view": "construction",
+      "pool": {
+        "capacity": "TOTAL IC/DAY 22 IC/day",
+        "production": "PRODUCTION LINES 0 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 22 IC/day",
+        "workers": "FACTORY WORKERS 500",
+        "used": "USED LAST TICK 10 IC/day"
+      },
+      "projects": [],
+      "pending": [
+        {
+          "index": "0",
+          "type": "orderDemolition",
+          "text": "Demolish Tasmanian Welfare — removes the site next tick, no refund Withdraw"
+        }
+      ],
+      "feedback": "Order queued. It takes effect on the next tick. Demolish Tasmanian Welfare — removes the site next tick, no refund",
+      "overflowX": false
+    },
+    "after": {
+      "gameDate": "2016-05-30",
+      "ticks": 5,
+      "stocks": {
+        "metals": 507000.000001,
+        "rare_materials": 42180.000001,
+        "parts": 56799.999999,
+        "fuel": 212900,
+        "electricity": 0
+      },
+      "fuelFlow": {
+        "output": 33000,
+        "consumed": 220
+      },
+      "factory": null,
+      "tokensCount": 59,
+      "pendingOrders": 0,
+      "constructions": [],
+      "sites": {
+        "emu-office-qld": {
+          "owner": "Emutopia",
+          "type": "office",
+          "label": "Cassowary Office District",
+          "capacity": 120,
+          "occupiedBy": ""
+        },
+        "emu-welfare-qld": {
+          "owner": "Emutopia",
+          "type": "welfare",
+          "label": "Cassowary Welfare",
+          "capacity": 24,
+          "occupiedBy": ""
+        },
+        "emu-power-qld": {
+          "owner": "Emutopia",
+          "type": "power",
+          "label": "Cassowary Power",
+          "capacity": 2,
+          "occupiedBy": ""
+        },
+        "emu-factory-qld": {
+          "owner": "Emutopia",
+          "type": "factory",
+          "label": "Cassowary Shipyard & Works",
+          "capacity": 10,
+          "occupiedBy": ""
+        },
+        "emu-metal-qld": {
+          "owner": "Emutopia",
+          "type": "metal_mine",
+          "label": "Coral Vale Iron Mine",
+          "capacity": 1,
+          "occupiedBy": "",
+          "reserve": 275000
+        },
+        "emu-offshore-rig-qld": {
+          "owner": "Emutopia",
+          "type": "offshore_rig",
+          "label": "Cassowary Shelf Gas",
+          "capacity": 1,
+          "occupiedBy": "",
+          "reserve": 455000
+        },
+        "emu-welfare-tas": null,
+        "emu-rig-wa": {
+          "owner": "Emutopia",
+          "type": "onshore_rig",
+          "label": "Pilbara Onshore Oil",
+          "capacity": 1,
+          "occupiedBy": "",
+          "reserve": 225000
+        }
+      },
+      "builtRigs": [
+        {
+          "id": "emu-rig-wa",
+          "label": "Pilbara Onshore Oil",
+          "type": "onshore_rig",
+          "owner": "Emutopia",
+          "region": "EMU-WA",
+          "capacity": 1,
+          "reserve": 225000
+        },
+        {
+          "id": "emu-rig-sa",
+          "label": "Sunward Plains Oil",
+          "type": "onshore_rig",
+          "owner": "Emutopia",
+          "region": "EMU-SA",
+          "capacity": 1,
+          "reserve": 225000
+        },
+        {
+          "id": "emu-offshore-rig-qld",
+          "label": "Cassowary Shelf Gas",
+          "type": "offshore_rig",
+          "owner": "Emutopia",
+          "region": "EMU-QLD",
+          "capacity": 1,
+          "reserve": 455000
+        },
+        {
+          "id": "kiw-rig-ln",
+          "label": "Taranaki Oil",
+          "type": "onshore_rig",
+          "owner": "Kiwiland",
+          "region": "KIW-LN",
+          "capacity": 1,
+          "reserve": 225000
+        },
+        {
+          "id": "kag-offshore-rig-i",
+          "label": "Reefwatch Offshore Rig",
+          "type": "offshore_rig",
+          "owner": "Kaguland",
+          "region": "KAG-I",
+          "capacity": 0.5,
+          "reserve": 227500
+        },
+        {
+          "id": "site-onshore_rig-1",
+          "label": "Pilbara Onshore Rig",
+          "type": "onshore_rig",
+          "owner": "Emutopia",
+          "region": "EMU-WA",
+          "capacity": 1,
+          "reserve": 240000
+        },
+        {
+          "id": "site-offshore_rig-1",
+          "label": "Bass Strait Offshore Rig",
+          "type": "offshore_rig",
+          "owner": "Emutopia",
+          "region": "EMU-VIC",
+          "capacity": 1,
+          "reserve": 491000
+        }
+      ],
+      "markers": [
+        {
+          "id": "marker-site-emu-office-qld",
+          "tokenId": "emu-office-qld",
+          "ownerCode": "Emutopia",
+          "status": "active"
+        },
+        {
+          "id": "marker-site-emu-welfare-qld",
+          "tokenId": "emu-welfare-qld",
+          "ownerCode": "Emutopia",
+          "status": "active"
+        },
+        {
+          "id": "marker-site-emu-power-qld",
+          "tokenId": "emu-power-qld",
+          "ownerCode": "Emutopia",
+          "status": "active"
+        },
+        {
+          "id": "marker-site-emu-factory-qld",
+          "tokenId": "emu-factory-qld",
+          "ownerCode": "Emutopia",
+          "status": "active"
+        },
+        {
+          "id": "marker-site-emu-welfare-tas",
+          "tokenId": "emu-welfare-tas",
+          "ownerCode": "Emutopia",
+          "status": "destroyed"
+        }
+      ]
+    },
+    "events": [
+      {
+        "title": "Site demolished",
+        "description": "Emutopia: Tasmanian Welfare demolished in EMU-TAS.",
+        "code": "site_demolished"
+      }
+    ],
+    "panel": {
+      "count": 1,
+      "cards": [
+        {
+          "id": "engine-econ-20160530-01",
+          "text": "May 30, 2016 Economy SITE DEMOLISHED Emutopia: Tasmanian Welfare demolished in EMU-TAS."
+        }
+      ]
+    }
+  },
+  "occupation": {
+    "seed": {
+      "region": "EMU-QLD",
+      "controller": "Kiwiland",
+      "sovereign": "Emutopia"
+    },
+    "after": {
+      "gameDate": "2016-06-29",
+      "ticks": 6,
+      "stocks": {
+        "metals": 527000.000001,
+        "rare_materials": 42680.000001,
+        "parts": 56799.999999,
+        "fuel": 236720,
+        "electricity": 0
+      },
+      "fuelFlow": {
+        "output": 24000,
+        "consumed": 180
+      },
+      "factory": null,
+      "tokensCount": 57,
+      "pendingOrders": 0,
+      "constructions": [],
+      "sites": {
+        "emu-office-qld": null,
+        "emu-welfare-qld": {
+          "owner": "Emutopia",
+          "type": "welfare",
+          "label": "Cassowary Welfare",
+          "capacity": 24,
+          "occupiedBy": "Kiwiland"
+        },
+        "emu-power-qld": null,
+        "emu-factory-qld": {
+          "owner": "Emutopia",
+          "type": "factory",
+          "label": "Cassowary Shipyard & Works",
+          "capacity": 10,
+          "occupiedBy": "Kiwiland"
+        },
+        "emu-metal-qld": {
+          "owner": "Kiwiland",
+          "type": "metal_mine",
+          "label": "Coral Vale Iron Mine",
+          "capacity": 1,
+          "occupiedBy": "",
+          "reserve": 270000
+        },
+        "emu-offshore-rig-qld": {
+          "owner": "Kiwiland",
+          "type": "offshore_rig",
+          "label": "Cassowary Shelf Gas",
+          "capacity": 1,
+          "occupiedBy": "",
+          "reserve": 446000
+        },
+        "emu-welfare-tas": null,
+        "emu-rig-wa": {
+          "owner": "Emutopia",
+          "type": "onshore_rig",
+          "label": "Pilbara Onshore Oil",
+          "capacity": 1,
+          "occupiedBy": "",
+          "reserve": 220000
+        }
+      },
+      "builtRigs": [
+        {
+          "id": "emu-rig-wa",
+          "label": "Pilbara Onshore Oil",
+          "type": "onshore_rig",
+          "owner": "Emutopia",
+          "region": "EMU-WA",
+          "capacity": 1,
+          "reserve": 220000
+        },
+        {
+          "id": "emu-rig-sa",
+          "label": "Sunward Plains Oil",
+          "type": "onshore_rig",
+          "owner": "Emutopia",
+          "region": "EMU-SA",
+          "capacity": 1,
+          "reserve": 220000
+        },
+        {
+          "id": "emu-offshore-rig-qld",
+          "label": "Cassowary Shelf Gas",
+          "type": "offshore_rig",
+          "owner": "Kiwiland",
+          "region": "EMU-QLD",
+          "capacity": 1,
+          "reserve": 446000
+        },
+        {
+          "id": "kiw-rig-ln",
+          "label": "Taranaki Oil",
+          "type": "onshore_rig",
+          "owner": "Kiwiland",
+          "region": "KIW-LN",
+          "capacity": 1,
+          "reserve": 220000
+        },
+        {
+          "id": "kag-offshore-rig-i",
+          "label": "Reefwatch Offshore Rig",
+          "type": "offshore_rig",
+          "owner": "Kaguland",
+          "region": "KAG-I",
+          "capacity": 0.5,
+          "reserve": 223000
+        },
+        {
+          "id": "site-onshore_rig-1",
+          "label": "Pilbara Onshore Rig",
+          "type": "onshore_rig",
+          "owner": "Emutopia",
+          "region": "EMU-WA",
+          "capacity": 1,
+          "reserve": 235000
+        },
+        {
+          "id": "site-offshore_rig-1",
+          "label": "Bass Strait Offshore Rig",
+          "type": "offshore_rig",
+          "owner": "Emutopia",
+          "region": "EMU-VIC",
+          "capacity": 1,
+          "reserve": 482000
+        }
+      ],
+      "markers": [
+        {
+          "id": "marker-site-emu-office-qld",
+          "tokenId": "emu-office-qld",
+          "ownerCode": "Emutopia",
+          "status": "destroyed"
+        },
+        {
+          "id": "marker-site-emu-welfare-qld",
+          "tokenId": "emu-welfare-qld",
+          "ownerCode": "Emutopia",
+          "status": "active"
+        },
+        {
+          "id": "marker-site-emu-power-qld",
+          "tokenId": "emu-power-qld",
+          "ownerCode": "Emutopia",
+          "status": "destroyed"
+        },
+        {
+          "id": "marker-site-emu-factory-qld",
+          "tokenId": "emu-factory-qld",
+          "ownerCode": "Emutopia",
+          "status": "active"
+        },
+        {
+          "id": "marker-site-emu-welfare-tas",
+          "tokenId": "emu-welfare-tas",
+          "ownerCode": "Emutopia",
+          "status": "destroyed"
+        }
+      ]
+    },
+    "events": [
+      {
+        "title": "Site destroyed",
+        "description": "Emutopia: Cassowary Office District destroyed in EMU-QLD.",
+        "code": "site_destroyed"
+      },
+      {
+        "title": "Site destroyed",
+        "description": "Emutopia: Cassowary Power destroyed in EMU-QLD.",
+        "code": "site_destroyed"
+      }
+    ],
+    "panel": {
+      "count": 2,
+      "cards": [
+        {
+          "id": "engine-econ-20160629-01",
+          "text": "Jun 29, 2016 Economy SITE DESTROYED Emutopia: Cassowary Office District destroyed in EMU-QLD."
+        },
+        {
+          "id": "engine-econ-20160629-02",
+          "text": "Jun 29, 2016 Economy SITE DESTROYED Emutopia: Cassowary Power destroyed in EMU-QLD."
+        }
+      ]
+    }
+  },
+  "capture": {
+    "seed": {
+      "region": "EMU-QLD",
+      "controller": "Kiwiland",
+      "sovereign": "Kiwiland"
+    },
+    "after": {
+      "gameDate": "2016-07-29",
+      "ticks": 7,
+      "stocks": {
+        "metals": 547000.000001,
+        "rare_materials": 43180.000001,
+        "parts": 56799.999999,
+        "fuel": 260540,
+        "electricity": 0
+      },
+      "fuelFlow": {
+        "output": 24000,
+        "consumed": 180
+      },
+      "factory": null,
+      "tokensCount": 56,
+      "pendingOrders": 0,
+      "constructions": [],
+      "sites": {
+        "emu-office-qld": null,
+        "emu-welfare-qld": {
+          "owner": "Kiwiland",
+          "type": "welfare",
+          "label": "Cassowary Welfare",
+          "capacity": 24,
+          "occupiedBy": ""
+        },
+        "emu-power-qld": null,
+        "emu-factory-qld": null,
+        "emu-metal-qld": {
+          "owner": "Kiwiland",
+          "type": "metal_mine",
+          "label": "Coral Vale Iron Mine",
+          "capacity": 1,
+          "occupiedBy": "",
+          "reserve": 265000
+        },
+        "emu-offshore-rig-qld": {
+          "owner": "Kiwiland",
+          "type": "offshore_rig",
+          "label": "Cassowary Shelf Gas",
+          "capacity": 1,
+          "occupiedBy": "",
+          "reserve": 437000
+        },
+        "emu-welfare-tas": null,
+        "emu-rig-wa": {
+          "owner": "Emutopia",
+          "type": "onshore_rig",
+          "label": "Pilbara Onshore Oil",
+          "capacity": 1,
+          "occupiedBy": "",
+          "reserve": 215000
+        }
+      },
+      "builtRigs": [
+        {
+          "id": "emu-rig-wa",
+          "label": "Pilbara Onshore Oil",
+          "type": "onshore_rig",
+          "owner": "Emutopia",
+          "region": "EMU-WA",
+          "capacity": 1,
+          "reserve": 215000
+        },
+        {
+          "id": "emu-rig-sa",
+          "label": "Sunward Plains Oil",
+          "type": "onshore_rig",
+          "owner": "Emutopia",
+          "region": "EMU-SA",
+          "capacity": 1,
+          "reserve": 215000
+        },
+        {
+          "id": "emu-offshore-rig-qld",
+          "label": "Cassowary Shelf Gas",
+          "type": "offshore_rig",
+          "owner": "Kiwiland",
+          "region": "EMU-QLD",
+          "capacity": 1,
+          "reserve": 437000
+        },
+        {
+          "id": "kiw-rig-ln",
+          "label": "Taranaki Oil",
+          "type": "onshore_rig",
+          "owner": "Kiwiland",
+          "region": "KIW-LN",
+          "capacity": 1,
+          "reserve": 215000
+        },
+        {
+          "id": "kag-offshore-rig-i",
+          "label": "Reefwatch Offshore Rig",
+          "type": "offshore_rig",
+          "owner": "Kaguland",
+          "region": "KAG-I",
+          "capacity": 0.5,
+          "reserve": 218500
+        },
+        {
+          "id": "site-onshore_rig-1",
+          "label": "Pilbara Onshore Rig",
+          "type": "onshore_rig",
+          "owner": "Emutopia",
+          "region": "EMU-WA",
+          "capacity": 1,
+          "reserve": 230000
+        },
+        {
+          "id": "site-offshore_rig-1",
+          "label": "Bass Strait Offshore Rig",
+          "type": "offshore_rig",
+          "owner": "Emutopia",
+          "region": "EMU-VIC",
+          "capacity": 1,
+          "reserve": 473000
+        }
+      ],
+      "markers": [
+        {
+          "id": "marker-site-emu-office-qld",
+          "tokenId": "emu-office-qld",
+          "ownerCode": "Emutopia",
+          "status": "destroyed"
+        },
+        {
+          "id": "marker-site-emu-welfare-qld",
+          "tokenId": "emu-welfare-qld",
+          "ownerCode": "Kiwiland",
+          "status": "active"
+        },
+        {
+          "id": "marker-site-emu-power-qld",
+          "tokenId": "emu-power-qld",
+          "ownerCode": "Emutopia",
+          "status": "destroyed"
+        },
+        {
+          "id": "marker-site-emu-factory-qld",
+          "tokenId": "emu-factory-qld",
+          "ownerCode": "Emutopia",
+          "status": "destroyed"
+        },
+        {
+          "id": "marker-site-emu-welfare-tas",
+          "tokenId": "emu-welfare-tas",
+          "ownerCode": "Emutopia",
+          "status": "destroyed"
+        }
+      ]
+    },
+    "events": [
+      {
+        "title": "Site captured",
+        "description": "Kiwiland: Cassowary Welfare captured in EMU-QLD from Emutopia.",
+        "code": "site_captured"
+      },
+      {
+        "title": "Site destroyed",
+        "description": "Emutopia: Cassowary Shipyard & Works destroyed in EMU-QLD.",
+        "code": "site_destroyed"
+      }
+    ],
+    "panel": {
+      "count": 2,
+      "cards": [
+        {
+          "id": "engine-econ-20160729-01",
+          "text": "Jul 29, 2016 Economy SITE CAPTURED Kiwiland: Cassowary Welfare captured in EMU-QLD from Emutopia."
+        },
+        {
+          "id": "engine-econ-20160729-02",
+          "text": "Jul 29, 2016 Economy SITE DESTROYED Emutopia: Cassowary Shipyard & Works destroyed in EMU-QLD."
+        }
+      ]
+    }
+  },
+  "ledger": {
+    "afterRigs": {
+      "view": "ledger",
+      "sites": {
+        "emu-rig-wa": "Pilbara Onshore Oil Onshore Oil Rig Active EMU-WA Owner Emutopia Capacity used 1 / 1 Reserve 230,000 Output 5,000 t Oil / Gas Inputs used 30 MWh Electricity",
+        "emu-offshore-rig-qld": "Cassowary Shelf Gas Offshore Oil Rig Active EMU-QLD Owner Emutopia Capacity used 1 / 1 Reserve 464,000 Output 9,000 t Oil / Gas Inputs used 40 MWh Electricity"
+      },
+      "resources": {
+        "metals": "Metals t Stock 482,000 t Demand 0 Supplied 0",
+        "rare_materials": "Rare materials t Stock 41,680 t Demand 0 Supplied 0",
+        "parts": "Parts t Stock 56,800 t Demand 0 Supplied 0",
+        "fuel": "Oil / Gas t Stock 180,120 t Demand 0 Supplied 0",
+        "electricity": "Electricity MWh Stock 0 MWh Demand 0 Supplied 0 Discarded 1,250"
+      },
+      "text": "Ledger ✕ Engine-computed · read only Constrained ledger Unit Dollars Ticks 4 Last tick 2016-04-30 Carry (days) 0 YOUR COUNTRY Emutopia TREASURY 255,086,985,056.03 Dollars Revenue 49,091,158,882.38 Dollars Spending 207,625,000 Dollars of 207,625,000 Dollars planned TOP BOTTLENECKS 0 No bottlenecks are recorded. WORKFORCE & PAYROLL GDP (monthly) 175,325,567,437.06 Dollars Tax revenue 49,091,158,882.38 Dollars Payroll 207,625,000 Dollars Interest 0 Dollars Office workers 27,866,315.35 Cost-centre workers 60,000 Unemployed 0 Factory capacity 22 IC/day Factory allocated 10 IC/day Factory used 10 IC/day Factory workers 500 WELFARE Coverage 100% Covered people 28,000,000 / 27,968,204.83 Housing capacity 28,500,000 Growth rate 0.15% Population 27,926,315.35 → 27,968,204.83 PRODUCTION LINES 0 No production lines are set for this economy. EQUIPMENT STOCK 4 MBT (Western) Battalion 2 1 battalion Light Infantry Battalion (motorized) 3 1 battalion Cruise Missile Gen 2 18 1 missile 155 mm Artillery Shell 12,000 1 round STOCKS & DEMAND Metals t Stock 482,000 t Demand 0 Supplied 0 Rare materials t Stock 41,680 t Demand 0 Supplied 0 Parts t Stock 56,800 t Demand 0 Supplied 0 Oil / Gas t Stock 180,12",
+      "overflowX": false
+    },
+    "sitesAfterRigs": {
+      "view": "ledger",
+      "sites": {
+        "emu-office-qld": "Cassowary Office District Office / City Active EMU-QLD Owner Emutopia Capacity used 120 / 120 Output 0 units Inputs used 1,200 MWh Electricity",
+        "emu-welfare-tas": "Tasmanian Welfare Welfare / Services Active EMU-TAS Owner Emutopia Capacity used 8 / 8 Output 0 units Inputs used 240 MWh Electricity"
+      },
+      "resources": {
+        "metals": "Metals t Stock 482,000 t Demand 0 Supplied 0",
+        "rare_materials": "Rare materials t Stock 41,680 t Demand 0 Supplied 0",
+        "parts": "Parts t Stock 56,800 t Demand 0 Supplied 0",
+        "fuel": "Oil / Gas t Stock 180,120 t Demand 0 Supplied 0",
+        "electricity": "Electricity MWh Stock 0 MWh Demand 0 Supplied 0 Discarded 1,250"
+      },
+      "text": "Ledger ✕ Engine-computed · read only Constrained ledger Unit Dollars Ticks 4 Last tick 2016-04-30 Carry (days) 0 YOUR COUNTRY Emutopia TREASURY 255,086,985,056.03 Dollars Revenue 49,091,158,882.38 Dollars Spending 207,625,000 Dollars of 207,625,000 Dollars planned TOP BOTTLENECKS 0 No bottlenecks are recorded. WORKFORCE & PAYROLL GDP (monthly) 175,325,567,437.06 Dollars Tax revenue 49,091,158,882.38 Dollars Payroll 207,625,000 Dollars Interest 0 Dollars Office workers 27,866,315.35 Cost-centre workers 60,000 Unemployed 0 Factory capacity 22 IC/day Factory allocated 10 IC/day Factory used 10 IC/day Factory workers 500 WELFARE Coverage 100% Covered people 28,000,000 / 27,968,204.83 Housing capacity 28,500,000 Growth rate 0.15% Population 27,926,315.35 → 27,968,204.83 PRODUCTION LINES 0 No production lines are set for this economy. EQUIPMENT STOCK 4 MBT (Western) Battalion 2 1 battalion Light Infantry Battalion (motorized) 3 1 battalion Cruise Missile Gen 2 18 1 missile 155 mm Artillery Shell 12,000 1 round STOCKS & DEMAND Metals t Stock 482,000 t Demand 0 Supplied 0 Rare materials t Stock 41,680 t Demand 0 Supplied 0 Parts t Stock 56,800 t Demand 0 Supplied 0 Oil / Gas t Stock 180,12",
+      "overflowX": false
+    },
+    "afterDemolition": {
+      "view": "ledger",
+      "sites": {
+        "emu-welfare-tas": null,
+        "emu-office-tas": "Tasmanian Office District Office / City Active EMU-TAS Owner Emutopia Capacity used 40 / 40 Output 0 units Inputs used 400 MWh Electricity"
+      },
+      "resources": {
+        "metals": "Metals t Stock 507,000 t Demand 0 Supplied 0",
+        "rare_materials": "Rare materials t Stock 42,180 t Demand 0 Supplied 0",
+        "parts": "Parts t Stock 56,800 t Demand 0 Supplied 0",
+        "fuel": "Oil / Gas t Stock 212,900 t Demand 0 Supplied 0",
+        "electricity": "Electricity MWh Stock 0 MWh Demand 0 Supplied 0 Discarded 1,700"
+      },
+      "text": "Ledger ✕ Engine-computed · read only Constrained ledger Unit Dollars Ticks 5 Last tick 2016-05-30 Carry (days) 0 YOUR COUNTRY Emutopia TREASURY 304,066,769,185.07 Dollars Revenue 49,172,529,337.37 Dollars Spending 192,745,208.33 Dollars of 192,745,208.33 Dollars planned TOP BOTTLENECKS 0 No bottlenecks are recorded. WORKFORCE & PAYROLL GDP (monthly) 175,616,176,204.88 Dollars Tax revenue 49,172,529,337.37 Dollars Payroll 192,745,208.33 Dollars Interest 0 Dollars Office workers 27,912,504.83 Cost-centre workers 55,700 Unemployed 0 Factory capacity 22 IC/day Factory allocated 0 IC/day Factory used 0 IC/day Factory workers 0 WELFARE Coverage 93% Covered people 26,000,000 / 28,008,188.93 Housing capacity 28,500,000 Growth rate 0.143% Population 27,968,204.83 → 28,008,188.93 PRODUCTION LINES 0 No production lines are set for this economy. EQUIPMENT STOCK 4 MBT (Western) Battalion 2 1 battalion Light Infantry Battalion (motorized) 3 1 battalion Cruise Missile Gen 2 18 1 missile 155 mm Artillery Shell 12,000 1 round STOCKS & DEMAND Metals t Stock 507,000 t Demand 0 Supplied 0 Rare materials t Stock 42,180 t Demand 0 Supplied 0 Parts t Stock 56,800 t Demand 0 Supplied 0 Oil / Gas t Stock 2",
+      "overflowX": false
+    },
+    "occupied": {
+      "view": "ledger",
+      "sites": {
+        "emu-office-qld": null,
+        "emu-welfare-qld": "Cassowary Welfare Welfare / Services Occupied EMU-QLD Owner Emutopia Capacity used 0 / 24 Occupied by Kiwiland — idle Output 0 units Inputs used 0 MWh Electricity",
+        "emu-power-qld": null,
+        "emu-factory-qld": "Cassowary Shipyard & Works Factory Occupied EMU-QLD Owner Emutopia Capacity used 0 / 10 Occupied by Kiwiland — idle Output 0 units Inputs used 0 MWh Electricity"
+      },
+      "resources": {
+        "metals": "Metals t Stock 527,000 t Demand 0 Supplied 0",
+        "rare_materials": "Rare materials t Stock 42,680 t Demand 0 Supplied 0",
+        "parts": "Parts t Stock 56,800 t Demand 0 Supplied 0",
+        "fuel": "Oil / Gas t Stock 236,720 t Demand 0 Supplied 0",
+        "electricity": "Electricity MWh Stock 0 MWh Demand 0 Supplied 0 Discarded 1,710"
+      },
+      "text": "Ledger ✕ Engine-computed · read only Constrained ledger Unit Dollars Ticks 6 Last tick 2016-06-29 Carry (days) 0 YOUR COUNTRY Emutopia TREASURY 343,555,471,268.4 Dollars Revenue 39,637,500,000 Dollars Spending 148,797,916.67 Dollars of 148,797,916.67 Dollars planned TOP BOTTLENECKS 0 No bottlenecks are recorded. WORKFORCE & PAYROLL GDP (monthly) 141,562,500,000 Dollars Tax revenue 39,637,500,000 Dollars Payroll 148,797,916.67 Dollars Interest 0 Dollars Office workers 22,500,000 Cost-centre workers 43,000 Unemployed 5,465,188.93 Factory capacity 12 IC/day Factory allocated 0 IC/day Factory used 0 IC/day Factory workers 0 WELFARE Coverage 71% Covered people 20,000,000 / 28,008,188.93 Housing capacity 22,500,000 Growth rate 0.121% Population 28,008,188.93 → 28,008,188.93 PRODUCTION LINES 0 No production lines are set for this economy. EQUIPMENT STOCK 4 MBT (Western) Battalion 2 1 battalion Light Infantry Battalion (motorized) 3 1 battalion Cruise Missile Gen 2 18 1 missile 155 mm Artillery Shell 12,000 1 round STOCKS & DEMAND Metals t Stock 527,000 t Demand 0 Supplied 0 Rare materials t Stock 42,680 t Demand 0 Supplied 0 Parts t Stock 56,800 t Demand 0 Supplied 0 Oil / Gas t Stock 236",
+      "overflowX": false
+    },
+    "afterCaptureEmutopia": {
+      "view": "ledger",
+      "sites": {
+        "emu-office-qld": null,
+        "emu-welfare-qld": null,
+        "emu-power-qld": null,
+        "emu-factory-qld": null
+      },
+      "resources": {
+        "metals": "Metals t Stock 547,000 t Demand 0 Supplied 0",
+        "rare_materials": "Rare materials t Stock 43,180 t Demand 0 Supplied 0",
+        "parts": "Parts t Stock 56,800 t Demand 0 Supplied 0",
+        "fuel": "Oil / Gas t Stock 260,540 t Demand 0 Supplied 0",
+        "electricity": "Electricity MWh Stock 0 MWh Demand 0 Supplied 0 Discarded 1,710"
+      },
+      "text": "Ledger ✕ Engine-computed · read only Constrained ledger Unit Dollars Ticks 7 Last tick 2016-07-29 Carry (days) 0 YOUR COUNTRY Emutopia TREASURY 383,044,173,351.73 Dollars Revenue 39,637,500,000 Dollars Spending 148,797,916.67 Dollars of 148,797,916.67 Dollars planned TOP BOTTLENECKS 0 No bottlenecks are recorded. WORKFORCE & PAYROLL GDP (monthly) 141,562,500,000 Dollars Tax revenue 39,637,500,000 Dollars Payroll 148,797,916.67 Dollars Interest 0 Dollars Office workers 22,500,000 Cost-centre workers 43,000 Unemployed 5,465,188.93 Factory capacity 12 IC/day Factory allocated 0 IC/day Factory used 0 IC/day Factory workers 0 WELFARE Coverage 71% Covered people 20,000,000 / 28,008,188.93 Housing capacity 22,500,000 Growth rate 0.121% Population 28,008,188.93 → 28,008,188.93 PRODUCTION LINES 0 No production lines are set for this economy. EQUIPMENT STOCK 4 MBT (Western) Battalion 2 1 battalion Light Infantry Battalion (motorized) 3 1 battalion Cruise Missile Gen 2 18 1 missile 155 mm Artillery Shell 12,000 1 round STOCKS & DEMAND Metals t Stock 547,000 t Demand 0 Supplied 0 Rare materials t Stock 43,180 t Demand 0 Supplied 0 Parts t Stock 56,800 t Demand 0 Supplied 0 Oil / Gas t Stock 26",
+      "overflowX": false
+    },
+    "switchedToKiwiland": true,
+    "afterCaptureKiwiland": {
+      "view": "ledger",
+      "sites": {
+        "emu-office-qld": null,
+        "emu-welfare-qld": "Cassowary Welfare Welfare / Services Active EMU-QLD Owner Kiwiland Capacity used 24 / 24 Output 0 units Inputs used 720 MWh Electricity",
+        "emu-power-qld": null,
+        "emu-factory-qld": null,
+        "emu-metal-qld": "Coral Vale Iron Mine Metal Mine Active EMU-QLD Owner Kiwiland Capacity used 1 / 1 Reserve 265,000 Output 5,000 t Metals Inputs used 50 MWh Electricity",
+        "emu-offshore-rig-qld": "Cassowary Shelf Gas Offshore Oil Rig Active EMU-QLD Owner Kiwiland Capacity used 1 / 1 Reserve 437,000 Output 9,000 t Oil / Gas Inputs used 40 MWh Electricity"
+      },
+      "resources": {
+        "metals": "Metals t Stock 165,000 t Demand 0 Supplied 0",
+        "rare_materials": "Rare materials t Stock 15,500 t Demand 0 Supplied 0",
+        "parts": "Parts t Stock 20,000 t Demand 0 Supplied 0",
+        "fuel": "Oil / Gas t Stock 82,580 t Demand 0 Supplied 0",
+        "electricity": "Electricity MWh Stock 0 MWh Demand 0 Supplied 0 Discarded 270"
+      },
+      "text": "Ledger ✕ Engine-computed · read only Constrained ledger Unit Dollars Ticks 7 Last tick 2016-07-29 Carry (days) 0 FOCUSED POLITY Kiwiland Back to your country TREASURY 62,774,207,512.6 Dollars Revenue 7,308,897,365.02 Dollars Spending 65,087,000 Dollars of 65,087,000 Dollars planned TOP BOTTLENECKS 0 No bottlenecks are recorded. WORKFORCE & PAYROLL GDP (monthly) 26,103,204,875.08 Dollars Tax revenue 7,308,897,365.02 Dollars Payroll 65,087,000 Dollars Interest 0 Dollars Office workers 5,382,104.1 Cost-centre workers 24,400 Unemployed 0 Factory capacity 6 IC/day Factory allocated 0 IC/day Factory used 0 IC/day Factory workers 0 WELFARE Coverage 100% Covered people 11,500,000 / 5,414,613.85 Housing capacity 5,600,000 Growth rate 0.15% Population 5,406,504.1 → 5,414,613.85 PRODUCTION LINES 0 No production lines are set for this economy. EQUIPMENT STOCK 2 Light Infantry Battalion (motorized) 2 1 battalion 155 mm Artillery Shell 4,000 1 round STOCKS & DEMAND Metals t Stock 165,000 t Demand 0 Supplied 0 Rare materials t Stock 15,500 t Demand 0 Supplied 0 Parts t Stock 20,000 t Demand 0 Supplied 0 Oil / Gas t Stock 82,580 t Demand 0 Supplied 0 Electricity MWh Stock 0 MWh Demand 0 Supplied 0",
+      "overflowX": false
+    }
+  },
+  "construction": {
+    "before": {
+      "view": "construction",
+      "pool": {
+        "capacity": "TOTAL IC/DAY 22 IC/day",
+        "production": "PRODUCTION LINES 0 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 22 IC/day",
+        "workers": "FACTORY WORKERS 0",
+        "used": "USED LAST TICK 0 IC/day"
+      },
+      "projects": [],
+      "pending": [],
+      "feedback": "",
+      "overflowX": false
+    },
+    "offshoreRegions": [
+      {
+        "value": "EMU-NSW",
+        "label": "New South Wales (EMU-NSW)"
+      },
+      {
+        "value": "EMU-NT",
+        "label": "Northern Territory (EMU-NT)"
+      },
+      {
+        "value": "EMU-QLD",
+        "label": "Queensland (EMU-QLD)"
+      },
+      {
+        "value": "EMU-SA",
+        "label": "South Australia (EMU-SA)"
+      },
+      {
+        "value": "EMU-TAS",
+        "label": "Tasmania (EMU-TAS)"
+      },
+      {
+        "value": "EMU-VIC",
+        "label": "Victoria (EMU-VIC)"
+      },
+      {
+        "value": "EMU-WA",
+        "label": "Western Australia (EMU-WA)"
+      }
+    ],
+    "offshoreForm": {
+      "text": "Site type Office / City — Office role Welfare / Services — Welfare role Factory — Factory role Power Plant — Processing role Metal Mine — Resource role Rare-materials Mine — Resource role Onshore Oil Rig — Resource role Offshore Oil Rig — Resource role Resource sites produce a resource and follow the land they sit on; the reserve comes with the site. Capacity Units of capacity for this project. Each costs 700 IC-days to build. Region New South Wales (EMU-NSW) Northern Territory (EMU-NT) Queensland (EMU-QLD) South Australia (EMU-SA) Tasmania (EMU-TAS) Victoria (EMU-VIC) Western Australia (EMU-WA) Offshore oil rigs need a coastal region. Label (optional) IC/day to allocate Fits within the spare factory IC/day. WHAT THIS PROJECT COSTS IC-days to build 700 IC-days Materials needed: 12,000 t Metals, 220 t Rare materials, 2,000 t Parts Reserve when built: 500,000 (500,000 per unit of capacity). Resource sites follow the land they sit on; buildings stay with the country that built them. ESTIMATED TIME About 4 ticks (4 months) at 10 effective IC/day and about 500 workers. Materials needed are shown above. A rough estimate only: materials, power or factory capacity can pause or slow the work. Start construction Nothing is spent or started until the next tick. The order appears under Queue",
+      "submitDisabled": false,
+      "region": "EMU-VIC",
+      "type": "offshore_rig"
+    },
+    "afterOffshore": {
+      "view": "construction",
+      "pool": {
+        "capacity": "TOTAL IC/DAY 22 IC/day",
+        "production": "PRODUCTION LINES 0 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 22 IC/day",
+        "workers": "FACTORY WORKERS 0",
+        "used": "USED LAST TICK 0 IC/day"
+      },
+      "projects": [],
+      "pending": [
+        {
+          "index": "0",
+          "type": "orderConstruction",
+          "text": "Start Offshore Oil Rig as “Bass Strait Offshore Rig” @ Victoria (capacity 1, 10 IC/day) Withdraw"
+        }
+      ],
+      "feedback": "Order queued. It takes effect on the next tick. Start Offshore Oil Rig as “Bass Strait Offshore Rig” @ Victoria (capacity 1, 10 IC/day)",
+      "overflowX": false
+    },
+    "onshoreForm": {
+      "text": "Site type Office / City — Office role Welfare / Services — Welfare role Factory — Factory role Power Plant — Processing role Metal Mine — Resource role Rare-materials Mine — Resource role Onshore Oil Rig — Resource role Offshore Oil Rig — Resource role Resource sites produce a resource and follow the land they sit on; the reserve comes with the site. Capacity Units of capacity for this project. Each costs 400 IC-days to build. Region New South Wales (EMU-NSW) Northern Territory (EMU-NT) Queensland (EMU-QLD) South Australia (EMU-SA) Tasmania (EMU-TAS) Victoria (EMU-VIC) Western Australia (EMU-WA) Label (optional) IC/day to allocate Fits within the spare factory IC/day. WHAT THIS PROJECT COSTS IC-days to build 400 IC-days Materials needed: 6,000 t Metals, 100 t Rare materials, 1,200 t Parts Reserve when built: 250,000 (250,000 per unit of capacity). Resource sites follow the land they sit on; buildings stay with the country that built them. ESTIMATED TIME About 3 ticks (3 months) at 10 effective IC/day and about 500 workers. Materials needed are shown above. A rough estimate only: mate",
+      "submitDisabled": false
+    },
+    "rigsQueued": {
+      "view": "construction",
+      "pool": {
+        "capacity": "TOTAL IC/DAY 22 IC/day",
+        "production": "PRODUCTION LINES 0 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 22 IC/day",
+        "workers": "FACTORY WORKERS 0",
+        "used": "USED LAST TICK 0 IC/day"
+      },
+      "projects": [],
+      "pending": [
+        {
+          "index": "0",
+          "type": "orderConstruction",
+          "text": "Start Offshore Oil Rig as “Bass Strait Offshore Rig” @ Victoria (capacity 1, 10 IC/day) Withdraw"
+        },
+        {
+          "index": "1",
+          "type": "orderConstruction",
+          "text": "Start Onshore Oil Rig as “Pilbara Onshore Rig” @ Western Australia (capacity 1, 10 IC/day) Withdraw"
+        }
+      ],
+      "feedback": "Order queued. It takes effect on the next tick. Start Onshore Oil Rig as “Pilbara Onshore Rig” @ Western Australia (capacity 1, 10 IC/day)",
+      "overflowX": false
+    },
+    "occupied": {
+      "text": "2 owned sites are under enemy occupation and cannot be worked. Existing site Bass Strait Offshore Rig — Offshore Oil Rig · capacity 1 · Victoria Coral Vale Office District — Office / City · capacity 130 · New South Wales Coral Vale Power — Power Plant · capacity 2 · New South Wales Coral Vale Welfare — Welfare / Services · capacity 26 · New South Wales Coral Vale Works — Factory · capacity 6 · New South Wales Ember Rare-earth Mine — Rare-materials Mine · capacity 1 · Northern Territory Pilbara Iron Mine — Metal Mine · capacity 2 · Western Australia Pilbara Onshore Oil — Onshore Oil Rig · capacity 1 · Western Australia Pilbara Onshore Rig — On",
+      "optionCount": 27,
+      "qldOptions": [],
+      "occupiedQldExcluded": true,
+      "hasOccupiedNote": true
+    }
+  },
+  "industry": {
+    "occupied": {
+      "view": "industry",
+      "pool": {
+        "capacity": "TOTAL IC/DAY 12 IC/day",
+        "production": "PRODUCTION LINES 0 IC/day",
+        "construction": "CONSTRUCTION 0 IC/day",
+        "spare": "SPARE IC/DAY 12 IC/day",
+        "workers": "FACTORY WORKERS 0",
+        "used": "USED LAST TICK 0 IC/day"
+      },
+      "text": "Industry ✕ Engine-computed · orders apply next tick Constrained ledger Country Emutopia Unit Dollars Ticks 6 Last tick 2016-06-29 YOUR COUNTRY Emutopia FACTORY POOL Shared with construction TOTAL IC/DAY 12 IC/day PRODUCTION LINES 0 IC/day CONSTRUCTION 0 IC/day SPARE IC/DAY 12 IC/day FACTORY WORKERS 0 USED LAST TICK 0 IC/day Production lines and construction projects draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally. 1 owned factory site is under enemy occupation and adds nothing to the factory pool. PRODUCTION LINES 0 No production lines are running. Start one below. START A PRODUCTION LINE Costs and time shown before you order Search products Product Choose a product Heavy (tank) Brigade — 1 brigade (3 tank + 1 arty + logistics) Medium (IFV) Brigade — 1 brigade (3 IFV + 1 arty + logistics) Light (motorized) Brigade — 1"
+    },
+    "occupiedNote": ""
+  },
+  "phone": {
+    "offshoreForm": {
+      "innerWidth": 390,
+      "x": 0,
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "horizontalOverflow": false,
+      "bodyOverflow": false
+    }
+  },
+  "notice": {
+    "titleSeen": true,
+    "excerpt": "Open Historia Games Scenarios Community Settings Games Refresh Import Game ▶ Continue Playing Pick up exactly where you left off. CURRENT GAME Emutopia vs Kiwiland Emutopia vs Kiwiland Session COUNTRY Emutopia DATE Jul 29, 2016 ROUND 8 Five years. Two rivals. One contested archipelago. Emutopia fields a $2,099B economy and a $167B military against Kiwiland's $312B economy and $31B military, while a Cassowary insurgency simmers in the Northern Territory. Run your factories, set your tax rate, build and expand sites, and see who can out-produce the other over Kaguland. Actions 0 Events 7 Current All Games One library for every campaign. Search, sort or show archived saves without duplicating them into another shelf. Active All Archived Recently played Most turns Most played Name CURRENT GAME Emutopia vs Kiwiland Emutopia vs Kiwiland Session COUNTRY Emutopia DATE Jul 29, 2016 ROUND 8 Five y"
+  },
+  "aiRequestsSeen": 0
+}

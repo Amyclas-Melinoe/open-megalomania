@@ -1,9 +1,10 @@
 /*! Open Megalomania — fork economy: modern industrial scenario preset builder, 2026-12-30. AGPL-3.0-or-later; see LICENSE. */
 // Builds the "Modern Industrial State" scenario preset from MapFacts and
-// caller options: five resources (metals, rare_materials, parts, fuel and the
-// non-storable electricity flow), seven token types (office, welfare, factory,
-// power, metal_mine, rare_mine, oilfield), map-bound site instances, the
-// equipment catalogue and the `modern` block the modern tick reads.
+// caller options: five resources (metals, rare_materials, parts, fuel — shown
+// as "Oil / Gas" — and the non-storable electricity flow), eight token types
+// (office, welfare, factory, power, metal_mine, rare_mine, onshore_rig,
+// offshore_rig), map-bound site instances, the equipment catalogue and the
+// `modern` block the modern tick reads.
 //
 // Everything here is pure data: no DOM, no fetch, no file reads, no clock.
 // The preset is authored in the normalized definition shape, so it can be
@@ -102,13 +103,14 @@ export const MODERN_DEFAULTS = Object.freeze({
   welfareCoveragePerToken: 250000,
   baseGrowthRate: 0.0005,
   welfareGrowthBonus: 0.001,
+  captureDestructionChance: 0.25,
 });
 
 export const MODERN_RESOURCES = Object.freeze([
   Object.freeze({ id: "metals", label: "Metals", unit: "t", category: "materials", storable: true }),
   Object.freeze({ id: "rare_materials", label: "Rare materials", unit: "t", category: "materials", storable: true }),
   Object.freeze({ id: "parts", label: "Parts", unit: "t", category: "components", storable: true }),
-  Object.freeze({ id: "fuel", label: "Fuel", unit: "t", category: "energy", storable: true }),
+  Object.freeze({ id: "fuel", label: "Oil / Gas", unit: "t", category: "energy", storable: true }),
   Object.freeze({ id: "electricity", label: "Electricity", unit: "MWh", category: "energy", storable: false }),
 ]);
 
@@ -125,6 +127,7 @@ const frozenConstruction = (spec) => Object.freeze({
 
 const tokenType = (spec) => Object.freeze({
   ...spec,
+  coastalOnly: spec.coastalOnly === true,
   inputs: frozenInputs(spec.inputs ?? []),
   ...(spec.construction ? { construction: frozenConstruction(spec.construction) } : {}),
   variables: Object.freeze([]),
@@ -138,11 +141,14 @@ const tokenType = (spec) => Object.freeze({
 // recipe (IC-days + materials per capacity, optional reserve per capacity on
 // sources); modern play builds sites through it. `buildCost`/`buildTicks` stay
 // interim money/time fields for the legacy build/expand/retool commands only.
-// `priority` drives the workforce/execution order: power first, then fuel,
-// metals, rare materials, welfare, offices, factories. Office priority is a
-// preset choice (the contract pins the other six); offices draw only residual
-// workforce. Every token role's `inputs` are generic consumption per capacity
-// per tick; offices now draw electricity alongside welfare, factories and mines.
+// `priority` drives the workforce/execution order: power first, then fuel
+// (offshore rigs before onshore rigs), metals, rare materials, welfare,
+// offices, factories. Office priority is a preset choice (the contract pins
+// the others); offices draw only residual workforce. Every token role's
+// `inputs` are generic consumption per capacity per tick; offices draw
+// electricity alongside welfare, factories and mines. `coastalOnly` marks a
+// type buildable only in coastal regions (normalized to a boolean, false by
+// default; onshore rigs build anywhere, offshore rigs need a coast).
 export const MODERN_TOKEN_TYPES = Object.freeze([
   tokenType({
     id: "office",
@@ -249,20 +255,39 @@ export const MODERN_TOKEN_TYPES = Object.freeze([
     markerKind: "mine",
   }),
   tokenType({
-    id: "oilfield",
-    label: "Oil / Gas Field",
+    id: "onshore_rig",
+    label: "Onshore Oil Rig",
     role: "source",
     output: "fuel",
     outputPerCapacity: 5000,
     inputs: [["electricity", 30]],
     laborPerCapacity: 150,
     priority: 82,
-    buildCost: 300_000_000,
-    buildTicks: 6,
+    buildCost: 200_000_000,
+    buildTicks: 5,
     construction: {
-      icDaysPerCapacity: 500,
-      inputs: [["metals", 8000], ["rare_materials", 150], ["parts", 1500]],
-      reservePerCapacity: 300000,
+      icDaysPerCapacity: 400,
+      inputs: [["metals", 6000], ["rare_materials", 100], ["parts", 1200]],
+      reservePerCapacity: 250000,
+    },
+    markerKind: "oil field",
+  }),
+  tokenType({
+    id: "offshore_rig",
+    label: "Offshore Oil Rig",
+    role: "source",
+    output: "fuel",
+    outputPerCapacity: 9000,
+    inputs: [["electricity", 40]],
+    laborPerCapacity: 200,
+    priority: 83,
+    coastalOnly: true,
+    buildCost: 400_000_000,
+    buildTicks: 8,
+    construction: {
+      icDaysPerCapacity: 700,
+      inputs: [["metals", 12000], ["rare_materials", 220], ["parts", 2000]],
+      reservePerCapacity: 500000,
     },
     markerKind: "oil field",
   }),
@@ -284,6 +309,7 @@ const MODERN_NUMERIC_FIELDS = Object.freeze({
   welfareCoveragePerToken: Object.freeze({ positive: false, max: LIMITS.maxAmount }),
   baseGrowthRate: Object.freeze({ positive: false, max: 10 }),
   welfareGrowthBonus: Object.freeze({ positive: false, max: 10 }),
+  captureDestructionChance: Object.freeze({ positive: false, max: 1 }),
 });
 
 const MODERN_KEYS = new Set([

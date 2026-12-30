@@ -215,6 +215,9 @@ const projectModernBuildable = (context) => context.buildable.map((type) => {
     id,
     label: cleanText(type.label) || id,
     role,
+    // Build-site restriction (§2): coastalOnly types build only in coastal
+    // regions; the picker filters regions with this flag.
+    coastalOnly: type.coastalOnly === true,
     markerKind: cleanText(type.markerKind),
     icDaysPerCapacity: nonNegative(construction.icDaysPerCapacity),
     ...(hasReserve ? { reservePerCapacity: nonNegative(rawReserve) } : {}),
@@ -234,8 +237,15 @@ const projectModernDefinition = (context) => {
     const polity = cleanText(rawPolity);
     if (polity) gdpPerPersonByPolity[polity] = nonNegative(gdpSource[rawPolity]);
   }
+  // War rules (§3): probability that a building is destroyed when a new
+  // occupier or sovereignty capture rolls; normalized default is 0.25.
+  const rawChance = modern?.captureDestructionChance;
+  const captureDestructionChance = rawChance === undefined || rawChance === null || rawChance === ""
+    ? 0.25
+    : (Number.isFinite(Number(rawChance)) ? ratioNumber(rawChance) : 0.25);
   return {
     ...rates,
+    captureDestructionChance,
     gdpPerPersonByPolity,
     equipmentCount: context.equipment.length,
     equipment: context.equipment.map((entry) => ({
@@ -346,7 +356,7 @@ const projectModernStockpile = ({ context, polityName }) => {
 // Construction projects for one polity, joined with their token type's label,
 // role and construction recipe. State is untrusted: missing recipes, labels or
 // last-tick records fall back to safe zeros/empty lists.
-const projectModernConstructions = ({ context, polityName }) => {
+const projectModernConstructions = ({ context, polityName, tokens = {} }) => {
   const rawConstructions = context.modernState?.constructions;
   const entries = [];
   if (Array.isArray(rawConstructions)) {
@@ -369,6 +379,11 @@ const projectModernConstructions = ({ context, polityName }) => {
     const construction = isRecord(type?.construction) ? type.construction : null;
     const role = cleanText(type?.role) || "transform";
     const tokenTypeLabel = cleanText(type?.label) || tokenType || "Unknown";
+    const targetToken = kind === "build" ? null : (isRecord(tokens?.[tokenId]) ? tokens[tokenId] : null);
+    // War rules (§3.2): a project is occupied/paused when its expand/retool
+    // target is under occupation, or when the tick marked a build project as
+    // paused because its region is not controlled by the project polity.
+    const occupied = project.occupied === true || cleanText(targetToken?.occupiedBy) !== "";
     const capacity = nonNegative(project.capacity);
     const icDaysPerCapacity = nonNegative(construction?.icDaysPerCapacity);
     const targetICDays = roundTo(icDaysPerCapacity * capacity, 6);
@@ -404,6 +419,7 @@ const projectModernConstructions = ({ context, polityName }) => {
       progressRatio: targetICDays > 0 ? ratioNumber(progressICDays / targetICDays) : 0,
       efficiency: ratioNumber(project.efficiency),
       status,
+      occupied,
       last: {
         workICDays: nonNegative(lastRaw.workICDays),
         inputs: modernInputRows(context, lastRaw.inputs),
@@ -437,7 +453,7 @@ const projectModernPolity = ({ context, polityName, tokens = {} }) => {
   const welfare = isRecord(rawPolity.welfare) ? rawPolity.welfare : {};
   const factory = isRecord(rawPolity.factory) ? rawPolity.factory : {};
   const lines = projectModernLines({ context, polityName });
-  const constructions = projectModernConstructions({ context, polityName });
+  const constructions = projectModernConstructions({ context, polityName, tokens });
   const pendingOrders = projectModernPendingOrders({ context, polityName });
   // The engine's last-tick row lags the live pool in two places a player sees
   // immediately: it is all zeros before the first tick, and it still carries
@@ -445,20 +461,29 @@ const projectModernPolity = ({ context, polityName, tokens = {} }) => {
   // tokens are authoritative for the pool the next tick will allocate, so take
   // total capacity from them and fall back to the row for partial fixtures or
   // saves without token states.
+  let hasOwnedFactoryToken = false;
   const liveFactoryCapacityIC = roundTo(
     Object.values(isRecord(tokens) ? tokens : {}).reduce((sum, tokenState) => {
       if (!isRecord(tokenState) || cleanText(tokenState.owner) !== polityName) return sum;
-      if (tokenState.construction && tokenState.construction.kind !== "expand") return sum;
       const type = context.tokenTypesById.get(cleanText(tokenState.type));
       if (cleanText(type?.role) !== "factory") return sum;
+      hasOwnedFactoryToken = true;
+      if (tokenState.construction && tokenState.construction.kind !== "expand") return sum;
+      // Occupied factories are idle and contribute no live IC/day.
+      if (cleanText(tokenState.occupiedBy)) return sum;
       return sum + nonNegative(tokenState.capacity);
     }, 0),
     6,
   );
-  const capacityIC = liveFactoryCapacityIC > 0 ? liveFactoryCapacityIC : nonNegative(factory.capacityIC);
+  // A polity with factory tokens takes the pool capacity from them even when
+  // every factory is occupied or under construction (so it reads 0, not a
+  // stale last-tick row); only token-less fixtures/saves fall back to the row.
+  const capacityIC = hasOwnedFactoryToken ? liveFactoryCapacityIC : nonNegative(factory.capacityIC);
   const allocatedIC = nonNegative(factory.allocatedIC);
   const productionAllocatedIC = roundTo(lines.reduce((sum, line) => sum + line.icAllocated, 0), 6);
-  const constructionAllocatedIC = roundTo(constructions.reduce((sum, project) => sum + project.icAllocated, 0), 6);
+  // An occupied target pauses its project: the engine requests no factory IC
+  // for it, so it must not reserve pool capacity in the projected spare figure.
+  const constructionAllocatedIC = roundTo(constructions.reduce((sum, project) => sum + (project.occupied ? 0 : project.icAllocated), 0), 6);
   return {
     officeWorkers: nonNegative(rawPolity.officeWorkers),
     costCentreWorkers: nonNegative(rawPolity.costCentreWorkers),
@@ -618,6 +643,8 @@ export const projectLedger = ({ definition: definitionInput = null, state = null
       const outputResource = type?.output ?? "";
       const outputMeta = definition.resources.find((resource) => resource.id === outputResource);
       const building = tokenState.construction ?? null;
+      const occupiedBy = cleanText(tokenState.occupiedBy);
+      const occupied = occupiedBy !== "";
       const construction = building ? {
         kind: building.kind,
         ticksRemaining: building.ticksRemaining ?? 0,
@@ -661,7 +688,11 @@ export const projectLedger = ({ definition: definitionInput = null, state = null
         })).filter((entry) => entry.amount > 0),
         lostToReserve: row.lostToReserve ?? 0,
         reserve: tokenState.reserve ?? null,
-        status: construction ? (construction.kind === "build" ? "under_construction" : construction.kind === "retool" ? "retooling" : "expanding") : "active",
+        // War rules (§3.2): an occupied building is idle and reports the
+        // foreign controller holding its region.
+        status: occupied ? "occupied" : construction ? (construction.kind === "build" ? "under_construction" : construction.kind === "retool" ? "retooling" : "expanding") : "active",
+        occupied,
+        occupiedBy,
         construction,
         variablesList: (type?.variables ?? []).map((variable) => ({
           id: variable.id,
@@ -781,6 +812,12 @@ export const buildLedgerBrief = ({
     out.push(`  Modern economy: ${economy.join(", ")}; workforce office ${fmt(modern.officeWorkers, 0)}, cost-centre ${fmt(modern.costCentreWorkers, 0)}, unemployed ${fmt(modern.unemployed, 0)}; factory IC ${fmt(factory.usedIC)}/${fmt(factory.capacityIC)} used (${fmt(factory.allocatedIC)} allocated), ${fmt(factory.workers, 0)} workers.`);
     const welfare = modern.welfare;
     out.push(`  Welfare: coverage ${percent(welfare.coverage)} (${fmt(welfare.coveredPeople, 0)} covered), housing ${fmt(welfare.housingCapacity, 0)}, growth ${fmt(welfare.growthRate * 100, 2)}%/mo, population ${fmt(welfare.populationBefore, 0)} → ${fmt(welfare.populationAfter, 0)}.`);
+    const occupiedTokens = Array.isArray(polity.tokens) ? polity.tokens.filter((token) => token.occupied === true) : [];
+    if (occupiedTokens.length) {
+      const shown = occupiedTokens.slice(0, MODERN_BRIEF_LINE_LIMIT).map((token) => `${token.label} (held by ${token.occupiedBy || "an occupier"})`);
+      const more = occupiedTokens.length > shown.length ? ` (+${occupiedTokens.length - shown.length} more)` : "";
+      out.push(`  Occupied sites: ${occupiedTokens.length} under foreign occupation, idle — ${shown.join("; ")}${more}.`);
+    }
     if (!modern.lines.length) {
       out.push("  Production lines: none.");
     } else {

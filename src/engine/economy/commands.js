@@ -10,7 +10,7 @@ import { createModernConstruction, createModernLine, emptyLineLast, seedTokenVar
 
 export const LEDGER_COMMAND_TYPES = Object.freeze([
   "setPolicy", "buildToken", "expandToken", "retoolToken", "setLine", "cancelLine",
-  "orderConstruction", "orderExpansion", "orderRetool", "setConstructionAllocation", "cancelConstruction",
+  "orderConstruction", "orderExpansion", "orderRetool", "orderDemolition", "setConstructionAllocation", "cancelConstruction",
 ]);
 
 const reject = (index, command, reason) => {
@@ -38,6 +38,10 @@ export const validateLedgerCommands = (commandsInput, definition, { state = null
   // Same shadow for construction projects: id -> project snapshot, or null
   // when an earlier command in the batch cancelled the project.
   const batchConstructions = new Map();
+  // Tokens already targeted by an orderDemolition earlier in the same batch, so
+  // a duplicate demolition or a conflicting expand/retool is rejected.
+  const batchDemolitions = new Set();
+  let demolitionReceiptCount = 0;
   const spent = new Map();
   const polityOf = (name) => state?.polities?.[name] ?? null;
   const tokenOwner = (token) => (token?.explicitOwner === true ? token.owner : (mapFacts?.regions?.[token?.region]?.owner || token?.owner || ""));
@@ -160,7 +164,7 @@ export const validateLedgerCommands = (commandsInput, definition, { state = null
       accepted.push({ type, polity, id, product, ic: roundQty(ic) });
       continue;
     }
-    if (type === "orderConstruction" || type === "orderExpansion" || type === "orderRetool" || type === "setConstructionAllocation" || type === "cancelConstruction") {
+    if (type === "orderConstruction" || type === "orderExpansion" || type === "orderRetool" || type === "orderDemolition" || type === "setConstructionAllocation" || type === "cancelConstruction") {
       if (!modern) {
         rejected.push(reject(index, raw, `${type} needs a modern economy definition`));
         continue;
@@ -210,6 +214,60 @@ export const validateLedgerCommands = (commandsInput, definition, { state = null
         accepted.push({ type, polity, id });
         continue;
       }
+      if (type === "orderDemolition") {
+        // Player demolition (war rules §3.3): a one-shot pending order that
+        // removes an owned site at the start of the next tick with no refund.
+        const targetTokenId = cleanText(raw.tokenId);
+        const targetToken = stateTokens[targetTokenId];
+        if (!targetToken) {
+          rejected.push(reject(index, raw, `unknown token "${targetTokenId || "(empty)"}"`));
+          continue;
+        }
+        if (tokenOwner(targetToken) !== polity) {
+          rejected.push(reject(index, raw, `token "${targetTokenId}" is not owned by "${polity}"`));
+          continue;
+        }
+        if (cleanText(targetToken.occupiedBy)) {
+          rejected.push(reject(index, raw, `token "${targetTokenId}" is occupied and cannot be demolished`));
+          continue;
+        }
+        if (targetToken.construction || batchTokens.has(targetTokenId)) {
+          rejected.push(reject(index, raw, `token "${targetTokenId}" already has construction in progress`));
+          continue;
+        }
+        // Not already targeted by an existing or in-batch expand/retool project.
+        let blockingProjectId = "";
+        for (const [projectId, project] of Object.entries(constructions)) {
+          if (batchConstructions.has(projectId)) continue;
+          if (isRecord(project) && cleanText(project.tokenId) === targetTokenId) {
+            blockingProjectId = projectId;
+            break;
+          }
+        }
+        if (!blockingProjectId) {
+          for (const [projectId, project] of batchConstructions.entries()) {
+            if (isRecord(project) && cleanText(project.tokenId) === targetTokenId) {
+              blockingProjectId = projectId;
+              break;
+            }
+          }
+        }
+        if (blockingProjectId) {
+          rejected.push(reject(index, raw, `token "${targetTokenId}" is already targeted by construction "${blockingProjectId}"`));
+          continue;
+        }
+        if (batchDemolitions.has(targetTokenId)) {
+          rejected.push(reject(index, raw, `token "${targetTokenId}" already has a demolition order in this batch`));
+          continue;
+        }
+        batchDemolitions.add(targetTokenId);
+        demolitionReceiptCount += 1;
+        // Receipt-only deterministic id; it is never used as a project id.
+        const suffix = `-${demolitionReceiptCount}`;
+        const receiptId = `demolish-${targetTokenId}`.slice(0, 48 - suffix.length) + suffix;
+        accepted.push({ type, polity, tokenId: targetTokenId, id: receiptId });
+        continue;
+      }
       if (type === "orderExpansion" || type === "orderRetool") {
         const targetTokenId = cleanText(raw.tokenId);
         const targetToken = stateTokens[targetTokenId];
@@ -219,6 +277,14 @@ export const validateLedgerCommands = (commandsInput, definition, { state = null
         }
         if (tokenOwner(targetToken) !== polity) {
           rejected.push(reject(index, raw, `token "${targetTokenId}" is not owned by "${polity}"`));
+          continue;
+        }
+        if (cleanText(targetToken.occupiedBy)) {
+          rejected.push(reject(index, raw, `token "${targetTokenId}" is occupied and cannot be worked`));
+          continue;
+        }
+        if (batchDemolitions.has(targetTokenId)) {
+          rejected.push(reject(index, raw, `token "${targetTokenId}" is already targeted by demolition in this batch`));
           continue;
         }
         if (targetToken.construction || batchTokens.has(targetTokenId)) {
@@ -325,6 +391,12 @@ export const validateLedgerCommands = (commandsInput, definition, { state = null
           const targetLabel = cleanText(targetToken.label).slice(0, LIMITS.labelChars) || recipe.label;
           label = commandLabel || targetLabel;
         }
+        // Coastal rule (§2): retooling to a coastalOnly type requires the
+        // target's region to be coastal.
+        if (type === "orderRetool" && recipe.coastalOnly === true && mapFacts?.regions?.[region]?.coastal !== true) {
+          rejected.push(reject(index, raw, `region "${region}" is not coastal; "${recipe.id}" can only be built in a coastal region`));
+          continue;
+        }
         const ic = Number(raw.ic);
         if (raw.ic === undefined || raw.ic === null || raw.ic === "" || typeof raw.ic === "boolean" || !isFiniteNumber(ic) || ic < 0 || ic > LIMITS.maxAmount) {
           rejected.push(reject(index, raw, "ic must be a non-negative finite number"));
@@ -404,6 +476,12 @@ export const validateLedgerCommands = (commandsInput, definition, { state = null
           rejected.push(reject(index, raw, `region "${region}" is not owned by "${polity}"`));
           continue;
         }
+      }
+      // Coastal rule (§2): a coastalOnly type may only be built in a coastal
+      // region according to MapFacts.
+      if (recipe.coastalOnly === true && mapFacts?.regions?.[region]?.coastal !== true) {
+        rejected.push(reject(index, raw, `region "${region}" is not coastal; "${recipe.id}" can only be built in a coastal region`));
+        continue;
       }
       const capacity = Number(raw.capacity);
       if (raw.capacity === undefined || raw.capacity === null || raw.capacity === "" || typeof raw.capacity === "boolean" || !isFiniteNumber(capacity) || !(capacity > 0) || capacity > LIMITS.maxAmount) {
@@ -584,6 +662,14 @@ export const validateLedgerCommands = (commandsInput, definition, { state = null
         rejected.push(reject(index, raw, `token "${tokenId}" is not owned by "${polity}"`));
         continue;
       }
+      if (cleanText(token.occupiedBy)) {
+        rejected.push(reject(index, raw, `token "${tokenId}" is occupied and cannot be worked`));
+        continue;
+      }
+      if (batchDemolitions.has(tokenId)) {
+        rejected.push(reject(index, raw, `token "${tokenId}" is already targeted by demolition in this batch`));
+        continue;
+      }
       if (token.construction || batchTokens.has(tokenId)) {
         rejected.push(reject(index, raw, `token "${tokenId}" already has construction in progress`));
         continue;
@@ -620,6 +706,14 @@ export const validateLedgerCommands = (commandsInput, definition, { state = null
     }
     if (tokenOwner(token) !== polity) {
       rejected.push(reject(index, raw, `token "${tokenId}" is not owned by "${polity}"`));
+      continue;
+    }
+    if (cleanText(token.occupiedBy)) {
+      rejected.push(reject(index, raw, `token "${tokenId}" is occupied and cannot be worked`));
+      continue;
+    }
+    if (batchDemolitions.has(tokenId)) {
+      rejected.push(reject(index, raw, `token "${tokenId}" is already targeted by demolition in this batch`));
       continue;
     }
     if (token.construction || batchTokens.has(tokenId)) {
@@ -728,6 +822,16 @@ export const applyLedgerCommands = (state, commands, { definition = null } = {})
       const existing = state.modern.lines[command.id];
       if (existing && existing.polity !== command.polity) continue;
       delete state.modern.lines[command.id];
+      continue;
+    }
+    if (command.type === "orderDemolition") {
+      // The token is removed outright; nothing is refunded and no project is
+      // created. Validation already guaranteed ownership/occupation/project
+      // rules for this command.
+      if (!state.tokens || !isRecord(state.tokens)) continue;
+      const tokenId = cleanText(command.tokenId);
+      if (!isRecord(state.tokens[tokenId])) continue;
+      delete state.tokens[tokenId];
       continue;
     }
     if (command.type === "orderConstruction") {

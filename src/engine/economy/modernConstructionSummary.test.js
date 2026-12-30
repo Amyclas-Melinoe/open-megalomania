@@ -296,6 +296,7 @@ const expectedBuildable = () => [
     id: "office",
     label: "Office / City",
     role: "office",
+    coastalOnly: false,
     markerKind: "office district",
     icDaysPerCapacity: 1000,
     inputs: [
@@ -308,6 +309,7 @@ const expectedBuildable = () => [
     id: "welfare",
     label: "Welfare / Services",
     role: "welfare",
+    coastalOnly: false,
     markerKind: "welfare site",
     icDaysPerCapacity: 1000,
     inputs: [
@@ -320,6 +322,7 @@ const expectedBuildable = () => [
     id: "factory",
     label: "Factory",
     role: "factory",
+    coastalOnly: false,
     markerKind: "factory",
     icDaysPerCapacity: 100,
     inputs: [
@@ -332,6 +335,7 @@ const expectedBuildable = () => [
     id: "metal_mine",
     label: "Metal Mine",
     role: "source",
+    coastalOnly: false,
     markerKind: "mine",
     icDaysPerCapacity: 600,
     reservePerCapacity: 300000,
@@ -363,6 +367,7 @@ const expectedAlandConstructions = () => [
     progressRatio: 0.5,
     efficiency: 1,
     status: "paused",
+    occupied: false,
     last: {
       workICDays: 60,
       inputs: [
@@ -393,6 +398,7 @@ const expectedAlandConstructions = () => [
     progressRatio: 0.3,
     efficiency: 0.75,
     status: "active",
+    occupied: false,
     last: {
       workICDays: 90,
       inputs: [
@@ -426,6 +432,7 @@ const expectedBlandConstructions = () => [
     progressRatio: 0.2,
     efficiency: 0.5,
     status: "paused",
+    occupied: false,
     last: { workICDays: 0, inputs: [], workers: 0, payroll: 0 },
   },
 ];
@@ -528,6 +535,7 @@ const expectedExpansionConstructions = () => [
     progressRatio: 0.1,
     efficiency: 0.5,
     status: "active",
+    occupied: false,
     last: {
       workICDays: 30,
       inputs: [
@@ -558,6 +566,7 @@ const expectedExpansionConstructions = () => [
     progressRatio: 0.25,
     efficiency: 0.8,
     status: "active",
+    occupied: false,
     last: {
       workICDays: 120,
       inputs: [
@@ -588,6 +597,7 @@ const expectedExpansionConstructions = () => [
     progressRatio: 0.25,
     efficiency: 1,
     status: "paused",
+    occupied: false,
     last: { workICDays: 0, inputs: [], workers: 0, payroll: 0 },
   },
   {
@@ -609,6 +619,7 @@ const expectedExpansionConstructions = () => [
     progressRatio: 0.5,
     efficiency: 0.75,
     status: "active",
+    occupied: false,
     last: {
       workICDays: 90,
       inputs: [

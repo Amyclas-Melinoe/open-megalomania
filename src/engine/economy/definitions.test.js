@@ -61,6 +61,23 @@ test("optional definition fields get documented defaults", () => {
   assert.deepEqual(minimal.regions, {});
 });
 
+test("token types normalize coastalOnly to a boolean, defaulting to false for old definitions", () => {
+  const rawTokens = (types) => ({ tokens: { types, instances: [] } });
+  const types = [
+    { id: "oilfield", label: "Oil field", role: "source", output: "fuel", outputPerCapacity: 5, inputs: [] },
+    { id: "offshore_rig", label: "Offshore Oil Rig", role: "source", output: "fuel", outputPerCapacity: 9, inputs: [], coastalOnly: true },
+  ];
+  const normalized = normalizeEconomyDefinition(rawWith(rawTokens(types)));
+  assert.equal(normalized.tokens.types[0].coastalOnly, false, "absent coastalOnly normalizes to false");
+  assert.equal(normalized.tokens.types[1].coastalOnly, true, "coastalOnly: true is preserved as a boolean");
+  for (const type of normalized.tokens.types) assert.equal(typeof type.coastalOnly, "boolean", `${type.id}.coastalOnly is boolean`);
+  assert.deepEqual(normalizeEconomyDefinition(normalized), normalized, "coastalOnly is idempotent");
+  assert.deepEqual(normalizeEconomyDefinition(JSON.parse(JSON.stringify(normalized))), normalized, "coastalOnly is JSON-safe");
+
+  rejects(rawWith(rawTokens([{ ...types[1], coastalOnly: "yes" }])), /tokens\.types\[0\]\.coastalOnly must be true or false/);
+  rejects(rawWith(rawTokens([{ ...types[1], coastalOnly: 1 }])), /tokens\.types\[0\]\.coastalOnly must be true or false/);
+});
+
 test("unknown references and malformed structure are load errors, never silent reinterpretations", () => {
   rejects(rawWith({ resources: [] }), /resources must be a non-empty array/);
   rejects(rawWith({ resources: [...rawFixture().resources, { id: "grain" }] }), /duplicate id "grain"/);

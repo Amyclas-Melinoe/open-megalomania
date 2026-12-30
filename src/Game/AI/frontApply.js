@@ -61,6 +61,7 @@ import { applyWarUpdates, eventNarratesHardCombat } from "./nativeWarLedger.js";
 import { filterToRenderedRegions } from "./promptContext.js";
 import { territoryTempoAllowance } from "./worldDirection.js";
 import { fightOffPage, offPageAvailable } from "./frontWorkerClient.js";
+import { removeEconomySiteForMarker, syncEconomySiteMarkers } from "../../runtime/economySiteSync.js";
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -604,6 +605,18 @@ export const withAirStrikes = (world, fronts, { round = 0, date = "", patch = nu
     next.markers = asArray(next.markers).map((marker) => (struck.has(clean(marker?.id)) && clean(marker?.status) !== struck.get(clean(marker.id))
       ? { ...marker, status: struck.get(clean(marker.id)), updatedDate: clean(date) || clean(marker.updatedDate) }
       : marker));
+    // War-economy fork (§3.5): a destroyed structure strike takes the bound
+    // economy site with it; a damaged one only hurts the map marker. Then sync
+    // every bound marker with its token (owner after a capture, destroyed when
+    // the site is gone). Constructions left targeting a removed token fall to
+    // the engine's own lost-target path on the next tick (economySiteSync.js).
+    const marked = new Map(asArray(next.markers).map((marker) => [clean(marker?.id), marker]));
+    for (const [markerId, status] of struck) {
+      if (status !== "destroyed") continue;
+      const bound = marked.get(markerId);
+      if (bound?.economySite) next = removeEconomySiteForMarker(next, bound);
+    }
+    next = syncEconomySiteMarkers(next);
   }
   const cities = flown.filter((strike) => strike.kind === "city" && strike.power > 0 && strike.country);
   if (cities.length === 0 || typeof patch !== "function" || !next.countryStats || typeof next.countryStats !== "object") return next;

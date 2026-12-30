@@ -1,10 +1,15 @@
 #!/usr/bin/env node
-// Emutopia vs Kiwiland — compact fictional modern-economy scenario.
+// Emutopia vs Kiwiland — real-geography modern-economy scenario.
 //
 // Builds, from code, a self-contained Open Historia scenario bundle
 // (schema open-historia-scenario-bundle/2) for the modern industrial economy,
 // then verifies it in an isolated data directory (analysis/emutopia-data,
 // own server on :3022). Never touches the live save, port 3000 or port 3021.
+//
+// The map is real Australia (Emutopia), New Zealand (Kiwiland) and New
+// Caledonia (Kaguland): 15 regions are unions of the stock region polygons in
+// server/data/scenarios/default/regions.geojson (owner/gid0 AUS, NZL, NCL),
+// merged with polygon-clipping. All 15 regions are "coastal".
 //
 //   node analysis/emutopia-scenario-build.mjs                build + verify
 //   node analysis/emutopia-scenario-build.mjs --build-only   build files only
@@ -19,6 +24,7 @@
 // analysis/) or from an identical copy in the repo's analysis/ directory.
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawn } from "node:child_process";
 
@@ -32,6 +38,10 @@ const BUNDLE_PATH = path.join(OUT_DIR, "emutopia-kiwiland.bundle.json");
 const VERIFICATION_PATH = path.join(OUT_DIR, "verification.json");
 const DATA_DIR = path.join(WORKSPACE, "analysis", "emutopia-data");
 const UI_SHOTS_DIR = path.join(OUT_DIR, "ui");
+const STOCK_REGIONS_CANDIDATES = [
+  path.join(REPO, "server", "data", "scenarios", "default", "regions.geojson"),
+  path.join(REPO, "server", "seed", "default", "regions.geojson"),
+];
 const PORT = 3022;
 const BASE = `http://127.0.0.1:${PORT}`;
 const ARGS = new Set(process.argv.slice(2));
@@ -45,7 +55,7 @@ const round6 = (value) => {
   const n = Number(value);
   return Math.round((n + Math.sign(n) * Number.EPSILON) * 1e6) / 1e6;
 };
-const round2 = (value) => Math.round(Number(value) * 100) / 100;
+const round4 = (value) => Math.round(Number(value) * 1e4) / 1e4;
 const nearly = (actual, expected, tolerance = 0.01) => Math.abs(Number(actual) - Number(expected)) <= tolerance;
 const START_DATE = "2016-01-01";
 const FIRST_TICK_DATE = "2016-01-31";
@@ -62,7 +72,7 @@ const SCENARIO = Object.freeze({
   heroTitle: "Emutopia vs Kiwiland",
   heroSubtitle: "27,801,023 Emus. 5,358,100 Kiwis. Five years to decide who holds Kaguland.",
   description:
-    "Five years. Two rivals. One contested archipelago. Emutopia fields a $2,099B economy and a $167B military against Kiwiland's $312B economy and $31B military, while a Cassowary insurgency simmers at home. Run your factories, set your tax rate, build and expand sites, and see who can out-produce the other over Kaguland.",
+    "Five years. Two rivals. One contested archipelago. Emutopia fields a $2,099B economy and a $167B military against Kiwiland's $312B economy and $31B military, while a Cassowary insurgency simmers in the Northern Territory. Run your factories, set your tax rate, build and expand sites, and see who can out-produce the other over Kaguland.",
   accentColor: "#3f9e8c",
   features: { economy: { mode: "constrained", plan: "engine-only" } },
   countryNameOverrides: {},
@@ -72,7 +82,7 @@ const FEATURES = { economy: { mode: "constrained", plan: "engine-only" } };
 const WORLD_RULES = { schemaVersion: 1, economy: { mode: "constrained", plan: "engine-only" } };
 
 // ---------------------------------------------------------------------------
-// Polities (flat colours, no Earth names)
+// Polities (flat colours)
 // ---------------------------------------------------------------------------
 const POLITIES = Object.freeze({
   Emutopia: {
@@ -80,7 +90,7 @@ const POLITIES = Object.freeze({
     name: "Emutopia",
     color: [86, 156, 110],
     hex: "#569c6e",
-    note: "The larger island continent. 27,801,023 Emus, a $2,099B economy and a $167B military; a Cassowary insurgency simmers in the Ember Highlands.",
+    note: "The Australian continent. 27,801,023 Emus, a $2,099B economy and a $167B military; a Cassowary insurgency simmers in the Northern Territory's Ember Highlands.",
     aliases: ["Emutopia", "Emu Republic"],
   },
   Kiwiland: {
@@ -88,7 +98,7 @@ const POLITIES = Object.freeze({
     name: "Kiwiland",
     color: [72, 124, 190],
     hex: "#487cbe",
-    note: "The smaller island group. 5,358,100 Kiwis, a $312B economy and a $31B military; five years into an arms race over Kaguland.",
+    note: "The New Zealand islands. 5,358,100 Kiwis, a $312B economy and a $31B military; five years into an arms race over Kaguland.",
     aliases: ["Kiwiland", "Kiwiland Commonwealth"],
   },
   Kaguland: {
@@ -96,7 +106,7 @@ const POLITIES = Object.freeze({
     name: "Kaguland",
     color: [214, 132, 70],
     hex: "#d68446",
-    note: "The contested archipelago between the two rivals: three islands, a small open economy and a strategic anchorage both neighbours covet.",
+    note: "The contested New Caledonian archipelago between the two rivals: three provinces, a small open economy and a strategic anchorage both neighbours covet.",
     aliases: ["Kaguland", "Kaguland Islands"],
   },
 });
@@ -114,10 +124,8 @@ const POLITY_DOCS = Object.fromEntries(POLITY_ORDER.map((name) => [name, {
 }]));
 
 // ---------------------------------------------------------------------------
-// Custom map: 14 fictional land regions, built from shared lattice vertices so
-// every border between neighbours is vertex-exact. All regions are coastal
-// (single-region outer edges), like the stock Modern Day map where every
-// region is "land" and coasts are derived from geometry.
+// Real map: 15 regions built by unioning stock region polygons from the
+// default regions GeoJSON (AUS, NZL, NCL). Every region is "coastal".
 // ---------------------------------------------------------------------------
 const REGION_TYPES = [
   {
@@ -134,97 +142,163 @@ const REGION_TYPES = [
   },
 ];
 
-// Each nodes[col][row] is [lon, lat]; row 0 is south. A region is one cell
-// (col..col+1, row..row+1). Shared borders run along the same lattice edges.
-const EMU_NODES = [
-  [[10, 8], [8, 18], [11, 29]],
-  [[19, 9], [20, 19], [18, 30]],
-  [[31, 8], [33, 20], [32, 29]],
-  [[45, 10], [47, 19], [46, 31]],
-];
-const KIW_NORTH_NODES = [
-  [[62, 4], [63, 11], [61, 17]],
-  [[72, 5], [73, 12], [74, 18]],
-  [[84, 4], [85, 10], [83, 17]],
-];
-const KIW_SOUTH_NODES = [
-  [[64, -9], [63, -2], [65, 1]],
-  [[76, -10], [75, -3], [77, 0]],
-  [[87, -9], [88, -2], [86, 1]],
-];
-const KAG_NODES = [
-  [[95, -8], [96, -1], [94, 5]],
-  [[103, -9], [104, 0], [102, 6]],
-  [[113, -8], [112, -1], [111, 4]],
-];
-
+// `stockIds` are ids in server/data/scenarios/default/regions.geojson.
+// Dropped stock areas: AUS.1_1 (Ashmore and Cartier), AUS.3_1 (Coral Sea
+// Islands), NZL.4_1 (Chatham Islands), NZL.10_1 (Northern Islands) and
+// NZL.13_1 (Southern Islands).
 const REGION_DEFS = [
-  { id: "EMU-01", name: "Cassowary Coast", owner: "Emutopia", nodes: EMU_NODES, cell: [0, 1] },
-  { id: "EMU-02", name: "Coral Vale", owner: "Emutopia", nodes: EMU_NODES, cell: [1, 1] },
-  { id: "EMU-03", name: "Verdant Bay", owner: "Emutopia", nodes: EMU_NODES, cell: [2, 1] },
-  { id: "EMU-04", name: "Ember Highlands", owner: "Emutopia", nodes: EMU_NODES, cell: [0, 0] },
-  { id: "EMU-05", name: "Sunward Plains", owner: "Emutopia", nodes: EMU_NODES, cell: [1, 0] },
-  { id: "EMU-06", name: "Tidewater Reach", owner: "Emutopia", nodes: EMU_NODES, cell: [2, 0] },
-  { id: "KIW-01", name: "Kauri Sound", owner: "Kiwiland", nodes: KIW_NORTH_NODES, cell: [0, 1] },
-  { id: "KIW-02", name: "Fernmark", owner: "Kiwiland", nodes: KIW_NORTH_NODES, cell: [1, 1] },
-  { id: "KIW-03", name: "Harbour Fern", owner: "Kiwiland", nodes: KIW_NORTH_NODES, cell: [0, 0] },
-  { id: "KIW-04", name: "Mount Kettle", owner: "Kiwiland", nodes: KIW_SOUTH_NODES, cell: [0, 0] },
-  { id: "KIW-05", name: "Willowmere", owner: "Kiwiland", nodes: KIW_SOUTH_NODES, cell: [1, 0] },
-  { id: "KAG-01", name: "Driftwood Landing", owner: "Kaguland", nodes: KAG_NODES, cell: [0, 1] },
-  { id: "KAG-02", name: "Mango Cay", owner: "Kaguland", nodes: KAG_NODES, cell: [1, 1] },
-  { id: "KAG-03", name: "Reefwatch", owner: "Kaguland", nodes: KAG_NODES, cell: [0, 0] },
+  { id: "EMU-WA", name: "Western Australia", owner: "Emutopia", stockIds: ["AUS.11_1"] },
+  { id: "EMU-NT", name: "Northern Territory", owner: "Emutopia", stockIds: ["AUS.6_1"] },
+  { id: "EMU-SA", name: "South Australia", owner: "Emutopia", stockIds: ["AUS.8_1"] },
+  { id: "EMU-QLD", name: "Queensland", owner: "Emutopia", stockIds: ["AUS.7_1"] },
+  { id: "EMU-NSW", name: "New South Wales", owner: "Emutopia", stockIds: ["AUS.5_1", "AUS.2_1", "AUS.4_1"] },
+  { id: "EMU-VIC", name: "Victoria", owner: "Emutopia", stockIds: ["AUS.10_1"] },
+  { id: "EMU-TAS", name: "Tasmania", owner: "Emutopia", stockIds: ["AUS.9_1"] },
+  { id: "KIW-NA", name: "Northland – Auckland", owner: "Kiwiland", stockIds: ["NZL.11_1", "NZL.1_1"] },
+  { id: "KIW-WB", name: "Waikato – Bay of Plenty", owner: "Kiwiland", stockIds: ["NZL.17_1", "NZL.2_1", "NZL.5_1"] },
+  { id: "KIW-LN", name: "Taranaki – Wellington", owner: "Kiwiland", stockIds: ["NZL.15_1", "NZL.7_1", "NZL.6_1", "NZL.18_1"] },
+  { id: "KIW-CS", name: "Canterbury – West Coast", owner: "Kiwiland", stockIds: ["NZL.16_1", "NZL.9_1", "NZL.8_1", "NZL.19_1", "NZL.3_1"] },
+  { id: "KIW-SL", name: "Otago – Southland", owner: "Kiwiland", stockIds: ["NZL.12_1", "NZL.14_1"] },
+  { id: "KAG-N", name: "Nord (Driftwood Landing)", owner: "Kaguland", stockIds: ["NCL.2_1"] },
+  { id: "KAG-S", name: "Sud (Reefwatch)", owner: "Kaguland", stockIds: ["NCL.3_1"] },
+  { id: "KAG-I", name: "Kagu Isles", owner: "Kaguland", stockIds: ["NCL.1_1"] },
 ];
 const REGION_BY_ID = Object.fromEntries(REGION_DEFS.map((region) => [region.id, region]));
+const REGION_IDS = REGION_DEFS.map((region) => region.id).sort();
+const EXPECTED_FINGERPRINT = "mf1-1th1rpa0rw9la7";
 
-const nodeKey = (point) => `${point[0]},${point[1]}`;
+// Exact expected land adjacency after the unions (derived from the stock
+// geometry: Australia's state borders, the North/South Island groups, and
+// Grande Terre's Nord/Sud border).
+const EXPECTED_NEIGHBOURS = {
+  "EMU-WA": ["EMU-NT", "EMU-SA"],
+  "EMU-NT": ["EMU-QLD", "EMU-SA", "EMU-WA"],
+  "EMU-SA": ["EMU-NSW", "EMU-NT", "EMU-QLD", "EMU-VIC", "EMU-WA"],
+  "EMU-QLD": ["EMU-NSW", "EMU-NT", "EMU-SA"],
+  "EMU-NSW": ["EMU-QLD", "EMU-SA", "EMU-VIC"],
+  "EMU-VIC": ["EMU-NSW", "EMU-SA"],
+  "EMU-TAS": [],
+  "KIW-NA": ["KIW-WB"],
+  "KIW-WB": ["KIW-LN", "KIW-NA"],
+  "KIW-LN": ["KIW-WB"],
+  "KIW-CS": ["KIW-SL"],
+  "KIW-SL": ["KIW-CS"],
+  "KAG-N": ["KAG-S"],
+  "KAG-S": ["KAG-N"],
+  "KAG-I": [],
+};
+const EXPECTED_ADJACENCY_PAIRS = Object.values(EXPECTED_NEIGHBOURS).reduce((sum, list) => sum + list.length, 0) / 2;
 
-// The interior points of the shared border from `a` to `b` (both are lattice
-// vertices). Canonical ordering + a deterministic bow from the endpoints makes
-// both neighbouring cells compute the exact same points, so shared borders are
-// vertex-exact. `reverse` puts them in the a->b direction.
-const edgeInterior = (a, b) => {
-  const aKey = nodeKey(a);
-  const bKey = nodeKey(b);
-  const reversed = aKey > bKey;
-  const from = reversed ? b : a;
-  const to = reversed ? a : b;
-  const dx = to[0] - from[0];
-  const dy = to[1] - from[1];
-  const length = Math.hypot(dx, dy);
-  const nx = -dy / length;
-  const ny = dx / length;
-  const seed = Math.sin(from[0] * 12.9898 + from[1] * 78.233 + to[0] * 37.719 + to[1] * 11.135) * 43758.5453;
-  const frac = seed - Math.floor(seed);
-  const bow = (frac * 2 - 1) * 0.62;
-  const points = [0.2, 0.4, 0.6, 0.8].map((t) => {
-    const offset = Math.sin(Math.PI * t) * bow;
-    return [round6(from[0] + dx * t + nx * offset), round6(from[1] + dy * t + ny * offset)];
-  });
-  return reversed ? points.reverse() : points;
+// Economy site capacities per region, exactly per §1 of
+// analysis/war-economy-followups.md. Types not listed have zero capacity.
+const EXPECTED_REGION_SITES = {
+  "EMU-WA": { office: 70, welfare: 14, power: 2, metal_mine: 2, onshore_rig: 1 },
+  "EMU-NT": { office: 55, welfare: 12, power: 2, rare_mine: 1 },
+  "EMU-SA": { office: 55, welfare: 10, power: 1, metal_mine: 1, onshore_rig: 1 },
+  "EMU-QLD": { office: 120, welfare: 24, power: 2, factory: 10, metal_mine: 1, offshore_rig: 1 },
+  "EMU-NSW": { office: 130, welfare: 26, power: 2, factory: 6 },
+  "EMU-VIC": { office: 100, welfare: 18, power: 1, factory: 6 },
+  "EMU-TAS": { office: 40, welfare: 8, power: 1, metal_mine: 1 },
+  "KIW-NA": { office: 38, welfare: 8, power: 1, factory: 4 },
+  "KIW-WB": { office: 24, welfare: 5, power: 1, metal_mine: 1 },
+  "KIW-LN": { office: 22, welfare: 4, onshore_rig: 1 },
+  "KIW-CS": { office: 18, welfare: 3, power: 1, factory: 2 },
+  "KIW-SL": { office: 10, welfare: 2, rare_mine: 1 },
+  "KAG-N": { office: 1, welfare: 1, factory: 1 },
+  "KAG-S": { office: 1, welfare: 1, power: 1 },
+  "KAG-I": { welfare: 1, offshore_rig: 0.5 },
+};
+const SITE_TYPE_ORDER = ["office", "welfare", "power", "factory", "metal_mine", "rare_mine", "onshore_rig", "offshore_rig"];
+
+const polygonsOf = (geometry) => {
+  if (geometry?.type === "Polygon") return [geometry.coordinates];
+  if (geometry?.type === "MultiPolygon") return geometry.coordinates;
+  return [];
 };
 
-const cellRing = (nodes, col, row) => {
-  const corners = [[col, row], [col + 1, row], [col + 1, row + 1], [col, row + 1]]
-    .map(([c, r]) => [round6(nodes[c][r][0]), round6(nodes[c][r][1])]);
-  const ring = [];
-  for (let index = 0; index < corners.length; index += 1) {
-    const a = corners[index];
-    const b = corners[(index + 1) % corners.length];
-    ring.push(a);
-    for (const point of edgeInterior(a, b)) ring.push(point);
+const stockRegionsPath = () => {
+  const found = STOCK_REGIONS_CANDIDATES.find((candidate) => fs.existsSync(candidate));
+  if (!found) throw new Error(`stock regions GeoJSON not found at ${STOCK_REGIONS_CANDIDATES.join(" or ")}`);
+  return found;
+};
+
+// polygon-clipping lives in the repo's node_modules; resolve it from there so
+// the workspace copy of this script resolves it too.
+const loadPolygonClipping = async () => {
+  const requireFromRepo = createRequire(path.join(REPO, "package.json"));
+  const module = await import(pathToFileURL(requireFromRepo.resolve("polygon-clipping")).href);
+  const clipping = module.default ?? module;
+  if (typeof clipping.union !== "function") throw new Error("polygon-clipping did not expose union()");
+  return clipping;
+};
+
+const cleanRing = (ring) => {
+  const out = [];
+  for (const point of ring) {
+    const next = [round6(point[0]), round6(point[1])];
+    const last = out[out.length - 1];
+    if (!last || last[0] !== next[0] || last[1] !== next[1]) out.push(next);
   }
-  ring.push([ring[0][0], ring[0][1]]);
-  return ring;
+  if (out.length && (out[0][0] !== out[out.length - 1][0] || out[0][1] !== out[out.length - 1][1])) {
+    out.push([out[0][0], out[0][1]]);
+  }
+  return out;
 };
 
-const buildRegionsFC = () => ({
-  type: "FeatureCollection",
-  features: REGION_DEFS.map((region) => ({
-    type: "Feature",
-    geometry: { type: "Polygon", coordinates: [cellRing(region.nodes, region.cell[0], region.cell[1])] },
-    properties: { id: region.id, name: region.name, owner: region.owner, gid0: "", typeId: "coastal" },
-  })),
-});
+const validateGeometry = (geometry, label) => {
+  const polygons = polygonsOf(geometry);
+  if (!polygons.length) throw new Error(`${label}: geometry has no polygons`);
+  for (const polygon of polygons) {
+    if (!Array.isArray(polygon) || !polygon.length) throw new Error(`${label}: empty polygon`);
+    for (const ring of polygon) {
+      if (!Array.isArray(ring) || ring.length < 4) throw new Error(`${label}: ring with fewer than 4 points`);
+      const first = ring[0];
+      const last = ring[ring.length - 1];
+      if (first[0] !== last[0] || first[1] !== last[1]) throw new Error(`${label}: unclosed ring`);
+      for (const point of ring) {
+        if (!Number.isFinite(point[0]) || !Number.isFinite(point[1])) throw new Error(`${label}: non-finite coordinate`);
+      }
+    }
+  }
+};
+
+const unionGeometry = async (clipping, stockById, stockIds, regionId) => {
+  const parts = [];
+  for (const stockId of stockIds) {
+    const feature = stockById.get(stockId);
+    if (!feature) throw new Error(`region ${regionId}: stock feature ${stockId} not found`);
+    const polygons = polygonsOf(feature.geometry);
+    if (!polygons.length) throw new Error(`region ${regionId}: stock feature ${stockId} has no polygon geometry`);
+    parts.push(...polygons);
+  }
+  const merged = parts.length === 1 ? [parts[0]] : clipping.union(parts[0], ...parts.slice(1));
+  const polygons = merged
+    .map((polygon) => polygon.map(cleanRing))
+    .filter((polygon) => polygon.length && polygon[0].length >= 4);
+  if (!polygons.length) throw new Error(`region ${regionId}: union produced no polygons`);
+  const geometry = polygons.length === 1
+    ? { type: "Polygon", coordinates: polygons[0] }
+    : { type: "MultiPolygon", coordinates: polygons };
+  validateGeometry(geometry, `region ${regionId}`);
+  return geometry;
+};
+
+const buildRegionsFC = async () => {
+  const clipping = await loadPolygonClipping();
+  const stockPath = stockRegionsPath();
+  const stock = JSON.parse(fs.readFileSync(stockPath, "utf8"));
+  const stockById = new Map((stock.features ?? []).map((feature) => [String(feature.properties?.id), feature]));
+  const features = [];
+  for (const region of REGION_DEFS) {
+    const geometry = await unionGeometry(clipping, stockById, region.stockIds, region.id);
+    features.push({
+      type: "Feature",
+      geometry,
+      properties: { id: region.id, name: region.name, owner: region.owner, gid0: "", typeId: "coastal" },
+    });
+  }
+  return { regionsFC: { type: "FeatureCollection", features }, stockPath };
+};
 
 const pointInRing = (lng, lat, ring) => {
   let inside = false;
@@ -237,35 +311,92 @@ const pointInRing = (lng, lat, ring) => {
   }
   return inside;
 };
+const pointInGeometry = (lng, lat, geometry) => {
+  for (const polygon of polygonsOf(geometry)) {
+    if (!polygon.length || !pointInRing(lng, lat, polygon[0])) continue;
+    let inHole = false;
+    for (let index = 1; index < polygon.length; index += 1) {
+      if (pointInRing(lng, lat, polygon[index])) { inHole = true; break; }
+    }
+    if (!inHole) return true;
+  }
+  return false;
+};
+const featureOfRegion = (regionsFC, regionId) => regionsFC.features.find((entry) => entry.properties.id === regionId);
 const pointInRegion = (regionsFC, regionId, lng, lat) => {
-  const feature = regionsFC.features.find((entry) => entry.properties.id === regionId);
-  const rings = feature?.geometry?.coordinates ?? [];
-  if (!rings.length || !pointInRing(lng, lat, rings[0])) return false;
-  for (let index = 1; index < rings.length; index += 1) {
-    if (pointInRing(lng, lat, rings[index])) return false;
-  }
-  return true;
+  const feature = featureOfRegion(regionsFC, regionId);
+  return feature ? pointInGeometry(lng, lat, feature.geometry) : false;
 };
-const placeInRegion = (regionsFC, regionId, centroid, offset) => {
-  for (const scale of [1, 0.85, 0.7, 0.55, 0.4, 0.25, 0]) {
-    const lng = round6(centroid.lng + offset[0] * scale);
-    const lat = round6(centroid.lat + offset[1] * scale);
-    if (pointInRegion(regionsFC, regionId, lng, lat)) return [lng, lat];
+const pointInAnyRegion = (regionsFC, lng, lat) => regionsFC.features.some((feature) => pointInGeometry(lng, lat, feature.geometry));
+const kmBetween = (a, b, c, d) => Math.hypot((c - a) * Math.cos(((b + d) / 2) * Math.PI / 180), d - b) * 111.32;
+// Shortest distance from a point to any outer ring of a region, in km.
+const distanceToRegionKm = (regionsFC, regionId, lng, lat) => {
+  const feature = featureOfRegion(regionsFC, regionId);
+  let best = Infinity;
+  for (const polygon of polygonsOf(feature?.geometry)) {
+    const ring = polygon[0];
+    for (let index = 0; index < ring.length - 1; index += 1) {
+      const [x1, y1] = ring[index];
+      const [x2, y2] = ring[index + 1];
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const length2 = dx * dx + dy * dy;
+      let t = length2 > 0 ? ((lng - x1) * dx + (lat - y1) * dy) / length2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const closest = [x1 + dx * t, y1 + dy * t];
+      best = Math.min(best, kmBetween(lng, lat, closest[0], closest[1]));
+    }
   }
-  throw new Error(`could not place a point inside region ${regionId}`);
+  return best;
 };
-
-// Distinct coordinates per site inside its region, then separate slots for
-// landmarks and cities so none of them covers an economy-site marker.
-const SITE_OFFSETS = [
-  [-2.0, -1.2], [-0.6, -1.2], [0.8, -1.2],
-  [-2.0, 0.1], [-0.6, 0.1], [0.8, 0.1],
-];
-const LANDMARK_OFFSETS = [[2.3, -1.5], [2.3, -0.3], [2.3, 0.9], [0.9, 1.7]];
-const CITY_OFFSETS = [[-1.6, 1.5], [0.2, 1.6], [-2.6, 1.2]];
+const nearestRegionDistanceKm = (regionsFC, lng, lat) => {
+  let best = Infinity;
+  for (const feature of regionsFC.features) {
+    best = Math.min(best, distanceToRegionKm(regionsFC, feature.properties.id, lng, lat));
+  }
+  return best;
+};
 
 // ---------------------------------------------------------------------------
-// Economy: polities + sites (per §5 of analysis/playable-modern-followups.md)
+// Coordinate placement. Every site, landmark/city uses an authored preferred
+// coordinate (real city locations, plausible site spots, offshore rig spots);
+// if a coarse stock polygon puts a coastal city just in the water, the nearest
+// interior point within a few kilometres is used. All final coordinates are
+// distinct and at least ~1.5 km apart.
+// ---------------------------------------------------------------------------
+const usedCoords = [];
+const MIN_SEPARATION_KM = 1.5;
+const tooCloseToUsed = (lng, lat, separationKm = MIN_SEPARATION_KM) => usedCoords.find((entry) => kmBetween(lng, lat, entry.lng, entry.lat) < separationKm);
+const candidateCoords = (preferred) => {
+  const base = [round4(preferred[0]), round4(preferred[1])];
+  const candidates = [base];
+  const directions = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7], [1, 0.5], [-1, 0.5], [1, -0.5], [-1, -0.5], [0.5, 1], [-0.5, 1], [0.5, -1], [-0.5, -1]];
+  for (const radius of [0.03, 0.06, 0.09, 0.12, 0.16, 0.2, 0.25, 0.3, 0.4, 0.5]) {
+    for (const [dx, dy] of directions) candidates.push([round4(preferred[0] + dx * radius), round4(preferred[1] + dy * radius)]);
+  }
+  return candidates;
+};
+const placeCoord = ({ regionsFC, regionId, preferred, label, offshore = false }) => {
+  const ok = (lng, lat) => {
+    if (offshore) {
+      if (pointInAnyRegion(regionsFC, lng, lat)) return false;
+      const km = distanceToRegionKm(regionsFC, regionId, lng, lat);
+      return km > 0 && km <= 45;
+    }
+    return pointInRegion(regionsFC, regionId, lng, lat);
+  };
+  const candidates = candidateCoords(preferred);
+  for (const [lng, lat] of candidates) {
+    if (!ok(lng, lat)) continue;
+    if (tooCloseToUsed(lng, lat)) continue;
+    usedCoords.push({ label, lng, lat });
+    return [lng, lat];
+  }
+  throw new Error(`could not place ${label} in/off ${regionId}`);
+};
+
+// ---------------------------------------------------------------------------
+// Economy: polities + sites (per §1 of analysis/war-economy-followups.md)
 // ---------------------------------------------------------------------------
 const POLITY_OPTIONS = [
   {
@@ -306,132 +437,163 @@ const TOKEN_TYPE_LABELS = {
   power: "Power Plant",
   metal_mine: "Metal Mine",
   rare_mine: "Rare-materials Mine",
-  oilfield: "Oil / Gas Field",
+  onshore_rig: "Onshore Oil Rig",
+  offshore_rig: "Offshore Oil Rig",
 };
+const SITE_KIND = {
+  office: "office district",
+  welfare: "welfare site",
+  factory: "factory",
+  power: "power plant",
+  metal_mine: "mine",
+  rare_mine: "mine",
+  onshore_rig: "oil field",
+  offshore_rig: "oil field",
+};
+const SOURCE_TYPES = new Set(["metal_mine", "rare_mine", "onshore_rig", "offshore_rig"]);
 
+// 58 economy sites: 32 Emutopia + 18 Kiwiland + 8 Kaguland, including 5 rigs
+// (WA onshore, SA onshore, QLD offshore; Taranaki onshore; KAG-I offshore 0.5).
+// Reserves: metal/rare mines keep their old per-capacity reserves; rigs use the
+// modern construction reservePerCapacity (onshore 250,000; offshore 500,000).
 const SITE_DEFS = [
-  // ---- Emutopia (27 sites) -------------------------------------------------
-  // EMU-01 Cassowary Coast — capital region
-  { id: "emu-office-cassowary", type: "office", region: "EMU-01", capacity: 170, owner: "Emutopia", label: "Cassowary Capital District" },
-  { id: "emu-welfare-cassowary", type: "welfare", region: "EMU-01", capacity: 34, owner: "Emutopia", label: "Cassowary Coast Welfare" },
-  { id: "emu-power-cassowary", type: "power", region: "EMU-01", capacity: 4, owner: "Emutopia", label: "Cassowary Sound Power" },
-  { id: "emu-factory-cassowary", type: "factory", region: "EMU-01", capacity: 10, owner: "Emutopia", label: "Cassowary Shipyard & Works" },
-  { id: "emu-oil-cassowary", type: "oilfield", region: "EMU-01", capacity: 1, reserve: 300000, label: "Cassowary Shelf Gas" },
-  // EMU-02 Coral Vale
-  { id: "emu-office-coral", type: "office", region: "EMU-02", capacity: 110, owner: "Emutopia", label: "Coral Vale Office District" },
-  { id: "emu-welfare-coral", type: "welfare", region: "EMU-02", capacity: 22, owner: "Emutopia", label: "Coral Vale Welfare" },
-  { id: "emu-power-coral", type: "power", region: "EMU-02", capacity: 2, owner: "Emutopia", label: "Coral Vale Power" },
-  { id: "emu-metal-coral", type: "metal_mine", region: "EMU-02", capacity: 2, reserve: 600000, label: "Coral Vale Iron Mine" },
-  { id: "emu-factory-coral", type: "factory", region: "EMU-02", capacity: 6, owner: "Emutopia", label: "Coral Vale Works" },
-  // EMU-03 Verdant Bay
-  { id: "emu-office-verdant", type: "office", region: "EMU-03", capacity: 90, owner: "Emutopia", label: "Verdant Bay Office District" },
-  { id: "emu-welfare-verdant", type: "welfare", region: "EMU-03", capacity: 18, owner: "Emutopia", label: "Verdant Bay Welfare" },
-  { id: "emu-power-verdant", type: "power", region: "EMU-03", capacity: 2, owner: "Emutopia", label: "Verdant Bay Power" },
-  { id: "emu-factory-verdant", type: "factory", region: "EMU-03", capacity: 6, owner: "Emutopia", label: "Verdant Bay Munitions" },
-  { id: "emu-oil-verdant", type: "oilfield", region: "EMU-03", capacity: 1, reserve: 300000, label: "Verdant Bay Gas" },
-  // EMU-04 Ember Highlands
-  { id: "emu-office-ember", type: "office", region: "EMU-04", capacity: 80, owner: "Emutopia", label: "Ember Highlands Office District" },
-  { id: "emu-welfare-ember", type: "welfare", region: "EMU-04", capacity: 16, owner: "Emutopia", label: "Ember Highlands Welfare" },
-  { id: "emu-power-ember", type: "power", region: "EMU-04", capacity: 2, owner: "Emutopia", label: "Ember Highlands Power" },
-  { id: "emu-metal-ember", type: "metal_mine", region: "EMU-04", capacity: 2, reserve: 600000, label: "Ember Highlands Mine" },
-  { id: "emu-rare-ember", type: "rare_mine", region: "EMU-04", capacity: 1, reserve: 60000, label: "Ember Rare-earth Mine" },
-  // EMU-05 Sunward Plains
-  { id: "emu-office-sunward", type: "office", region: "EMU-05", capacity: 70, owner: "Emutopia", label: "Sunward Plains Office District" },
-  { id: "emu-welfare-sunward", type: "welfare", region: "EMU-05", capacity: 12, owner: "Emutopia", label: "Sunward Plains Welfare" },
-  { id: "emu-power-sunward", type: "power", region: "EMU-05", capacity: 1, owner: "Emutopia", label: "Sunward Plains Peaker" },
-  { id: "emu-metal-sunward", type: "metal_mine", region: "EMU-05", capacity: 1, reserve: 300000, label: "Sunward Plains Mine" },
-  { id: "emu-oil-sunward", type: "oilfield", region: "EMU-05", capacity: 1, reserve: 300000, label: "Sunward Plains Oil" },
-  // EMU-06 Tidewater Reach
-  { id: "emu-office-tidewater", type: "office", region: "EMU-06", capacity: 50, owner: "Emutopia", label: "Tidewater Office District" },
-  { id: "emu-welfare-tidewater", type: "welfare", region: "EMU-06", capacity: 10, owner: "Emutopia", label: "Tidewater Welfare" },
+  // ---- Emutopia (32 sites) -------------------------------------------------
+  // EMU-WA Western Australia
+  { id: "emu-office-wa", type: "office", region: "EMU-WA", capacity: 70, owner: "Emutopia", label: "Swan River Office District", coord: [115.98, -31.75] },
+  { id: "emu-welfare-wa", type: "welfare", region: "EMU-WA", capacity: 14, owner: "Emutopia", label: "Western Australia Welfare", coord: [116.20, -32.10] },
+  { id: "emu-power-wa", type: "power", region: "EMU-WA", capacity: 2, owner: "Emutopia", label: "Pilbara Power Grid", coord: [116.55, -31.55] },
+  { id: "emu-metal-wa", type: "metal_mine", region: "EMU-WA", capacity: 2, reserve: 600000, label: "Pilbara Iron Mine", coord: [118.60, -22.30] },
+  { id: "emu-rig-wa", type: "onshore_rig", region: "EMU-WA", capacity: 1, reserve: 250000, label: "Pilbara Onshore Oil", coord: [119.20, -21.20] },
+  // EMU-NT Northern Territory (Cassowary insurgency / Ember Highlands)
+  { id: "emu-office-nt", type: "office", region: "EMU-NT", capacity: 55, owner: "Emutopia", label: "Top End Office District", coord: [130.95, -12.55] },
+  { id: "emu-welfare-nt", type: "welfare", region: "EMU-NT", capacity: 12, owner: "Emutopia", label: "Top End Welfare", coord: [131.20, -12.80] },
+  { id: "emu-power-nt", type: "power", region: "EMU-NT", capacity: 2, owner: "Emutopia", label: "Top End Power", coord: [131.40, -13.10] },
+  { id: "emu-rare-nt", type: "rare_mine", region: "EMU-NT", capacity: 1, reserve: 60000, label: "Ember Rare-earth Mine", coord: [133.10, -14.20] },
+  // EMU-SA South Australia
+  { id: "emu-office-sa", type: "office", region: "EMU-SA", capacity: 55, owner: "Emutopia", label: "Sunward Plains Office District", coord: [138.75, -34.80] },
+  { id: "emu-welfare-sa", type: "welfare", region: "EMU-SA", capacity: 10, owner: "Emutopia", label: "Sunward Plains Welfare", coord: [139.00, -35.10] },
+  { id: "emu-power-sa", type: "power", region: "EMU-SA", capacity: 1, owner: "Emutopia", label: "Sunward Plains Peaker", coord: [138.40, -34.50] },
+  { id: "emu-metal-sa", type: "metal_mine", region: "EMU-SA", capacity: 1, reserve: 300000, label: "Sunward Plains Mine", coord: [139.10, -34.30] },
+  { id: "emu-rig-sa", type: "onshore_rig", region: "EMU-SA", capacity: 1, reserve: 250000, label: "Sunward Plains Oil", coord: [138.30, -33.90] },
+  // EMU-QLD Queensland
+  { id: "emu-office-qld", type: "office", region: "EMU-QLD", capacity: 120, owner: "Emutopia", label: "Cassowary Office District", coord: [153.10, -27.60] },
+  { id: "emu-welfare-qld", type: "welfare", region: "EMU-QLD", capacity: 24, owner: "Emutopia", label: "Cassowary Welfare", coord: [152.90, -27.80] },
+  { id: "emu-power-qld", type: "power", region: "EMU-QLD", capacity: 2, owner: "Emutopia", label: "Cassowary Power", coord: [152.60, -27.40] },
+  { id: "emu-factory-qld", type: "factory", region: "EMU-QLD", capacity: 10, owner: "Emutopia", label: "Cassowary Shipyard & Works", coord: [153.10, -27.25] },
+  { id: "emu-metal-qld", type: "metal_mine", region: "EMU-QLD", capacity: 1, reserve: 300000, label: "Coral Vale Iron Mine", coord: [148.20, -23.40] },
+  { id: "emu-offshore-rig-qld", type: "offshore_rig", region: "EMU-QLD", capacity: 1, reserve: 500000, label: "Cassowary Shelf Gas", coord: [153.80, -27.40], offshore: true },
+  // EMU-NSW New South Wales (includes Canberra and Jervis Bay)
+  { id: "emu-office-nsw", type: "office", region: "EMU-NSW", capacity: 130, owner: "Emutopia", label: "Coral Vale Office District", coord: [151.30, -33.70] },
+  { id: "emu-welfare-nsw", type: "welfare", region: "EMU-NSW", capacity: 26, owner: "Emutopia", label: "Coral Vale Welfare", coord: [151.10, -33.60] },
+  { id: "emu-power-nsw", type: "power", region: "EMU-NSW", capacity: 2, owner: "Emutopia", label: "Coral Vale Power", coord: [150.90, -33.80] },
+  { id: "emu-factory-nsw", type: "factory", region: "EMU-NSW", capacity: 6, owner: "Emutopia", label: "Coral Vale Works", coord: [151.15, -33.45] },
+  // EMU-VIC Victoria
+  { id: "emu-office-vic", type: "office", region: "EMU-VIC", capacity: 100, owner: "Emutopia", label: "Verdant Bay Office District", coord: [145.10, -37.90] },
+  { id: "emu-welfare-vic", type: "welfare", region: "EMU-VIC", capacity: 18, owner: "Emutopia", label: "Verdant Bay Welfare", coord: [145.30, -38.00] },
+  { id: "emu-power-vic", type: "power", region: "EMU-VIC", capacity: 1, owner: "Emutopia", label: "Verdant Bay Power", coord: [144.70, -37.60] },
+  { id: "emu-factory-vic", type: "factory", region: "EMU-VIC", capacity: 6, owner: "Emutopia", label: "Verdant Bay Munitions", coord: [145.45, -37.50] },
+  // EMU-TAS Tasmania
+  { id: "emu-office-tas", type: "office", region: "EMU-TAS", capacity: 40, owner: "Emutopia", label: "Tasmanian Office District", coord: [147.40, -42.85] },
+  { id: "emu-welfare-tas", type: "welfare", region: "EMU-TAS", capacity: 8, owner: "Emutopia", label: "Tasmanian Welfare", coord: [147.65, -43.05] },
+  { id: "emu-power-tas", type: "power", region: "EMU-TAS", capacity: 1, owner: "Emutopia", label: "Tasmanian Power", coord: [147.10, -42.60] },
+  { id: "emu-metal-tas", type: "metal_mine", region: "EMU-TAS", capacity: 1, reserve: 300000, label: "Tasmanian West Coast Mine", coord: [145.60, -41.90] },
 
-  // ---- Kiwiland (17 sites) -------------------------------------------------
-  // KIW-01 Kauri Sound — capital region
-  { id: "kiw-office-kauri", type: "office", region: "KIW-01", capacity: 40, owner: "Kiwiland", label: "Kauri Sound Office District" },
-  { id: "kiw-welfare-kauri", type: "welfare", region: "KIW-01", capacity: 8, owner: "Kiwiland", label: "Kauri Sound Welfare" },
-  { id: "kiw-power-kauri", type: "power", region: "KIW-01", capacity: 2, owner: "Kiwiland", label: "Kauri Sound Power" },
-  { id: "kiw-factory-kauri", type: "factory", region: "KIW-01", capacity: 4, owner: "Kiwiland", label: "Kauri Sound Dockyard" },
-  // KIW-02 Fernmark
-  { id: "kiw-office-fern", type: "office", region: "KIW-02", capacity: 28, owner: "Kiwiland", label: "Fernmark Office District" },
-  { id: "kiw-welfare-fern", type: "welfare", region: "KIW-02", capacity: 6, owner: "Kiwiland", label: "Fernmark Welfare" },
-  { id: "kiw-metal-fern", type: "metal_mine", region: "KIW-02", capacity: 1, reserve: 300000, label: "Fernmark Iron Mine" },
-  // KIW-03 Harbour Fern
-  { id: "kiw-office-harbour", type: "office", region: "KIW-03", capacity: 20, owner: "Kiwiland", label: "Harbour Fern Office District" },
-  { id: "kiw-welfare-harbour", type: "welfare", region: "KIW-03", capacity: 4, owner: "Kiwiland", label: "Harbour Fern Welfare" },
-  { id: "kiw-power-harbour", type: "power", region: "KIW-03", capacity: 1, owner: "Kiwiland", label: "Harbour Fern Power" },
-  { id: "kiw-factory-harbour", type: "factory", region: "KIW-03", capacity: 2, owner: "Kiwiland", label: "Harbour Fern Works" },
-  // KIW-04 Mount Kettle
-  { id: "kiw-office-kettle", type: "office", region: "KIW-04", capacity: 14, owner: "Kiwiland", label: "Mount Kettle Office District" },
-  { id: "kiw-welfare-kettle", type: "welfare", region: "KIW-04", capacity: 2, owner: "Kiwiland", label: "Mount Kettle Welfare" },
-  { id: "kiw-rare-kettle", type: "rare_mine", region: "KIW-04", capacity: 1, reserve: 30000, label: "Mount Kettle Rare-materials Mine" },
-  // KIW-05 Willowmere
-  { id: "kiw-office-willow", type: "office", region: "KIW-05", capacity: 10, owner: "Kiwiland", label: "Willowmere Office District" },
-  { id: "kiw-welfare-willow", type: "welfare", region: "KIW-05", capacity: 2, owner: "Kiwiland", label: "Willowmere Welfare" },
-  { id: "kiw-oil-willow", type: "oilfield", region: "KIW-05", capacity: 1, reserve: 300000, label: "Willowmere Gas Field" },
+  // ---- Kiwiland (18 sites) -------------------------------------------------
+  // KIW-NA Northland – Auckland
+  { id: "kiw-office-na", type: "office", region: "KIW-NA", capacity: 38, owner: "Kiwiland", label: "Kauri Sound Office District", coord: [174.85, -36.95] },
+  { id: "kiw-welfare-na", type: "welfare", region: "KIW-NA", capacity: 8, owner: "Kiwiland", label: "Kauri Sound Welfare", coord: [174.85, -36.70] },
+  { id: "kiw-power-na", type: "power", region: "KIW-NA", capacity: 1, owner: "Kiwiland", label: "Kauri Sound Power", coord: [174.60, -36.75] },
+  { id: "kiw-factory-na", type: "factory", region: "KIW-NA", capacity: 4, owner: "Kiwiland", label: "Kauri Sound Dockyard", coord: [174.55, -36.95] },
+  // KIW-WB Waikato – Bay of Plenty
+  { id: "kiw-office-wb", type: "office", region: "KIW-WB", capacity: 24, owner: "Kiwiland", label: "Fernmark Office District", coord: [175.40, -37.90] },
+  { id: "kiw-welfare-wb", type: "welfare", region: "KIW-WB", capacity: 5, owner: "Kiwiland", label: "Fernmark Welfare", coord: [175.60, -38.00] },
+  { id: "kiw-power-wb", type: "power", region: "KIW-WB", capacity: 1, owner: "Kiwiland", label: "Fernmark Power", coord: [175.10, -37.70] },
+  { id: "kiw-metal-wb", type: "metal_mine", region: "KIW-WB", capacity: 1, reserve: 300000, label: "Fernmark Iron Mine", coord: [175.80, -38.20] },
+  // KIW-LN Taranaki – Wellington
+  { id: "kiw-office-ln", type: "office", region: "KIW-LN", capacity: 22, owner: "Kiwiland", label: "Taranaki–Wellington Office District", coord: [174.90, -41.20] },
+  { id: "kiw-welfare-ln", type: "welfare", region: "KIW-LN", capacity: 4, owner: "Kiwiland", label: "Taranaki–Wellington Welfare", coord: [175.10, -41.10] },
+  { id: "kiw-rig-ln", type: "onshore_rig", region: "KIW-LN", capacity: 1, reserve: 250000, label: "Taranaki Oil", coord: [174.20, -39.30] },
+  // KIW-CS Canterbury – West Coast
+  { id: "kiw-office-cs", type: "office", region: "KIW-CS", capacity: 18, owner: "Kiwiland", label: "Harbour Fern Office District", coord: [172.75, -43.65] },
+  { id: "kiw-welfare-cs", type: "welfare", region: "KIW-CS", capacity: 3, owner: "Kiwiland", label: "Harbour Fern Welfare", coord: [172.55, -43.80] },
+  { id: "kiw-power-cs", type: "power", region: "KIW-CS", capacity: 1, owner: "Kiwiland", label: "Harbour Fern Power", coord: [172.30, -43.40] },
+  { id: "kiw-factory-cs", type: "factory", region: "KIW-CS", capacity: 2, owner: "Kiwiland", label: "Harbour Fern Works", coord: [172.75, -43.35] },
+  // KIW-SL Otago – Southland
+  { id: "kiw-office-sl", type: "office", region: "KIW-SL", capacity: 10, owner: "Kiwiland", label: "Mount Kettle Office District", coord: [170.60, -45.80] },
+  { id: "kiw-welfare-sl", type: "welfare", region: "KIW-SL", capacity: 2, owner: "Kiwiland", label: "Mount Kettle Welfare", coord: [170.30, -45.60] },
+  { id: "kiw-rare-sl", type: "rare_mine", region: "KIW-SL", capacity: 1, reserve: 30000, label: "Mount Kettle Rare-materials Mine", coord: [169.20, -45.20] },
 
   // ---- Kaguland (8 sites) --------------------------------------------------
-  // KAG-01 Driftwood Landing — capital island
-  { id: "kag-office-driftwood", type: "office", region: "KAG-01", capacity: 1, owner: "Kaguland", label: "Driftwood Landing Office" },
-  { id: "kag-welfare-driftwood", type: "welfare", region: "KAG-01", capacity: 1, owner: "Kaguland", label: "Driftwood Landing Welfare" },
-  { id: "kag-power-driftwood", type: "power", region: "KAG-01", capacity: 1, owner: "Kaguland", label: "Driftwood Landing Power" },
-  { id: "kag-factory-driftwood", type: "factory", region: "KAG-01", capacity: 1, owner: "Kaguland", label: "Driftwood Landing Works" },
-  // KAG-02 Mango Cay
-  { id: "kag-office-mango", type: "office", region: "KAG-02", capacity: 1, owner: "Kaguland", label: "Mango Cay Office" },
-  { id: "kag-welfare-mango", type: "welfare", region: "KAG-02", capacity: 1, owner: "Kaguland", label: "Mango Cay Welfare" },
-  // KAG-03 Reefwatch
-  { id: "kag-welfare-reefwatch", type: "welfare", region: "KAG-03", capacity: 1, owner: "Kaguland", label: "Reefwatch Welfare" },
-  { id: "kag-oil-reefwatch", type: "oilfield", region: "KAG-03", capacity: 0.5, reserve: 15000, label: "Reefwatch Oil Seep" },
+  // KAG-N Nord (Driftwood Landing)
+  { id: "kag-office-n", type: "office", region: "KAG-N", capacity: 1, owner: "Kaguland", label: "Driftwood Landing Office", coord: [164.70, -20.55] },
+  { id: "kag-welfare-n", type: "welfare", region: "KAG-N", capacity: 1, owner: "Kaguland", label: "Driftwood Landing Welfare", coord: [164.95, -20.75] },
+  { id: "kag-factory-n", type: "factory", region: "KAG-N", capacity: 1, owner: "Kaguland", label: "Driftwood Landing Works", coord: [164.75, -20.85] },
+  // KAG-S Sud (Reefwatch)
+  { id: "kag-office-s", type: "office", region: "KAG-S", capacity: 1, owner: "Kaguland", label: "Reefwatch Office", coord: [166.30, -21.95] },
+  { id: "kag-welfare-s", type: "welfare", region: "KAG-S", capacity: 1, owner: "Kaguland", label: "Reefwatch Welfare", coord: [165.95, -22.00] },
+  { id: "kag-power-s", type: "power", region: "KAG-S", capacity: 1, owner: "Kaguland", label: "Reefwatch Power", coord: [166.20, -21.70] },
+  // KAG-I Kagu Isles
+  { id: "kag-welfare-i", type: "welfare", region: "KAG-I", capacity: 1, owner: "Kaguland", label: "Kagu Isles Welfare", coord: [167.25, -20.95] },
+  { id: "kag-offshore-rig-i", type: "offshore_rig", region: "KAG-I", capacity: 0.5, reserve: 250000, label: "Reefwatch Offshore Rig", coord: [167.55, -21.05], offshore: true },
 ];
 
-// Authored cities (cities.geojson). Capitals are tagged capital and drawn with a star.
+// Authored cities (cities.geojson): real locations (coastal cities nudged a few
+// km inland where the coarse stock coastline puts the centre in water).
+// Capitals are tagged capital and drawn with a star: Canberra, Wellington and
+// Driftwood Landing.
 const CITY_DEFS = [
-  { id: "cassowary-city", name: "Cassowary City", region: "EMU-01", population: 6800000, tier: 3, capital: true },
-  { id: "coral-vale", name: "Coral Vale", region: "EMU-02", population: 2400000, tier: 3 },
-  { id: "verdant-bay", name: "Verdant Bay", region: "EMU-03", population: 1900000, tier: 3 },
-  { id: "ember-falls", name: "Ember Falls", region: "EMU-04", population: 1200000, tier: 3 },
-  { id: "sunward", name: "Sunward", region: "EMU-05", population: 1500000, tier: 3 },
-  { id: "tidewater", name: "Tidewater", region: "EMU-06", population: 900000, tier: 2 },
-  { id: "kauri-haven", name: "Kauri Haven", region: "KIW-01", population: 1600000, tier: 3, capital: true },
-  { id: "fernmark", name: "Fernmark", region: "KIW-02", population: 420000, tier: 2 },
-  { id: "harbour-fern", name: "Harbour Fern", region: "KIW-03", population: 380000, tier: 2 },
-  { id: "kettle-downs", name: "Kettle Downs", region: "KIW-04", population: 160000, tier: 2 },
-  { id: "willowmere", name: "Willowmere", region: "KIW-05", population: 120000, tier: 2 },
-  { id: "driftwood-landing", name: "Driftwood Landing", region: "KAG-01", population: 180000, tier: 2, capital: true },
-  { id: "mango-cay", name: "Mango Cay", region: "KAG-02", population: 65000, tier: 1 },
-  { id: "reefwatch", name: "Reefwatch", region: "KAG-03", population: 40000, tier: 1 },
+  { id: "perth", name: "Perth", region: "EMU-WA", population: 2100000, tier: 3, coord: [115.86, -31.95] },
+  { id: "darwin", name: "Darwin", region: "EMU-NT", population: 150000, tier: 2, coord: [130.84, -12.46] },
+  { id: "adelaide", name: "Adelaide", region: "EMU-SA", population: 1350000, tier: 3, coord: [138.60, -34.93] },
+  { id: "brisbane", name: "Brisbane", region: "EMU-QLD", population: 2500000, tier: 3, coord: [153.03, -27.47] },
+  { id: "sydney", name: "Sydney", region: "EMU-NSW", population: 5300000, tier: 3, coord: [151.21, -33.87] },
+  { id: "canberra", name: "Canberra", region: "EMU-NSW", population: 450000, tier: 3, capital: true, coord: [149.13, -35.28] },
+  { id: "melbourne", name: "Melbourne", region: "EMU-VIC", population: 5000000, tier: 3, coord: [144.96, -37.81] },
+  { id: "hobart", name: "Hobart", region: "EMU-TAS", population: 250000, tier: 2, coord: [147.33, -42.88] },
+  { id: "auckland", name: "Auckland", region: "KIW-NA", population: 1650000, tier: 3, coord: [174.76, -36.85] },
+  { id: "hamilton", name: "Hamilton", region: "KIW-WB", population: 180000, tier: 2, coord: [175.28, -37.79] },
+  { id: "tauranga", name: "Tauranga", region: "KIW-WB", population: 160000, tier: 2, coord: [176.17, -37.69] },
+  { id: "wellington", name: "Wellington", region: "KIW-LN", population: 420000, tier: 3, capital: true, coord: [174.78, -41.29] },
+  { id: "christchurch", name: "Christchurch", region: "KIW-CS", population: 400000, tier: 3, coord: [172.64, -43.53] },
+  { id: "dunedin", name: "Dunedin", region: "KIW-SL", population: 130000, tier: 2, coord: [170.50, -45.87] },
+  { id: "driftwood-landing", name: "Driftwood Landing", region: "KAG-N", population: 160000, tier: 2, capital: true, coord: [164.60, -20.70] },
+  { id: "reefwatch", name: "Reefwatch", region: "KAG-S", population: 60000, tier: 1, coord: [166.10, -21.85] },
+  { id: "port-kagu", name: "Port Kagu", region: "KAG-I", population: 40000, tier: 1, coord: [167.15, -20.85] },
 ];
 
-// Authored landmarks / features (world.markers without economySite), including
-// ports (MapFacts hasPort), military sites, an airfield and the two named
-// flavour locations from the ruleset: Camp Cassowary and the Kiwiland High Commission.
+// Authored landmarks / features (world.markers without economySite): ports
+// (MapFacts hasPort), military sites, airfields, radar and lookouts. Camp
+// Cassowary sits in northern Emutopia (Northern Territory). 7 ports, 14
+// landmarks in total, so the world carries 58 + 14 = 72 markers.
 const LANDMARK_DEFS = [
-  { id: "camp-cassowary", name: "Camp Cassowary", kind: "military base", region: "EMU-01", note: "Home base of the Cassowary Guards; the insurgency took its name from this camp." },
-  { id: "kiwiland-high-commission", name: "Kiwiland High Commission", kind: "embassy", region: "EMU-01", note: "Kiwiland's diplomatic mission in the Emutopian capital." },
-  { id: "coral-vale-shipyard", name: "Coral Vale Shipyard", kind: "shipyard", region: "EMU-02", note: "Emutopia's naval yard on the Coral Vale sound." },
-  { id: "port-ember", name: "Port Ember", kind: "port", region: "EMU-04", note: "Ember Highlands' deepwater port." },
-  { id: "cassowary-free-front-camp", name: "Cassowary Free Front Camp", kind: "landmark", region: "EMU-04", note: "Highland redoubt of the Cassowary insurgency." },
-  { id: "cassowary-airfield", name: "Cassowary Airfield", kind: "airfield", region: "EMU-05", note: "Main operating base of the Emutopian Air Force." },
-  { id: "port-sunward", name: "Port Sunward", kind: "port", region: "EMU-05", note: "Sunward Plains' grain and ore port." },
-  { id: "kiwiland-defence-hq", name: "Kiwiland Defence HQ", kind: "military hq", region: "KIW-01", note: "Kiwiland's joint command in Kauri Haven." },
-  { id: "kauri-haven-port", name: "Kauri Haven Port", kind: "port", region: "KIW-01", note: "Kiwiland's principal port and naval anchorage." },
-  { id: "fernmark-airfield", name: "Fernmark Airfield", kind: "airfield", region: "KIW-02", note: "Kiwiland's northern fighter strip." },
-  { id: "mount-kettle-radar", name: "Mount Kettle Radar", kind: "landmark", region: "KIW-04", note: "Early-warning radar over the southern approaches." },
-  { id: "driftwood-landing-port", name: "Driftwood Landing Port", kind: "port", region: "KAG-01", note: "Kaguland's main anchorage, watched by both rivals." },
-  { id: "mango-cay-jetty", name: "Mango Cay Jetty", kind: "port", region: "KAG-02", note: "A wooden jetty that unloads most of Mango Cay's fuel." },
-  { id: "reefwatch-lookout", name: "Reefwatch Lookout", kind: "landmark", region: "KAG-03", note: "A cliff-top lookout over the contested reef passage." },
+  { id: "camp-cassowary", name: "Camp Cassowary", kind: "military base", region: "EMU-NT", coord: [132.30, -13.80], note: "Home base of the Cassowary Guards in northern Emutopia; the insurgency took its name from this camp." },
+  { id: "cassowary-free-front-camp", name: "Cassowary Free Front Camp", kind: "landmark", region: "EMU-NT", coord: [133.50, -14.60], note: "Ember Highlands redoubt of the Cassowary insurgency." },
+  { id: "cassowary-airfield", name: "Cassowary Airfield", kind: "airfield", region: "EMU-NT", coord: [131.00, -12.40], note: "Main operating base of the Emutopian Air Force, south-east of Darwin." },
+  { id: "port-darwin", name: "Port of Darwin", kind: "port", region: "EMU-NT", coord: [130.86, -12.44], note: "The Northern Territory's deepwater port and the gateway to the Ember Highlands." },
+  { id: "port-hedland", name: "Port Hedland", kind: "port", region: "EMU-WA", coord: [118.62, -20.35], note: "Western Australia's Pilbara iron-ore port." },
+  { id: "port-jackson", name: "Port Jackson", kind: "port", region: "EMU-NSW", coord: [151.25, -33.80], note: "Emutopia's principal naval anchorage and container port." },
+  { id: "kiwiland-defence-hq", name: "Kiwiland Defence HQ", kind: "military hq", region: "KIW-LN", coord: [174.85, -41.25], note: "Kiwiland's joint command in Wellington." },
+  { id: "port-auckland", name: "Port of Auckland", kind: "port", region: "KIW-NA", coord: [174.84, -36.82], note: "Kiwiland's largest port, on the Hauraki Gulf." },
+  { id: "port-wellington", name: "Port of Wellington", kind: "port", region: "KIW-LN", coord: [174.82, -41.25], note: "Kiwiland's capital port and naval anchorage on Cook Strait." },
+  { id: "canterbury-airfield", name: "Canterbury Airfield", kind: "airfield", region: "KIW-CS", coord: [172.45, -43.55], note: "Kiwiland's South Island fighter strip near Christchurch." },
+  { id: "mount-kettle-radar", name: "Mount Kettle Radar", kind: "landmark", region: "KIW-SL", coord: [169.80, -45.50], note: "Early-warning radar over the southern approaches." },
+  { id: "driftwood-landing-port", name: "Driftwood Landing Port", kind: "port", region: "KAG-N", coord: [164.90, -20.65], note: "Kaguland's main northern anchorage, watched by both rivals." },
+  { id: "kagu-anchorage", name: "Kagu Anchorage", kind: "port", region: "KAG-I", coord: [167.35, -21.05], note: "A sheltered anchorage in the Kagu Isles, opposite the Reefwatch offshore rig." },
+  { id: "reefwatch-lookout", name: "Reefwatch Lookout", kind: "landmark", region: "KAG-S", coord: [166.70, -22.10], note: "A cliff-top lookout over the contested reef passage." },
 ];
 
-// A few named starting formations from the ruleset (flavour; they do not touch
-// the ledger). Real UNIT_TYPES: infantry, armor, air, naval, artillery, garrison.
+// 8 named starting formations (flavour; they do not touch the ledger). Real
+// UNIT_TYPES: infantry, armor, air, naval, artillery, garrison. Coordinates
+// are placed near the anchor city, inside its region and clear of every site.
 const UNIT_DEFS = [
-  { id: "emu-1st-cassowary-guards", name: "1st Cassowary Guards", type: "infantry", owner: "Emutopia", at: "Cassowary City", composition: "3 light infantry battalions", note: "Capital garrison; keeps an eye on the Cassowary insurgency." },
-  { id: "emu-sunward-armoured", name: "Sunward Armoured Group", type: "armor", owner: "Emutopia", at: "Sunward", composition: "2 MBT battalions", note: "Emutopia's mobile reserve on the Sunward Plains." },
-  { id: "emu-port-ember-garrison", name: "Port Ember Garrison", type: "garrison", owner: "Emutopia", at: "Ember Falls", composition: "1 light infantry battalion, 12,000 shells", note: "Watches the Ember Highlands coast and the Free Front camps." },
-  { id: "kiw-kauri-rifles", name: "Kauri Sound Rifles", type: "infantry", owner: "Kiwiland", at: "Kauri Haven", composition: "2 light infantry battalions", note: "Kiwiland's capital division." },
-  { id: "kiw-fernmark-watch", name: "Fernmark Border Watch", type: "garrison", owner: "Kiwiland", at: "Fernmark", composition: "1 light infantry battalion, 4,000 shells", note: "Northern approaches watch." },
-  { id: "kiw-kettle-air-wing", name: "Kettle Air Wing", type: "air", owner: "Kiwiland", at: "Kettle Downs", composition: "Air defence squadron", note: "Covers the southern island and the Kaguland passage." },
-  { id: "kag-driftwood-volunteers", name: "Driftwood Volunteers", type: "infantry", owner: "Kaguland", at: "Driftwood Landing", composition: "1 light infantry battalion", note: "Kaguland's small home force." },
-  { id: "kag-mango-home-guard", name: "Mango Cay Home Guard", type: "garrison", owner: "Kaguland", at: "Mango Cay", composition: "500 artillery shells", note: "A token garrison on the cay." },
+  { id: "emu-1st-cassowary-guards", name: "1st Cassowary Guards", type: "infantry", owner: "Emutopia", at: "Darwin", offset: [0.25, 0.10], composition: "3 light infantry battalions", note: "Northern garrison near Darwin and Katherine; keeps an eye on the Cassowary insurgency." },
+  { id: "emu-sunward-armoured", name: "Sunward Armoured Group", type: "armor", owner: "Emutopia", at: "Adelaide", offset: [0.40, 0.10], composition: "2 MBT battalions", note: "Emutopia's mobile reserve on the Sunward Plains." },
+  { id: "emu-coral-sea-fleet", name: "Coral Sea Fleet", type: "naval", owner: "Emutopia", at: "Sydney", offset: [-0.55, 0.25], composition: "Surface task group", note: "Emutopia's principal fleet, based at Port Jackson." },
+  { id: "kiw-auckland-rifles", name: "Auckland Rifles", type: "infantry", owner: "Kiwiland", at: "Auckland", offset: [0.20, 0.15], composition: "2 light infantry battalions", note: "Kiwiland's northern division." },
+  { id: "kiw-wellington-guards", name: "Wellington Guards", type: "garrison", owner: "Kiwiland", at: "Wellington", offset: [0.25, 0.10], composition: "1 light infantry battalion, 4,000 shells", note: "Capital garrison at the Cook Strait approaches." },
+  { id: "kiw-southern-air-wing", name: "Southern Air Wing", type: "air", owner: "Kiwiland", at: "Christchurch", offset: [-0.30, 0.20], composition: "Air defence squadron", note: "Covers the South Island and the Kaguland passage." },
+  { id: "kag-driftwood-volunteers", name: "Driftwood Volunteers", type: "infantry", owner: "Kaguland", at: "Driftwood Landing", offset: [0.05, -0.12], composition: "1 light infantry battalion", note: "Kaguland's small home force." },
+  { id: "kag-kagu-home-guard", name: "Kagu Home Guard", type: "garrison", owner: "Kaguland", at: "Port Kagu", offset: [-0.10, 0.10], composition: "500 artillery shells", note: "A token garrison in the Kagu Isles." },
 ];
 
 // ---------------------------------------------------------------------------
@@ -445,35 +607,32 @@ const buildScenario = async () => {
   const { buildMapFacts } = await load("src/engine/map/mapFacts.js");
   const { normalizeWorldRules } = await load("src/engine/economy/integrate.js");
 
-  const regionsFC = buildRegionsFC();
+  const { regionsFC, stockPath } = await buildRegionsFC();
   // Preliminary facts (geometry + region types) give centroids and adjacency
   // before any marker exists; the fingerprint ignores markers, so it is stable.
   const preFacts = buildMapFacts({ regions: regionsFC, world: { regionTypes: REGION_TYPES } });
+  if (preFacts.fingerprint !== EXPECTED_FINGERPRINT) {
+    throw new Error(`unexpected map fingerprint ${preFacts.fingerprint} (expected ${EXPECTED_FINGERPRINT})`);
+  }
 
-  // Place every feature. Counters are per region so two sites on the same
-  // region get distinct, non-overlapping coordinates.
-  const counters = { site: new Map(), landmark: new Map(), city: new Map() };
-  const nextOffset = (kind, regionId, offsets) => {
-    const map = counters[kind];
-    const index = map.get(regionId) || 0;
-    map.set(regionId, index + 1);
-    return offsets[index % offsets.length];
+  const ownerOf = (regionId) => {
+    const region = REGION_BY_ID[regionId];
+    if (!region) throw new Error(`unknown region ${regionId}`);
+    return region.owner;
   };
-  const centroidOf = (regionId) => {
-    const centroid = preFacts.regions[regionId]?.centroid;
-    if (!centroid) throw new Error(`region ${regionId} has no centroid`);
-    return centroid;
-  };
-  const ownerOf = (regionId) => REGION_BY_ID[regionId].owner;
 
+  usedCoords.length = 0;
   const features = [];
   const siteCoords = {};
   for (const site of SITE_DEFS) {
     const owner = ownerOf(site.region);
-    const index = counters.site.get(site.region) || 0;
-    counters.site.set(site.region, index + 1);
-    if (index >= SITE_OFFSETS.length) throw new Error(`too many sites on ${site.region}`);
-    const coord = placeInRegion(regionsFC, site.region, centroidOf(site.region), SITE_OFFSETS[index]);
+    const coord = placeCoord({
+      regionsFC,
+      regionId: site.region,
+      preferred: site.coord,
+      label: `site ${site.id}`,
+      offshore: site.offshore === true,
+    });
     siteCoords[site.id] = coord;
     features.push({
       id: `feat_site_${site.id}`,
@@ -485,12 +644,7 @@ const buildScenario = async () => {
       owner,
       regionId: site.region,
       tags: ["feature"],
-      kind: site.type === "office" ? "office district"
-        : site.type === "welfare" ? "welfare site"
-          : site.type === "factory" ? "factory"
-            : site.type === "power" ? "power plant"
-              : site.type === "metal_mine" || site.type === "rare_mine" ? "mine"
-                : site.type === "oilfield" ? "oil field" : "landmark",
+      kind: SITE_KIND[site.type] ?? "landmark",
       status: "active",
       note: `Economy site · ${TOKEN_TYPE_LABELS[site.type] ?? site.type}`,
       createdAt: START_ISO,
@@ -504,10 +658,31 @@ const buildScenario = async () => {
       },
     });
   }
+  const cityCoords = {};
+  const cityRegion = {};
+  for (const city of CITY_DEFS) {
+    const owner = ownerOf(city.region);
+    const coord = placeCoord({ regionsFC, regionId: city.region, preferred: city.coord, label: `city ${city.name}` });
+    cityCoords[city.name] = coord;
+    cityRegion[city.name] = city.region;
+    features.push({
+      id: `feat_city_${city.id}`,
+      name: city.name,
+      type: "Coordinate",
+      symbol: city.capital ? "star" : "square",
+      coord,
+      country: owner,
+      owner: null,
+      regionId: null,
+      population: city.population,
+      tier: city.tier,
+      tags: city.capital ? ["city", "capital"] : ["city"],
+    });
+  }
   const landmarkCoords = {};
   for (const landmark of LANDMARK_DEFS) {
     const owner = ownerOf(landmark.region);
-    const coord = placeInRegion(regionsFC, landmark.region, centroidOf(landmark.region), nextOffset("landmark", landmark.region, LANDMARK_OFFSETS));
+    const coord = placeCoord({ regionsFC, regionId: landmark.region, preferred: landmark.coord, label: `landmark ${landmark.id}` });
     landmarkCoords[landmark.id] = coord;
     features.push({
       id: `feat_lm_${landmark.id}`,
@@ -526,38 +701,26 @@ const buildScenario = async () => {
       markerId: `marker-${landmark.id}`,
     });
   }
-  const cityCoords = {};
-  for (const city of CITY_DEFS) {
-    const owner = ownerOf(city.region);
-    const coord = placeInRegion(regionsFC, city.region, centroidOf(city.region), nextOffset("city", city.region, CITY_OFFSETS));
-    cityCoords[city.name] = coord;
-    features.push({
-      id: `feat_city_${city.id}`,
-      name: city.name,
-      type: "Coordinate",
-      symbol: city.capital ? "star" : "square",
-      coord,
-      country: owner,
-      owner: null,
-      regionId: null,
-      population: city.population,
-      tier: city.tier,
-      tags: city.capital ? ["city", "capital"] : ["city"],
-    });
-  }
-  for (const unit of UNIT_DEFS) {
-    if (!cityCoords[unit.at]) throw new Error(`unit ${unit.id}: no city named ${unit.at}`);
-  }
+  const unitCoords = {};
   const units = UNIT_DEFS.map((unit) => {
-    const [lng, lat] = cityCoords[unit.at];
+    if (!cityCoords[unit.at]) throw new Error(`unit ${unit.id}: no city named ${unit.at}`);
+    const regionId = cityRegion[unit.at];
+    const [baseLng, baseLat] = cityCoords[unit.at];
+    const coord = placeCoord({
+      regionsFC,
+      regionId,
+      preferred: [baseLng + unit.offset[0], baseLat + unit.offset[1]],
+      label: `unit ${unit.id}`,
+    });
+    unitCoords[unit.id] = coord;
     return {
       id: unit.id,
       name: unit.name,
       type: unit.type,
       ownerCode: unit.owner,
       strength: 100,
-      lng: round6(lng + 0.18),
-      lat: round6(lat - 0.12),
+      lng: coord[0],
+      lat: coord[1],
       composition: unit.composition,
       note: unit.note,
     };
@@ -597,7 +760,7 @@ const buildScenario = async () => {
       gameDate: START_DATE,
       customBackground: null,
       simulationRules:
-        "Fictional 2016 setting. Five-year arms race between Emutopia and Kiwiland over Kaguland, with a Cassowary insurgency in the Ember Highlands. The modern industrial ledger runs constrained with the engine-only plan: no AI provider is needed to skip time.",
+        "Fictional 2016 setting on real Australia, New Zealand and New Caledonia geography. Five-year arms race between Emutopia and Kiwiland over Kaguland, with a Cassowary insurgency in the Northern Territory's Ember Highlands. Onshore and offshore oil rigs feed an Oil/Gas stockpile. The modern industrial ledger runs constrained with the engine-only plan: no AI provider is needed to skip time.",
       startingTimelineText:
         "January 2016. Emutopia and Kiwiland enter the fifth year of their arms race over the Kaguland islands. Emutopia's factories stand idle and its treasury is full; Kiwiland's smaller works wait for orders; Kaguland watches from Driftwood Landing.",
     },
@@ -616,7 +779,7 @@ const buildScenario = async () => {
   const seed = buildGameSeed(doc, regionsFC, PALETTE, { playerCountry: SCENARIO.playerCountry });
 
   // Normalize the definition buildGameSeed merged from the feature bindings and
-  // confirm it is exactly the scenario definition (all 52 sites, same order).
+  // confirm it is exactly the scenario definition (all 58 sites, same order).
   const mergedRaw = applyEconomySitesToDefinition(definition, features);
   const mergedDefinition = normalizeEconomyDefinition(mergedRaw, { mapFacts: preFacts });
   const instanceKey = (entry) => JSON.stringify([entry.id, entry.type, entry.region, entry.capacity, entry.reserve ?? null, entry.owner ?? ""]);
@@ -641,42 +804,56 @@ const buildScenario = async () => {
 
   // ---- structural assertions ------------------------------------------------
   const regionIds = facts.regionIds;
+  if (regionIds.length !== 15 || regionIds.some((id) => !REGION_BY_ID[id])) {
+    throw new Error(`expected the 15 scenario regions, got ${regionIds.join(", ")}`);
+  }
   const countryRegions = Object.fromEntries(POLITY_ORDER.map((name) => [name, regionIds.filter((id) => facts.regions[id].owner === name)]));
+  if (countryRegions.Emutopia.length !== 7 || countryRegions.Kiwiland.length !== 5 || countryRegions.Kaguland.length !== 3) {
+    throw new Error(`unexpected region counts per country: ${JSON.stringify(Object.fromEntries(POLITY_ORDER.map((name) => [name, countryRegions[name].length])))}`);
+  }
+  for (const id of regionIds) {
+    const region = facts.regions[id];
+    if (region.name !== REGION_BY_ID[id].name) throw new Error(`${id} name mismatch: ${region.name}`);
+    if (region.typeId !== "coastal") throw new Error(`${id} is not typed coastal`);
+    if (region.isWater) throw new Error(`${id} is water`);
+    if (!region.coastal) throw new Error(`${id} is not coastal`);
+    const neighbours = [...region.neighbours].sort();
+    if (JSON.stringify(neighbours) !== JSON.stringify(EXPECTED_NEIGHBOURS[id])) {
+      throw new Error(`${id} neighbours ${neighbours.join(",")} != expected ${EXPECTED_NEIGHBOURS[id].join(",")}`);
+    }
+    if (neighbours.some((other) => facts.regions[other].owner !== region.owner)) throw new Error(`cross-country land adjacency involving ${id}`);
+  }
+  if (facts.stats.landAdjacencyPairs !== EXPECTED_ADJACENCY_PAIRS) {
+    throw new Error(`expected ${EXPECTED_ADJACENCY_PAIRS} land adjacency pairs, got ${facts.stats.landAdjacencyPairs}`);
+  }
   const ports = seed.world.markers.filter((marker) => marker.kind === "port");
   const portRegions = [...new Set(ports.map((marker) => marker.regionId))].sort();
   for (const name of POLITY_ORDER) {
-    if (!countryRegions[name].length) throw new Error(`polity ${name} owns no regions`);
-    for (const id of countryRegions[name]) {
-      if (facts.regions[id].isWater) throw new Error(`${id} is water`);
-      if (!facts.regions[id].coastal) throw new Error(`${id} is not coastal`);
-    }
     if (!portRegions.some((id) => countryRegions[name].includes(id))) throw new Error(`${name} has no port region`);
-  }
-  for (const id of regionIds) {
-    if (!REGION_DEFS.some((region) => region.id === id)) throw new Error(`unexpected region ${id}`);
-    if (facts.regions[id].neighbours.some((other) => facts.regions[other].owner !== facts.regions[id].owner)) {
-      throw new Error(`cross-country land adjacency involving ${id}`);
-    }
   }
   for (const marker of seed.world.markers) {
     if (!marker.regionId) throw new Error(`marker ${marker.id} has no regionId`);
-    if (!pointInRegion(seed.regions, marker.regionId, marker.lng, marker.lat)) {
+    const offshoreRig = marker.economySite?.type === "offshore_rig";
+    if (offshoreRig) {
+      if (pointInAnyRegion(seed.regions, marker.lng, marker.lat)) throw new Error(`offshore rig marker ${marker.id} is on land`);
+      const km = distanceToRegionKm(seed.regions, marker.regionId, marker.lng, marker.lat);
+      if (!(km > 0 && km <= 45)) throw new Error(`offshore rig marker ${marker.id} is ${km.toFixed(1)} km from ${marker.regionId}`);
+    } else if (!pointInRegion(seed.regions, marker.regionId, marker.lng, marker.lat)) {
       throw new Error(`marker ${marker.id} (${marker.lng},${marker.lat}) is outside ${marker.regionId}`);
     }
     if (marker.economySite) {
       const token = mergedDefinition.tokens.instances.find((entry) => entry.id === marker.economySite.tokenId);
       if (!token) throw new Error(`marker ${marker.id} points at unknown token ${marker.economySite.tokenId}`);
       if (token.region !== marker.regionId) throw new Error(`marker ${marker.id} region disagrees with token region`);
+      if (token.type !== marker.economySite.type || token.capacity !== marker.economySite.capacity) throw new Error(`marker binding type/capacity mismatch for ${token.id}`);
+      if ((marker.economySite.reserve ?? null) !== (token.reserve ?? null)) throw new Error(`reserve mismatch for ${token.id}`);
     }
   }
   const markersByToken = new Map(seed.world.markers.filter((m) => m.economySite).map((m) => [m.economySite.tokenId, m]));
   for (const instance of mergedDefinition.tokens.instances) {
     const marker = markersByToken.get(instance.id);
     if (!marker) throw new Error(`no marker for token ${instance.id}`);
-    if (marker.economySite.type !== instance.type || marker.economySite.capacity !== instance.capacity) {
-      throw new Error(`marker binding mismatch for ${instance.id}`);
-    }
-    if ((marker.economySite.reserve ?? null) !== (instance.reserve ?? null)) throw new Error(`reserve mismatch for ${instance.id}`);
+    if (marker.regionId !== instance.region) throw new Error(`marker region mismatch for ${instance.id}`);
   }
   for (const id of portRegions) {
     if (!facts.regions[id].hasPort) throw new Error(`port region ${id} not detected as hasPort`);
@@ -685,6 +862,32 @@ const buildScenario = async () => {
     if (!pointInRegion(seed.regions, city.region, cityCoords[city.name][0], cityCoords[city.name][1])) {
       throw new Error(`city ${city.name} outside ${city.region}`);
     }
+  }
+  for (const unit of UNIT_DEFS) {
+    const coord = unitCoords[unit.id];
+    if (!pointInRegion(seed.regions, cityRegion[unit.at], coord[0], coord[1])) throw new Error(`unit ${unit.id} outside its region`);
+  }
+  // Every site, landmark, city and unit coordinate is distinct (and >= 1.5 km apart).
+  const allPlaced = [
+    ...seed.world.markers.map((m) => ({ label: m.id, lng: m.lng, lat: m.lat })),
+    ...seed.cities.features.map((f) => ({ label: f.properties.city, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })),
+    ...seed.world.units.map((u) => ({ label: u.id, lng: u.lng, lat: u.lat })),
+  ];
+  for (let i = 0; i < allPlaced.length; i += 1) {
+    for (let j = i + 1; j < allPlaced.length; j += 1) {
+      const km = kmBetween(allPlaced[i].lng, allPlaced[i].lat, allPlaced[j].lng, allPlaced[j].lat);
+      if (km < MIN_SEPARATION_KM) throw new Error(`${allPlaced[i].label} and ${allPlaced[j].label} are only ${km.toFixed(2)} km apart`);
+    }
+  }
+  // Per-region site capacities must match the §1 table exactly.
+  for (const id of regionIds) {
+    const rows = mergedDefinition.tokens.instances.filter((row) => row.region === id);
+    const actual = {};
+    for (const row of rows) actual[row.type] = (actual[row.type] ?? 0) + row.capacity;
+    const expected = EXPECTED_REGION_SITES[id];
+    const expectedKey = SITE_TYPE_ORDER.filter((type) => (expected[type] ?? 0) > 0).map((type) => `${type}:${expected[type]}`).join(",");
+    const actualKey = SITE_TYPE_ORDER.filter((type) => (actual[type] ?? 0) > 0).map((type) => `${type}:${actual[type]}`).join(",");
+    if (expectedKey !== actualKey) throw new Error(`region ${id} sites ${actualKey} != expected ${expectedKey}`);
   }
 
   // ---- scenario document pieces --------------------------------------------
@@ -725,7 +928,7 @@ const buildScenario = async () => {
     cover: { fileName: "cover-image.bin", mode: "default" },
     colors: { data: colors, fileName: "colors.json", mode: "embedded" },
     flags: { fileName: "flags.json", mode: "default" },
-      institutionLogos: { fileName: "institution-logos.json", mode: "default" },
+    institutionLogos: { fileName: "institution-logos.json", mode: "default" },
     tags: { fileName: "tags.json", mode: "default" },
     stats: { fileName: "stats.json", mode: "default" },
     countries: { fileName: "countries.pmtiles", mode: "default" },
@@ -747,8 +950,8 @@ const buildScenario = async () => {
 
   return {
     bundle, seed, regionsFC, facts, preFacts, definition: mergedDefinition, builtDefinition: definition,
-    scenarioFile, gameFile, citiesFC, colors, doc, siteCoords, landmarkCoords, cityCoords,
-    countryRegions, portRegions,
+    scenarioFile, gameFile, citiesFC, colors, doc, siteCoords, landmarkCoords, cityCoords, unitCoords,
+    countryRegions, portRegions, stockPath,
   };
 };
 
@@ -836,6 +1039,57 @@ const api = async (method, route, body = undefined) => {
   return { status: response.status, ok: response.ok, json, text };
 };
 
+const runtimeOwner = (site, facts) => site.owner || facts.regions[site.region]?.owner || "";
+
+// §2 electricity draw per capacity, used for the static full-load balance.
+const POWER_DRAW = { office: 10, welfare: 30, factory: 25, metal_mine: 50, rare_mine: 60, onshore_rig: 30, offshore_rig: 40 };
+
+// Approved engine-derived first-tick figures (analysis/war-economy-followups.md §1,
+// corrected for the §2 rig parameters: offshore_rig labour 200/capacity and
+// electricity 40/capacity).
+const EXPECTED_TICK = {
+  Emutopia: {
+    costCentreWorkers: 59350,
+    officeWorkers: 27741673,
+    gdpMonthly: 174541359291.67,
+    taxRevenue: 48871580601.67,
+    payroll: 205375729.17,
+    treasuryAfter: 108666204872.5,
+    populationAfter: 27842724.5345,
+    powerProducedMWh: 11000,
+    powerConsumedMWh: 9470,
+    powerDiscardedMWh: 1530,
+    stocks: { metals: 425000, rare_materials: 40500, parts: 60000, fuel: 118780 },
+  },
+  Kiwiland: {
+    costCentreWorkers: 12000,
+    officeWorkers: 5346100,
+    gdpMonthly: 25928585000,
+    taxRevenue: 7260003800,
+    payroll: 32010000,
+    treasuryAfter: 19227993800,
+    populationAfter: 5366137.15,
+    powerProducedMWh: 3000,
+    powerConsumedMWh: 1920,
+    powerDiscardedMWh: 1080,
+    stocks: { metals: 125000, rare_materials: 12500, parts: 20000, fuel: 34940 },
+  },
+  Kaguland: {
+    costCentreWorkers: 1750,
+    officeWorkers: 100000,
+    gdpMonthly: 33333333.33,
+    taxRevenue: 5000000,
+    payroll: 320833.33,
+    treasuryAfter: 404679166.67,
+    populationAfter: 1200000,
+    powerProducedMWh: 1000,
+    powerConsumedMWh: 130,
+    powerDiscardedMWh: 870,
+    stocks: { metals: 5000, rare_materials: 500, parts: 1000, fuel: 7480 },
+  },
+};
+const FULL_LOAD_DEMAND_MWH = { Emutopia: 10020, Kiwiland: 2070, Kaguland: 155 };
+
 const verifyIsolated = async (built, { runUi = false } = {}) => {
   const { buildMapFacts } = await load("src/engine/map/mapFacts.js");
   const { advanceWorldLedger } = await load("src/engine/economy/integrate.js");
@@ -846,9 +1100,39 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
   const regionsForVerify = bundle.assets.regionsGeojson.data;
   const buildFacts = buildMapFacts({ regions: regionsForVerify, world: bundle.data.world });
   const definition = bundle.data.world.economyDefinition;
+  const worldMarkers = bundle.data.world.markers ?? [];
+  const worldUnits = bundle.data.world.units ?? [];
+  const cityFeatures = bundle.assets.citiesGeojson.data.features ?? [];
+
+  const placedCoords = [
+    ...worldMarkers.map((marker) => ({ label: `marker:${marker.id}`, lng: Number(marker.lng), lat: Number(marker.lat) })),
+    ...cityFeatures.map((feature) => ({ label: `city:${feature.properties.city}`, lng: Number(feature.geometry.coordinates[0]), lat: Number(feature.geometry.coordinates[1]) })),
+    ...worldUnits.map((unit) => ({ label: `unit:${unit.id}`, lng: Number(unit.lng), lat: Number(unit.lat) })),
+  ];
+  let minSeparationKm = Infinity;
+  let duplicateCoords = 0;
+  for (let i = 0; i < placedCoords.length; i += 1) {
+    for (let j = i + 1; j < placedCoords.length; j += 1) {
+      const km = kmBetween(placedCoords[i].lng, placedCoords[i].lat, placedCoords[j].lng, placedCoords[j].lat);
+      minSeparationKm = Math.min(minSeparationKm, km);
+      if (km === 0) duplicateCoords += 1;
+    }
+  }
+
+  const offshoreRigMarkers = worldMarkers.filter((marker) => marker.economySite?.type === "offshore_rig").map((marker) => ({
+    id: marker.id,
+    name: marker.name,
+    regionId: marker.regionId,
+    lng: marker.lng,
+    lat: marker.lat,
+    tokenId: marker.economySite.tokenId,
+    outsideAllLand: !regionsForVerify.features.some((feature) => pointInGeometry(marker.lng, marker.lat, feature.geometry)),
+    distanceToBoundRegionKm: Number(distanceToRegionKm(regionsForVerify, marker.regionId, marker.lng, marker.lat).toFixed(2)),
+    distanceToNearestLandKm: Number(nearestRegionDistanceKm(regionsForVerify, marker.lng, marker.lat).toFixed(2)),
+  }));
 
   const verification = {
-    schema: "open-megalomania-emutopia-kiwiland-verification/1",
+    schema: "open-megalomania-emutopia-kiwiland-verification/2",
     generatedAt: new Date().toISOString(),
     scenario: {
       id: SCENARIO.id,
@@ -876,23 +1160,38 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
         ...(value.mode === "embedded" && key !== "cover" ? { dataKind: Array.isArray(value.data?.features) ? "FeatureCollection" : typeof value.data } : {}),
       }])),
     },
+    geography: {
+      source: built.stockPath ?? stockRegionsPath(),
+      method: "polygon-clipping union of stock AUS/NZL/NCL region polygons; rings rounded to 6 decimals; holes and islands preserved",
+      sourceRegions: Object.fromEntries(REGION_DEFS.map((region) => [region.id, region.stockIds])),
+      droppedStockRegions: ["AUS.1_1", "AUS.3_1", "NZL.4_1", "NZL.10_1", "NZL.13_1"],
+    },
     map: {
       regions: buildFacts.stats.regionCount,
       landRegions: buildFacts.stats.landCount,
       coastalLandRegions: buildFacts.stats.coastalLandCount,
       landAdjacencyPairs: buildFacts.stats.landAdjacencyPairs,
       fingerprint: buildFacts.fingerprint,
+      expectedFingerprint: EXPECTED_FINGERPRINT,
+      fingerprintMatchesExpected: buildFacts.fingerprint === EXPECTED_FINGERPRINT,
       projection: buildFacts.projection,
       regionIds: buildFacts.regionIds,
+      regionNames: Object.fromEntries(buildFacts.regionIds.map((id) => [id, buildFacts.regions[id].name])),
       countries: Object.fromEntries(POLITY_ORDER.map((name) => [name, {
         regions: buildFacts.regionIds.filter((id) => buildFacts.regions[id].owner === name),
         regionNames: buildFacts.regionIds.filter((id) => buildFacts.regions[id].owner === name).map((id) => buildFacts.regions[id].name),
         coastal: buildFacts.regionIds.filter((id) => buildFacts.regions[id].owner === name && buildFacts.regions[id].coastal).length,
         portRegions: buildFacts.regionIds.filter((id) => buildFacts.regions[id].owner === name && buildFacts.regions[id].hasPort),
+        areaKm2: Number(buildFacts.regionIds.filter((id) => buildFacts.regions[id].owner === name).reduce((sum, id) => sum + buildFacts.regions[id].areaKm2, 0).toFixed(3)),
       }])),
       adjacency: Object.fromEntries(buildFacts.regionIds.map((id) => [id, buildFacts.regions[id].neighbours])),
+      expectedAdjacency: EXPECTED_NEIGHBOURS,
+      adjacencyMatches: buildFacts.regionIds.every((id) => JSON.stringify([...buildFacts.regions[id].neighbours].sort()) === JSON.stringify(EXPECTED_NEIGHBOURS[id])),
       noCrossCountryLandBorders: buildFacts.regionIds.every((id) => buildFacts.regions[id].neighbours.every((other) => buildFacts.regions[other].owner === buildFacts.regions[id].owner)),
-      allRegionsCoastal: buildFacts.regionIds.every((id) => buildFacts.regions[id].coastal),
+      allRegionsCoastal: buildFacts.regionIds.every((id) => buildFacts.regions[id].coastal && buildFacts.regions[id].typeId === "coastal"),
+      gid0AllEmpty: regionsForVerify.features.every((feature) => (feature.properties.gid0 ?? "") === ""),
+      allNamesMatchContract: buildFacts.regionIds.every((id) => buildFacts.regions[id].name === REGION_BY_ID[id]?.name),
+      offshoreRigMarkers,
     },
     definition: {
       id: definition.id,
@@ -900,7 +1199,13 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
       mapFingerprint: definition.mapFingerprint,
       fingerprintMatches: definition.mapFingerprint === buildFacts.fingerprint,
       tokenTypes: definition.tokens.types.map((type) => type.id),
+      rigTypesPresent: ["onshore_rig", "offshore_rig"].every((type) => definition.tokens.types.some((entry) => entry.id === type)),
+      oilfieldTypeAbsent: !definition.tokens.types.some((entry) => entry.id === "oilfield"),
+      captureDestructionChance: definition.modern.captureDestructionChance,
+      coastalOnlyTypes: definition.tokens.types.filter((type) => type.coastalOnly === true).map((type) => type.id),
+      fuelLabel: definition.resources.find((resource) => resource.id === "fuel")?.label ?? "",
       tokenInstances: definition.tokens.instances.length,
+      rigInstances: definition.tokens.instances.filter((row) => row.type === "onshore_rig" || row.type === "offshore_rig").map((row) => ({ id: row.id, type: row.type, region: row.region, capacity: row.capacity, reserve: row.reserve ?? null, label: row.label })),
       equipment: definition.modern.equipment.length,
       productionLinesPreSeeded: Object.keys(bundle.data.world.economy?.modern?.lines ?? {}).length,
       runtimeEconomyInScenarioWorld: Object.hasOwn(bundle.data.world, "economy"),
@@ -914,19 +1219,27 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
         equipmentStock: definition.modern.initialStockpileByPolity[polity.polity] ?? {},
       })),
       sitesByPolity: Object.fromEntries(POLITY_ORDER.map((name) => {
-        const rows = definition.tokens.instances.filter((site) => (site.owner || buildFacts.regions[site.region].owner) === name);
+        const rows = definition.tokens.instances.filter((site) => runtimeOwner(site, buildFacts) === name);
         return [name, {
           total: rows.length,
           byType: rows.reduce((acc, row) => { acc[row.type] = (acc[row.type] ?? 0) + row.capacity; return acc; }, {}),
+          rigs: rows.filter((row) => row.type === "onshore_rig" || row.type === "offshore_rig").length,
           sites: rows.map((row) => ({ id: row.id, type: row.type, region: row.region, capacity: row.capacity, ...(row.reserve === undefined ? {} : { reserve: row.reserve }), owner: row.owner || buildFacts.regions[row.region].owner, ownerMode: row.owner ? "explicit" : "follows land" })),
+        }];
+      })),
+      sitesByRegion: Object.fromEntries(buildFacts.regionIds.map((id) => {
+        const rows = definition.tokens.instances.filter((row) => row.region === id);
+        return [id, {
+          total: rows.length,
+          byType: rows.reduce((acc, row) => { acc[row.type] = (acc[row.type] ?? 0) + row.capacity; return acc; }, {}),
+          sites: rows.map((row) => ({ id: row.id, type: row.type, capacity: row.capacity, label: row.label })),
         }];
       })),
       powerBalance: Object.fromEntries(POLITY_ORDER.map((name) => {
         const rows = definition.tokens.instances.filter((site) => runtimeOwner(site, buildFacts) === name);
         const capacity = (type) => rows.filter((row) => row.type === type).reduce((sum, row) => sum + row.capacity, 0);
         const powerCapacity = capacity("power");
-        const demand = capacity("office") * 10 + capacity("welfare") * 30 + capacity("factory") * 25
-          + capacity("metal_mine") * 50 + capacity("rare_mine") * 60 + capacity("oilfield") * 30;
+        const demand = SITE_TYPE_ORDER.reduce((sum, type) => sum + capacity(type) * (POWER_DRAW[type] ?? 0), 0);
         return [name, {
           powerCapacity,
           powerMWh: powerCapacity * 1000,
@@ -938,21 +1251,33 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
           welfareCapacity: capacity("welfare"),
           welfareCoveragePeople: capacity("welfare") * 250000,
           factoryICPerDay: capacity("factory"),
+          onshoreRigCapacity: capacity("onshore_rig"),
+          offshoreRigCapacity: capacity("offshore_rig"),
+          rigElectricityMWh: capacity("onshore_rig") * POWER_DRAW.onshore_rig + capacity("offshore_rig") * POWER_DRAW.offshore_rig,
         }];
       })),
     },
     markers: {
-      total: bundle.data.world.markers.length,
-      economySites: bundle.data.world.markers.filter((marker) => marker.economySite).length,
-      landmarks: bundle.data.world.markers.filter((marker) => !marker.economySite).length,
-      ports: bundle.data.world.markers.filter((marker) => marker.kind === "port").length,
-      cities: bundle.assets.citiesGeojson.data.features.length,
-      sample: bundle.data.world.markers.slice(0, 3).map((marker) => ({ id: marker.id, name: marker.name, kind: marker.kind, regionId: marker.regionId, ownerCode: marker.ownerCode, lng: marker.lng, lat: marker.lat })),
+      total: worldMarkers.length,
+      economySites: worldMarkers.filter((marker) => marker.economySite).length,
+      landmarks: worldMarkers.filter((marker) => !marker.economySite).length,
+      ports: worldMarkers.filter((marker) => marker.kind === "port").length,
+      portRegions: worldMarkers.filter((marker) => marker.kind === "port").map((marker) => ({ id: marker.id, name: marker.name, regionId: marker.regionId, hasPort: buildFacts.regions[marker.regionId]?.hasPort === true })).sort((a, b) => a.id.localeCompare(b.id)),
+      landmarkPlacements: worldMarkers.filter((marker) => !marker.economySite).map((marker) => ({ id: marker.id, name: marker.name, kind: marker.kind, regionId: marker.regionId })),
+      cities: cityFeatures.length,
+      cityNames: cityFeatures.map((feature) => feature.properties.city),
+      capitals: cityFeatures.filter((feature) => feature.properties.capital === "primary").map((feature) => feature.properties.city),
+      units: worldUnits.length,
+      unitNames: worldUnits.map((unit) => unit.name),
+      placedFeatures: placedCoords.length,
+      distinctCoordinatePairs: duplicateCoords === 0,
+      minSeparationKm: Number(minSeparationKm.toFixed(3)),
       allSitesBound: definition.tokens.instances.every((site) => {
-        const marker = bundle.data.world.markers.find((entry) => entry.economySite?.tokenId === site.id);
-        return Boolean(marker && marker.regionId === site.region && marker.economySite.type === site.type && marker.economySite.capacity === site.capacity);
+        const marker = worldMarkers.find((entry) => entry.economySite?.tokenId === site.id);
+        return Boolean(marker && marker.regionId === site.region && marker.economySite.type === site.type && marker.economySite.capacity === site.capacity && (marker.economySite.reserve ?? null) === (site.reserve ?? null));
       }),
-      noMarkerIdDuplicates: new Set(bundle.data.world.markers.map((marker) => marker.id)).size === bundle.data.world.markers.length,
+      noMarkerIdDuplicates: new Set(worldMarkers.map((marker) => marker.id)).size === worldMarkers.length,
+      sample: worldMarkers.slice(0, 3).map((marker) => ({ id: marker.id, name: marker.name, kind: marker.kind, regionId: marker.regionId, ownerCode: marker.ownerCode, lng: marker.lng, lat: marker.lat })),
     },
     isolated: {},
     tick: {},
@@ -1104,6 +1429,8 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
         officeCapacity,
         welfareCapacity,
         factoryCapacity,
+        onshoreRigCapacity: tokenTypeOf("onshore_rig").reduce((sum, token) => sum + token.capacity, 0),
+        offshoreRigCapacity: tokenTypeOf("offshore_rig").reduce((sum, token) => sum + token.capacity, 0),
         powerProducedMWh: powerProduced,
         powerConsumedMWh: powerConsumed,
         powerDiscardedMWh: powerDiscarded,
@@ -1149,38 +1476,54 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
         verification.ui = { ok: false, error: String(error?.message || error), consoleErrors: [] };
       }
       const ui = verification.ui;
+      const expectedRegionNames = [...new Set(REGION_DEFS.map((region) => region.name))].sort();
+      const uiMapReal = Array.isArray(ui?.map?.regionIds)
+        && JSON.stringify(ui.map.regionIds) === JSON.stringify(REGION_IDS)
+        && JSON.stringify(ui.map.regionNames ?? []) === JSON.stringify(expectedRegionNames);
       const uiCore = Boolean(ui?.ok
         && ui.library?.hasScenarioCard
         && ui.map?.customRegionLayers?.length > 0
         && ui.map?.sources?.includes("custom-regions-source")
+        && uiMapReal
         && ui.engineOnlySkip?.completed
         && ui.engineOnlySkip?.ticks === 1
         && ui.engineOnlySkip?.gameDate === "2016-01-31"
         && (ui.consoleErrors?.length ?? 0) === 0);
       verification.checks.push({
-        name: "headless UI: Scenarios lists the scenario, game opens, custom-regions map renders, real engine-only 1-month skip completes (2016-01-31, ticks=1, zero console errors)",
+        name: "headless UI: Scenarios lists the scenario, game opens, custom-regions map renders the 15 real Australia/NZ/Kaguland regions, engine-only 1-month skip completes (2016-01-31, ticks=1, zero console errors)",
         pass: uiCore,
         detail: JSON.stringify({
           ok: ui?.ok,
           scenarioCard: ui?.library?.hasScenarioCard,
           mapHandle: ui?.map?.hasMapHandle,
           customRegionLayers: ui?.map?.customRegionLayers,
-          skip: ui?.engineOnlySkip ? { attempted: ui.engineOnlySkip.attempted, completed: ui.engineOnlySkip.completed, gameDate: ui.engineOnlySkip.gameDate, ticks: ui.engineOnlySkip.ticks } : null,
+          mapRegionIds: ui?.map?.regionIds ?? null,
+          mapRegionNames: ui?.map?.regionNames ?? null,
+          mapRealRegionIdsAndNames: uiMapReal,
+          skip: ui?.engineOnlySkip ? { attempted: ui?.engineOnlySkip.attempted, completed: ui?.engineOnlySkip.completed, gameDate: ui?.engineOnlySkip.gameDate, ticks: ui?.engineOnlySkip.ticks } : null,
           consoleErrors: ui?.consoleErrors?.length ?? 0,
         }),
       });
       verification.checks.push({
-        name: "headless UI: Ledger shows the tick-1 ledger after the skip (Ticks 1, last tick 2016-01-31, GDP figure, no bottlenecks)",
-        pass: Boolean(ui?.ledger?.ranAtLeastOneTick && ui?.ledger?.ticksOne && ui?.ledger?.lastTickShowsJan31 && ui?.ledger?.hasGdpFigure && /No bottlenecks are recorded/.test(ui?.ledger?.excerpt ?? "")),
-        detail: JSON.stringify({ ranAtLeastOneTick: ui?.ledger?.ranAtLeastOneTick, ticksOne: ui?.ledger?.ticksOne, lastTickShowsJan31: ui?.ledger?.lastTickShowsJan31, hasGdpFigure: ui?.ledger?.hasGdpFigure }),
+        name: "headless UI: Ledger shows the tick-1 ledger after the skip (Ticks 1, last tick 2016-01-31, GDP figure, Oil / Gas stockpile, no bottlenecks)",
+        pass: Boolean(ui?.ledger?.ranAtLeastOneTick && ui?.ledger?.ticksOne && ui?.ledger?.lastTickShowsJan31 && ui?.ledger?.hasGdpFigure && ui?.ledger?.hasOilGas && /No bottlenecks are recorded/.test(ui?.ledger?.excerpt ?? "")),
+        detail: JSON.stringify({ ranAtLeastOneTick: ui?.ledger?.ranAtLeastOneTick, ticksOne: ui?.ledger?.ticksOne, lastTickShowsJan31: ui?.ledger?.lastTickShowsJan31, hasGdpFigure: ui?.ledger?.hasGdpFigure, hasOilGas: ui?.ledger?.hasOilGas }),
+      });
+      verification.checks.push({
+        name: "headless UI: Construction drawer offers Onshore Oil Rig and Offshore Oil Rig",
+        pass: Boolean(ui?.construction?.panelFound && ui?.construction?.hasOnshoreRig && ui?.construction?.hasOffshoreRig),
+        detail: JSON.stringify({ panelFound: ui?.construction?.panelFound, hasOnshoreRig: ui?.construction?.hasOnshoreRig, hasOffshoreRig: ui?.construction?.hasOffshoreRig, hasDemolish: ui?.construction?.hasDemolish }),
       });
       verification.passed = verification.checks.every((check) => check.pass);
     }
     verification.limitations = [
-      "The modern factory pool starts idle by design: no production lines or construction projects are pre-seeded, so the first tick uses 0 of 22 IC/day (Emutopia), 0 of 6 (Kiwiland) and 0 of 1 (Kaguland). Full-load electricity is checked statically against the installed sites (Emutopia 11,000 MWh vs 10,010 MWh demand; Kiwiland 3,000 vs 2,070; Kaguland 1,000 vs 150).",
+      "The modern factory pool starts idle by design: no production lines or construction projects are pre-seeded, so the first tick uses 0 of 22 IC/day (Emutopia), 0 of 6 (Kiwiland) and 0 of 1 (Kaguland). Full-load electricity is checked statically against the installed sites (Emutopia 11,000 MWh vs 10,020 MWh demand; Kiwiland 3,000 vs 2,070; Kaguland 1,000 vs 155).",
+      "First-tick figures follow the §2 rig parameters: offshore rigs use 200 workers and 40 MWh of electricity per capacity. That makes Emutopia's cost-centre workforce 59,350 (one QLD offshore rig at 200 workers replaces the old oilfield's 150) and Kaguland's power draw 130 MWh (offshore rig 0.5 capacity × 40). §1 of analysis/war-economy-followups.md was corrected by the lead to match: Emutopia GDP $174,541,359,291.67, tax $48,871,580,601.67, payroll $205,375,729.17, treasury $108,666,204,872.50; Kaguland power 1,000 / 130 / 870.",
       "Kaguland is deliberately a minor economy: 2 office capacity houses 100,000 people, so its first tick employs 100,000 of 1,200,000 people, generates $33.33M monthly GDP, covers 750,000 people with welfare (62.5%) and does not grow until more offices are built. No bottleneck is recorded because its welfare sites run at full capacity.",
-      "The custom landmasses sit on the built-in unlabelled ocean-relief basemap (world.basemap = 'ocean', world.background = null): no Earth labels or stock cities are shown (customRegions and customCities are both true), but Earth's coastlines remain visible under the fictional regions. Set a plain or vector background if a pure fictional sea is wanted.",
-      "UI evidence was captured against the dist/ build present at verification time. The Industry drawer and the Construction expand/retool section were still being built in source by other agents and were not in that build; the scenario carries everything those controls need (90-item equipment catalog, 52 owned sites, factory capacity, construction recipes). Re-run `node analysis/emutopia-scenario-build.mjs --ui` after the final UI build to refresh the UI evidence.",
+      "The map is real Australia / New Zealand / New Caledonia geometry extracted from the stock regions (owner/gid0 AUS, NZL, NCL) and drawn on the built-in unlabelled ocean-relief basemap (world.basemap = 'ocean', world.background = null): no stock labels or stock cities are shown (customRegions and customCities are both true), but Earth's coastlines remain visible under the regions, now matching the real landmasses. Tiny external AU territories (Ashmore and Cartier, Coral Sea Islands) and NZ outlying islands (Chatham, Northern, Southern) are dropped from the regions.",
+      "Coastal cities whose exact centre falls in the water of the coarse stock polygons (Darwin, Port Kagu) and a few coastal ports were moved a few kilometres inland to the nearest interior point; all other cities use their real coordinates. Every site, landmark, city and unit coordinate is distinct and at least 1.5 km apart. The two offshore rigs (QLD Cassowary Shelf Gas, KAG-I Reefwatch Offshore Rig) sit just offshore (about 27 km and 9 km from their bound coast) but are bound to their coastal region id on the marker and token.",
+      "The two offshore rig markers are intentionally outside all region polygons (just offshore) while carrying regionId EMU-QLD / KAG-I; every other marker, city and unit is inside its region. Port markers (7) all sit inside their regions so MapFacts detects those regions as hasPort.",
+      "UI evidence was captured against the dist/ build present at verification time. Re-run `node analysis/emutopia-scenario-build.mjs --ui` after the final UI build to refresh the UI evidence.",
       "The isolated verification starts from a fresh data dir copied from server/data minus ai-secrets.json, logs, agent and games; it never touches the live save or ports 3000/3021. The offline first-tick check and the headless UI skip are independent: the offline check runs on a copy of the game world, while the UI skip commits to the isolated game (games/emutopia-session) through the real runtime APIs.",
     ];
   } finally {
@@ -1191,10 +1534,9 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
   return verification;
 };
 
-const runtimeOwner = (site, facts) => site.owner || facts.regions[site.region]?.owner || "";
-
-// Exact first-tick expectations, derived from the preset rules. Every figure
-// below is checked against the actual tick output; any drift fails verification.
+// Exact first-tick expectations, derived from the preset rules and the §1 site
+// table. Every figure below is checked against the actual tick output; any
+// drift fails verification.
 const runChecks = (verification, buildFacts, definition) => {
   const checks = [];
   const add = (name, pass, detail = "") => checks.push({ name, pass: Boolean(pass), ...(detail ? { detail: String(detail) } : {}) });
@@ -1202,125 +1544,231 @@ const runChecks = (verification, buildFacts, definition) => {
   const def = verification.definition;
   const tick = verification.tick;
   const runtime = verification.isolated.runtime;
-  add("map has 14 land regions (6 Emutopia, 5 Kiwiland, 3 Kaguland)", map.regions === 14 && map.landRegions === 14
-    && map.countries.Emutopia?.regions.length === 6
-    && map.countries.Kiwiland?.regions.length === 5
-    && map.countries.Kaguland?.regions.length === 3
-    && Object.keys(map.countries).length === 3,
-  JSON.stringify({ regions: map.regions, byCountry: Object.fromEntries(POLITY_ORDER.map((name) => [name, map.countries[name].regions.length])) }));
-  add("all 14 land regions are coastal; every country has port regions", map.allRegionsCoastal
-    && POLITY_ORDER.every((name) => map.countries[name]?.portRegions?.length > 0),
-  JSON.stringify(Object.fromEntries(POLITY_ORDER.map((name) => [name, map.countries[name].portRegions]))));
-  add("no cross-country land borders (three separate landmasses)", map.noCrossCountryLandBorders === true);
-  add("expected adjacency (Emutopia 7 pairs, Kiwiland 3, Kaguland 2, 12 total)", map.landAdjacencyPairs === 12,
-  `pairs=${map.landAdjacencyPairs}`);
-  add("definition mapFingerprint matches bundle MapFacts", def.fingerprintMatches === true, def.mapFingerprint);
-  add("served scenario fingerprint matches runtime world + definition", runtime.fingerprintMatches === true, runtime.recomputedFingerprint);
-  add("economy catalog has 90 equipment items and 52 token instances", def.equipment === 90 && def.tokenInstances === 52,
-  `equipment=${def.equipment} tokens=${def.tokenInstances}`);
-  add("scenario world has no runtime economy and no pre-seeded lines/constructions", def.runtimeEconomyInScenarioWorld === false && def.productionLinesPreSeeded === 0 && runtime.runtimeEconomyPresent === false && runtime.initialLines === 0 && runtime.initialConstructions === 0);
-  add("all 52 economy sites have markers with regionId + economySite bindings", verification.markers.allSitesBound === true && verification.markers.economySites === 52 && verification.markers.noMarkerIdDuplicates === true,
-  `${verification.markers.economySites}/${verification.markers.total} markers, ${verification.markers.cities} cities`);
-  add("every port marker region detected as hasPort", POLITY_ORDER.every((name) => map.countries[name].portRegions.every((id) => buildFacts.regions[id].hasPort)));
-  add("scenario metadata / features / worldRules as specified", verification.scenario.name === "Emutopia vs Kiwiland"
-    && verification.scenario.features?.economy?.mode === "constrained"
-    && verification.scenario.features?.economy?.plan === "engine-only"
-    && verification.scenario.worldRules?.economy?.mode === "constrained"
-    && verification.scenario.worldRules?.economy?.plan === "engine-only"
-    && verification.scenario.playerCountry === "Emutopia"
-    && verification.scenario.startDate === "2016-01-01"
-    && verification.scenario.gameDate === "2016-01-01");
-  add("scenario library lists the imported scenario with the economy feature on", verification.isolated.library.listed === true && verification.isolated.library.listedEconomyEnabled === true);
-  add("new game created from the scenario is active and loads", verification.isolated.game.gameId === "emutopia-session" && verification.isolated.game.active === true && verification.isolated.runtime.gameGetStatus === 200);
+  const markers = verification.markers;
+  const mapRegionKey = (ids) => JSON.stringify([...ids].sort());
+
+  add("map has 15 regions: 7 Emutopia, 5 Kiwiland, 3 Kaguland (exact ids and names)",
+    map.regions === 15 && map.landRegions === 15 && map.coastalLandRegions === 15
+      && map.countries.Emutopia?.regions.length === 7
+      && map.countries.Kiwiland?.regions.length === 5
+      && map.countries.Kaguland?.regions.length === 3
+      && mapRegionKey(map.regionIds) === mapRegionKey(REGION_IDS)
+      && map.allNamesMatchContract === true && map.gid0AllEmpty === true,
+    JSON.stringify({ regions: map.regions, byCountry: Object.fromEntries(POLITY_ORDER.map((name) => [name, map.countries[name].regions])), names: map.regionNames }));
+  add("all 15 regions are coastal (typeId coastal); every country has port regions detected as hasPort",
+    map.allRegionsCoastal === true
+      && POLITY_ORDER.every((name) => map.countries[name]?.portRegions?.length > 0)
+      && markers.portRegions.every((port) => port.hasPort === true),
+    JSON.stringify({ coastal: Object.fromEntries(POLITY_ORDER.map((name) => [name, map.countries[name].coastal])), portRegions: Object.fromEntries(POLITY_ORDER.map((name) => [name, map.countries[name].portRegions])) }));
+  add("no cross-country land borders (Australia, New Zealand and New Caledonia are separate landmasses)",
+    map.noCrossCountryLandBorders === true && map.adjacencyMatches === true);
+  add("expected within-country adjacency: Emutopia 9 pairs, Kiwiland 3 pairs, Kaguland 1 pair (13 total)",
+    map.landAdjacencyPairs === 13 && map.adjacencyMatches === true
+      && map.adjacency["EMU-WA"].join(",") === "EMU-NT,EMU-SA"
+      && map.adjacency["EMU-NT"].join(",") === "EMU-QLD,EMU-SA,EMU-WA"
+      && map.adjacency["EMU-SA"].join(",") === "EMU-NSW,EMU-NT,EMU-QLD,EMU-VIC,EMU-WA"
+      && map.adjacency["EMU-QLD"].join(",") === "EMU-NSW,EMU-NT,EMU-SA"
+      && map.adjacency["EMU-NSW"].join(",") === "EMU-QLD,EMU-SA,EMU-VIC"
+      && map.adjacency["EMU-VIC"].join(",") === "EMU-NSW,EMU-SA"
+      && map.adjacency["EMU-TAS"].length === 0
+      && map.adjacency["KIW-NA"].join(",") === "KIW-WB"
+      && map.adjacency["KIW-WB"].join(",") === "KIW-LN,KIW-NA"
+      && map.adjacency["KIW-LN"].join(",") === "KIW-WB"
+      && map.adjacency["KIW-CS"].join(",") === "KIW-SL"
+      && map.adjacency["KIW-SL"].join(",") === "KIW-CS"
+      && map.adjacency["KAG-N"].join(",") === "KAG-S"
+      && map.adjacency["KAG-S"].join(",") === "KAG-N"
+      && map.adjacency["KAG-I"].length === 0,
+    `pairs=${map.landAdjacencyPairs} adjacency=${JSON.stringify(map.adjacency)}`);
+  add("definition mapFingerprint matches bundle MapFacts and the expected real-geography fingerprint",
+    def.fingerprintMatches === true && map.fingerprintMatchesExpected === true && map.fingerprint === EXPECTED_FINGERPRINT,
+    `${def.mapFingerprint} / map ${map.fingerprint} / expected ${EXPECTED_FINGERPRINT}`);
+  add("served scenario fingerprint matches runtime world + definition",
+    runtime.fingerprintMatches === true && runtime.recomputedFingerprint === EXPECTED_FINGERPRINT,
+    runtime.recomputedFingerprint);
+  add("economy catalog has 90 equipment items and 58 token instances",
+    def.equipment === 90 && def.tokenInstances === 58,
+    `equipment=${def.equipment} tokens=${def.tokenInstances}`);
+  add("buildable token types are the 8 modern types with onshore_rig + offshore_rig (no oilfield); 5 rig instances (3 onshore, 2 offshore)",
+    def.rigTypesPresent === true && def.oilfieldTypeAbsent === true
+      && def.tokenTypes.length === 8 && def.tokenTypes.includes("onshore_rig") && def.tokenTypes.includes("offshore_rig")
+      && def.rigInstances.length === 5
+      && def.rigInstances.filter((rig) => rig.type === "onshore_rig").length === 3
+      && def.rigInstances.filter((rig) => rig.type === "offshore_rig").length === 2
+      && def.coastalOnlyTypes.join(",") === "offshore_rig"
+      && def.fuelLabel === "Oil / Gas" && def.captureDestructionChance === 0.25,
+    JSON.stringify({ tokenTypes: def.tokenTypes, rigs: def.rigInstances, coastalOnlyTypes: def.coastalOnlyTypes, fuelLabel: def.fuelLabel }));
+  add("scenario world has no runtime economy and no pre-seeded lines/constructions",
+    def.runtimeEconomyInScenarioWorld === false && def.productionLinesPreSeeded === 0 && runtime.runtimeEconomyPresent === false && runtime.initialLines === 0 && runtime.initialConstructions === 0);
+  add("all 58 economy sites have markers with regionId + economySite bindings; 72 markers = 58 sites + 14 landmarks; 7 ports; 17 cities; 8 units",
+    markers.allSitesBound === true && markers.economySites === 58 && markers.landmarks === 14 && markers.total === 72 && markers.ports === 7
+      && markers.cities === 17 && markers.units === 8 && markers.noMarkerIdDuplicates === true
+      && runtime.markers === 72 && runtime.units === 8 && runtime.citiesServed === 17,
+    JSON.stringify({ economySites: markers.economySites, landmarks: markers.landmarks, total: markers.total, ports: markers.ports, cities: markers.cities, units: markers.units, capitals: markers.capitals }));
+  add("every site, landmark, city and unit coordinate is distinct (min separation >= 1.5 km)",
+    markers.distinctCoordinatePairs === true && markers.minSeparationKm >= 1.5 && markers.placedFeatures === 97,
+    JSON.stringify({ placedFeatures: markers.placedFeatures, distinct: markers.distinctCoordinatePairs, minSeparationKm: markers.minSeparationKm }));
+  add("offshore rig markers sit just offshore (outside all land, within 45 km of their bound coastal region) and are bound to EMU-QLD / KAG-I",
+    markers.economySites === 58 && map.offshoreRigMarkers.length === 2
+      && map.offshoreRigMarkers.every((marker) => marker.outsideAllLand === true && marker.distanceToBoundRegionKm > 0 && marker.distanceToBoundRegionKm <= 45 && marker.distanceToNearestLandKm > 0)
+      && map.offshoreRigMarkers.some((marker) => marker.regionId === "EMU-QLD" && marker.tokenId === "emu-offshore-rig-qld")
+      && map.offshoreRigMarkers.some((marker) => marker.regionId === "KAG-I" && marker.tokenId === "kag-offshore-rig-i"),
+    JSON.stringify(map.offshoreRigMarkers));
+  add("every port marker region is detected as hasPort; Camp Cassowary is in northern Emutopia (EMU-NT) and Kagu Anchorage in KAG-I",
+    markers.portRegions.every((port) => port.hasPort === true)
+      && markers.portRegions.map((port) => port.regionId).sort().join(",") === ["EMU-NSW", "EMU-NT", "EMU-WA", "KIW-LN", "KIW-NA", "KAG-I", "KAG-N"].sort().join(",")
+      && markers.landmarkPlacements.some((landmark) => landmark.id === "marker-camp-cassowary" && landmark.regionId === "EMU-NT")
+      && markers.landmarkPlacements.some((landmark) => landmark.id === "marker-kagu-anchorage" && landmark.regionId === "KAG-I" && landmark.kind === "port")
+      && markers.landmarkPlacements.length === 14,
+    JSON.stringify({ ports: markers.portRegions, campCassowary: markers.landmarkPlacements.find((landmark) => landmark.id === "marker-camp-cassowary"), kaguAnchorage: markers.landmarkPlacements.find((landmark) => landmark.id === "marker-kagu-anchorage") }));
+  add("scenario metadata / features / worldRules as specified",
+    verification.scenario.name === "Emutopia vs Kiwiland"
+      && verification.scenario.features?.economy?.mode === "constrained"
+      && verification.scenario.features?.economy?.plan === "engine-only"
+      && verification.scenario.worldRules?.economy?.mode === "constrained"
+      && verification.scenario.worldRules?.economy?.plan === "engine-only"
+      && verification.scenario.playerCountry === "Emutopia"
+      && verification.scenario.startDate === "2016-01-01"
+      && verification.scenario.gameDate === "2016-01-01");
+  add("scenario library lists the imported scenario with the economy feature on",
+    verification.isolated.library.listed === true && verification.isolated.library.listedEconomyEnabled === true);
+  add("new game created from the scenario is active and loads",
+    verification.isolated.game.gameId === "emutopia-session" && verification.isolated.game.active === true && verification.isolated.runtime.gameGetStatus === 200);
 
   const power = def.powerBalance;
-  add("Emutopia full-load electricity covered (offices 570, welfare 112, factories 22, mines 5/1/3)", power.Emutopia.powerCapacity === 11 && power.Emutopia.powerMWh === 11000 && power.Emutopia.fullLoadCovered === true && power.Emutopia.officeCapacity === 570 && power.Emutopia.welfareCapacity === 112 && power.Emutopia.factoryICPerDay === 22 && power.Emutopia.housingCapacity === 28500000 && power.Emutopia.housingCapacity > 27801023,
-  JSON.stringify(power.Emutopia));
-  add("Kiwiland full-load electricity covered (offices 112, welfare 22, factories 6, mines 1/1/1)", power.Kiwiland.powerCapacity === 3 && power.Kiwiland.powerMWh === 3000 && power.Kiwiland.fullLoadCovered === true && power.Kiwiland.officeCapacity === 112 && power.Kiwiland.welfareCapacity === 22 && power.Kiwiland.factoryICPerDay === 6 && power.Kiwiland.housingCapacity === 5600000 && power.Kiwiland.housingCapacity > 5358100,
-  JSON.stringify(power.Kiwiland));
-  add("Kaguland full-load electricity covered (offices 2, welfare 3, factory 1, oil 0.5)", power.Kaguland.powerCapacity === 1 && power.Kaguland.fullLoadCovered === true && power.Kaguland.officeCapacity === 2 && power.Kaguland.welfareCapacity === 3 && power.Kaguland.factoryICPerDay === 1,
-  JSON.stringify(power.Kaguland));
+  add("Emutopia full-load electricity covered: power 11 (11,000 MWh) vs 10,020 MWh demand (offices 570, welfare 112, factories 22, mines 5 metal + 1 rare, rigs 2 onshore + 1 offshore)",
+    power.Emutopia.powerCapacity === 11 && power.Emutopia.powerMWh === 11000 && power.Emutopia.fullLoadDemandMWh === 10020
+      && power.Emutopia.fullLoadCovered === true && power.Emutopia.spareMWh === 980
+      && power.Emutopia.officeCapacity === 570 && power.Emutopia.welfareCapacity === 112 && power.Emutopia.factoryICPerDay === 22
+      && power.Emutopia.onshoreRigCapacity === 2 && power.Emutopia.offshoreRigCapacity === 1 && power.Emutopia.rigElectricityMWh === 100
+      && power.Emutopia.housingCapacity === 28500000 && power.Emutopia.housingCapacity > 27801023,
+    JSON.stringify(power.Emutopia));
+  add("Kiwiland full-load electricity covered: power 3 (3,000 MWh) vs 2,070 MWh demand (offices 112, welfare 22, factories 6, mines 1 metal + 1 rare, rig 1 onshore)",
+    power.Kiwiland.powerCapacity === 3 && power.Kiwiland.powerMWh === 3000 && power.Kiwiland.fullLoadDemandMWh === 2070
+      && power.Kiwiland.fullLoadCovered === true && power.Kiwiland.spareMWh === 930
+      && power.Kiwiland.officeCapacity === 112 && power.Kiwiland.welfareCapacity === 22 && power.Kiwiland.factoryICPerDay === 6
+      && power.Kiwiland.onshoreRigCapacity === 1 && power.Kiwiland.offshoreRigCapacity === 0 && power.Kiwiland.rigElectricityMWh === 30
+      && power.Kiwiland.housingCapacity === 5600000 && power.Kiwiland.housingCapacity > 5358100,
+    JSON.stringify(power.Kiwiland));
+  add("Kaguland full-load electricity covered: power 1 (1,000 MWh) vs 155 MWh demand (offices 2, welfare 3, factory 1, rig 0.5 offshore)",
+    power.Kaguland.powerCapacity === 1 && power.Kaguland.fullLoadDemandMWh === 155 && power.Kaguland.fullLoadCovered === true
+      && power.Kaguland.officeCapacity === 2 && power.Kaguland.welfareCapacity === 3 && power.Kaguland.factoryICPerDay === 1
+      && power.Kaguland.onshoreRigCapacity === 0 && power.Kaguland.offshoreRigCapacity === 0.5 && power.Kaguland.rigElectricityMWh === 20,
+    JSON.stringify(power.Kaguland));
 
   const sites = def.sitesByPolity;
-  add("Emutopia site distribution per §5", sites.Emutopia.total === 27 && sites.Emutopia.byType.office === 570 && sites.Emutopia.byType.welfare === 112 && sites.Emutopia.byType.power === 11 && sites.Emutopia.byType.factory === 22 && sites.Emutopia.byType.metal_mine === 5 && sites.Emutopia.byType.rare_mine === 1 && sites.Emutopia.byType.oilfield === 3,
-  JSON.stringify({ total: sites.Emutopia.total, byType: sites.Emutopia.byType }));
-  add("Kiwiland site distribution per §5", sites.Kiwiland.total === 17 && sites.Kiwiland.byType.office === 112 && sites.Kiwiland.byType.welfare === 22 && sites.Kiwiland.byType.power === 3 && sites.Kiwiland.byType.factory === 6 && sites.Kiwiland.byType.metal_mine === 1 && sites.Kiwiland.byType.rare_mine === 1 && sites.Kiwiland.byType.oilfield === 1,
-  JSON.stringify({ total: sites.Kiwiland.total, byType: sites.Kiwiland.byType }));
-  add("Kaguland site distribution per §5", sites.Kaguland.total === 8 && sites.Kaguland.byType.office === 2 && sites.Kaguland.byType.welfare === 3 && sites.Kaguland.byType.power === 1 && sites.Kaguland.byType.factory === 1 && sites.Kaguland.byType.oilfield === 0.5,
-  JSON.stringify({ total: sites.Kaguland.total, byType: sites.Kaguland.byType }));
+  add("Emutopia site distribution per §1: 32 sites (office 570, welfare 112, power 11, factory 22, metal 5, rare 1, onshore_rig 2, offshore_rig 1)",
+    sites.Emutopia.total === 32 && sites.Emutopia.byType.office === 570 && sites.Emutopia.byType.welfare === 112 && sites.Emutopia.byType.power === 11
+      && sites.Emutopia.byType.factory === 22 && sites.Emutopia.byType.metal_mine === 5 && sites.Emutopia.byType.rare_mine === 1
+      && sites.Emutopia.byType.onshore_rig === 2 && sites.Emutopia.byType.offshore_rig === 1 && sites.Emutopia.rigs === 3,
+    JSON.stringify({ total: sites.Emutopia.total, byType: sites.Emutopia.byType, rigs: sites.Emutopia.rigs }));
+  add("Kiwiland site distribution per §1: 18 sites (office 112, welfare 22, power 3, factory 6, metal 1, rare 1, onshore_rig 1)",
+    sites.Kiwiland.total === 18 && sites.Kiwiland.byType.office === 112 && sites.Kiwiland.byType.welfare === 22 && sites.Kiwiland.byType.power === 3
+      && sites.Kiwiland.byType.factory === 6 && sites.Kiwiland.byType.metal_mine === 1 && sites.Kiwiland.byType.rare_mine === 1
+      && sites.Kiwiland.byType.onshore_rig === 1 && (sites.Kiwiland.byType.offshore_rig ?? 0) === 0 && sites.Kiwiland.rigs === 1,
+    JSON.stringify({ total: sites.Kiwiland.total, byType: sites.Kiwiland.byType, rigs: sites.Kiwiland.rigs }));
+  add("Kaguland site distribution per §1: 8 sites (office 2, welfare 3, power 1, factory 1, offshore_rig 0.5)",
+    sites.Kaguland.total === 8 && sites.Kaguland.byType.office === 2 && sites.Kaguland.byType.welfare === 3 && sites.Kaguland.byType.power === 1
+      && sites.Kaguland.byType.factory === 1 && (sites.Kaguland.byType.metal_mine ?? 0) === 0 && (sites.Kaguland.byType.rare_mine ?? 0) === 0
+      && sites.Kaguland.byType.offshore_rig === 0.5 && sites.Kaguland.rigs === 1,
+    JSON.stringify({ total: sites.Kaguland.total, byType: sites.Kaguland.byType, rigs: sites.Kaguland.rigs }));
+  const byRegionOk = Object.entries(EXPECTED_REGION_SITES).every(([regionId, expected]) => {
+    const actual = def.sitesByRegion[regionId];
+    if (!actual) return false;
+    const key = (obj) => SITE_TYPE_ORDER.filter((type) => (obj[type] ?? 0) > 0).map((type) => `${type}:${obj[type]}`).join(",");
+    return key(actual.byType) === key(expected) && actual.total === SITE_TYPE_ORDER.filter((type) => (expected[type] ?? 0) > 0).length;
+  }) && Object.keys(def.sitesByRegion).length === 15;
+  add("every region's site capacities match the §1 table exactly (15 regions, 58 sites)",
+    byRegionOk,
+    JSON.stringify(Object.fromEntries(Object.entries(def.sitesByRegion).map(([id, row]) => [id, `${row.total}:${SITE_TYPE_ORDER.filter((type) => (row.byType[type] ?? 0) > 0).map((type) => `${type}=${row.byType[type]}`).join(" ")}`]))));
 
-  add("first skip is one engine-only month (2016-01-01 -> 2016-01-31)", tick.mode === "constrained" && tick.plan === "engine-only" && tick.ticks === 1 && tick.tickDates.length === 1 && tick.tickDates[0] === FIRST_TICK_DATE,
-  JSON.stringify({ mode: tick.mode, plan: tick.plan, ticks: tick.ticks, tickDates: tick.tickDates }));
-  add("first tick creates runtime ledger state, no rejected orders, no pre-seeded lines/constructions", tick.runtimeEconomyPresentBefore === false && tick.runtimeEconomyPresentAfter === true && tick.rejectedCommands === 0 && tick.linesAfter === 0 && tick.constructionsAfter === 0 && tick.pendingOrdersAfter === 0);
+  add("first skip is one engine-only month (2016-01-01 -> 2016-01-31)",
+    tick.mode === "constrained" && tick.plan === "engine-only" && tick.ticks === 1 && tick.tickDates.length === 1 && tick.tickDates[0] === FIRST_TICK_DATE,
+    JSON.stringify({ mode: tick.mode, plan: tick.plan, ticks: tick.ticks, tickDates: tick.tickDates }));
+  add("first tick creates runtime ledger state, no rejected orders, no pre-seeded lines/constructions",
+    tick.runtimeEconomyPresentBefore === false && tick.runtimeEconomyPresentAfter === true && tick.rejectedCommands === 0 && tick.linesAfter === 0 && tick.constructionsAfter === 0 && tick.pendingOrdersAfter === 0);
 
-  // Expected first-tick numbers from the engine formulas.
-  const EMU = POLITY_OPTIONS.find((entry) => entry.polity === "Emutopia");
-  const KIW = POLITY_OPTIONS.find((entry) => entry.polity === "Kiwiland");
-  const KAG = POLITY_OPTIONS.find((entry) => entry.polity === "Kaguland");
-  const expected = (option, { costCentreWorkers, powerOutputMWh, expectedStocks }) => {
-    const gdpPerPerson = option.gdpPerPerson;
-    const monthlyWage = (0.55 * gdpPerPerson) / 12;
-    const housing = option.polity === "Emutopia" ? 28500000 : option.polity === "Kiwiland" ? 5600000 : 100000;
-    const officeWorkers = Math.min(option.population - costCentreWorkers, housing);
-    const gdpMonthly = Math.round(officeWorkers * gdpPerPerson / 12 * 100) / 100;
-    const taxRevenue = Math.round(gdpMonthly * option.taxRate * 100) / 100;
-    const payroll = Math.round(costCentreWorkers * monthlyWage * 100) / 100;
-    const treasuryAfter = option.treasury + taxRevenue - payroll;
-    return { officeWorkers, gdpMonthly, taxRevenue, payroll, treasuryAfter, monthlyWage };
-  };
-  const expectedEmu = expected(EMU, { costCentreWorkers: 59300 });
-  const expectedKiw = expected(KIW, { costCentreWorkers: 12000 });
-  const expectedKag = expected(KAG, { costCentreWorkers: 1725 });
   const emu = tick.polities.Emutopia;
   const kiw = tick.polities.Kiwiland;
   const kag = tick.polities.Kaguland;
-  add("Emutopia first tick: GDP, tax, payroll, treasury, population", nearly(emu.officeWorkers, expectedEmu.officeWorkers, 0.01) && nearly(emu.gdpMonthly, expectedEmu.gdpMonthly, 0.05) && nearly(emu.taxRevenue, expectedEmu.taxRevenue, 0.05) && nearly(emu.payroll, expectedEmu.payroll, 0.05) && nearly(emu.treasuryAfter, expectedEmu.treasuryAfter, 0.05) && nearly(emu.populationAfter, 27801023 * 1.0015, 0.5) && nearly(emu.welfare.coverage, 1, 1e-9),
-  JSON.stringify({ officeWorkers: emu.officeWorkers, gdpMonthly: emu.gdpMonthly, taxRevenue: emu.taxRevenue, payroll: emu.payroll, treasuryAfter: emu.treasuryAfter, populationAfter: emu.populationAfter, expected: expectedEmu }));
-  add("Kiwiland first tick: GDP, tax, payroll, treasury, population", nearly(kiw.officeWorkers, expectedKiw.officeWorkers, 0.01) && nearly(kiw.gdpMonthly, expectedKiw.gdpMonthly, 0.05) && nearly(kiw.taxRevenue, expectedKiw.taxRevenue, 0.05) && nearly(kiw.payroll, expectedKiw.payroll, 0.05) && nearly(kiw.treasuryAfter, expectedKiw.treasuryAfter, 0.05) && nearly(kiw.populationAfter, 5358100 * 1.0015, 0.5) && nearly(kiw.welfare.coverage, 1, 1e-9),
-  JSON.stringify({ officeWorkers: kiw.officeWorkers, gdpMonthly: kiw.gdpMonthly, taxRevenue: kiw.taxRevenue, payroll: kiw.payroll, treasuryAfter: kiw.treasuryAfter, populationAfter: kiw.populationAfter, expected: expectedKiw }));
-  add("Kaguland first tick: small open economy runs (housing-capped GDP, welfare 62.5%, no growth past 100k housing)", nearly(kag.officeWorkers, 100000, 0.01) && nearly(kag.gdpMonthly, 33333333.33, 0.05) && nearly(kag.taxRevenue, 5000000, 0.05) && nearly(kag.payroll, 316250, 0.05) && nearly(kag.treasuryAfter, 400000000 + 5000000 - 316250, 0.05) && nearly(kag.welfare.coverage, 0.625, 1e-9) && nearly(kag.populationAfter, 1200000, 0.01),
-  JSON.stringify({ officeWorkers: kag.officeWorkers, gdpMonthly: kag.gdpMonthly, taxRevenue: kag.taxRevenue, payroll: kag.payroll, treasuryAfter: kag.treasuryAfter, welfare: kag.welfare, expected: expectedKag }));
+  const E = EXPECTED_TICK.Emutopia;
+  const K = EXPECTED_TICK.Kiwiland;
+  const G = EXPECTED_TICK.Kaguland;
+  add("Emutopia first tick: cost-centre 59,350, GDP $174,541,359,291.67, tax $48,871,580,601.67, payroll $205,375,729.17, treasury $108,666,204,872.50, population 27,842,724.53",
+    nearly(emu.costCentreWorkers, E.costCentreWorkers, 0.01) && nearly(emu.officeWorkers, E.officeWorkers, 0.01)
+      && nearly(emu.gdpMonthly, E.gdpMonthly, 0.05) && nearly(emu.taxRevenue, E.taxRevenue, 0.05)
+      && nearly(emu.payroll, E.payroll, 0.05) && nearly(emu.treasuryAfter, E.treasuryAfter, 0.05)
+      && nearly(emu.populationAfter, E.populationAfter, 0.5) && nearly(emu.welfare.coverage, 1, 1e-9),
+    JSON.stringify({ costCentreWorkers: emu.costCentreWorkers, officeWorkers: emu.officeWorkers, gdpMonthly: emu.gdpMonthly, taxRevenue: emu.taxRevenue, payroll: emu.payroll, treasuryAfter: emu.treasuryAfter, populationAfter: emu.populationAfter }));
+  add("Kiwiland first tick: cost-centre 12,000, GDP $25,928,585,000, tax $7,260,003,800, payroll $32,010,000, treasury $19,227,993,800, population 5,366,137.15",
+    nearly(kiw.costCentreWorkers, K.costCentreWorkers, 0.01) && nearly(kiw.officeWorkers, K.officeWorkers, 0.01)
+      && nearly(kiw.gdpMonthly, K.gdpMonthly, 0.05) && nearly(kiw.taxRevenue, K.taxRevenue, 0.05)
+      && nearly(kiw.payroll, K.payroll, 0.05) && nearly(kiw.treasuryAfter, K.treasuryAfter, 0.05)
+      && nearly(kiw.populationAfter, K.populationAfter, 0.5) && nearly(kiw.welfare.coverage, 1, 1e-9),
+    JSON.stringify({ costCentreWorkers: kiw.costCentreWorkers, officeWorkers: kiw.officeWorkers, gdpMonthly: kiw.gdpMonthly, taxRevenue: kiw.taxRevenue, payroll: kiw.payroll, treasuryAfter: kiw.treasuryAfter, populationAfter: kiw.populationAfter }));
+  add("Kaguland first tick: housing-capped GDP $33,333,333.33, tax $5,000,000, payroll $320,833.33, treasury $404,679,166.67, cost-centre 1,750, welfare 62.5%, population 1,200,000",
+    nearly(kag.costCentreWorkers, G.costCentreWorkers, 0.01) && nearly(kag.officeWorkers, 100000, 0.01)
+      && nearly(kag.gdpMonthly, G.gdpMonthly, 0.05) && nearly(kag.taxRevenue, G.taxRevenue, 0.05)
+      && nearly(kag.payroll, G.payroll, 0.05) && nearly(kag.treasuryAfter, G.treasuryAfter, 0.05)
+      && nearly(kag.welfare.coverage, 0.625, 1e-9) && nearly(kag.populationAfter, 1200000, 0.01),
+    JSON.stringify({ costCentreWorkers: kag.costCentreWorkers, officeWorkers: kag.officeWorkers, gdpMonthly: kag.gdpMonthly, taxRevenue: kag.taxRevenue, payroll: kag.payroll, treasuryAfter: kag.treasuryAfter, welfare: kag.welfare, populationAfter: kag.populationAfter }));
 
-  add("first tick has no bottlenecks and no ledger events for any polity", POLITY_ORDER.every((name) => tick.polities[name].bottlenecks.length === 0) && tick.eventCount === 0,
-  JSON.stringify({ bottlenecks: Object.fromEntries(POLITY_ORDER.map((name) => [name, tick.polities[name].bottlenecks])), events: tick.eventCount }));
-  add("electricity balances: produced = consumed + discarded, power runs offices/welfare/mines in the first tick", POLITY_ORDER.every((name) => tick.polities[name].powerBalanced === true && nearly(tick.polities[name].powerProducedMWh, definition.tokens.instances.filter((site) => site.type === "power" && runtimeOwner(site, buildFacts) === name).reduce((sum, site) => sum + site.capacity, 0) * 1000, 0.01))
-    && nearly(emu.powerProducedMWh, 11000, 0.01) && nearly(emu.powerConsumedMWh, 9460, 0.01) && nearly(emu.powerDiscardedMWh, 1540, 0.01)
-    && nearly(kiw.powerProducedMWh, 3000, 0.01) && nearly(kiw.powerConsumedMWh, 1920, 0.01) && nearly(kiw.powerDiscardedMWh, 1080, 0.01)
-    && nearly(kag.powerProducedMWh, 1000, 0.01) && nearly(kag.powerConsumedMWh, 125, 0.01) && nearly(kag.powerDiscardedMWh, 875, 0.01),
-  JSON.stringify(Object.fromEntries(POLITY_ORDER.map((name) => [name, { produced: tick.polities[name].powerProducedMWh, consumed: tick.polities[name].powerConsumedMWh, discarded: tick.polities[name].powerDiscardedMWh }]))));
+  add("first tick has no bottlenecks and no ledger events for any polity",
+    POLITY_ORDER.every((name) => tick.polities[name].bottlenecks.length === 0) && tick.eventCount === 0,
+    JSON.stringify({ bottlenecks: Object.fromEntries(POLITY_ORDER.map((name) => [name, tick.polities[name].bottlenecks])), events: tick.eventCount }));
+  add("electricity balances with rigs: produced = consumed + discarded; Emutopia 11,000 / 9,470 / 1,530; Kiwiland 3,000 / 1,920 / 1,080; Kaguland 1,000 / 130 / 870",
+    POLITY_ORDER.every((name) => tick.polities[name].powerBalanced === true
+      && nearly(tick.polities[name].powerProducedMWh, definition.tokens.instances.filter((site) => site.type === "power" && runtimeOwner(site, buildFacts) === name).reduce((sum, site) => sum + site.capacity, 0) * 1000, 0.01))
+      && nearly(emu.powerProducedMWh, E.powerProducedMWh, 0.01) && nearly(emu.powerConsumedMWh, E.powerConsumedMWh, 0.01) && nearly(emu.powerDiscardedMWh, E.powerDiscardedMWh, 0.01)
+      && nearly(kiw.powerProducedMWh, K.powerProducedMWh, 0.01) && nearly(kiw.powerConsumedMWh, K.powerConsumedMWh, 0.01) && nearly(kiw.powerDiscardedMWh, K.powerDiscardedMWh, 0.01)
+      && nearly(kag.powerProducedMWh, G.powerProducedMWh, 0.01) && nearly(kag.powerConsumedMWh, G.powerConsumedMWh, 0.01) && nearly(kag.powerDiscardedMWh, G.powerDiscardedMWh, 0.01)
+      && nearly(emu.powerConsumedMWh - (570 * 10 + 112 * 30 + 5 * 50 + 1 * 60 + 2 * 30 + 1 * 40), 0, 0.01)
+      && nearly(kiw.powerConsumedMWh - (112 * 10 + 22 * 30 + 1 * 50 + 1 * 60 + 1 * 30), 0, 0.01)
+      && nearly(kag.powerConsumedMWh - (2 * 10 + 3 * 30 + 0.5 * 40), 0, 0.01),
+    JSON.stringify(Object.fromEntries(POLITY_ORDER.map((name) => [name, { produced: tick.polities[name].powerProducedMWh, consumed: tick.polities[name].powerConsumedMWh, discarded: tick.polities[name].powerDiscardedMWh }]))));
   add("office / welfare run at full capacity (Emutopia offices 570, welfare 112; Kiwiland 112 / 22); factories idle at 0 used IC",
     emu.factory.usedIC === 0 && kiw.factory.usedIC === 0 && kag.factory.usedIC === 0
-    && nearly(emu.welfare.coveredPeople, 28000000, 0.01) && nearly(emu.welfare.coverage, 1, 1e-9) && nearly(emu.welfare.housingCapacity, 28500000, 0.01)
-    && nearly(kiw.welfare.coveredPeople, 5500000, 0.01) && nearly(kiw.welfare.coverage, 1, 1e-9) && nearly(kiw.welfare.housingCapacity, 5600000, 0.01)
-    && nearly(kag.welfare.coveredPeople, 750000, 0.01) && nearly(kag.welfare.coverage, 0.625, 1e-9) && nearly(kag.welfare.housingCapacity, 100000, 0.01),
-  JSON.stringify({ emuWelfare: emu.welfare, kiwWelfare: kiw.welfare, kagWelfare: kag.welfare, factories: { Emutopia: emu.factory, Kiwiland: kiw.factory, Kaguland: kag.factory } }));
-  add("stocks: Emutopia 425k metals / 40.5k rare / 60k parts / 114,780 fuel; Kiwiland 125k / 12.5k / 20k / 34,940; Kaguland 5k / 500 / 1k / 5,480",
-    nearly(emu.stocks.metals, 425000, 0.01) && nearly(emu.stocks.rare_materials, 40500, 0.01) && nearly(emu.stocks.parts, 60000, 0.01) && nearly(emu.stocks.fuel, 114780, 0.01)
-    && nearly(kiw.stocks.metals, 125000, 0.01) && nearly(kiw.stocks.rare_materials, 12500, 0.01) && nearly(kiw.stocks.parts, 20000, 0.01) && nearly(kiw.stocks.fuel, 34940, 0.01)
-    && nearly(kag.stocks.metals, 5000, 0.01) && nearly(kag.stocks.rare_materials, 500, 0.01) && nearly(kag.stocks.parts, 1000, 0.01) && nearly(kag.stocks.fuel, 5480, 0.01),
-  JSON.stringify(Object.fromEntries(POLITY_ORDER.map((name) => [name, tick.polities[name].stocks]))));
+      && nearly(emu.welfare.coveredPeople, 28000000, 0.01) && nearly(emu.welfare.coverage, 1, 1e-9) && nearly(emu.welfare.housingCapacity, 28500000, 0.01)
+      && nearly(kiw.welfare.coveredPeople, 5500000, 0.01) && nearly(kiw.welfare.coverage, 1, 1e-9) && nearly(kiw.welfare.housingCapacity, 5600000, 0.01)
+      && nearly(kag.welfare.coveredPeople, 750000, 0.01) && nearly(kag.welfare.coverage, 0.625, 1e-9) && nearly(kag.welfare.housingCapacity, 100000, 0.01),
+    JSON.stringify({ emuWelfare: emu.welfare, kiwWelfare: kiw.welfare, kagWelfare: kag.welfare, factories: { Emutopia: emu.factory, Kiwiland: kiw.factory, Kaguland: kag.factory } }));
+  add("Oil / Gas stock rises to 118,780 (Emutopia), 34,940 (Kiwiland), 7,480 (Kaguland): start + rig output - power-plant fuel",
+    nearly(emu.stocks.fuel, 118780, 0.01) && nearly(kiw.stocks.fuel, 34940, 0.01) && nearly(kag.stocks.fuel, 7480, 0.01)
+      && nearly(emu.stocks.fuel, 100000 + (2 * 5000 + 1 * 9000) - 11 * 20, 0.01)
+      && nearly(kiw.stocks.fuel, 30000 + 5000 - 3 * 20, 0.01)
+      && nearly(kag.stocks.fuel, 3000 + 0.5 * 9000 - 1 * 20, 0.01),
+    JSON.stringify({ Emutopia: emu.stocks.fuel, Kiwiland: kiw.stocks.fuel, Kaguland: kag.stocks.fuel }));
+  add("stocks: Emutopia 425k metals / 40.5k rare / 60k parts / 118,780 Oil-Gas; Kiwiland 125k / 12.5k / 20k / 34,940; Kaguland 5k / 500 / 1k / 7,480",
+    nearly(emu.stocks.metals, 425000, 0.01) && nearly(emu.stocks.rare_materials, 40500, 0.01) && nearly(emu.stocks.parts, 60000, 0.01) && nearly(emu.stocks.fuel, 118780, 0.01)
+      && nearly(kiw.stocks.metals, 125000, 0.01) && nearly(kiw.stocks.rare_materials, 12500, 0.01) && nearly(kiw.stocks.parts, 20000, 0.01) && nearly(kiw.stocks.fuel, 34940, 0.01)
+      && nearly(kag.stocks.metals, 5000, 0.01) && nearly(kag.stocks.rare_materials, 500, 0.01) && nearly(kag.stocks.parts, 1000, 0.01) && nearly(kag.stocks.fuel, 7480, 0.01),
+    JSON.stringify(Object.fromEntries(POLITY_ORDER.map((name) => [name, tick.polities[name].stocks]))));
   const stockCounts = (rows) => Object.fromEntries(rows.map((row) => [row.equipmentId, row.count]));
   const emuStock = stockCounts(emu.stockpile);
   const kiwStock = stockCounts(kiw.stockpile);
   const kagStock = stockCounts(kag.stockpile);
   add("starting equipment stockpiles preserved after the tick",
     emuStock["light-infantry-battalion"] === 3 && emuStock["mbt-battalion"] === 2 && emuStock["shell-155"] === 12000 && emuStock["cruise-2"] === 18
-    && kiwStock["light-infantry-battalion"] === 2 && kiwStock["shell-155"] === 4000
-    && kagStock["light-infantry-battalion"] === 1 && kagStock["shell-155"] === 500,
-  JSON.stringify({ Emutopia: emuStock, Kiwiland: kiwStock, Kaguland: kagStock }));
-  add("ending stocks/demand flows are shortage-free (unmet=0 for every polity/resource)", POLITY_ORDER.every((name) => Object.values(tick.polities[name].flowsUnmet).every((amount) => Number(amount) === 0)));
+      && kiwStock["light-infantry-battalion"] === 2 && kiwStock["shell-155"] === 4000
+      && kagStock["light-infantry-battalion"] === 1 && kagStock["shell-155"] === 500,
+    JSON.stringify({ Emutopia: emuStock, Kiwiland: kiwStock, Kaguland: kagStock }));
+  add("ending stocks/demand flows are shortage-free (unmet=0 for every polity/resource)",
+    POLITY_ORDER.every((name) => Object.values(tick.polities[name].flowsUnmet).every((amount) => Number(amount) === 0)));
   return checks;
 };
 
 // ---------------------------------------------------------------------------
 // Optional headless Chrome probe: opens the isolated app, checks the scenario
-// library card, enters the new game, checks the custom map + drawers. Temporary
-// profile; never touches the user's Chrome profile.
+// library card, enters the new game, checks the real-geography map + drawers.
+// Temporary profile; never touches the user's Chrome profile.
 // ---------------------------------------------------------------------------
 const runUiProbe = async ({ scenarioId, gameId, bundle, servedFacts }) => {
   const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
   if (!fs.existsSync(CHROME)) return { ok: false, skipped: true, reason: "Chrome not installed at the expected path", consoleErrors: [] };
   fs.mkdirSync(UI_SHOTS_DIR, { recursive: true });
+  for (const entry of fs.readdirSync(UI_SHOTS_DIR)) {
+    if (entry.endsWith(".png")) fs.rmSync(path.join(UI_SHOTS_DIR, entry), { force: true });
+  }
   const net = await import("node:net");
   const os = await import("node:os");
   const freePort = () => new Promise((resolve, reject) => {
@@ -1384,8 +1832,39 @@ const runUiProbe = async ({ scenarioId, gameId, bundle, servedFacts }) => {
       }
       throw new Error(`timed out waiting for ${label}`);
     };
+    // Click away blocking overlays that are not part of the evidence: the
+    // startup release/update notice ("Skip"/"Continue") and the first-run AI
+    // provider prompt ("Not now"). Never touches the Ledger/Construction/
+    // Industry drawers (they are not modal dialogs), so panels stay open.
+    const dismissBlockingOverlays = async () => {
+      let clicked = 0;
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        const result = await evaluate(`(() => {
+          const norm = (v) => String(v || "").replace(/\\s+/g, " ").trim();
+          const visible = (el) => Boolean(el && el.getClientRects().length && el.getBoundingClientRect().width > 0);
+          const skip = document.querySelector("button.ohr-skip");
+          if (skip && visible(skip)) { skip.click(); return "release-skip"; }
+          const dialogs = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].filter(visible)
+            .filter((dialog) => !dialog.closest("[data-oh-ledger],[data-oh-construction],[data-oh-industry]"));
+          for (const dialog of dialogs) {
+            const buttons = [...dialog.querySelectorAll("button")].filter(visible);
+            for (const label of ["Skip", "Continue", "Not now", "Close notice"]) {
+              const b = buttons.find((x) => norm(x.textContent) === label || x.getAttribute("aria-label") === label);
+              if (b) { b.click(); return label; }
+            }
+          }
+          return "";
+        })()`);
+        if (!result) break;
+        clicked += 1;
+        await sleep(700);
+      }
+      return clicked;
+    };
     const screenshot = async (name) => {
-      await sleep(500);
+      const dismissed = await dismissBlockingOverlays();
+      if (dismissed) report.noticesDismissed = (report.noticesDismissed ?? 0) + dismissed;
+      await sleep(600);
       const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
       const file = path.join(UI_SHOTS_DIR, name);
       fs.writeFileSync(file, Buffer.from(shot.data, "base64"));
@@ -1398,11 +1877,19 @@ const runUiProbe = async ({ scenarioId, gameId, bundle, servedFacts }) => {
     await evaluate(`(() => {
       localStorage.setItem("oh-first-setup", "1");
       localStorage.setItem("oh:analytics-consent", JSON.stringify({ choice: "no", at: new Date().toISOString() }));
-      localStorage.setItem("oh-update-note-seen", "2026-12-modern-industry");
+      localStorage.setItem("oh-update-note-seen", "2026-12-war-economy");
       localStorage.setItem("ai_gemini_default_chain_v3", "1");
       location.reload();
     })()`);
-    await sleep(1600);
+    await sleep(1800);
+    report.noticesDismissed = 0;
+    // The startup release notice can appear several seconds after reload;
+    // wait briefly for it (or any modal notice) and close it before going on.
+    try {
+      await waitFor("Boolean(document.querySelector('button.ohr-skip, .ohr-root, [role=\"dialog\"][aria-modal=\"true\"]'))", 9000, "startup notice");
+    } catch { /* no notice on this build */ }
+    report.noticesDismissed += await dismissBlockingOverlays();
+    await sleep(500);
     // The Scenarios tab should list the imported scenario.
     await waitFor("document.body.innerText.includes('Scenarios')", 30000, "scenarios tab");
     const tabClicked = await evaluate(`(() => {
@@ -1413,6 +1900,7 @@ const runUiProbe = async ({ scenarioId, gameId, bundle, servedFacts }) => {
       return false;
     })()`);
     await sleep(1600);
+    report.noticesDismissed += await dismissBlockingOverlays();
     report.library = await evaluate(`(() => {
       const text = document.body.innerText;
       return {
@@ -1420,6 +1908,20 @@ const runUiProbe = async ({ scenarioId, gameId, bundle, servedFacts }) => {
         hasScenarioCard: /Emutopia vs Kiwiland/.test(text),
         hasSubtitle: /Kaguland/.test(text),
         excerpt: (text.match(/Emutopia vs Kiwiland[\\s\\S]{0,220}/) || [""])[0],
+        overlay: (() => {
+          const el = document.elementFromPoint(712, 450);
+          const chain = [];
+          let cur = el;
+          for (let i = 0; i < 10 && cur; i += 1) { chain.push(cur.tagName + "." + String(cur.className || "").slice(0, 70)); cur = cur.parentElement; }
+          return {
+            chain,
+            ohrRoot: Boolean(document.querySelector(".ohr-root")),
+            ohrSkip: Boolean(document.querySelector("button.ohr-skip")),
+            dialogs: [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].map((d) => ({ label: d.getAttribute("aria-label"), cls: String(d.className || "").slice(0, 60) })),
+            skipButtons: [...document.querySelectorAll("button")].filter((b) => /skip/i.test(b.textContent || "")).map((b) => ({ text: b.textContent.trim().slice(0, 20), cls: String(b.className || "").slice(0, 50) })),
+            textHead: text.slice(0, 140),
+          };
+        })(),
       };
     })()`);
     await screenshot("library-emutopia.png");
@@ -1446,24 +1948,19 @@ const runUiProbe = async ({ scenarioId, gameId, bundle, servedFacts }) => {
     if (!entered) throw new Error("no Current/Play button");
     await waitFor("document.body.innerText.includes('Exit Game')", 30000, "game screen");
     await sleep(1600);
-    // Dismiss the update notice ("Continue") and the first-run AI setup prompt
-    // ("Not now"): no provider is configured, so the ledger runs engine-only.
+    // Dismiss notices and the first-run AI setup prompt: no provider is
+    // configured, so the ledger runs engine-only.
     let quiet = 0;
-    for (let attempt = 0; attempt < 40 && quiet < 3; attempt += 1) {
-      const clicked = await evaluate(`(() => {
-        const norm = (v) => String(v || "").replace(/\\s+/g, " ").trim();
-        const visible = (el) => Boolean(el && el.getClientRects().length && el.getBoundingClientRect().width > 0);
-        for (const label of ["Continue", "Not now"]) {
-          const b = [...document.querySelectorAll("button")].find((x) => visible(x) && norm(x.textContent) === label);
-          if (b) { b.click(); return label; }
-        }
-        return "";
-      })()`);
-      if (clicked) { quiet = 0; await sleep(800); } else { quiet += 1; await sleep(450); }
+    for (let attempt = 0; attempt < 30 && quiet < 4; attempt += 1) {
+      const clicked = await dismissBlockingOverlays();
+      report.noticesDismissed += clicked;
+      if (clicked) { quiet = 0; await sleep(600); } else { quiet += 1; await sleep(500); }
     }
     await waitFor("Boolean(window.__OH_MAP__)", 25000, "map handle");
     await waitFor("!document.body.innerText.includes('DRAWING BORDERS') && !document.body.innerText.includes('SETTLING THE MAP') && !document.body.innerText.includes('Loading tiles')", 120000, "map loaded");
     await sleep(2400);
+    report.noticesDismissed += await dismissBlockingOverlays();
+    await sleep(600);
     report.map = await evaluate(`(() => {
       const text = document.body.innerText;
       const map = window.__OH_MAP__ || null;
@@ -1472,6 +1969,13 @@ const runUiProbe = async ({ scenarioId, gameId, bundle, servedFacts }) => {
       const sources = style?.sources ? Object.keys(style.sources) : [];
       const center = map && typeof map.getCenter === "function" ? map.getCenter() : null;
       const bounds = map && typeof map.getBounds === "function" ? map.getBounds() : null;
+      let regionIds = [];
+      let regionNames = [];
+      try {
+        const feats = map && typeof map.querySourceFeatures === "function" ? map.querySourceFeatures("custom-regions-source") : [];
+        regionIds = [...new Set(feats.map((f) => f?.properties?.id).filter(Boolean))].sort();
+        regionNames = [...new Set(feats.map((f) => f?.properties?.name).filter(Boolean))].sort();
+      } catch { /* source may not have rendered features yet */ }
       return {
         hasBodyCountry: /Emutopia/.test(text),
         bodyExcerpt: text.slice(0, 240),
@@ -1484,6 +1988,8 @@ const runUiProbe = async ({ scenarioId, gameId, bundle, servedFacts }) => {
         markerLayers: layers.filter((id) => /marker|structure|economy|site/i.test(id)).slice(0, 20),
         allLayers: layers,
         markersInDom: document.querySelectorAll("[data-marker-id], .oh-marker, [class*='marker']").length,
+        regionIds,
+        regionNames,
         title: document.title,
       };
     })()`);
@@ -1493,13 +1999,15 @@ const runUiProbe = async ({ scenarioId, gameId, bundle, servedFacts }) => {
       await sleep(2400);
       await screenshot(name);
     };
-    // Frame the whole fictional world (lon 8..113, lat -22..31), then the two fronts.
-    await jumpTo([60, 4], 2.05, "map-world-view.png");
-    await jumpTo([27.5, 19], 3.85, "map-emutopia.png");
-    await jumpTo([15, 23], 5.6, "map-emutopia-capital.png");
-    await jumpTo([84, 1], 3.3, "map-kiwiland-kaguland.png");
-    await jumpTo([74, 12], 5.6, "map-kiwiland-north.png");
-    await jumpTo([60, 4], 2.05, "map-world-view-2.png");
+    // Real geography views: whole region, Australia, Canberra/Sydney, the
+    // Northern Territory (Camp Cassowary), New Zealand and Kaguland.
+    await jumpTo([145, -30], 3.05, "map-world-view.png");
+    await jumpTo([133.8, -27.8], 4.0, "map-australia.png");
+    await jumpTo([149.9, -34.6], 6.5, "map-emutopia-capital.png");
+    await jumpTo([132.6, -13.6], 6.2, "map-northern-territory.png");
+    await jumpTo([173.0, -41.3], 4.95, "map-new-zealand.png");
+    await jumpTo([166.5, -21.4], 7.0, "map-kaguland.png");
+    await jumpTo([145, -30], 3.05, "map-world-view-2.png");
 
     // ---- real engine-only time skip through the UI --------------------------
     report.engineOnlySkip = { attempted: false };
@@ -1548,6 +2056,7 @@ const runUiProbe = async ({ scenarioId, gameId, bundle, servedFacts }) => {
           payroll: runtimeWorld.economy.modern.polities.Emutopia.payroll,
           populationAfter: runtimeWorld.economy.modern.polities.Emutopia.welfare?.populationAfter,
           bottlenecks: runtimeWorld.economy.polities?.Emutopia?.bottlenecks?.length ?? null,
+          fuelStock: runtimeWorld.economy.polities?.Emutopia?.stocks?.fuel ?? null,
         } : null,
         uiDateShowsJan31: /1\/31\/2016|2016-01-31|Jan 31, 2016/.test(uiBody),
         bodyExcerpt: uiBody.slice(0, 320),
@@ -1578,10 +2087,11 @@ const runUiProbe = async ({ scenarioId, gameId, bundle, servedFacts }) => {
             hasWelfare: /Welfare/i.test(text),
             hasBottlenecks: /Bottleneck/i.test(text),
             hasUnemployed: /unemployed/i.test(text),
+            hasOilGas: /Oil\\s*\\/\\s*Gas/i.test(text),
             ranAtLeastOneTick: !/Not yet run/i.test(text),
             ticksOne: /Ticks\\s*1\\b/.test(text),
             lastTickShowsJan31: /2016-01-31|1\\/31\\/2016|Jan 31/.test(text),
-            hasGdpFigure: /174[,.]?541|174\\.5B|174,541,673,875/.test(text),
+            hasGdpFigure: /174[,.]?541|174\\.5B|174,541,359,292/.test(text),
             hasTreasury: /Treasury/i.test(text),
             excerpt: text.slice(0, 900),
           };
@@ -1606,10 +2116,13 @@ const runUiProbe = async ({ scenarioId, gameId, bundle, servedFacts }) => {
           buttonFound: true,
           panelFound: Boolean(panel),
           hasFactoryOption: /Factory|factory/.test(text),
+          hasOnshoreRig: /Onshore Oil Rig/i.test(text),
+          hasOffshoreRig: /Offshore Oil Rig/i.test(text),
+          hasDemolish: /Demolish/i.test(text),
           hasExpand: /Expand|expand/.test(text),
           hasRetool: /Retool|retool/.test(text),
           hasOrderControls: /IC\\/day|Construction/i.test(text),
-          excerpt: text.slice(0, 800),
+          excerpt: text.slice(0, 900),
         };
       })()`);
       await screenshot("construction-emutopia.png");
@@ -1652,7 +2165,7 @@ let written = null;
 if (!VERIFY_ONLY) {
   written = await writeBuild(built);
   console.log(`[build] bundle ${BUNDLE_PATH} (${fs.statSync(BUNDLE_PATH).size} bytes)`);
-  console.log(`[build] map ${built.facts.fingerprint}: ${built.facts.stats.regionCount} land regions (${built.facts.stats.coastalLandCount} coastal, ${built.facts.stats.landAdjacencyPairs} land borders), ${built.definition.tokens.instances.length} economy sites, ${built.seed.world.markers.length} markers, ${built.citiesFC.features.length} cities`);
+  console.log(`[build] map ${built.facts.fingerprint}: ${built.facts.stats.regionCount} land regions (${built.facts.stats.coastalLandCount} coastal, ${built.facts.stats.landAdjacencyPairs} land borders), ${built.definition.tokens.instances.length} economy sites, ${built.seed.world.markers.length} markers, ${built.citiesFC.features.length} cities, ${built.seed.world.units.length} units`);
   console.log(`[build] source files in ${path.join(OUT_DIR, "source")}`);
 }
 if (BUILD_ONLY && !VERIFY_ONLY) {

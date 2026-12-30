@@ -27,11 +27,16 @@ export const CONSTRUCTION_MESSAGES = Object.freeze({
   regionRequired: "Choose a region for this site.",
   typeRequired: "Choose a site type to build.",
   playerRequired: "No country is set for this game, so construction orders cannot be placed.",
-  siteRequired: "Choose an existing site to expand or retool.",
-  siteUnavailable: "That site is no longer available to expand or retool.",
-  actionRequired: "Choose Expand or Retool.",
+  siteRequired: "Choose an existing site to work on.",
+  siteUnavailable: "That site is no longer available to work on.",
+  actionRequired: "Choose Expand, Retool or Demolish.",
   retoolTypeRequired: "Choose a new site type to retool to.",
   sameType: "Choose a site type different from the site's current type.",
+  coastalRequired: "Offshore oil rigs need a coastal region.",
+  noCoastalRegion: "You do not own a coastal region where an offshore oil rig can be built.",
+  inlandRegion: "This region is not coastal. Offshore oil rigs need a coastal region.",
+  retoolCoastalRequired: "This site is not in a coastal region, so it cannot be retooled to an offshore oil rig.",
+  demolishWarning: "Demolition removes the site on the next tick. No refund.",
 });
 
 const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -46,6 +51,7 @@ export const CONSTRUCTION_ORDER_TYPES = Object.freeze([
   "cancelConstruction",
   "orderExpansion",
   "orderRetool",
+  "orderDemolition",
 ]);
 const CONSTRUCTION_ORDER_TYPE_SET = new Set(CONSTRUCTION_ORDER_TYPES);
 
@@ -214,7 +220,84 @@ export const effectiveConstructionIC = ({ requestedIC, existingAllocatedIC = 0, 
 };
 
 // ---------------------------------------------------------------------------
-// Expanding or retooling an existing site.
+// Occupied sites: a building whose region is controlled by someone other than
+// its owner stays owned by that owner but stops working until it is liberated.
+// The projection exposes `occupied`, `occupiedBy` and `status: "occupied"` on
+// tokens, and `occupied` on projects; the helpers also read `occupiedBy` and
+// `status` so older or partial rows still count as occupied.
+
+export const isOccupiedToken = (token) => {
+  if (!isRecord(token)) return false;
+  if (token.occupied === true) return true;
+  if (cleanText(token.occupiedBy)) return true;
+  return cleanText(token.status).toLowerCase() === "occupied";
+};
+
+const tokenRows = (tokens) => {
+  if (Array.isArray(tokens)) return tokens.filter(isRecord);
+  if (isRecord(tokens)) {
+    return Object.entries(tokens)
+      .filter(([, token]) => isRecord(token))
+      .map(([id, token]) => ({ id: cleanText(token.id) || id, ...token }));
+  }
+  return [];
+};
+
+// The token a project targets is occupied (or the project itself is flagged
+// occupied), so the card shows "Under occupation — work paused". Build
+// projects have no target token and are never occupied this way.
+export const isOccupiedProject = (project, tokens = []) => {
+  if (!isRecord(project)) return false;
+  if (project.occupied === true) return true;
+  const targetId = cleanText(project.targetTokenId || project.tokenId);
+  if (!targetId) return false;
+  const target = tokenRows(tokens).find((token) => cleanText(token.id) === targetId);
+  return isOccupiedToken(target);
+};
+
+// The player's owned sites that are under enemy occupation right now, sorted
+// like the site picker. An optional `role` filter keeps only sites of one role
+// (the Industry drawer counts occupied factories with it).
+export const occupiedOwnedSites = ({ tokens = [], owner = "", role = "" } = {}) => {
+  const ownerName = cleanText(owner).toLowerCase();
+  const roleName = cleanText(role).toLowerCase();
+  const rows = [];
+  for (const token of tokenRows(tokens)) {
+    if (!isOccupiedToken(token)) continue;
+    const tokenOwner = cleanText(token.owner);
+    if (ownerName && tokenOwner && tokenOwner.toLowerCase() !== ownerName) continue;
+    if (roleName && cleanText(token.role).toLowerCase() !== roleName) continue;
+    const id = cleanText(token.id);
+    if (!id) continue;
+    const typeId = cleanText(token.typeId ?? token.type);
+    rows.push({
+      id,
+      label: cleanText(token.label) || cleanText(token.typeLabel) || id,
+      typeId,
+      typeLabel: cleanText(token.typeLabel) || typeId,
+      role: cleanText(token.role),
+      region: cleanText(token.region),
+      capacity: Math.max(0, finiteNumber(token.capacity) ?? 0),
+      owner: tokenOwner,
+      occupiedBy: cleanText(token.occupiedBy),
+    });
+  }
+  rows.sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id));
+  return rows;
+};
+
+// The note the Construction drawer shows when owned sites are occupied. Empty
+// when none are. Both wordings are in the English catalog.
+export const occupiedSitesNote = (count) => {
+  const n = Math.max(0, Math.floor(Number(count) || 0));
+  if (!n) return "";
+  return n === 1
+    ? "1 owned site is under enemy occupation and cannot be worked."
+    : `${n} owned sites are under enemy occupation and cannot be worked.`;
+};
+
+// ---------------------------------------------------------------------------
+// Expanding, retooling or demolishing an existing site.
 
 // The player's own existing sites that can be expanded or retooled right now:
 // active tokens whose type has a construction recipe and that are not already
@@ -245,6 +328,8 @@ export const eligibleExpansionSites = ({ tokens = [], buildable = [], owner = ""
     if (!id || !typeId || !buildableIds.has(typeId)) continue;
     const tokenOwner = cleanText(token.owner);
     if (ownerName && tokenOwner && tokenOwner.toLowerCase() !== ownerName) continue;
+    // Occupied sites stay owned by the player but cannot be worked.
+    if (isOccupiedToken(token)) continue;
     const status = cleanText(token.status).toLowerCase() || "active";
     if (status !== "active") continue;
     if (targeted.has(id)) continue;
@@ -267,8 +352,9 @@ export const eligibleExpansionSites = ({ tokens = [], buildable = [], owner = ""
 
 // Why the picker is empty: "" when at least one site is eligible, otherwise
 // "no-sites" (owns no sites), "no-buildable-sites" (owns sites, but their types
-// have no construction recipe) or "sites-busy" (every buildable site is under
-// construction or has an expansion/retool already queued).
+// have no construction recipe), "sites-occupied" (every buildable site is under
+// enemy occupation) or "sites-busy" (every buildable site is under construction
+// or has a change or demolition already queued).
 export const siteChangeUnavailableReason = ({ tokens = [], buildable = [], owner = "", targetedTokenIds = [] } = {}) => {
   const ownerName = cleanText(owner).toLowerCase();
   const buildableIds = new Set(
@@ -284,7 +370,9 @@ export const siteChangeUnavailableReason = ({ tokens = [], buildable = [], owner
   if (owned.length === 0) return "no-sites";
   const buildableOwned = owned.filter((token) => buildableIds.has(cleanText(token.typeId ?? token.type)));
   if (buildableOwned.length === 0) return "no-buildable-sites";
-  return eligibleExpansionSites({ tokens, buildable, owner, targetedTokenIds }).length === 0 ? "sites-busy" : "";
+  if (eligibleExpansionSites({ tokens, buildable, owner, targetedTokenIds }).length > 0) return "";
+  const occupiedBuildable = buildableOwned.filter(isOccupiedToken);
+  return occupiedBuildable.length === buildableOwned.length ? "sites-occupied" : "sites-busy";
 };
 
 // The buildable types a site can be retooled to: every buildable type except
@@ -341,6 +429,31 @@ export const estimateSiteChange = ({
   return { cost, requestedIC: requested, effectiveIC, eta };
 };
 
+// A region is coastal when the catalog row says typeId "coastal" or its region
+// or type label mentions a coast ("Coast", "West Coast", ...). Used to keep
+// coastal-only site types (the offshore oil rig) out of inland regions.
+export const isCoastalRegion = (row) => {
+  if (!isRecord(row)) return false;
+  if (cleanText(row.typeId).toLowerCase() === "coastal") return true;
+  const label = [row.typeLabel, row.type, row.regionType, row.terrain, row.label, row.name]
+    .map(cleanText)
+    .filter(Boolean)
+    .join(" ");
+  return /coast/i.test(label);
+};
+
+// Whether a region id is coastal according to the catalog: "coastal",
+// "inland", "unknown" (the catalog does not list that region) or "missing"
+// (no region id at all). Unknown keeps the plain region-id fallback usable and
+// lets the engine's own coastal check have the final word.
+export const regionCoastalStatus = ({ catalog, regionId } = {}) => {
+  const id = cleanText(regionId);
+  if (!id) return "missing";
+  const row = (Array.isArray(catalog) ? catalog : []).find((entry) => isRecord(entry) && cleanText(entry.id) === id);
+  if (!row) return "unknown";
+  return isCoastalRegion(row) ? "coastal" : "inland";
+};
+
 // Which polity owns a region: `world.regionOwnershipOverrides` wins over the
 // map's own baked owner/country on the catalog row. An explicit empty override
 // means the region has no owner (it does not fall back to the baked country).
@@ -359,7 +472,8 @@ export const regionOwnerOf = (row, ownership) => {
 // region with an empty override is nobody's); when no ownership is known at
 // all (an old or custom catalog), every catalog region is offered, and the
 // panel falls back to a plain region-id box when this list comes back empty.
-export const buildRegionOptions = ({ catalog, ownership = {}, player = "" } = {}) => {
+// `coastalOnly` keeps only coastal regions for a coastal-only site type.
+export const buildRegionOptions = ({ catalog, ownership = {}, player = "", coastalOnly = false } = {}) => {
   const overrides = isRecord(ownership) ? ownership : {};
   const rows = [];
   const seen = new Set();
@@ -368,15 +482,16 @@ export const buildRegionOptions = ({ catalog, ownership = {}, player = "" } = {}
     const id = cleanText(row.id);
     if (!id || seen.has(id)) continue;
     seen.add(id);
-    rows.push({ id, name: cleanText(row.name) || id, owner: regionOwnerOf(row, overrides) });
+    rows.push({ id, name: cleanText(row.name) || id, owner: regionOwnerOf(row, overrides), coastal: isCoastalRegion(row) });
   }
   const playerName = cleanText(player).toLowerCase();
   const ownershipKnown = Object.keys(overrides).length > 0 || rows.some((row) => row.owner !== "");
   const kept = ownershipKnown && playerName
     ? rows.filter((row) => row.owner.toLowerCase() === playerName)
     : rows;
-  kept.sort((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id));
-  return kept.map(({ id, name }) => ({ id, name }));
+  const chosen = coastalOnly ? kept.filter((row) => row.coastal) : kept;
+  chosen.sort((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id));
+  return chosen.map(({ id, name }) => ({ id, name }));
 };
 
 // The player's short name for a project in a queued-order line.
@@ -431,6 +546,9 @@ export const describePendingOrder = (order, { regionNames = {}, typeLabels = {},
     const labelPart = label && label !== siteName && label !== typeLabel ? ` as “${label}”` : "";
     return `Retool ${siteName} to ${typeLabel}${labelPart} (capacity ${capacity}, ${ic} IC/day)`;
   }
+  if (type === "orderDemolition") {
+    return `Demolish ${tokenNameOf(order, tokenNames)} — removes the site next tick, no refund`;
+  }
   return `Queued order: ${type || "unknown"}`;
 };
 
@@ -454,14 +572,22 @@ export const parseConstructionForm = ({ siteType, capacity, region, ic } = {}) =
   };
 };
 
-// Validate the Expand/Retool form. Capacity (added or target) must be at least
-// 0.1 and IC/day a finite number of 0 or more; a retool must name a new
-// buildable type different from the site's current one. The optional label
-// only applies to a retool.
+// Validate the Expand/Retool/Demolish form. Capacity (added or target) must be
+// at least 0.1 and IC/day a finite number of 0 or more; a retool must name a
+// new buildable type different from the site's current one. The optional label
+// only applies to a retool. Demolition needs only an owned, occupied-free
+// site: it has no capacity, IC/day or type to validate.
 export const parseSiteChangeForm = ({ action, siteId, capacity, ic, tokenType, label, site } = {}) => {
   const errors = {};
   const rawAction = cleanText(action).toLowerCase();
-  const actionValue = rawAction === "retool" ? "retool" : rawAction === "expand" ? "expand" : "";
+  const actionValue = rawAction === "retool"
+    ? "retool"
+    : rawAction === "expand"
+      ? "expand"
+      : rawAction === "demolish"
+        ? "demolish"
+        : "";
+  const isDemolish = actionValue === "demolish";
   const siteIdValue = cleanText(siteId);
   const capacityValue = finiteNumber(capacity);
   const icValue = finiteNumber(ic);
@@ -470,12 +596,14 @@ export const parseSiteChangeForm = ({ action, siteId, capacity, ic, tokenType, l
   const currentTypeId = cleanText(site?.typeId ?? site?.type);
   if (!actionValue) errors.action = CONSTRUCTION_MESSAGES.actionRequired;
   if (!siteIdValue) errors.site = CONSTRUCTION_MESSAGES.siteRequired;
-  else if (!isRecord(site)) errors.site = CONSTRUCTION_MESSAGES.siteUnavailable;
-  if (capacityValue === null || capacityValue < 0.1) errors.capacity = CONSTRUCTION_MESSAGES.badCapacity;
-  if (icValue === null || icValue < 0) errors.ic = CONSTRUCTION_MESSAGES.badIc;
-  if (actionValue === "retool") {
-    if (!tokenTypeId) errors.tokenType = CONSTRUCTION_MESSAGES.retoolTypeRequired;
-    else if (currentTypeId && tokenTypeId === currentTypeId) errors.tokenType = CONSTRUCTION_MESSAGES.sameType;
+  else if (!isRecord(site) || isOccupiedToken(site)) errors.site = CONSTRUCTION_MESSAGES.siteUnavailable;
+  if (!isDemolish) {
+    if (capacityValue === null || capacityValue < 0.1) errors.capacity = CONSTRUCTION_MESSAGES.badCapacity;
+    if (icValue === null || icValue < 0) errors.ic = CONSTRUCTION_MESSAGES.badIc;
+    if (actionValue === "retool") {
+      if (!tokenTypeId) errors.tokenType = CONSTRUCTION_MESSAGES.retoolTypeRequired;
+      else if (currentTypeId && tokenTypeId === currentTypeId) errors.tokenType = CONSTRUCTION_MESSAGES.sameType;
+    }
   }
   return {
     ok: Object.keys(errors).length === 0,
@@ -484,8 +612,8 @@ export const parseSiteChangeForm = ({ action, siteId, capacity, ic, tokenType, l
       action: actionValue,
       siteId: siteIdValue,
       tokenType: actionValue === "retool" ? tokenTypeId : currentTypeId,
-      capacity: capacityValue,
-      ic: icValue,
+      capacity: isDemolish ? null : capacityValue,
+      ic: isDemolish ? null : icValue,
       label: actionValue === "retool" ? labelValue : "",
     },
   };
@@ -546,6 +674,14 @@ export const buildRetoolOrder = ({ polity, tokenId, tokenType, capacity, ic, lab
   if (cleanLabel) order.label = cleanLabel;
   return order;
 };
+
+// Player demolition (war rules §3.3): removes the owned site at the next tick
+// and refunds nothing. The command carries only the polity and the target.
+export const buildDemolitionOrder = ({ polity, tokenId } = {}) => ({
+  type: "orderDemolition",
+  polity: cleanText(polity),
+  tokenId: cleanText(tokenId),
+});
 
 // Pure transform behind "Start construction" / Update / Pause / Resume /
 // Cancel: returns a NEW world whose `economy.modern.pendingOrders` ends with

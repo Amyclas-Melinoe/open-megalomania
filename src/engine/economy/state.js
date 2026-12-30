@@ -347,8 +347,13 @@ export const normalizeEconomyState = (raw, definitionInput, { startDate = "" } =
   }
   const types = tokenTypeById(definition);
   const definitionInstances = new Map((definition.tokens?.instances ?? []).map((instance) => [instance.id, instance]));
-  const rawTokens = isRecord(raw.tokens) ? raw.tokens : {};
-  const tokenIds = [...new Set([...definitionInstances.keys(), ...Object.keys(rawTokens)])].slice(0, LIMITS.tokens);
+  const hasTokenRecord = isRecord(raw.tokens);
+  const rawTokens = hasTokenRecord ? raw.tokens : {};
+  // Once a state carries a `tokens` record it is authoritative: a token absent
+  // from it was removed (demolition, capture destruction, combat) and must not
+  // be re-created from the definition's starting instances. Only a pre-token
+  // save (no `tokens` key at all) is seeded from `definition.tokens.instances`.
+  const tokenIds = (hasTokenRecord ? Object.keys(rawTokens) : [...definitionInstances.keys()]).slice(0, LIMITS.tokens);
   for (const tokenId of tokenIds) {
     const instance = definitionInstances.get(tokenId) || null;
     if (!instance && !ID_PATTERN.test(tokenId)) continue;
@@ -367,7 +372,10 @@ export const normalizeEconomyState = (raw, definitionInput, { startDate = "" } =
     if (instance) {
       region = instance.region;
       label = instance.label || type.label;
-      explicitOwner = Boolean(instance.owner);
+      // An instance with an owner is explicitly owned; a capture (or any
+      // earlier explicit ownership recorded on the saved token) stays explicit
+      // even when the starting instance itself omitted `owner`.
+      explicitOwner = Boolean(instance.owner) || rawToken.explicitOwner === true;
       seedOwner = instance.owner || "";
       initialCapacity = instance.capacity ?? 0;
       initialReserve = instance.reserve;
@@ -388,6 +396,9 @@ export const normalizeEconomyState = (raw, definitionInput, { startDate = "" } =
       ...(initialReserve === undefined ? {} : { reserve: initialReserve }), links,
     });
     const hasReserve = type.role === "source" && (hasRaw ? rawToken.reserve !== undefined : instance?.reserve !== undefined);
+    // War rules: an occupied building stays with its owner and records the
+    // foreign controller holding the region. Omitted when empty.
+    const occupiedBy = cleanText(rawToken.occupiedBy).slice(0, LIMITS.polityChars);
     const merged = {
       owner: cleanText(rawToken.owner).slice(0, LIMITS.polityChars) || initial.owner,
       explicitOwner,
@@ -397,6 +408,7 @@ export const normalizeEconomyState = (raw, definitionInput, { startDate = "" } =
       links: [...links],
       capacity: roundQty(numberIn(rawToken.capacity, 0, LIMITS.maxAmount, initial.capacity)),
       ...(hasReserve ? { reserve: roundQty(numberIn(rawToken.reserve, 0, LIMITS.maxAmount, initial.reserve ?? 0)) } : {}),
+      ...(occupiedBy ? { occupiedBy } : {}),
       construction: normalizeConstruction(rawToken.construction, types, type.id),
       variables: {},
       flows: normalizeTokenFlows(rawToken.flows, type),

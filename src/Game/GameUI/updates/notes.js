@@ -54,6 +54,29 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // War economy (analysis/war-economy-followups.md): real Australia / New
+    // Zealand / Kaguland map, onshore + offshore oil rigs feeding the Oil / Gas
+    // stockpile, player demolition (no refund), buildings idle while occupied,
+    // captured with their region, and destroyed by capture or combat.
+    id: "2026-12-war-economy",
+    kind: "minor",
+    date: "2026-12-30",
+    channel: "beta",
+    banners: [
+      {
+        title: "Rigs, raids and real geography",
+        items: [
+          "Emutopia is now Australia and Kiwiland is New Zealand, with Kaguland on Pacific islands, on a map built from real geography.",
+          "You can build onshore and offshore oil rigs; both feed the Oil / Gas stockpile, and offshore rigs need a coastal region.",
+          "Own sites can now be demolished from the Construction panel: the site is removed on the next tick and nothing is refunded.",
+          "A building under enemy occupation stops working until it is liberated, and its site card shows who occupies it.",
+          "Buildings are captured along with the region they stand on, so their owner changes in the Ledger.",
+          "Sites can be destroyed when they are captured or hit in combat, and they then disappear from your Ledger and the map.",
+        ],
+      },
+    ],
+  },
+  {
     // Industry drawer (analysis/playable-modern-followups.md §3) + Construction
     // expansion/retool (§4): production lines and tax policy in GameUI/industry.jsx
     // (setLine/cancelLine/setPolicy orders), shared factory pool with construction,

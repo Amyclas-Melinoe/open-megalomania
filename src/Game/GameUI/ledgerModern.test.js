@@ -20,6 +20,10 @@ import fs from "node:fs";
 
 import { extractFromSource, catalogText } from "../../../scripts/i18n/extractStrings.mjs";
 import { buildM1Fixture } from "../../engine/economy/m1Fixture.js";
+import { buildMapFacts } from "../../engine/map/mapFacts.js";
+import { SYNTHETIC_WORLD, syntheticRegionsFeatureCollection } from "../../engine/map/syntheticMap.js";
+import { buildModernEconomyDefinition } from "../../engine/economy/modernPreset.js";
+import { createEconomyState } from "../../engine/economy/state.js";
 import { projectLedger } from "../../engine/economy/summary.js";
 import { NOTICE_UPDATES } from "./updates/notes.js";
 
@@ -466,6 +470,103 @@ test("Equipment stock lists only non-zero counts with issue units, compact and e
   assert.match(modernSections, /\{item\.issue && <span data-no-translate style=\{\{[^}]*\}\}>\{item\.issue\}<\/span>\}/);
   // The non-zero filter lives on the modern projection before rendering.
   assert.match(ledger, /\.filter\(\(item\) => Number\(item\.count\) > 0\)/);
+});
+
+test("Sites show their owner and occupied sites show Occupied with the occupier and idle", () => {
+  // Status labels: occupied is a status of its own, shown with a warning pill.
+  assert.match(ledger, /const SITE_STATUS_LABELS = \{\s+active: "Active",\s+under_construction: "Under construction",\s+retooling: "Retooling",\s+expanding: "Expanding",\s+occupied: "Occupied",\s+\};/);
+  assert.match(ledger, /const occupied = site\.occupied === true \|\| site\.status === "occupied";/);
+  assert.match(ledger, /const occupier = String\(site\.occupiedBy \?\? ""\)\.trim\(\);/);
+  assert.match(ledger, /const statusLabel = occupied \? SITE_STATUS_LABELS\.occupied : \(SITE_STATUS_LABELS\[site\.status\] \|\| SITE_STATUS_LABELS\.active\);/);
+  assert.match(ledger, /const active = site\.status === "active" && !occupied;/);
+  assert.match(ledger, /<Pill tone=\{occupied \? "warn" : active \? "good" : "warn"\}><span>\{statusLabel\}<\/span><\/Pill>/);
+  assert.match(ledger, /data-ledger-site-occupied=\{occupied \? "true" : "false"\}/);
+  // Owner is a summary row on every site card, so a capture's owner change
+  // flows through from the projection; the label is fixed prose and the engine
+  // owner is data-no-translate.
+  assert.match(ledger, /\{site\.owner && <span>Owner <strong data-no-translate style=\{inlineValueStyle\}>\{site\.owner\}<\/strong><\/span>\}/);
+  // The occupied line says who holds the site and that it is idle.
+  assert.match(ledger, /data-ledger-site-occupied-note=""/);
+  assert.match(ledger, /\{occupier \? `Occupied by \$\{occupier\} — idle` : "Occupied — idle"\}/);
+  // Destroyed or demolished sites are absent from the projection's token list
+  // and simply are not rendered: there is no placeholder row.
+  assert.match(ledger, /focusedRow\.tokens\.map\(\(site\) => <SiteRow key=\{site\.id\} site=\{site\} \/>\)/);
+  assert.doesNotMatch(ledger, /site_destroyed|site_demolished|Destroyed site|Demolished site/);
+  // Every new string is in the sorted catalog and none collides with the
+  // institution screens.
+  for (const entry of ["Occupied", "Owner", "Occupied by {{occupier}} — idle", "Occupied — idle"]) {
+    assert.ok(catalogSet.has(entry), `catalog-en.json is missing the site occupancy string: ${entry}`);
+    assert.equal(institutionSource.includes(entry), false, `site occupancy string collides with the institution UI: ${entry}`);
+  }
+});
+
+test("projectLedger feeds site owner, occupancy and absence to the Ledger's Sites cards", () => {
+  const facts = buildMapFacts({ regions: syntheticRegionsFeatureCollection(), world: SYNTHETIC_WORLD });
+  const definition = buildModernEconomyDefinition(facts, {
+    polities: [
+      { polity: "Aland", population: 120000, treasury: 2_000_000_000, debt: 0, gdpPerPerson: 30000, taxRate: 0.25, stocks: { metals: 500000, rare_materials: 50000, parts: 50000, fuel: 5000, electricity: 0 } },
+      { polity: "Kiwiland", population: 50000, treasury: 500_000_000, debt: 0, gdpPerPerson: 25000, taxRate: 0.25, stocks: { metals: 50000, rare_materials: 5000, parts: 5000, fuel: 1000, electricity: 0 } },
+    ],
+    sites: [
+      { id: "site-office", type: "office", region: "reg-ali-1", capacity: 2, owner: "Aland", label: "Darwin Office District" },
+      { id: "site-works", type: "factory", region: "reg-ali-1", capacity: 4, owner: "Aland", label: "Kauri Sound Dockyard" },
+    ],
+  });
+  const state = createEconomyState(definition, { startDate: "2030-01-01" });
+  // Free sites: Aland owns both, with the owner the card prints.
+  const free = projectLedger({ definition, state, mode: "constrained", player: "Aland", focusPolity: "Aland" });
+  const freeAland = free.polities.find((row) => row.polity === "Aland");
+  assert.deepEqual(freeAland.tokens.map((site) => [site.id, site.owner, site.occupied, site.occupiedBy, site.status]), [
+    ["site-office", "Aland", false, "", "active"],
+    ["site-works", "Aland", false, "", "active"],
+  ]);
+  assert.deepEqual(free.polities.find((row) => row.polity === "Kiwiland").tokens, [], "Kiwiland has no sites until it captures or builds one");
+
+  // Enemy occupation: the building stays owned by Aland, is flagged occupied
+  // with the occupier's name and status "occupied" so the card shows the
+  // Occupied pill and "Occupied by Kiwiland — idle"; Kiwiland's row does not
+  // gain it (ownership has not passed).
+  const occupiedState = {
+    ...state,
+    tokens: {
+      ...state.tokens,
+      "site-office": { ...state.tokens["site-office"], occupiedBy: "Kiwiland" },
+    },
+  };
+  const occupied = projectLedger({ definition, state: occupiedState, mode: "constrained", player: "Aland", focusPolity: "Aland" });
+  const occupiedAland = occupied.polities.find((row) => row.polity === "Aland");
+  const occupiedOffice = occupiedAland.tokens.find((site) => site.id === "site-office");
+  assert.equal(occupiedOffice.owner, "Aland");
+  assert.equal(occupiedOffice.occupied, true);
+  assert.equal(occupiedOffice.occupiedBy, "Kiwiland");
+  assert.equal(occupiedOffice.status, "occupied");
+  assert.equal(occupiedAland.tokens.find((site) => site.id === "site-works").occupied, false);
+  assert.equal(occupied.polities.find((row) => row.polity === "Kiwiland").tokens.some((site) => site.id === "site-office"), false);
+
+  // Capture: the site's owner changes to the captor, so it leaves the old
+  // owner's cards and appears on the new owner's cards with the new owner shown.
+  const capturedState = {
+    ...state,
+    tokens: {
+      ...state.tokens,
+      "site-office": { ...state.tokens["site-office"], owner: "Kiwiland" },
+    },
+  };
+  const captured = projectLedger({ definition, state: capturedState, mode: "constrained", player: "Aland", focusPolity: "Aland" });
+  assert.equal(captured.polities.find((row) => row.polity === "Aland").tokens.some((site) => site.id === "site-office"), false, "a captured site leaves the old owner's Sites");
+  const kiwilandRow = captured.polities.find((row) => row.polity === "Kiwiland");
+  assert.deepEqual(kiwilandRow.tokens.map((site) => [site.id, site.owner, site.label]), [["site-office", "Kiwiland", "Darwin Office District"]], "the new owner's card shows the new owner");
+
+  // Destruction or demolition: a token missing from the state is absent from
+  // every row's Sites (there is nothing to render, not a placeholder row).
+  const destroyedState = {
+    ...state,
+    tokens: { "site-office": state.tokens["site-office"] },
+  };
+  const destroyed = projectLedger({ definition, state: destroyedState, mode: "constrained", player: "Aland", focusPolity: "Aland" });
+  const destroyedAland = destroyed.polities.find((row) => row.polity === "Aland");
+  assert.deepEqual(destroyedAland.tokens.map((site) => site.id), ["site-office"]);
+  assert.equal(destroyed.polities.some((row) => row.tokens.some((site) => site.id === "site-works")), false);
 });
 
 test("bottleneckLabel knows the modern engine codes and keeps the legacy labels", () => {

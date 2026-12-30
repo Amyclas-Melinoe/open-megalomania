@@ -58,6 +58,9 @@ const eventTitle = (code) => {
     case "construction_complete": return "Construction complete";
     case "construction_lost": return "Ledger construction lost";
     case "welfare_shortfall": return "Ledger welfare shortfall";
+    case "site_captured": return "Site captured";
+    case "site_destroyed": return "Site destroyed";
+    case "site_demolished": return "Site demolished";
     default: return "Ledger notice";
   }
 };
@@ -67,6 +70,73 @@ const eventTitle = (code) => {
 const isActiveSite = (tokenState) => !tokenState.construction || tokenState.construction.kind === "expand";
 
 const byTokenId = (left, right) => (left.tokenId < right.tokenId ? -1 : left.tokenId > right.tokenId ? 1 : 0);
+
+// Deterministic capture-destruction roll in [0, 1): a pure hash of
+// `tokenId|tickDate|controller`, so it never depends on iteration order,
+// ambient randomness or the wall clock. A building is destroyed when
+// roll < definition.modern.captureDestructionChance (default 0.25).
+export const captureDestructionRoll = (tokenId, tickDate, controller) => {
+  const text = `${cleanText(tokenId)}|${cleanText(tickDate)}|${cleanText(controller)}`;
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    h1 = Math.imul(h1 ^ code, 2654435761);
+    h2 = Math.imul(h2 ^ code, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  // 53 bits: 21 high bits of h2 followed by all 32 bits of h1, over 2^53.
+  const value = 4294967296 * (2097151 & h2) + (h1 >>> 0);
+  return value / 9007199254740992;
+};
+
+const captureChanceOf = (modern) => {
+  const raw = modern?.captureDestructionChance;
+  const value = Number(raw);
+  if (raw === undefined || raw === null || raw === "" || typeof raw === "boolean" || !Number.isFinite(value)) return 0.25;
+  return Math.max(0, Math.min(1, value));
+};
+
+// A construction project's war status for this tick:
+//   active   — may request factory IC and make progress
+//   occupied — paused: target occupied (expand/retool) or region not controlled
+//              by the project polity (build); no IC requested, no progress
+//   lost     — target gone/foreign (expand/retool) or region sovereignty left
+//              the polity (build); dropped with `construction_lost`
+const classifyConstructionProject = (projectId, project, { state, mapFacts }) => {
+  const name = cleanText(project.polity);
+  const kind = project.kind === "expand" || project.kind === "retool" ? project.kind : "build";
+  if (kind === "build") {
+    const region = cleanText(project.region);
+    const controller = cleanText(mapFacts?.regions?.[region]?.owner);
+    const sovereign = cleanText(mapFacts?.sovereigns?.[region]) || controller;
+    if (sovereign && sovereign !== name) {
+      return {
+        state: "lost",
+        message: `${name}: construction ${projectId} lost its site in ${region}, whose sovereignty is no longer ${name}.`,
+      };
+    }
+    if (!controller || controller !== name) return { state: "occupied" };
+    return { state: "active" };
+  }
+  const targetTokenId = cleanText(project.tokenId);
+  const target = isRecord(state.tokens) ? state.tokens[targetTokenId] : null;
+  if (!isRecord(target)) {
+    return {
+      state: "lost",
+      message: `${name}: construction ${projectId} lost its target site ${targetTokenId}, which no longer exists.`,
+    };
+  }
+  if (cleanText(target.owner) !== name) {
+    return {
+      state: "lost",
+      message: `${name}: construction ${projectId} lost its target site ${targetTokenId}, which is no longer owned by ${name}.`,
+    };
+  }
+  if (cleanText(target.occupiedBy)) return { state: "occupied" };
+  return { state: "active" };
+};
 
 export const tickModernEconomy = ({
   definition,
@@ -92,9 +162,17 @@ export const tickModernEconomy = ({
   const workersPerIC = modern.workersPerIC;
   const efficiencyStart = modern.efficiencyStart;
   const efficiencyGain = modern.efficiencyGainPerTick;
+  const captureDestructionChance = captureChanceOf(modern);
   // Completion records collected in construction order for the end-of-tick
   // native "Construction complete" events.
   const completions = [];
+  // War records gathered during ownership resolution, reported as site events
+  // after bottleneck and completion events.
+  const capturedSites = [];
+  const destroyedSites = [];
+  const demolishedSites = [];
+  // Building tokens on regions with no controller are not operable this tick.
+  const dormantTokens = new Set();
   // State normalization drops expand/retool projects whose target token no
   // longer exists (the target is required to be in state.tokens). Detect those
   // drops from the raw input so the tick can report them as lost jobs.
@@ -140,6 +218,21 @@ export const tickModernEconomy = ({
   const explicitCommands = Array.isArray(commands) ? commands : [];
   const effectiveCommands = [...pendingOrders, ...explicitCommands];
   const { commands: acceptedCommands, rejected: rejectedCommands } = validateLedgerCommands(effectiveCommands, definition, { state, mapFacts });
+  // Snapshot the accepted demolition targets before apply removes them, so the
+  // end-of-tick "Site demolished" events keep their label and region.
+  for (const command of acceptedCommands) {
+    if (command.type !== "orderDemolition") continue;
+    const tokenId = cleanText(command.tokenId);
+    const target = isRecord(state.tokens) ? state.tokens[tokenId] : null;
+    if (!isRecord(target)) continue;
+    const type = tokenTypes.get(cleanText(target.type));
+    demolishedSites.push({
+      tokenId,
+      polity: cleanText(command.polity),
+      label: cleanText(target.label) || type?.label || tokenId,
+      region: cleanText(target.region),
+    });
+  }
   applyLedgerCommands(state, acceptedCommands, { definition });
   modernState.pendingOrders = [];
   for (const rejection of rejectedCommands) {
@@ -153,13 +246,95 @@ export const tickModernEconomy = ({
     }
   }
 
-  // Resolve ownership (following the land unless explicitly owned) and reset
-  // per-token flows before planning.
-  for (const tokenState of Object.values(state.tokens ?? {})) {
+  // Resolve ownership and occupation before planning (war rules §3.1-§3.2).
+  // Sources follow the controller exactly as before. Buildings stay with
+  // their explicit owner, become occupied when a foreign controller holds the
+  // region, or are captured by the region's sovereign once sovereignty has
+  // left the owner (with a deterministic capture-destruction roll). Occupied
+  // buildings sit out the tick: they are excluded from planning, the factory
+  // pool, offices/housing, welfare and power. Tokens are visited in tokenId
+  // order so the recorded events are deterministic.
+  for (const tokenId of Object.keys(state.tokens ?? {}).sort()) {
+    const tokenState = state.tokens?.[tokenId];
+    if (!isRecord(tokenState)) continue;
     const type = tokenTypes.get(tokenState.type);
-    if (!type || !tokenState) continue;
+    if (!type) continue;
     tokenState.flows = emptyTokenFlows(type);
-    tokenState.owner = tokenState.explicitOwner === true ? tokenState.owner : (mapFacts.regions?.[tokenState.region]?.owner || "");
+    const region = cleanText(tokenState.region);
+    const controller = cleanText(mapFacts?.regions?.[region]?.owner);
+    const sovereign = cleanText(mapFacts?.sovereigns?.[region]) || controller;
+    if (type.role === "source") {
+      // Sources follow the controller exactly as today (explicit sources stay).
+      tokenState.owner = tokenState.explicitOwner === true ? tokenState.owner : controller;
+      delete tokenState.occupiedBy;
+      continue;
+    }
+    const label = cleanText(tokenState.label) || type.label || tokenId;
+    if (tokenState.explicitOwner !== true) {
+      // A building seeded without an explicit owner (a preset site that omits
+      // `owner`) still follows the land: no capture and no destruction roll.
+      tokenState.owner = controller;
+      delete tokenState.occupiedBy;
+      if (!controller) dormantTokens.add(tokenId);
+      continue;
+    }
+    const owner = cleanText(tokenState.owner);
+    if (!owner) {
+      // An explicit building with no owner at all is titled to its sovereign.
+      if (sovereign) {
+        tokenState.owner = sovereign;
+        tokenState.explicitOwner = true;
+      }
+      if (sovereign && controller && controller !== sovereign) tokenState.occupiedBy = controller;
+      else delete tokenState.occupiedBy;
+      if (!controller) dormantTokens.add(tokenId);
+      continue;
+    }
+    const previousOccupier = cleanText(tokenState.occupiedBy);
+    const destroy = () => {
+      delete state.tokens[tokenId];
+      destroyedSites.push({ tokenId, owner, label, region });
+    };
+    if (owner === sovereign && controller && controller !== owner) {
+      // Rule 1: the owner is still the legal sovereign but someone else
+      // controls the region. Roll only when the occupier is new; an unchanged
+      // occupier keeps the building idle without rolling again.
+      tokenState.occupiedBy = controller;
+      if (previousOccupier !== controller
+        && captureDestructionRoll(tokenId, tickDate, controller) < captureDestructionChance) {
+        destroy();
+      }
+      continue;
+    }
+    if (sovereign && owner !== sovereign) {
+      // Rule 2: sovereignty has left the owner, so the building is captured
+      // with the region. One roll; if it survives it passes to the sovereign,
+      // and if a third party still controls the region it is occupied by them
+      // (no second roll).
+      if (captureDestructionRoll(tokenId, tickDate, controller) < captureDestructionChance) {
+        destroy();
+        continue;
+      }
+      tokenState.owner = sovereign;
+      tokenState.explicitOwner = true;
+      capturedSites.push({ tokenId, owner: sovereign, from: owner, label, region });
+      if (controller && controller !== sovereign) {
+        tokenState.occupiedBy = controller;
+      } else {
+        delete tokenState.occupiedBy;
+        if (!controller) dormantTokens.add(tokenId);
+      }
+      continue;
+    }
+    if (controller && controller === owner && owner === sovereign) {
+      // Rule 3: the owner controls the region — operates normally (liberation
+      // or annexation clears any occupation).
+      delete tokenState.occupiedBy;
+      continue;
+    }
+    // Rule 4: no controller — abandoned/not operable; owner and state are kept.
+    delete tokenState.occupiedBy;
+    dormantTokens.add(tokenId);
   }
 
   // Per-polity planning and execution. Polities do not trade in v1, so each
@@ -186,6 +361,9 @@ export const tickModernEconomy = ({
       const type = tokenTypes.get(tokenState.type);
       if (!type || tokenState.owner !== name) continue;
       if (!isActiveSite(tokenState)) continue;
+      // Occupied buildings and buildings on unowned regions are idle: they
+      // take no workers, inputs or capacity in any plan.
+      if (cleanText(tokenState.occupiedBy) || dormantTokens.has(tokenId)) continue;
       if (type.role === "factory") {
         activeFactoryTokens.push({ tokenId, tokenState, type });
       } else {
@@ -296,12 +474,21 @@ export const tickModernEconomy = ({
     const eligibleConstructionIds = Object.keys(modernState.constructions ?? {})
       .filter((projectId) => modernState.constructions[projectId]?.polity === name)
       .sort();
+    // War rules: an expand/retool project whose target is occupied, or a build
+    // project whose region is not controlled by the project polity, requests no
+    // factory IC and makes no progress; lost projects (foreign target, or a
+    // build region whose sovereignty left the polity) are dropped in 4b.
+    const projectPlans = new Map();
+    for (const projectId of eligibleConstructionIds) {
+      projectPlans.set(projectId, classifyConstructionProject(projectId, modernState.constructions[projectId], { state, mapFacts }));
+    }
+    const activeConstructionIds = eligibleConstructionIds.filter((projectId) => projectPlans.get(projectId)?.state === "active");
     const allocatedOf = (value) => (Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0);
     const lineAllocatedIC = eligibleLineIds.reduce((sum, lineId) => {
       const line = modernState.lines[lineId];
       return sum + allocatedOf(line.icAllocated);
     }, 0);
-    const constructionAllocatedIC = eligibleConstructionIds.reduce((sum, projectId) => {
+    const constructionAllocatedIC = activeConstructionIds.reduce((sum, projectId) => {
       const project = modernState.constructions[projectId];
       return sum + allocatedOf(project.icAllocated);
     }, 0);
@@ -727,6 +914,32 @@ export const tickModernEconomy = ({
       const type = tokenTypes.get(project.tokenType);
       const recipe = type?.construction;
       if (!type || !recipe) continue;
+      const projectPlan = projectPlans.get(projectId) ?? { state: "active" };
+      if (projectPlan.state !== "active") {
+        const idleLast = emptyConstructionLast(type);
+        idleLast.workers = 0;
+        idleLast.payroll = 0;
+        project.last = idleLast;
+        if (projectPlan.state === "lost") {
+          // War rules: a target lost to capture/destruction (or a build region
+          // whose sovereignty has left the polity) loses the project through
+          // the existing construction_lost path, with no work or completion.
+          delete constructions[projectId];
+          addBottleneck(name, {
+            code: "construction_lost",
+            construction: projectId,
+            message: projectPlan.message,
+          });
+          continue;
+        }
+        // Occupied target (expand/retool) or a build region held by someone
+        // else: pause with no factory IC requested and no progress; keep
+        // progress/efficiency for liberation.
+        project.status = "paused";
+        project.occupied = true;
+        continue;
+      }
+      if (project.occupied !== undefined) delete project.occupied;
       const projectEffectiveIC = allocatedIC > 0 && factoryActualCapacity > 0
         ? factoryActualCapacity * (allocatedOf(project.icAllocated) / allocatedIC)
         : 0;
@@ -1087,6 +1300,37 @@ export const tickModernEconomy = ({
         code: "construction_complete",
         construction: completion.projectId,
       });
+    }
+    // War site events follow bottleneck + completion events: captured sites,
+    // then destroyed sites (both in tokenId order), then demolished sites in
+    // accepted-command order, under the same per-tick cap. Advisory/shadow
+    // ticks emit none of them.
+    const pushSiteEvent = (code, description, polityName, site) => {
+      if (events.length >= LIMITS.eventsPerTick) return;
+      const index = events.length + 1;
+      events.push({
+        id: `engine-econ-${tickDate.replace(/-/g, "")}-${String(index).padStart(2, "0")}`,
+        date: tickDate,
+        round: round === null || round === undefined ? null : round,
+        source: "economy",
+        kind: "engine",
+        category: "economy",
+        title: eventTitle(code),
+        description,
+        polity: polityName,
+        code,
+        token: site.tokenId,
+        ...(site.region ? { region: site.region } : {}),
+      });
+    };
+    for (const site of [...capturedSites].sort(byTokenId)) {
+      pushSiteEvent("site_captured", `${site.owner}: ${site.label} captured in ${site.region} from ${site.from}.`, site.owner, site);
+    }
+    for (const site of [...destroyedSites].sort(byTokenId)) {
+      pushSiteEvent("site_destroyed", `${site.owner}: ${site.label} destroyed in ${site.region}.`, site.owner, site);
+    }
+    for (const site of demolishedSites) {
+      pushSiteEvent("site_demolished", `${site.polity}: ${site.label} demolished in ${site.region}.`, site.polity, site);
     }
   }
   const snapshot = {

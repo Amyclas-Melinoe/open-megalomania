@@ -331,6 +331,9 @@ const normalizeConstructionProject = (key, raw, definition, { typesById, existin
     progressICDays: roundQty(clamp(num(raw.progressICDays, 0), 0, targetICDays)),
     efficiency: clamp(num(raw.efficiency, definition.modern?.efficiencyStart ?? 0), 0, 1),
     status,
+    // War rules: a project paused because its target/region is occupied keeps
+    // the flag across ticks and saves until the target is freed or lost.
+    ...(raw.occupied === true ? { occupied: true } : {}),
     last: normalizeConstructionLast(raw.last, type),
   };
 };

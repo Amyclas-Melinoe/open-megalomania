@@ -14,6 +14,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { economyOf, useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { formatLedgerNumber, projectLedger } from "../../engine/economy/summary.js";
+import { occupiedOwnedSites } from "./constructionModel.js";
 import {
   INDUSTRY_MESSAGES,
   buildCancelLineOrder,
@@ -30,6 +31,7 @@ import {
   finiteNumber,
   formatIndustryNumber,
   formatQty,
+  occupiedFactoryNote,
   parseLineAllocation,
   parseStartLineForm,
   parseTaxForm,
@@ -74,6 +76,7 @@ export {
   lineRetoolOf,
   lineStatusOf,
   normalizeEquipmentList,
+  occupiedFactoryNote,
   parseLineAllocation,
   parseProductChange,
   parseStartLineForm,
@@ -588,6 +591,18 @@ const IndustryPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
     pendingCountRef.current = pendingOrders.length;
   }, [pendingOrders.length]);
   const pool = useMemo(() => readFactoryPool(modern), [modern]);
+  const ownedTokens = useMemo(
+    () => (Array.isArray(focusedRow?.tokens)
+      ? focusedRow.tokens
+      : (Array.isArray(modern?.tokens) ? modern.tokens : [])),
+    [focusedRow, modern],
+  );
+  // Occupied factory sites are already left out of the pool's live total; a
+  // short note explains why the total is lower than the sites suggest.
+  const occupiedFactories = useMemo(
+    () => occupiedOwnedSites({ tokens: ownedTokens, owner: focusedRow?.polity || country, role: "factory" }),
+    [ownedTokens, focusedRow, country],
+  );
   const unitLabel = projection.unit?.label || projection.unit?.symbol || "";
   const moneyText = useCallback((value) => `${formatLedgerNumber(value)}${unitLabel ? ` ${unitLabel}` : ""}`, [unitLabel]);
   const rowBottlenecks = useMemo(
@@ -998,6 +1013,9 @@ const IndustryPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                   <PoolStat label="Used last tick" value={`${num(pool.usedIC)} IC/day`} metric="used" />
                 </div>
                 <p style={{ margin: ".4rem 0 0", fontSize: ".64rem", lineHeight: 1.5, color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>Production lines and construction projects draw from the same factory pool. When together they ask for more than it can give, everything is scaled proportionally.</p>
+                {occupiedFactories.length > 0 && (
+                  <div data-industry-occupied-note="" style={warnNoteStyle}>{occupiedFactoryNote(occupiedFactories.length)}</div>
+                )}
                 {poolNotes.map((entry, index) => (
                   <div key={`${entry.code}:${index}`} data-industry-pool-note={entry.code} style={{ display: "flex", alignItems: "center", gap: ".3rem", flexWrap: "wrap", marginTop: ".3rem" }}>
                     <Pill tone={entry.advisory ? "warn" : "bad"}>{bottleneckLabel(entry.code)}</Pill>

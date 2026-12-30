@@ -249,29 +249,41 @@ const SITE_STATUS_LABELS = {
   under_construction: "Under construction",
   retooling: "Retooling",
   expanding: "Expanding",
+  occupied: "Occupied",
 };
 
 const SiteRow = ({ site }) => {
   const construction = site.construction;
-  const statusLabel = SITE_STATUS_LABELS[site.status] || SITE_STATUS_LABELS.active;
-  const active = site.status === "active";
+  // A building whose region is controlled by someone else stays owned by its
+  // owner but is idle: the projection flags it occupied with the occupier's
+  // name and status "occupied". Read all three defensively.
+  const occupied = site.occupied === true || site.status === "occupied";
+  const occupier = String(site.occupiedBy ?? "").trim();
+  const statusLabel = occupied ? SITE_STATUS_LABELS.occupied : (SITE_STATUS_LABELS[site.status] || SITE_STATUS_LABELS.active);
+  const active = site.status === "active" && !occupied;
   const ticksLabel = construction && construction.ticksRemaining === 1 ? "tick left" : "ticks left";
   return (
-    <div style={cardStyle} data-ledger-site={site.id}>
+    <div style={cardStyle} data-ledger-site={site.id} data-ledger-site-occupied={occupied ? "true" : "false"}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: ".35rem .5rem", flexWrap: "wrap" }}>
         <span style={{ display: "inline-flex", alignItems: "baseline", gap: ".35rem", minWidth: 0, flexWrap: "wrap" }}>
           <span data-no-translate style={{ fontSize: ".8rem", fontWeight: 760, color: "var(--oh-grey-text, #e7e7ea)", overflowWrap: "anywhere" }}>{site.label}</span>
           <span data-no-translate style={{ fontSize: ".6rem", color: "var(--oh-grey-faint, rgba(231,231,234,.38))" }}>{site.typeLabel}</span>
         </span>
-        <Pill tone={active ? "good" : "warn"}><span>{statusLabel}</span></Pill>
+        <Pill tone={occupied ? "warn" : active ? "good" : "warn"}><span>{statusLabel}</span></Pill>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: ".15rem .6rem", marginTop: ".28rem", fontSize: ".64rem", color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>
         <span data-no-translate>{site.region}</span>
+        {site.owner && <span>Owner <strong data-no-translate style={inlineValueStyle}>{site.owner}</strong></span>}
         <span>Capacity used <strong data-no-translate style={inlineValueStyle}>{`${num(site.capacityUsed)} / ${num(site.capacity)}`}</strong></span>
         {site.reserve !== null && (
           <span>Reserve <strong data-no-translate style={inlineValueStyle}>{num(site.reserve)}</strong></span>
         )}
       </div>
+      {occupied && (
+        <div data-ledger-site-occupied-note="" style={{ ...sublineStyle, color: "#fde68a", fontWeight: 700 }}>
+          {occupier ? `Occupied by ${occupier} — idle` : "Occupied — idle"}
+        </div>
+      )}
       {construction ? (
         <div style={{ ...sublineStyle, color: "#fde68a" }}>
           {construction.kind === "build" && (

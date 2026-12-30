@@ -34,6 +34,7 @@ import {
   buildAllocationOrder,
   buildCancelOrder,
   buildConstructionOrder,
+  buildDemolitionOrder,
   buildExpansionOrder,
   buildRegionOptions,
   buildRetoolOrder,
@@ -48,7 +49,12 @@ import {
   filterConstructionOrders,
   finiteNumber,
   formatConstructionNumber,
+  isCoastalRegion,
   isConstructionOrderType,
+  isOccupiedProject,
+  isOccupiedToken,
+  occupiedOwnedSites,
+  occupiedSitesNote,
   ownerRuleForExpansion,
   ownerRuleForRetool,
   ownerRuleOf,
@@ -57,6 +63,7 @@ import {
   preparePendingOrderWrite,
   projectKindOf,
   projectTargetICDays,
+  regionCoastalStatus,
   regionOwnerOf,
   retoolCost,
   retoolTypeOptions,
@@ -482,6 +489,99 @@ test("eligibleExpansionSites and siteChangeUnavailableReason accept the drawer's
   );
 });
 
+const OCCUPIED_TOKENS = [
+  { id: "tok-free", label: "Free Office", typeId: "office", typeLabel: "Office / City", role: "office", region: "reg-ali-1", owner: "Aland", capacity: 2, reserve: null, status: "active" },
+  { id: "tok-occupied-flag", label: "Occupied Office", typeId: "office", typeLabel: "Office / City", role: "office", region: "reg-ali-1", owner: "Aland", capacity: 3, reserve: null, status: "active", occupied: true, occupiedBy: "Kiwiland" },
+  { id: "tok-occupied-by", label: "Occupied Mine", typeId: "metal_mine", typeLabel: "Metal Mine", role: "source", region: "reg-ali-2", owner: "Aland", capacity: 1, reserve: 300000, status: "active", occupiedBy: "Kiwiland" },
+  { id: "tok-occupied-status", label: "Occupied Factory", typeId: "factory", typeLabel: "Factory", role: "factory", region: "reg-ali-1", owner: "Aland", capacity: 5, reserve: null, status: "occupied", occupied: true, occupiedBy: "Kiwiland" },
+  { id: "tok-foreign-occupied", label: "Foreign Occupied Office", typeId: "office", typeLabel: "Office / City", role: "office", region: "reg-ali-3", owner: "Kiwiland", capacity: 1, reserve: null, status: "active", occupied: true, occupiedBy: "Aland" },
+];
+
+test("occupied tokens are never offered and are counted for the occupation note", () => {
+  assert.equal(isOccupiedToken(OCCUPIED_TOKENS[0]), false);
+  assert.equal(isOccupiedToken(OCCUPIED_TOKENS[1]), true, "occupied flag");
+  assert.equal(isOccupiedToken(OCCUPIED_TOKENS[2]), true, "occupiedBy without status occupied");
+  assert.equal(isOccupiedToken(OCCUPIED_TOKENS[3]), true, "status occupied");
+  assert.equal(isOccupiedToken(null), false);
+  // Only the free site can be expanded, retooled or demolished.
+  assert.deepEqual(
+    eligibleExpansionSites({ tokens: OCCUPIED_TOKENS, buildable: EXPAND_BUILDABLE, owner: "Aland" }).map((site) => site.id),
+    ["tok-free"],
+  );
+  // Owned occupied sites only (foreign occupied sites are not the player's).
+  const occupied = occupiedOwnedSites({ tokens: OCCUPIED_TOKENS, owner: "Aland" });
+  assert.deepEqual(occupied.map((site) => site.id), ["tok-occupied-status", "tok-occupied-by", "tok-occupied-flag"], "sorted by label");
+  assert.deepEqual(
+    occupied.find((site) => site.id === "tok-occupied-status"),
+    { id: "tok-occupied-status", label: "Occupied Factory", typeId: "factory", typeLabel: "Factory", role: "factory", region: "reg-ali-1", capacity: 5, owner: "Aland", occupiedBy: "Kiwiland" },
+  );
+  assert.deepEqual(occupiedOwnedSites({ tokens: OCCUPIED_TOKENS, owner: "Aland", role: "factory" }).map((site) => site.id), ["tok-occupied-status"]);
+  assert.deepEqual(occupiedOwnedSites({ tokens: OCCUPIED_TOKENS, owner: "Aland", role: "office" }).map((site) => site.id), ["tok-occupied-flag"]);
+  // When every workable site is occupied the picker says why.
+  assert.equal(
+    siteChangeUnavailableReason({
+      tokens: OCCUPIED_TOKENS.filter((token) => token.id !== "tok-free"),
+      buildable: EXPAND_BUILDABLE,
+      owner: "Aland",
+    }),
+    "sites-occupied",
+  );
+  // A mix of occupied and busy sites is reported as busy; the occupation note still counts them.
+  assert.equal(
+    siteChangeUnavailableReason({
+      tokens: [OCCUPIED_TOKENS[1], SITE_TOKENS[2]],
+      buildable: EXPAND_BUILDABLE,
+      owner: "Aland",
+    }),
+    "sites-busy",
+  );
+  // The note counts owned occupied sites and has a singular form.
+  assert.equal(occupiedSitesNote(0), "");
+  assert.equal(occupiedSitesNote(1), "1 owned site is under enemy occupation and cannot be worked.");
+  assert.equal(occupiedSitesNote(3), "3 owned sites are under enemy occupation and cannot be worked.");
+});
+
+test("isOccupiedProject flags expand/retool projects whose target token is occupied", () => {
+  assert.equal(isOccupiedProject({ kind: "expand", targetTokenId: "tok-occupied-status" }, OCCUPIED_TOKENS), true);
+  assert.equal(isOccupiedProject({ kind: "retool", targetTokenId: "tok-free" }, OCCUPIED_TOKENS), false);
+  assert.equal(isOccupiedProject({ kind: "expand", targetTokenId: "tok-occupied-flag", occupied: true }, []), true, "project-level occupied flag");
+  assert.equal(isOccupiedProject({ kind: "build", id: "build-factory-1" }, OCCUPIED_TOKENS), false, "build projects target no token");
+  assert.equal(isOccupiedProject(null, OCCUPIED_TOKENS), false);
+  // Tokens may also come as the state's id-keyed map.
+  const map = Object.fromEntries(OCCUPIED_TOKENS.map((token) => [token.id, token]));
+  assert.equal(isOccupiedProject({ kind: "expand", targetTokenId: "tok-occupied-by" }, map), true);
+});
+
+test("coastal helpers filter owned regions to the coast and classify a region", () => {
+  const rows = [
+    { id: "coast-1", name: "Coastland", typeId: "coastal", country: "Aland" },
+    { id: "coast-2", name: "West Coast", type: "Coast", country: "Aland" },
+    { id: "inland-1", name: "Heartland", typeId: "inland", country: "Aland" },
+    { id: "foreign-coast", name: "Far Coast", typeId: "coastal", country: "Kiwiland" },
+    { id: "unknown-type", name: "Mystery", country: "Aland" },
+  ];
+  assert.equal(isCoastalRegion(rows[0]), true, "typeId coastal");
+  assert.equal(isCoastalRegion(rows[1]), true, "label containing coast");
+  assert.equal(isCoastalRegion(rows[2]), false);
+  assert.equal(isCoastalRegion(rows[3]), true);
+  assert.equal(isCoastalRegion(null), false);
+  // Player-owned coastal regions only, sorted by name.
+  assert.deepEqual(
+    buildRegionOptions({ catalog: rows, ownership: {}, player: "Aland", coastalOnly: true }).map((option) => option.id),
+    ["coast-1", "coast-2"],
+  );
+  // The ordinary list is unchanged when coastalOnly is not set.
+  assert.deepEqual(
+    buildRegionOptions({ catalog: rows, ownership: {}, player: "Aland" }).map((option) => option.id),
+    ["coast-1", "inland-1", "unknown-type", "coast-2"],
+  );
+  // A region id is classified from the catalog; unknown ids keep the engine's final say.
+  assert.equal(regionCoastalStatus({ catalog: rows, regionId: "coast-1" }), "coastal");
+  assert.equal(regionCoastalStatus({ catalog: rows, regionId: "inland-1" }), "inland");
+  assert.equal(regionCoastalStatus({ catalog: rows, regionId: "missing-region" }), "unknown");
+  assert.equal(regionCoastalStatus({ catalog: rows, regionId: "" }), "missing");
+});
+
 test("expansionCost and retoolCost scale IC-days and materials; only a retool to a source derives a reserve", () => {
   const expand = expansionCost(OFFICE, 2);
   assert.equal(expand.targetICDays, 2000);
@@ -598,8 +698,33 @@ test("parseSiteChangeForm and the expand/retool order shapes match the engine co
   assert.equal(noType.errors.tokenType, CONSTRUCTION_MESSAGES.retoolTypeRequired);
 });
 
+test("demolition validation needs only a free owned site and queues the orderDemolition command", () => {
+  const site = { id: "tok-office-1", typeId: "office", typeLabel: "Office / City", label: "Darwin Office District", capacity: 4 };
+  // Demolition ignores capacity, IC/day, type and label: none of them are sent.
+  const demolish = parseSiteChangeForm({ action: "demolish", siteId: "tok-office-1", capacity: "", ic: "", tokenType: "", label: "ignored", site });
+  assert.equal(demolish.ok, true);
+  assert.deepEqual(demolish.errors, {});
+  assert.deepEqual(demolish.values, { action: "demolish", siteId: "tok-office-1", tokenType: "office", capacity: null, ic: null, label: "" });
+  assert.equal(parseSiteChangeForm({ action: "demolish", siteId: "tok-office-1", capacity: "junk", ic: "-4", site }).ok, true, "bad cost fields do not block demolition");
+  assert.equal(parseSiteChangeForm({ action: "demolish", siteId: "", site }).errors.site, CONSTRUCTION_MESSAGES.siteRequired);
+  assert.equal(parseSiteChangeForm({ action: "demolish", siteId: "tok-gone", site: null }).errors.site, CONSTRUCTION_MESSAGES.siteUnavailable);
+  assert.equal(
+    parseSiteChangeForm({ action: "demolish", siteId: "tok-occupied", site: { ...site, occupied: true, occupiedBy: "Kiwiland" } }).errors.site,
+    CONSTRUCTION_MESSAGES.siteUnavailable,
+    "an occupied site cannot be demolished",
+  );
+  assert.equal(CONSTRUCTION_MESSAGES.demolishWarning, "Demolition removes the site on the next tick. No refund.");
+  assert.equal(CONSTRUCTION_MESSAGES.coastalRequired, "Offshore oil rigs need a coastal region.");
+  assert.deepEqual(buildDemolitionOrder({ polity: " Aland ", tokenId: " tok-office-1 " }), {
+    type: "orderDemolition",
+    polity: "Aland",
+    tokenId: "tok-office-1",
+  });
+  assert.equal(Object.hasOwn(buildDemolitionOrder({ polity: "Aland", tokenId: "tok-office-1" }), "capacity"), false, "no cost fields on a demolition order");
+});
+
 test("filterConstructionOrders keeps only construction-domain orders and their original indices", () => {
-  assert.deepEqual([...CONSTRUCTION_ORDER_TYPES], ["orderConstruction", "setConstructionAllocation", "cancelConstruction", "orderExpansion", "orderRetool"]);
+  assert.deepEqual([...CONSTRUCTION_ORDER_TYPES], ["orderConstruction", "setConstructionAllocation", "cancelConstruction", "orderExpansion", "orderRetool", "orderDemolition"]);
   const orders = [
     { index: 0, type: "setLine", polity: "Aland", product: "light_infantry", ic: 3 },
     { index: 1, type: "orderExpansion", polity: "Aland", tokenId: "tok-office-1", capacity: 1, ic: 2 },
@@ -609,13 +734,15 @@ test("filterConstructionOrders keeps only construction-domain orders and their o
     { index: 5, type: "orderConstruction", polity: "Aland", tokenType: "factory", region: "reg-ali-1", capacity: 1, ic: 2 },
     { index: 6, type: "setConstructionAllocation", polity: "Aland", id: "build-factory-1", ic: 1 },
     { index: 7, type: "cancelConstruction", polity: "Aland", id: "build-factory-1" },
+    { index: 8, type: "orderDemolition", polity: "Aland", tokenId: "tok-office-1" },
   ];
   const kept = filterConstructionOrders(orders);
-  assert.deepEqual(kept.map((order) => order.index), [1, 4, 5, 6, 7], "original pending indices are preserved");
-  assert.deepEqual(kept.map((order) => order.type), ["orderExpansion", "orderRetool", "orderConstruction", "setConstructionAllocation", "cancelConstruction"]);
+  assert.deepEqual(kept.map((order) => order.index), [1, 4, 5, 6, 7, 8], "original pending indices are preserved");
+  assert.deepEqual(kept.map((order) => order.type), ["orderExpansion", "orderRetool", "orderConstruction", "setConstructionAllocation", "cancelConstruction", "orderDemolition"]);
   assert.equal(kept[0], orders[1], "order objects are neither copied nor renumbered");
   assert.equal(isConstructionOrderType("orderExpansion"), true);
   assert.equal(isConstructionOrderType("orderRetool"), true);
+  assert.equal(isConstructionOrderType("orderDemolition"), true);
   assert.equal(isConstructionOrderType("setLine"), false);
   assert.equal(isConstructionOrderType("cancelLine"), false);
   assert.equal(isConstructionOrderType("setPolicy"), false);
@@ -659,6 +786,14 @@ test("describePendingOrder describes expansion and retool orders in plain words"
   assert.equal(
     describePendingOrder({ type: "orderRetool", tokenId: "tok-unknown", tokenType: "metal_mine", capacity: 1, ic: 1 }, context),
     "Retool tok-unknown to metal_mine (capacity 1, 1 IC/day)",
+  );
+  assert.equal(
+    describePendingOrder({ type: "orderDemolition", tokenId: "tok-office-1" }, context),
+    "Demolish Darwin Office District — removes the site next tick, no refund",
+  );
+  assert.equal(
+    describePendingOrder({ type: "orderDemolition", tokenId: "tok-gone" }, context),
+    "Demolish tok-gone — removes the site next tick, no refund",
   );
   // Existing descriptions are unchanged.
   assert.equal(
@@ -849,6 +984,51 @@ test("expand/retool orders queue beside other drawers' orders and withdraw by th
   assert.deepEqual(withdrawnRetool.economy.modern.pendingOrders, [industryOrder, expansion]);
 });
 
+test("a demolition order queues beside other orders, is listed by the Construction filter and withdraws by its original index", () => {
+  const definition = modernDefinition();
+  const state = createEconomyState(definition, { startDate: "2030-01-01" });
+  const industryOrder = { type: "setLine", polity: "Aland", product: "light_infantry", ic: 2 };
+  let world = { economyDefinition: definition, economy: { ...state, modern: { ...state.modern, pendingOrders: [industryOrder] } } };
+  for (const order of [
+    buildExpansionOrder({ polity: "Aland", tokenId: "tok-office-1", capacity: 1, ic: 2 }),
+    buildDemolitionOrder({ polity: "Aland", tokenId: "tok-mine-1" }),
+    buildRetoolOrder({ polity: "Aland", tokenId: "tok-office-2", tokenType: "factory", capacity: 2, ic: 3 }),
+  ]) {
+    const prepared = preparePendingOrderWrite(world, order, { startDate: "2030-01-01" });
+    assert.equal(prepared.ok, true);
+    world = prepared.world;
+  }
+  const projection = projectLedger({ definition, state: world.economy, mode: "constrained", player: "Aland", focusPolity: "Aland" });
+  const constructionOrders = filterConstructionOrders(projection.polities[0].modern.pendingOrders);
+  assert.deepEqual(
+    constructionOrders.map((order) => [order.index, order.type, order.tokenId]),
+    [
+      [1, "orderExpansion", "tok-office-1"],
+      [2, "orderDemolition", "tok-mine-1"],
+      [3, "orderRetool", "tok-office-2"],
+    ],
+    "the industry order at index 0 is hidden; the demolition keeps its original index 2",
+  );
+  const context = { tokenNames: { "tok-mine-1": "Pilbara Mine" } };
+  assert.equal(
+    describePendingOrder(constructionOrders[1], context),
+    "Demolish Pilbara Mine — removes the site next tick, no refund",
+  );
+  // Withdrawing the demolition by its original index 2 leaves the others in order.
+  const withdrawn = withdrawPendingOrderFromWorld(world, 2);
+  assert.deepEqual(withdrawn.economy.modern.pendingOrders.map((order) => order.type), [
+    "setLine",
+    "orderExpansion",
+    "orderRetool",
+  ]);
+  const after = projectLedger({ definition, state: withdrawn.economy, mode: "constrained", player: "Aland", focusPolity: "Aland" });
+  assert.deepEqual(
+    filterConstructionOrders(after.polities[0].modern.pendingOrders).map((order) => [order.index, order.type]),
+    [[1, "orderExpansion"], [2, "orderRetool"]],
+    "the surviving orders are renumbered by the projection after withdrawal",
+  );
+});
+
 // ---------------------------------------------------------------------------
 // Integration with the engine's projection and tick: the shapes the panel
 // reads survive projectLedger, and a queued order built by the panel's helpers
@@ -897,7 +1077,18 @@ test("the panel's order and pending list survive projectLedger and the next engi
   const mineOption = buildable.find((type) => type.id === "metal_mine");
   assert.equal(mineOption.role, "source");
   assert.equal(mineOption.reservePerCapacity, 300000);
-  assert.equal(buildable.some((type) => !["office", "welfare", "factory", "power", "metal_mine", "rare_mine", "oilfield"].includes(type.id)), false);
+  // The modern preset's eight buildable types, including the two oil rigs
+  // (oilfield is gone). Labels, roles and costs come from the summary.
+  const expectedTypeIds = ["office", "welfare", "factory", "power", "metal_mine", "rare_mine", "onshore_rig", "offshore_rig"];
+  assert.equal(buildable.some((type) => !expectedTypeIds.includes(type.id)), false, "only the eight buildable types are offered");
+  for (const id of expectedTypeIds) assert.ok(buildable.some((type) => type.id === id), `${id} is buildable`);
+  const onshoreRig = buildable.find((type) => type.id === "onshore_rig");
+  const offshoreRig = buildable.find((type) => type.id === "offshore_rig");
+  assert.equal(onshoreRig.label, "Onshore Oil Rig");
+  assert.equal(offshoreRig.label, "Offshore Oil Rig");
+  assert.equal(onshoreRig.role, "source");
+  assert.equal(offshoreRig.role, "source");
+  assert.equal(offshoreRig.coastalOnly, true, "the summary exposes coastalOnly on buildable rows");
   // row.modern.pendingOrders: the player's own queued orders with their original
   // index, so Withdraw can remove the exact entry.
   const row = before.polities[0];
@@ -956,6 +1147,85 @@ test("the panel's order and pending list survive projectLedger and the next engi
   assert.equal(afterWithout.polities[0].modern.pendingOrders.length, 0);
 });
 
+test("the projection exposes occupied sites/projects, coastal-only rigs and a demolished site's absence", () => {
+  const facts = buildMapFacts({ regions: syntheticRegionsFeatureCollection(), world: SYNTHETIC_WORLD });
+  const definition = buildModernEconomyDefinition(facts, {
+    polities: [
+      { polity: "Aland", population: 120000, treasury: 2_000_000_000, debt: 0, gdpPerPerson: 30000, taxRate: 0.25, stocks: { metals: 500000, rare_materials: 50000, parts: 50000, fuel: 5000, electricity: 0 } },
+      { polity: "Kiwiland", population: 50000, treasury: 500_000_000, debt: 0, gdpPerPerson: 25000, taxRate: 0.25, stocks: { metals: 50000, rare_materials: 5000, parts: 5000, fuel: 1000, electricity: 0 } },
+    ],
+    sites: [
+      { id: "site-office", type: "office", region: "reg-ali-1", capacity: 2, owner: "Aland", label: "Darwin Office District" },
+      { id: "site-factory", type: "factory", region: "reg-ali-1", capacity: 4, owner: "Aland", label: "Harbour Works" },
+    ],
+  });
+  const state = createEconomyState(definition, { startDate: "2030-01-01" });
+  // Buildable rows expose coastalOnly on every type: the picker's coastal
+  // filter reads it for the offshore rig only.
+  const initial = projectLedger({ definition, state, mode: "constrained", player: "Aland", focusPolity: "Aland" });
+  const buildable = initial.definition.modern.buildable;
+  assert.equal(buildable.every((type) => typeof type.coastalOnly === "boolean"), true, "every buildable row carries coastalOnly");
+  assert.equal(buildable.find((type) => type.id === "offshore_rig").coastalOnly, true);
+  assert.equal(buildable.find((type) => type.id === "onshore_rig").coastalOnly, false);
+  // Expand the office so a live project targets it; the tick accepts the
+  // panel's order shape.
+  const expansion = preparePendingOrderWrite(
+    { economyDefinition: definition, economy: state },
+    buildExpansionOrder({ polity: "Aland", tokenId: "site-office", capacity: 1, ic: 2 }),
+    { startDate: "2030-01-01" },
+  );
+  assert.equal(expansion.ok, true);
+  const ticked = tickEconomy({ definition, state: expansion.world.economy, mapFacts: facts, mode: "constrained", date: "2030-01-31", commands: [] });
+  const withProject = projectLedger({ definition, state: ticked.state, mode: "constrained", player: "Aland", focusPolity: "Aland" });
+  assert.equal(withProject.polities[0].modern.constructions.length, 1);
+
+  // An enemy controller marks both owned sites occupied and the project paused.
+  const occupiedState = {
+    ...ticked.state,
+    tokens: Object.fromEntries(Object.entries(ticked.state.tokens).map(([id, token]) => [id, { ...token, occupiedBy: "Kiwiland" }])),
+  };
+  const occupied = projectLedger({ definition, state: occupiedState, mode: "constrained", player: "Aland", focusPolity: "Aland" });
+  const row = occupied.polities[0];
+  const office = row.tokens.find((token) => token.id === "site-office");
+  assert.equal(office.owner, "Aland", "an occupied building stays owned by its owner");
+  assert.equal(office.occupied, true);
+  assert.equal(office.occupiedBy, "Kiwiland");
+  assert.equal(office.status, "occupied");
+  const project = row.modern.constructions[0];
+  assert.equal(project.targetTokenId, "site-office");
+  assert.equal(project.occupied, true, "the project card note reads this flag");
+  assert.equal(isOccupiedProject(project, row.tokens), true, "and the target-token fallback agrees");
+  // The picker helpers exclude both occupied sites and explain why; the note
+  // counts the owned occupied sites (and the factory-only count for Industry).
+  assert.deepEqual(eligibleExpansionSites({ tokens: row.tokens, buildable, owner: "Aland" }), []);
+  assert.equal(siteChangeUnavailableReason({ tokens: row.tokens, buildable, owner: "Aland" }), "sites-occupied");
+  assert.equal(occupiedOwnedSites({ tokens: row.tokens, owner: "Aland" }).length, 2);
+  assert.deepEqual(occupiedOwnedSites({ tokens: row.tokens, owner: "Aland", role: "factory" }).map((site) => site.id), ["site-factory"]);
+  assert.equal(row.modern.factory.capacityIC, 0, "an occupied factory adds no live capacity to the pool the Industry note explains");
+
+  // Demolition queues through the same append-only seam and the next tick
+  // removes the site from the projection entirely (destroyed/demolished sites
+  // are simply absent, not shown as placeholders).
+  const demolish = preparePendingOrderWrite(
+    { economyDefinition: definition, economy: ticked.state },
+    buildDemolitionOrder({ polity: "Aland", tokenId: "site-factory" }),
+    { startDate: "2030-02-01" },
+  );
+  assert.equal(demolish.ok, true);
+  const queued = projectLedger({ definition, state: demolish.world.economy, mode: "constrained", player: "Aland", focusPolity: "Aland" });
+  const pending = filterConstructionOrders(queued.polities[0].modern.pendingOrders);
+  assert.deepEqual(pending.map((order) => [order.index, order.type, order.tokenId]), [[0, "orderDemolition", "site-factory"]]);
+  const tokenNames = Object.fromEntries(queued.polities[0].tokens.map((token) => [token.id, token.label]));
+  assert.equal(
+    describePendingOrder(pending[0], { tokenNames }),
+    "Demolish Harbour Works — removes the site next tick, no refund",
+  );
+  const demolished = tickEconomy({ definition, state: demolish.world.economy, mapFacts: facts, mode: "constrained", date: "2030-02-28", commands: [] });
+  const after = projectLedger({ definition, state: demolished.state, mode: "constrained", player: "Aland", focusPolity: "Aland" });
+  assert.equal(after.polities[0].tokens.some((token) => token.id === "site-factory"), false, "a demolished site is absent from the projection");
+  assert.equal(after.polities[0].modern.pendingOrders.length, 0);
+});
+
 // ---------------------------------------------------------------------------
 // Source boundary: reads, writes, no AI/network, flat style, accessibility.
 
@@ -967,10 +1237,16 @@ test("the Construction panel reads the projection and writes only through mutate
   // The callback hands the pure transform in constructionModel.js the freshly read world.
   assert.match(construction, /preparePendingOrderWrite\(currentWorld, order, \{ startDate: gameDate \}\)/);
   assert.match(construction, /withdrawPendingOrderFromWorld\(currentWorld, index\)/);
-  // Expansion and retool orders take the same append/withdraw seam: the form
-  // builds a raw command and hands it to appendOrder, never writing the world.
-  assert.match(construction, /const order = changeIsRetool\s+\? buildRetoolOrder\(\{[\s\S]{0,380}?\}\)\s+: buildExpansionOrder\(\{/);
+  // Expansion, retool and demolition orders take the same append/withdraw seam:
+  // the form builds a raw command and hands it to appendOrder, never writing
+  // the world.
+  assert.match(construction, /const order = changeIsDemolish\s+\? buildDemolitionOrder\(\{[\s\S]{0,160}?\}\)\s+: changeIsRetool\s+\? buildRetoolOrder\(\{[\s\S]{0,380}?\}\)\s+: buildExpansionOrder\(\{/);
   assert.match(construction, /const ok = await appendOrder\(order, detail\);/);
+  // The demolition action shows the warning, hides the cost/ETA controls and
+  // labels its submit button "Queue demolition".
+  assert.match(construction, /data-construction-change-demolish|data-construction-demolish-warning=""/);
+  assert.match(construction, /CONSTRUCTION_MESSAGES\.demolishWarning/);
+  assert.match(construction, /const changeSubmitLabel = changeIsDemolish \? "Queue demolition" : changeIsRetool \? "Queue retool" : "Queue expansion";/);
   // The pure helper never touches the runtime store; it builds new world objects.
   assert.doesNotMatch(model, /gameState\.js|mutateWorldState|writeWorldState|writeJson|readWorldState\(/);
   assert.match(model, /import \{ createEconomyState \} from "\.\.\/\.\.\/engine\/economy\/state\.js";/);
@@ -1009,6 +1285,14 @@ test("the panel reads world, game identity and active features and projects the 
   assert.match(construction, /\.catch\(\(\) => \{/);
   assert.match(construction, /const regionOptions = useMemo\(/);
   assert.match(construction, /buildRegionOptions\(\{ catalog: regionCatalog, ownership: world\?\.regionOwnershipOverrides \?\? \{\}, player: country \}\)/);
+  // Coastal-only types filter the owned region list to coastal regions from
+  // the catalog; occupied owned sites are counted for the occupation note.
+  assert.match(construction, /const coastalRegionOptions = useMemo\(\s*\(\) => buildRegionOptions\(\{ catalog: regionCatalog, ownership: world\?\.regionOwnershipOverrides \?\? \{\}, player: country, coastalOnly: true \}\),\s*\[regionCatalog, world\?\.regionOwnershipOverrides, country\],?\s*\);/);
+  assert.match(construction, /const occupiedSites = useMemo\(\s*\(\) => occupiedOwnedSites\(\{ tokens, owner: ownerPolity \}\),\s*\[tokens, ownerPolity\],?\s*\);/);
+  assert.match(construction, /const selectedTypeCoastalOnly = selectedType\?\.coastalOnly === true;/);
+  assert.match(construction, /const buildRegionChoices = selectedTypeCoastalOnly && usesRegionSelect \? coastalRegionOptions : regionOptions;/);
+  assert.match(construction, /const coastalBlocked = selectedTypeCoastalOnly && \(usesRegionSelect\s+\? buildRegionChoices\.length === 0\s+: regionCoast === "inland"\);/);
+  assert.match(construction, /const submitDisabled = busy \|\| !worldReady \|\| !country \|\| !selectedType \|\| !parsed\.ok \|\| !modern \|\| coastalBlocked;/);
   // Token labels feed the expand/retool picker and the queued-order descriptions.
   assert.match(construction, /const tokens = useMemo\(\s*\(\) => \(Array\.isArray\(focusedRow\?\.tokens\)\s+\? focusedRow\.tokens\s+: \(Array\.isArray\(modern\?\.tokens\) \? modern\.tokens : \[\]\)\),\s*\[focusedRow, modern\],?\s*\);/);
   assert.match(construction, /const tokenNames = useMemo\(\s*\(\) => Object\.fromEntries\(tokens\.filter\(\(token\) => token && token\.id\)\.map\(\(token\) => \[token\.id, token\.label \|\| token\.typeLabel \|\| token\.id\]\)\),\s*\[tokens\],?\s*\);/);
@@ -1052,7 +1336,7 @@ test("the panel surfaces all its states, errors and bottlenecks from the focused
 });
 
 test("the sections cover pool, projects, start form and queued orders with their controls", () => {
-  for (const heading of ["Factory pool", "Active construction projects", "Expand or retool an existing site", "Start a construction project", "Queued orders", "Order notices"]) {
+  for (const heading of ["Factory pool", "Active construction projects", "Manage an existing site", "Start a construction project", "Queued orders", "Order notices"]) {
     assert.ok(construction.includes(`title="${heading}"`), `missing section: ${heading}`);
   }
   // Factory pool: capacity, production split, construction split, spare, workers, used.
@@ -1070,7 +1354,12 @@ test("the sections cover pool, projects, start form and queued orders with their
     assert.ok(construction.includes(`metric="${metric}"`), `missing project metric: ${metric}`);
   }
   assert.match(construction, /label="Progress" value=\{`\$\{num\(progressICDays\)\} \/ \$\{num\(targetICDays\)\} IC-days · \$\{ratioPercent\(progressRatio\)\}`\}/);
-  assert.match(construction, /<Bar value=\{progressRatio\} tone=\{status === "paused" \? "warn" : "good"\} \/>/);
+  assert.match(construction, /const workStatus = project\.status === "active" \? "active" : "paused";/);
+  assert.match(construction, /const status = occupied \? "occupied" : workStatus;/);
+  assert.match(construction, /<Pill tone=\{occupied \? "warn" : workStatus === "active" \? "good" : "neutral"\}>/);
+  assert.match(construction, /<Bar value=\{progressRatio\} tone=\{workStatus === "paused" \|\| occupied \? "warn" : "good"\} \/>/);
+  assert.match(construction, /data-construction-project-occupied="" role="status" style=\{warnNoteStyle\}>Under occupation — work paused<\/div>/);
+  assert.match(construction, /occupied=\{isOccupiedProject\(project, tokens\)\}/);
   assert.match(construction, /data-construction-ic-input=\{project\.id\}/);
   assert.match(construction, /data-construction-update=\{project\.id\}[\s\S]{0,180}>Update<\/button>/);
   assert.match(construction, /data-construction-pause=\{project\.id\}[\s\S]{0,180}>Pause<\/button>/);
@@ -1146,13 +1435,35 @@ test("the sections cover pool, projects, start form and queued orders with their
   assert.match(construction, /data-construction-change-eta=""/);
   assert.match(construction, /data-construction-change-submit=""/);
   assert.match(construction, /onSubmit=\{handleSiteChangeSubmit\}/);
-  assert.match(construction, /const changeSubmitDisabled = busy \|\| !worldReady \|\| !country \|\| !modern \|\| !changeSite \|\| !changeParsed\.ok;/);
+  assert.match(construction, /const changeSubmitDisabled = busy \|\| !worldReady \|\| !country \|\| !modern \|\| !changeSite \|\| !changeParsed\.ok \|\| changeCoastalBlocked;/);
   assert.match(construction, /const changeControlsDisabled = busy \|\| eligibleSites\.length === 0;/);
-  assert.match(construction, /const changeActionValue = changeAction === "retool" && retoolTypes\.length === 0 \? "expand" : changeAction;/);
+  assert.match(construction, /const changeActionValue = changeAction === "demolish"\s+\? "demolish"\s+: changeAction === "retool" && retoolTypes\.length > 0\s+\? "retool"\s+: "expand";/);
+  assert.match(construction, /const changeIsDemolish = changeActionValue === "demolish";/);
   assert.match(construction, /const retoolTypes = retoolTypeOptions\(changeSite, buildable\);/);
-  assert.match(construction, /const changeEstimate = changeSite && changeRecipe && changeValidCapacity\s+\? estimateSiteChange\(\{/);
+  assert.match(construction, /const changeEstimate = !changeIsDemolish && changeSite && changeRecipe && changeValidCapacity\s+\? estimateSiteChange\(\{/);
   assert.match(construction, /const changeCost = changeEstimate\?\.cost \?\? \{ capacity: 0, targetICDays: 0, materials: \[\], reserve: null, reservePerCapacity: null \};/);
   assert.match(construction, /const changeOwnerRule = changeIsRetool \? ownerRuleForRetool\(changeRecipe\) : ownerRuleForExpansion\(\);/);
+  // Demolish action: third option, site info, clear warning, no cost/ETA/IC or
+  // target-capacity controls, submit "Queue demolition".
+  assert.match(construction, /<option value="demolish">Demolish<\/option>/);
+  assert.match(construction, /data-construction-demolish-warning="" role="note"/);
+  assert.match(construction, /\{!changeIsDemolish && \(/);
+  assert.match(construction, /const changeSubmitLabel = changeIsDemolish \? "Queue demolition" : changeIsRetool \? "Queue retool" : "Queue expansion";/);
+  assert.match(construction, /data-construction-occupied-note=""/);
+  assert.match(construction, /occupiedSitesNote\(occupiedSites\.length\)/);
+  // Retool to a coastal-only type: hint when selected, blocked when the site's
+  // region is inland, and the submit check includes it.
+  assert.match(construction, /const changeTypeCoastalOnly = changeIsRetool && changeType\?\.coastalOnly === true;/);
+  assert.match(construction, /regionCoastalStatus\(\{ catalog: regionCatalog, regionId: changeSite\?\.region \|\| "" \}\)/);
+  assert.match(construction, /const changeCoastalBlocked = changeTypeCoastalOnly && changeRegionCoast === "inland";/);
+  assert.match(construction, /data-construction-change-coastal-hint=""/);
+  assert.match(construction, /data-construction-change-coastal-blocked=""/);
+  // Offshore build: coastal region choices, hint and block message.
+  assert.match(construction, /const buildRegionChoices = selectedTypeCoastalOnly && usesRegionSelect \? coastalRegionOptions : regionOptions;/);
+  assert.match(construction, /<option value="">No coastal regions owned<\/option>/);
+  assert.match(construction, /data-construction-coastal-hint=""/);
+  assert.match(construction, /data-construction-coastal-blocked=""/);
+  assert.match(construction, /\{buildRegionChoices\.map\(\(option\) => \(/);
   assert.match(construction, /const siteChangeReason = useMemo\(\s*\(\) => siteChangeUnavailableReason\(\{ tokens, buildable, owner: ownerPolity, targetedTokenIds \}\),\s*\[tokens, buildable, ownerPolity, targetedTokenIds\],?\s*\);/);
   assert.match(construction, /const eligibleSites = useMemo\(\s*\(\) => eligibleExpansionSites\(\{ tokens, buildable, owner: ownerPolity, targetedTokenIds \}\),\s*\[tokens, buildable, ownerPolity, targetedTokenIds\],?\s*\);/);
   // Queued list count and rows use the construction-domain filtered list.
@@ -1324,9 +1635,12 @@ test("the Construction notice sits near the top and tells players what changed",
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-construction-orders");
   assert.ok(notice, "the notice entry exists");
   const noticeIndex = NOTICE_UPDATES.findIndex((update) => update.id === "2026-12-construction-orders");
-  assert.ok(noticeIndex >= 0 && noticeIndex <= 1, "it sits at or near the top of the notice list");
+  assert.ok(noticeIndex >= 0 && noticeIndex <= 2, "it sits at or near the top of the notice list");
   for (const aboveId of NOTICE_UPDATES.slice(0, noticeIndex).map((update) => update.id)) {
-    assert.equal(aboveId, "2026-12-industry-orders", "only the Industry update notice may sit above the Construction one");
+    assert.ok(
+      ["2026-12-war-economy", "2026-12-industry-orders"].includes(aboveId),
+      "only the newer war-economy and Industry update notices may sit above the Construction one",
+    );
   }
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");
@@ -1355,6 +1669,46 @@ test("the Construction notice sits near the top and tells players what changed",
   assert.match(text, /orders take effect on the next tick/i);
   // No internal names, ids, file names or claims of editing.
   assert.doesNotMatch(text, /economyDefinition|economyOf|projectLedger|construction\.jsx|gameState|world\.economy|pendingOrders|orderConstruction|src\/|\.jsx|2026-12-construction-orders/i);
+  for (const line of [banner.title, ...banner.items]) assert.ok(catalogSet.has(line), `catalog-en.json is missing the notice line: ${line}`);
+});
+
+test("the war economy notice sits at the top and tells players what changed", () => {
+  const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-war-economy");
+  assert.ok(notice, "the notice entry exists");
+  assert.equal(NOTICE_UPDATES[0].id, "2026-12-war-economy", "it is the newest notice");
+  assert.equal(notice.kind, "minor", "a minor update gets a plain card, not a major themed banner");
+  assert.equal(notice.date, "2026-12-30");
+  assert.equal(notice.channel, "beta");
+  assert.equal(notice.banners.length, 1);
+  const [banner] = notice.banners;
+  assert.equal(banner.title, "Rigs, raids and real geography");
+  assert.equal(Object.hasOwn(banner, "theme"), false, "no themed banner for a minor update");
+  assert.equal(Object.hasOwn(banner, "sections"), false, "a minor card has plain lines, not major sections");
+  assert.ok(Array.isArray(banner.items));
+  assert.ok(banner.items.length >= 3 && banner.items.length <= 6, "a minor notice carries 3 to 6 player lines");
+  const text = [banner.title, ...banner.items].join("\n");
+  // What is true: the real Australia / New Zealand / Kaguland map, onshore and
+  // offshore oil rigs feeding the Oil / Gas stockpile, demolition with no
+  // refund, occupied buildings going idle, capture with the region, and
+  // destruction by capture or combat.
+  assert.match(text, /Emutopia is now Australia/i);
+  assert.match(text, /Kiwiland is New Zealand/i);
+  assert.match(text, /Kaguland/i);
+  assert.match(text, /real geography/i);
+  assert.match(text, /onshore and offshore oil rigs/i);
+  assert.match(text, /Oil \/ Gas stockpile/i);
+  assert.match(text, /offshore rigs need a coastal region/i);
+  assert.match(text, /demolished from the Construction panel/i);
+  assert.match(text, /removed on the next tick/i);
+  assert.match(text, /nothing is refunded/i);
+  assert.match(text, /under enemy occupation stops working/i);
+  assert.match(text, /site card shows who occupies it/i);
+  assert.match(text, /captured along with the region/i);
+  assert.match(text, /owner changes in the Ledger/i);
+  assert.match(text, /destroyed when they are captured or hit in combat/i);
+  assert.match(text, /disappear from your Ledger and the map/i);
+  // No internal names, ids, file names or claims of editing.
+  assert.doesNotMatch(text, /economyDefinition|economyOf|projectLedger|construction\.jsx|gameState|world\.economy|pendingOrders|orderDemolition|onshore_rig|offshore_rig|coastalOnly|occupiedBy|src\/|\.jsx|2026-12-war-economy/i);
   for (const line of [banner.title, ...banner.items]) assert.ok(catalogSet.has(line), `catalog-en.json is missing the notice line: ${line}`);
 });
 

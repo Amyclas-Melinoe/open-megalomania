@@ -19,6 +19,7 @@ import {
   buildAllocationOrder,
   buildCancelOrder,
   buildConstructionOrder,
+  buildDemolitionOrder,
   buildExpansionOrder,
   buildRegionOptions,
   buildRetoolOrder,
@@ -32,6 +33,11 @@ import {
   filterConstructionOrders,
   finiteNumber,
   formatConstructionNumber,
+  isCoastalRegion,
+  isOccupiedProject,
+  isOccupiedToken,
+  occupiedOwnedSites,
+  occupiedSitesNote,
   ownerRuleForExpansion,
   ownerRuleForRetool,
   ownerRuleOf,
@@ -40,6 +46,7 @@ import {
   preparePendingOrderWrite,
   projectKindOf,
   projectTargetICDays,
+  regionCoastalStatus,
   retoolTypeOptions,
   siteChangeUnavailableReason,
   withdrawPendingOrderFromWorld,
@@ -53,6 +60,7 @@ export {
   buildAllocationOrder,
   buildCancelOrder,
   buildConstructionOrder,
+  buildDemolitionOrder,
   buildExpansionOrder,
   buildRegionOptions,
   buildRetoolOrder,
@@ -67,7 +75,12 @@ export {
   filterConstructionOrders,
   finiteNumber,
   formatConstructionNumber,
+  isCoastalRegion,
   isConstructionOrderType,
+  isOccupiedProject,
+  isOccupiedToken,
+  occupiedOwnedSites,
+  occupiedSitesNote,
   ownerRuleForExpansion,
   ownerRuleForRetool,
   ownerRuleOf,
@@ -76,6 +89,7 @@ export {
   preparePendingOrderWrite,
   projectKindOf,
   projectTargetICDays,
+  regionCoastalStatus,
   regionOwnerOf,
   retoolCost,
   retoolTypeOptions,
@@ -344,8 +358,10 @@ const ProjectCard = ({
   orderContext,
   onWithdraw,
   disabled,
+  occupied = false,
 }) => {
-  const status = project.status === "active" ? "active" : "paused";
+  const workStatus = project.status === "active" ? "active" : "paused";
+  const status = occupied ? "occupied" : workStatus;
   const kind = projectKindOf(project);
   const kindLabel = describeProjectKind(project);
   const kindPill = kind === "expand" ? "Expand" : kind === "retool" ? "Retool" : "Build";
@@ -375,12 +391,17 @@ const ProjectCard = ({
         </span>
         <span style={{ display: "inline-flex", alignItems: "center", gap: ".28rem", flexWrap: "wrap" }}>
           <Pill tone={kind === "build" ? "neutral" : "info"}>{kindPill}</Pill>
-          <Pill tone={status === "active" ? "good" : "neutral"}>{status === "active" ? "Active" : "Paused"}</Pill>
+          <Pill tone={occupied ? "warn" : workStatus === "active" ? "good" : "neutral"}>
+            {occupied ? "Occupied" : workStatus === "active" ? "Active" : "Paused"}
+          </Pill>
         </span>
       </div>
       <div data-construction-project-kind={kind} style={{ marginTop: ".24rem", fontSize: ".68rem", fontWeight: 760, lineHeight: 1.4, color: "var(--oh-grey-text, #e7e7ea)", overflowWrap: "anywhere" }}>
         <span data-no-translate>{kindLabel}</span>
       </div>
+      {occupied && (
+        <div data-construction-project-occupied="" role="status" style={warnNoteStyle}>Under occupation — work paused</div>
+      )}
       <div style={{ display: "flex", flexWrap: "wrap", gap: ".15rem .6rem", marginTop: ".26rem", fontSize: ".64rem", color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>
         {roleText && <span>{roleText}</span>}
         <span>Region <strong data-no-translate style={inlineValueStyle}>{regionName}</strong></span>
@@ -391,7 +412,7 @@ const ProjectCard = ({
       <div style={{ marginTop: ".3rem" }}>
         <MetricLine label="IC/day allocated" value={`${num(allocated)} IC/day`} metric="allocated" />
         <MetricLine label="Progress" value={`${num(progressICDays)} / ${num(targetICDays)} IC-days · ${ratioPercent(progressRatio)}`} metric="progress" />
-        <div style={{ marginTop: ".24rem" }}><Bar value={progressRatio} tone={status === "paused" ? "warn" : "good"} /></div>
+        <div style={{ marginTop: ".24rem" }}><Bar value={progressRatio} tone={workStatus === "paused" || occupied ? "warn" : "good"} /></div>
         <div style={{ marginTop: ".18rem" }}>
           <MetricLine label="Efficiency" value={ratioPercent(efficiency)} metric="efficiency" />
           <MetricLine label="Work last tick" value={`${num(last.workICDays)} IC-days`} metric="work-last" />
@@ -667,7 +688,7 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
       if (id) set.add(id);
     }
     for (const order of rawPendingOrders) {
-      if (order?.type === "orderExpansion" || order?.type === "orderRetool") {
+      if (order?.type === "orderExpansion" || order?.type === "orderRetool" || order?.type === "orderDemolition") {
         const id = String(order.tokenId || "").trim();
         if (id) set.add(id);
       }
@@ -681,6 +702,10 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
   const siteChangeReason = useMemo(
     () => siteChangeUnavailableReason({ tokens, buildable, owner: ownerPolity, targetedTokenIds }),
     [tokens, buildable, ownerPolity, targetedTokenIds],
+  );
+  const occupiedSites = useMemo(
+    () => occupiedOwnedSites({ tokens, owner: ownerPolity }),
+    [tokens, ownerPolity],
   );
 
   const view = !worldReady
@@ -706,6 +731,13 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
     () => buildRegionOptions({ catalog: regionCatalog, ownership: world?.regionOwnershipOverrides ?? {}, player: country }),
     [regionCatalog, world?.regionOwnershipOverrides, country],
   );
+  // Coastal regions owned by the player, for coastal-only site types (the
+  // offshore oil rig). The plain region-id fallback stays available when the
+  // catalog cannot say which regions are coastal.
+  const coastalRegionOptions = useMemo(
+    () => buildRegionOptions({ catalog: regionCatalog, ownership: world?.regionOwnershipOverrides ?? {}, player: country, coastalOnly: true }),
+    [regionCatalog, world?.regionOwnershipOverrides, country],
+  );
   const regionNames = useMemo(() => {
     const map = {};
     for (const row of regionCatalog) {
@@ -715,9 +747,6 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
     return map;
   }, [regionCatalog]);
   const usesRegionSelect = regionStatus === "ready" && regionOptions.length > 0;
-  const regionValue = usesRegionSelect
-    ? (regionOptions.some((option) => option.id === regionDraft) ? regionDraft : regionOptions[0].id)
-    : regionDraft;
   const regionNameOf = useCallback((regionId) => regionNames[String(regionId ?? "").trim()] || String(regionId ?? "").trim(), [regionNames]);
 
   const typeLabels = useMemo(() => Object.fromEntries(buildable.map((type) => [type.id, type.label])), [buildable]);
@@ -730,6 +759,15 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
 
   // The Start form's live figures.
   const selectedType = buildable.find((type) => type.id === siteType) || buildable[0] || null;
+  const selectedTypeCoastalOnly = selectedType?.coastalOnly === true;
+  const buildRegionChoices = selectedTypeCoastalOnly && usesRegionSelect ? coastalRegionOptions : regionOptions;
+  const regionValue = usesRegionSelect
+    ? (buildRegionChoices.some((option) => option.id === regionDraft) ? regionDraft : (buildRegionChoices[0]?.id || ""))
+    : regionDraft;
+  const regionCoast = regionCoastalStatus({ catalog: regionCatalog, regionId: regionValue });
+  const coastalBlocked = selectedTypeCoastalOnly && (usesRegionSelect
+    ? buildRegionChoices.length === 0
+    : regionCoast === "inland");
   const efficiencyStart = Number(modernRates.efficiencyStart) || 0;
   const efficiencyGainPerTick = Number(modernRates.efficiencyGainPerTick) || 0;
   const workDaysPerTick = Number(modernRates.workDaysPerTick) || 30;
@@ -758,21 +796,35 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
     })
     : null;
   const estimatedWorkers = effectiveIC * workersPerIC;
-  const submitDisabled = busy || !worldReady || !country || !selectedType || !parsed.ok || !modern;
+  const submitDisabled = busy || !worldReady || !country || !selectedType || !parsed.ok || !modern || coastalBlocked;
 
   // The Expand/Retool form's live figures. The selected site defaults to the
   // first eligible one; retooling hides itself (falls back to Expand) when the
   // site's current type is the only buildable type.
   const changeSite = eligibleSites.find((site) => site.id === changeSiteId) || eligibleSites[0] || null;
   const retoolTypes = retoolTypeOptions(changeSite, buildable);
-  const changeActionValue = changeAction === "retool" && retoolTypes.length === 0 ? "expand" : changeAction;
+  const changeActionValue = changeAction === "demolish"
+    ? "demolish"
+    : changeAction === "retool" && retoolTypes.length > 0
+      ? "retool"
+      : "expand";
+  const changeIsDemolish = changeActionValue === "demolish";
   const changeIsRetool = changeActionValue === "retool";
   const changeType = changeIsRetool
     ? (retoolTypes.find((type) => type.id === changeTypeDraft) || retoolTypes[0] || null)
     : null;
-  const changeRecipe = changeIsRetool
-    ? changeType
-    : (changeSite ? (buildable.find((type) => type.id === changeSite.typeId) || null) : null);
+  const changeRecipe = changeIsDemolish
+    ? null
+    : changeIsRetool
+      ? changeType
+      : (changeSite ? (buildable.find((type) => type.id === changeSite.typeId) || null) : null);
+  // Retooling to a coastal-only type needs the site's own region to be coastal
+  // according to the catalog; an unknown region lets the engine decide.
+  const changeTypeCoastalOnly = changeIsRetool && changeType?.coastalOnly === true;
+  const changeRegionCoast = changeTypeCoastalOnly
+    ? regionCoastalStatus({ catalog: regionCatalog, regionId: changeSite?.region || "" })
+    : "missing";
+  const changeCoastalBlocked = changeTypeCoastalOnly && changeRegionCoast === "inland";
   const changeCapacityDefault = changeIsRetool ? (changeSite ? changeSite.capacity : 0) : 1;
   const changeCapacityText = changeCapacityDraft === "" ? formatConstructionNumber(changeCapacityDefault) : changeCapacityDraft;
   const changeIcText = changeIcDraft === "" && !changeIcTouchedRef.current ? formatConstructionNumber(defaultIc) : changeIcDraft;
@@ -788,7 +840,7 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
   const changeCapacityValue = changeParsed.values.capacity;
   const changeValidCapacity = changeCapacityValue !== null && changeCapacityValue >= 0.1;
   const changeRequestedIC = changeParsed.values.ic;
-  const changeEstimate = changeSite && changeRecipe && changeValidCapacity
+  const changeEstimate = !changeIsDemolish && changeSite && changeRecipe && changeValidCapacity
     ? estimateSiteChange({
       action: changeActionValue,
       recipe: changeRecipe,
@@ -808,14 +860,17 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
   const changeEstimatedWorkers = changeEffectiveIC * workersPerIC;
   const changeOwnerRule = changeIsRetool ? ownerRuleForRetool(changeRecipe) : ownerRuleForExpansion();
   const changeControlsDisabled = busy || eligibleSites.length === 0;
-  const changeSubmitDisabled = busy || !worldReady || !country || !modern || !changeSite || !changeParsed.ok;
+  const changeSubmitDisabled = busy || !worldReady || !country || !modern || !changeSite || !changeParsed.ok || changeCoastalBlocked;
+  const changeSubmitLabel = changeIsDemolish ? "Queue demolition" : changeIsRetool ? "Queue retool" : "Queue expansion";
   const siteChangeEmptyText = siteChangeReason === "no-sites"
     ? "You do not own any sites yet. Start a new site below."
     : siteChangeReason === "no-buildable-sites"
-      ? "None of your existing sites is a buildable site type, so none can be expanded or retooled."
-      : siteChangeReason === "sites-busy"
-        ? "Every expandable site already has construction under way."
-        : "";
+      ? "None of your existing sites is a buildable site type, so none can be expanded, retooled or demolished."
+      : siteChangeReason === "sites-occupied"
+        ? "Every site you own that could be worked is under enemy occupation. It cannot be worked until it is liberated."
+        : siteChangeReason === "sites-busy"
+          ? "Every site you can work on already has a change or demolition queued."
+          : "";
 
   const runWrite = useCallback(async (mutator, okFeedback, failText) => {
     if (busyRef.current) return false;
@@ -893,21 +948,27 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
   const handleSiteChangeSubmit = async (event) => {
     if (event && typeof event.preventDefault === "function") event.preventDefault();
     if (busy || !country || !changeSite || !changeParsed.ok || !worldReady || !modern) return;
-    const order = changeIsRetool
-      ? buildRetoolOrder({
+    if (changeCoastalBlocked) return;
+    const order = changeIsDemolish
+      ? buildDemolitionOrder({
         polity: country,
         tokenId: changeSite.id,
-        tokenType: changeParsed.values.tokenType,
-        capacity: changeParsed.values.capacity,
-        ic: changeParsed.values.ic,
-        label: changeParsed.values.label,
       })
-      : buildExpansionOrder({
-        polity: country,
-        tokenId: changeSite.id,
-        capacity: changeParsed.values.capacity,
-        ic: changeParsed.values.ic,
-      });
+      : changeIsRetool
+        ? buildRetoolOrder({
+          polity: country,
+          tokenId: changeSite.id,
+          tokenType: changeParsed.values.tokenType,
+          capacity: changeParsed.values.capacity,
+          ic: changeParsed.values.ic,
+          label: changeParsed.values.label,
+        })
+        : buildExpansionOrder({
+          polity: country,
+          tokenId: changeSite.id,
+          capacity: changeParsed.values.capacity,
+          ic: changeParsed.values.ic,
+        });
     const detail = describePendingOrder(order, orderContext);
     const ok = await appendOrder(order, detail);
     if (ok) {
@@ -1229,17 +1290,23 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                     orderContext={orderContext}
                     onWithdraw={withdrawOrder}
                     disabled={busy}
+                    occupied={isOccupiedProject(project, tokens)}
                   />
                 );
               })}
             </Section>
 
-            <Section title="Expand or retool an existing site" meta={<span style={sectionMetaStyle}>For sites you already own</span>}>
+            <Section title="Manage an existing site" meta={<span style={sectionMetaStyle}>For sites you already own</span>}>
               <form onSubmit={handleSiteChangeSubmit} style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: ".52rem" }} data-construction-change-form="" noValidate>
                 {eligibleSites.length === 0 && (
                   <div role="status" data-construction-change-empty="" style={{ border: "1px solid var(--oh-grey-border, rgba(255,255,255,.1))", borderRadius: "8px", background: "rgba(255,255,255,.03)", padding: ".52rem .58rem" }}>
-                    <div style={{ fontSize: ".74rem", fontWeight: 800, lineHeight: 1.4 }}>No existing site can be expanded or retooled right now</div>
+                    <div style={{ fontSize: ".74rem", fontWeight: 800, lineHeight: 1.4 }}>No existing site can be worked right now</div>
                     <p style={{ margin: ".24rem 0 0", fontSize: ".68rem", lineHeight: 1.5, color: "var(--oh-grey-muted, rgba(231,231,234,.6))" }}>{siteChangeEmptyText}</p>
+                  </div>
+                )}
+                {occupiedSites.length > 0 && (
+                  <div role="status" data-construction-occupied-note="" style={warnNoteStyle}>
+                    {occupiedSitesNote(occupiedSites.length)}
                   </div>
                 )}
 
@@ -1259,7 +1326,7 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                     data-construction-change-site=""
                   >
                     {eligibleSites.length === 0 ? (
-                      <option value="">No expandable sites</option>
+                      <option value="">No selectable sites</option>
                     ) : eligibleSites.map((site) => (
                       <option key={site.id} value={site.id} data-no-translate>
                         {`${site.label} — ${site.typeLabel} · capacity ${num(site.capacity)} · ${regionNameOf(site.region)}`}
@@ -1298,13 +1365,19 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                   >
                     <option value="expand">Expand</option>
                     <option value="retool" disabled={retoolTypes.length === 0}>Retool</option>
+                    <option value="demolish">Demolish</option>
                   </select>
                   {changeSite && retoolTypes.length === 0 && (
                     <div style={sublineStyle} data-construction-change-retool-unavailable="">No other buildable site type is available for this site.</div>
                   )}
                 </div>
 
-                {changeIsRetool ? (
+                {changeIsDemolish ? (
+                  <div data-construction-demolish-warning="" role="note" style={{ ...cardStyle, border: "1px solid rgba(245,158,11,.28)", background: "rgba(245,158,11,.08)", display: "flex", flexDirection: "column", gap: ".18rem" }}>
+                    <div style={{ fontSize: ".7rem", fontWeight: 800, lineHeight: 1.45, color: "#fde68a", overflowWrap: "anywhere" }}>{CONSTRUCTION_MESSAGES.demolishWarning}</div>
+                    <div style={sublineStyle}>The site leaves your Ledger and the map when the order is applied. Materials, money and capacity already spent are lost.</div>
+                  </div>
+                ) : changeIsRetool ? (
                   <>
                     <div style={fieldStyle}>
                       <label htmlFor="construction-change-type" style={fieldLabelStyle}>New site type</label>
@@ -1323,6 +1396,12 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                         ))}
                       </select>
                       <div style={sublineStyle}>Retooling resets the site&apos;s stock and flows when the work completes.</div>
+                      {changeTypeCoastalOnly && (
+                        <div data-construction-change-coastal-hint="" style={sublineStyle}>{CONSTRUCTION_MESSAGES.coastalRequired}</div>
+                      )}
+                      {changeCoastalBlocked && (
+                        <div role="alert" data-construction-change-coastal-blocked="" style={errorNoteStyle}>{CONSTRUCTION_MESSAGES.retoolCoastalRequired}</div>
+                      )}
                       {changeParsed.errors.tokenType && (
                         <div role="alert" style={errorNoteStyle}>{changeParsed.errors.tokenType}</div>
                       )}
@@ -1390,6 +1469,8 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                   </div>
                 )}
 
+                {!changeIsDemolish && (
+                  <>
                 <div style={fieldStyle}>
                   <label htmlFor="construction-change-ic" style={fieldLabelStyle}>IC/day to allocate</label>
                   <input
@@ -1475,6 +1556,8 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                     <div style={sublineStyle}>Materials needed are shown above. A rough estimate only: materials, power or factory capacity can pause or slow the work.</div>
                   )}
                 </div>
+                  </>
+                )}
 
                 {!country && (
                   <div role="alert" style={warnNoteStyle}>{CONSTRUCTION_MESSAGES.playerRequired}</div>
@@ -1485,8 +1568,8 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                   data-construction-change-submit=""
                   disabled={changeSubmitDisabled}
                   style={{ ...primaryButtonStyle, width: "100%", ...buttonDisabledStyle(changeSubmitDisabled) }}
-                >{changeIsRetool ? "Queue retool" : "Queue expansion"}</button>
-                <div style={sublineStyle}>Nothing is spent or started until the next tick. The order appears under Queued orders right away and can be withdrawn before time advances.</div>
+                >{changeSubmitLabel}</button>
+                <div style={sublineStyle}>Nothing is spent, built or removed until the next tick. The order appears under Queued orders right away and can be withdrawn before time advances.</div>
               </form>
             </Section>
 
@@ -1568,9 +1651,12 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                         style={inputStyle}
                         data-construction-region-select=""
                       >
-                        {regionOptions.map((option) => (
+                        {buildRegionChoices.map((option) => (
                           <option key={option.id} value={option.id} data-no-translate>{`${option.name} (${option.id})`}</option>
                         ))}
+                        {buildRegionChoices.length === 0 && (
+                          <option value="">No coastal regions owned</option>
+                        )}
                       </select>
                     ) : (
                       <>
@@ -1600,7 +1686,15 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                         )}
                       </>
                     )}
-                    {parsed.errors.region && regionStatus !== "loading" && (
+                    {selectedTypeCoastalOnly && (
+                      <div data-construction-coastal-hint="" style={sublineStyle}>{CONSTRUCTION_MESSAGES.coastalRequired}</div>
+                    )}
+                    {coastalBlocked && (
+                      <div role="alert" data-construction-coastal-blocked="" style={errorNoteStyle}>
+                        {usesRegionSelect ? CONSTRUCTION_MESSAGES.noCoastalRegion : CONSTRUCTION_MESSAGES.inlandRegion}
+                      </div>
+                    )}
+                    {parsed.errors.region && regionStatus !== "loading" && !coastalBlocked && (
                       <div role="alert" style={errorNoteStyle}>{parsed.errors.region}</div>
                     )}
                   </div>

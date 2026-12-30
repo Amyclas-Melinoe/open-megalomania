@@ -30,6 +30,7 @@ import { buildOwnerAliasMap, createOwnerResolver, isRealCountryName, toCountryNa
 import { foundPolityIfUnknown } from "./polityFounding.js";
 import { normalizeTerritoryBasis, screenTerritoryBasis } from "./territoryBasis.js";
 import { normalizeWorldLedgerFields } from "../engine/economy/integrate.js";
+import { removeEconomySiteForMarker, syncEconomySiteMarkers } from "./economySiteSync.js";
 import { normalizeApplicationReceipt } from "./applicationReceipt.js";
 import { hasMalformedRelationSummary } from "./relationSummary.js";
 import { normalizeFiledEvents } from "./filedEvents.js";
@@ -6332,6 +6333,24 @@ export const applyEventImpactsToWorld = ({
         eventId: event.id,
         gameDate: event.date || "",
       });
+      // War-economy fork (§3.5): an economy-bound map marker that was removed or
+      // set to "destroyed" takes its ledger token with it; the surviving bound
+      // markers then follow their tokens (ownerCode after a capture, destroyed
+      // when the token is gone). Renames, field updates and population ops leave
+      // the token alone, and the helper is a no-op for worlds without a ledger.
+      const markersAfterOps = new Map(nextWorld.markers.map((marker) => [marker.id, marker]));
+      let economyWorld = null;
+      for (const marker of before) {
+        if (!marker.economySite?.tokenId) continue;
+        const after = markersAfterOps.get(marker.id);
+        if (after && after.status !== "destroyed") continue;
+        economyWorld = removeEconomySiteForMarker(economyWorld ?? nextWorld, marker);
+      }
+      const syncedWorld = syncEconomySiteMarkers(economyWorld ?? nextWorld);
+      if (syncedWorld !== nextWorld) {
+        nextWorld.markers = syncedWorld.markers;
+        nextWorld.economy = syncedWorld.economy;
+      }
       // A rename that matched no existing structure is a STOCK-map city or region rename (stock
       // cities and regions live in PMTiles, not world.markers) — record it as an override layer so
       // the label layer and region inspector show the new name (see Cities.jsx and regionNameFixes.js).

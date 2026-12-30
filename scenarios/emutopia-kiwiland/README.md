@@ -1,6 +1,6 @@
 # Emutopia vs Kiwiland
 
-A compact, self-contained fictional scenario for the modern industrial economy: **14 custom land regions**, **52 economy sites**, **14 authored cities**, **14 landmarks/features** and **8 named starting formations** on three invented landmasses, with no Earth names or region ids.
+A compact, self-contained modern-economy scenario on **real geography**: **Emutopia is Australia**, **Kiwiland is New Zealand** and **Kaguland is New Caledonia** — **15 regions**, **58 economy sites** (including **5 onshore/offshore oil & gas rigs**), **17 authored cities**, **14 landmarks/ports** and **8 named starting formations**.
 
 > **Five years. Two rivals. One contested archipelago.**
 >
@@ -8,13 +8,14 @@ A compact, self-contained fictional scenario for the modern industrial economy: 
 >
 > 5,358,100 Kiwis. $312B GDP. $31B military.
 >
-> A five-year arms race over Kaguland, with a Cassowary insurgency simmering in the Ember Highlands.
+> A five-year arms race over Kaguland, with a Cassowary insurgency simmering in the Northern Territory's Ember Highlands.
 
 - **Player country:** Emutopia
 - **Start date:** 1 January 2016 (`2016-01-01`, round 1)
 - **Economy:** `constrained` mode, `engine-only` plan — time skips run the engine ledger natively and need **no AI provider**
 - **Accent colour:** `#3f9e8c` (flat)
-- **Bundle:** [`emutopia-kiwiland.bundle.json`](emutopia-kiwiland.bundle.json) (~153 KB, `open-historia-scenario-bundle/2`)
+- **Bundle:** [`emutopia-kiwiland.bundle.json`](emutopia-kiwiland.bundle.json) (~486 KB, `open-historia-scenario-bundle/2`)
+- **Map fingerprint:** `mf1-1th1rpa0rw9la7` (15 coastal land regions, 13 land border pairs, no cross-country land borders)
 
 ---
 
@@ -55,21 +56,29 @@ const game = await (await fetch("http://127.0.0.1:3022/api/games", {
 
 ## The world
 
-Three separate landmasses in an anonymous ocean; every region is coastal and every border between neighbours is vertex-exact in lon/lat (Mercator default), so MapFacts land adjacency and coast/port detection work.
+Real Australia, New Zealand and New Caledonia geometry is extracted from the stock region polygons in `server/data/scenarios/default/regions.geojson` (owner/gid0 `AUS`, `NZL`, `NCL`) and merged with **`polygon-clipping`**. Stock areas dropped: `AUS.1_1` (Ashmore and Cartier Islands), `AUS.3_1` (Coral Sea Islands), `NZL.4_1` (Chatham Islands), `NZL.10_1` (Northern Islands), `NZL.13_1` (Southern Islands). Holes and islands in the stock geometry are kept; every region is `typeId: "coastal"`.
 
-| Country | Regions | Region ids and names |
+| Country | Regions | Region ids, names and stock sources |
 |---|---|---|
-| **Emutopia** (larger continent) | 6 | `EMU-01` Cassowary Coast, `EMU-02` Coral Vale, `EMU-03` Verdant Bay, `EMU-04` Ember Highlands, `EMU-05` Sunward Plains, `EMU-06` Tidewater Reach |
-| **Kiwiland** (two smaller islands) | 5 | `KIW-01` Kauri Sound, `KIW-02` Fernmark, `KIW-03` Harbour Fern (north island); `KIW-04` Mount Kettle, `KIW-05` Willowmere (south island) |
-| **Kaguland** (contested island) | 3 | `KAG-01` Driftwood Landing, `KAG-02` Mango Cay, `KAG-03` Reefwatch |
+| **Emutopia** (Australia) | 7 | `EMU-WA` Western Australia (`AUS.11_1`); `EMU-NT` Northern Territory (`AUS.6_1`); `EMU-SA` South Australia (`AUS.8_1`); `EMU-QLD` Queensland (`AUS.7_1`); `EMU-NSW` New South Wales (`AUS.5_1` + `AUS.2_1` ACT + `AUS.4_1` Jervis Bay); `EMU-VIC` Victoria (`AUS.10_1`); `EMU-TAS` Tasmania (`AUS.9_1`) |
+| **Kiwiland** (New Zealand) | 5 | `KIW-NA` Northland – Auckland (`NZL.11_1` + `NZL.1_1`); `KIW-WB` Waikato – Bay of Plenty (`NZL.17_1` + `NZL.2_1` + `NZL.5_1`); `KIW-LN` Taranaki – Wellington (`NZL.15_1` + `NZL.7_1` + `NZL.6_1` + `NZL.18_1`); `KIW-CS` Canterbury – West Coast (`NZL.16_1` + `NZL.9_1` + `NZL.8_1` + `NZL.19_1` + `NZL.3_1`); `KIW-SL` Otago – Southland (`NZL.12_1` + `NZL.14_1`) |
+| **Kaguland** (New Caledonia) | 3 | `KAG-N` Nord (Driftwood Landing) (`NCL.2_1`); `KAG-S` Sud (Reefwatch) (`NCL.3_1`); `KAG-I` Kagu Isles (`NCL.1_1`) |
 
-Map fingerprint: `mf1-048pce211ktmsc` (14 land regions, 14 coastal, 12 land border pairs, no cross-country land borders).
+Map fingerprint: **`mf1-1th1rpa0rw9la7`** — 15 land regions, all 15 coastal (`typeId: "coastal"`), 13 land border pairs, no cross-country land borders.
 
-**Capitals and cities** (`cities.geojson`, 14 cities; capitals carry `capital: "primary"` and a star): Cassowary City, Coral Vale, Verdant Bay, Ember Falls, Sunward, Tidewater; Kauri Haven, Fernmark, Harbour Fern, Kettle Downs, Willowmere; Driftwood Landing, Mango Cay, Reefwatch.
+**Land borders (13 pairs):** Emutopia 9 — WA–NT, WA–SA, NT–SA, NT–QLD, SA–QLD, SA–NSW, SA–VIC, QLD–NSW, NSW–VIC (Tasmania is an island); Kiwiland 3 — KIW-NA–KIW-WB, KIW-WB–KIW-LN, KIW-CS–KIW-SL (North and South Islands are separate); Kaguland 1 — KAG-N–KAG-S (Kagu Isles is separate). NSW's ACT/Jervis Bay hole is filled by the union into one polygon; Canterbury – West Coast keeps its holes/islands (2 polygons, the first with 4 rings).
 
-**Landmarks** (`world.markers`, 14 features besides the economy sites): **Camp Cassowary** and the **Cassowary Free Front Camp** (Cassowary insurgency), the **Kiwiland High Commission** in Cassowary City, **Kiwiland Defence HQ**, the **Cassowary Airfield** and **Fernmark Airfield**, **Mount Kettle Radar**, **Coral Vale Shipyard**, and five ports: **Port Ember**, **Port Sunward**, **Kauri Haven Port**, **Driftwood Landing Port** and **Mango Cay Jetty**. Ports sit inside their regions so MapFacts marks those regions `hasPort`.
+**Cities** (`cities.geojson`, 17 cities at real locations; capitals carry `capital: "primary"` and a star):
 
-**Starting formations** (`world.units`, flavour only — the ledger does not consume them): 1st Cassowary Guards, Sunward Armoured Group, Port Ember Garrison; Kauri Sound Rifles, Fernmark Border Watch, Kettle Air Wing; Driftwood Volunteers, Mango Cay Home Guard.
+- Emutopia: **Perth, Darwin, Adelaide, Brisbane, Sydney, Canberra** (capital), **Melbourne, Hobart**
+- Kiwiland: **Auckland, Hamilton, Tauranga, Wellington** (capital), **Christchurch, Dunedin**
+- Kaguland: **Driftwood Landing** (capital), **Reefwatch, Port Kagu**
+
+**Landmarks** (`world.markers`, 14 features besides the economy sites; 7 are ports): **Camp Cassowary** and the **Cassowary Free Front Camp** in the Northern Territory (the Cassowary insurgency), the **Cassowary Airfield**, **Kiwiland Defence HQ** (Wellington), **Canterbury Airfield**, **Mount Kettle Radar**, **Reefwatch Lookout**, and seven ports: **Port of Darwin**, **Port Hedland**, **Port Jackson**, **Port of Auckland**, **Port of Wellington**, **Driftwood Landing Port** and **Kagu Anchorage**. Every port marker sits inside its region, so MapFacts marks those regions `hasPort`.
+
+**Starting formations** (`world.units`, 8, flavour only — the ledger does not consume them): 1st Cassowary Guards (near Darwin/Katherine), Sunward Armoured Group (near Adelaide), Coral Sea Fleet (Sydney); Auckland Rifles, Wellington Guards, Southern Air Wing (Christchurch); Driftwood Volunteers, Kagu Home Guard. Every unit sits near its anchor city, inside the region and clear of every site.
+
+**Markers and coordinates:** 72 markers = 58 economy sites + 14 landmarks. Every site has an authored marker with `regionId` and an `economySite` binding (`tokenId`, `type`, `capacity`, `reserve?`, `label`). The two **offshore rig** markers (Cassowary Shelf Gas, Reefwatch Offshore Rig) sit just offshore — outside all land, about 28 km and 9 km from their bound coast — but carry `regionId: "EMU-QLD"` / `"KAG-I"` matching their token. All other markers, all 17 cities and all 8 units are inside their regions; every site, landmark, city and unit coordinate is distinct (minimum separation ~2.5 km).
 
 ---
 
@@ -85,35 +94,72 @@ Map fingerprint: `mf1-048pce211ktmsc` (14 land regions, 14 coastal, 12 land bord
 | Office capacity (housing) | 570 → 28,500,000 | 112 → 5,600,000 | 2 → 100,000 |
 | Welfare capacity (coverage) | 112 → 28,000,000 | 22 → 5,500,000 | 3 → 750,000 |
 | Power capacity | 11 → 11,000 MWh | 3 → 3,000 MWh | 1 → 1,000 MWh |
-| Full-load electricity demand | 10,010 MWh | 2,070 MWh | 150 MWh |
+| Full-load electricity demand (with rigs) | 10,020 MWh | 2,070 MWh | 155 MWh |
 | Factories (IC/day) | 3 sites → 22 | 2 sites → 6 | 1 site → 1 |
-| Metal mines | 3 sites → capacity 5 | 1 site → capacity 1 | — |
+| Metal mines | 4 sites → capacity 5 | 1 site → capacity 1 | — |
 | Rare-materials mine | 1 site → capacity 1 | 1 site → capacity 1 | — |
-| Oil/gas fields | 3 sites → capacity 3 | 1 site → capacity 1 | 1 site → capacity 0.5 |
-| Economy sites total | **27** | **17** | **8** |
-| Stocks (metals / rare / parts / fuel) | 400k / 40k / 60k / 100k t | 120k / 12k / 20k / 30k t | 5k / 500 / 1k / 3k t |
+| Oil & gas rigs | 2 onshore (WA, SA) + 1 offshore (QLD) → capacity 3 | 1 onshore (Taranaki) → capacity 1 | 1 offshore (Kagu Isles) → capacity 0.5 |
+| Economy sites total | **32** | **18** | **8** |
+| Stocks (metals / rare / parts / Oil-Gas) | 400k / 40k / 60k / 100k t | 120k / 12k / 20k / 30k t | 5k / 500 / 1k / 3k t |
 | Equipment stock | 3 light-infantry battalions, 2 MBT battalions, 12,000 155 mm shells, 18 Cruise Gen 2 | 2 light-infantry battalions, 4,000 155 mm shells | 1 light-infantry battalion, 500 155 mm shells |
 
-Every site is an economy token in `economyDefinition.tokens.instances` **and** a map marker carrying `regionId` + `economySite: { tokenId, type, capacity, reserve?, label }`, at distinct coordinates inside its region. Buildings (office, welfare, factory, power) carry an explicit owner; mines and oil/gas fields follow the land they sit on. The scenario world carries `economyDefinition` and `worldRules`, **not** runtime `world.economy`, and pre-seeds **no** production lines or construction projects.
+### Economy sites by region (capacities per §1 of `analysis/war-economy-followups.md`)
 
-Power is sized so a full load is covered: Emutopia's 11 power capacity makes 11,000 MWh against 10,010 MWh if every site ran flat out (offices 5,700 + welfare 3,360 + factories 550 + mines 310 + oil 90); Kiwiland 3,000 vs 2,070; Kaguland 1,000 vs 150.
+| Region | office | welfare | power | factory (IC/day) | metal_mine | rare_mine | onshore_rig | offshore_rig | sites |
+|---|---|---|---|---|---|---|---|---|---|
+| `EMU-WA` Western Australia | 70 | 14 | 2 | — | 2 | — | 1 | — | 5 |
+| `EMU-NT` Northern Territory | 55 | 12 | 2 | — | — | 1 | — | — | 4 |
+| `EMU-SA` South Australia | 55 | 10 | 1 | — | 1 | — | 1 | — | 5 |
+| `EMU-QLD` Queensland | 120 | 24 | 2 | 10 | 1 | — | — | 1 | 6 |
+| `EMU-NSW` New South Wales | 130 | 26 | 2 | 6 | — | — | — | — | 4 |
+| `EMU-VIC` Victoria | 100 | 18 | 1 | 6 | — | — | — | — | 4 |
+| `EMU-TAS` Tasmania | 40 | 8 | 1 | — | 1 | — | — | — | 4 |
+| **Emutopia total** | **570** | **112** | **11** | **22** | **5** | **1** | **2** | **1** | **32** |
+| `KIW-NA` Northland – Auckland | 38 | 8 | 1 | 4 | — | — | — | — | 4 |
+| `KIW-WB` Waikato – Bay of Plenty | 24 | 5 | 1 | — | 1 | — | — | — | 4 |
+| `KIW-LN` Taranaki – Wellington | 22 | 4 | — | — | — | — | 1 | — | 3 |
+| `KIW-CS` Canterbury – West Coast | 18 | 3 | 1 | 2 | — | — | — | — | 4 |
+| `KIW-SL` Otago – Southland | 10 | 2 | — | — | — | 1 | — | — | 3 |
+| **Kiwiland total** | **112** | **22** | **3** | **6** | **1** | **1** | **1** | **—** | **18** |
+| `KAG-N` Nord (Driftwood Landing) | 1 | 1 | — | 1 | — | — | — | — | 3 |
+| `KAG-S` Sud (Reefwatch) | 1 | 1 | 1 | — | — | — | — | — | 3 |
+| `KAG-I` Kagu Isles | — | 1 | — | — | — | — | — | 0.5 | 2 |
+| **Kaguland total** | **2** | **3** | **1** | **1** | **—** | **—** | **—** | **0.5** | **8** |
+| **All** | **684** | **137** | **15** | **29** | **6** | **2** | **3** | **1.5** | **58** |
+
+**Named sites:** Pilbara Iron Mine + Pilbara Onshore Oil (WA); Ember Rare-earth Mine (NT); Sunward Plains Mine + Sunward Plains Oil (SA); Cassowary Shipyard & Works + Cassowary Shelf Gas (offshore, QLD); Coral Vale Iron Mine (QLD); Coral Vale Works (NSW); Verdant Bay Munitions (VIC); Tasmanian West Coast Mine (TAS); Kauri Sound Dockyard (KIW-NA); Fernmark Iron Mine (KIW-WB); Taranaki Oil (KIW-LN); Harbour Fern Works (KIW-CS); Mount Kettle Rare-materials Mine (KIW-SL); Driftwood Landing Works (KAG-N); Reefwatch Offshore Rig (KAG-I).
+
+### Oil & gas rigs and the Oil / Gas stockpile
+
+The modern preset's old `oilfield` type is replaced by two rig types (per §2 of the follow-up contract); this scenario uses both and no `oilfield`:
+
+- **`onshore_rig` — Onshore Oil Rig:** output `fuel` 5,000 per capacity, electricity input 30 per capacity, 150 workers per capacity, priority 82. Buildable in any owned region. Scenario rigs: Pilbara Onshore Oil (WA, cap 1), Sunward Plains Oil (SA, cap 1), Taranaki Oil (KIW-LN, cap 1).
+- **`offshore_rig` — Offshore Oil Rig:** output `fuel` 9,000 per capacity, electricity input 40 per capacity, 200 workers per capacity, priority 83, **`coastalOnly: true`**. Buildable only in a coastal region. Scenario rigs: Cassowary Shelf Gas (QLD, cap 1, marker offshore), Reefwatch Offshore Rig (KAG-I, cap 0.5, marker offshore).
+
+`fuel` keeps its resource id, but its label is now **"Oil / Gas"** (unit t, energy, storable): the stockpile shown in the Ledger's Stocks & demand. Rigs add to it; power plants draw 20 t per capacity from it. Rig reserves in the scenario use the modern construction `reservePerCapacity`: 250,000 t per capacity onshore, 500,000 t per capacity offshore (so 250,000 for the 0.5-capacity KAG-I rig). Mines and rigs are sources: their tokens omit `owner` and follow the land; offices, welfare, factories and power plants carry an explicit owner.
+
+Every site is an economy token in `economyDefinition.tokens.instances` **and** a map marker carrying `regionId` + `economySite: { tokenId, type, capacity, reserve?, label }`. The scenario world carries `economyDefinition` and `worldRules`, **not** runtime `world.economy`, and pre-seeds **no** production lines or construction projects.
+
+Power is sized so a full load is covered with rig electricity included: Emutopia's 11 power capacity makes 11,000 MWh against 10,020 MWh if every site ran flat out (offices 5,700 + welfare 3,360 + factories 550 + mines 310 + rigs 100); Kiwiland 3,000 vs 2,070 (offices 1,120 + welfare 660 + factories 150 + mines 110 + rig 30); Kaguland 1,000 vs 155 (offices 20 + welfare 90 + factory 25 + rig 20).
 
 ### First month (2016-01-01 → 2016-01-31, one 30-day tick), engine-only
 
 | | **Emutopia** | **Kiwiland** | **Kaguland** |
 |---|---|---|---|
-| GDP (monthly) | $174,541,673,875 | $25,928,585,000 | $33,333,333.33 |
-| Tax revenue | $48,871,668,685 | $7,260,003,800 | $5,000,000 |
-| Payroll | $205,202,708.33 | $32,010,000 | $316,250 |
-| Treasury after tick | $108,666,465,976.67 | $19,227,993,800 | $404,683,750 |
+| GDP (monthly) | $174,541,359,291.67 | $25,928,585,000 | $33,333,333.33 |
+| Tax revenue | $48,871,580,601.67 | $7,260,003,800 | $5,000,000 |
+| Payroll | $205,375,729.17 | $32,010,000 | $320,833.33 |
+| Treasury after tick | $108,666,204,872.50 | $19,227,993,800 | $404,679,166.67 |
 | Population after tick | 27,842,724.53 (housing 28.5M) | 5,366,137.15 (housing 5.6M) | 1,200,000 (housing caps growth at 100k) |
 | Welfare coverage | 100% (28,000,000 covered) | 100% (5,500,000 covered) | 62.5% (750,000 covered) |
-| Office workers / cost-centre workers | 27,741,723 / 59,300 | 5,346,100 / 12,000 | 100,000 / 1,725 |
-| Electricity produced / consumed / spare | 11,000 / 9,460 / 1,540 MWh | 3,000 / 1,920 / 1,080 MWh | 1,000 / 125 / 875 MWh |
+| Office workers / cost-centre workers | 27,741,673 / 59,350 | 5,346,100 / 12,000 | 100,000 / 1,750 |
+| Electricity produced / consumed / spare | 11,000 / 9,470 / 1,530 MWh | 3,000 / 1,920 / 1,080 MWh | 1,000 / 130 / 870 MWh |
 | Factory IC used | 0 of 22 (no lines yet) | 0 of 6 | 0 of 1 |
 | Bottlenecks / ledger events | 0 / 0 | 0 / 0 | 0 / 0 |
 
-After one month Emutopia's stocks are 425,000 t metals, 40,500 t rare materials, 60,000 t parts and 114,780 t fuel; Kiwiland's are 125,000 / 12,500 / 20,000 / 34,940; Kaguland's are 5,000 / 500 / 1,000 / 5,480. Kaguland is deliberately a minor economy: its two offices house 100,000 people, so it produces a small GDP, covers 750,000 people with welfare and does not grow until more offices are built.
+**Why these figures differ slightly from the first draft of §1:** §2 gives offshore rigs 200 workers and 40 MWh per capacity. Emutopia's QLD offshore rig therefore adds 50 workers over the old oilfield (cost-centre workers 59,350, not 59,300), so payroll is $205,375,729.17 and treasury $108,666,204,872.50; Kaguland's 0.5-capacity offshore rig draws 20 MWh, making power 1,000 / 130 / 870 (not 150 / 850). Kiwiland is unchanged (onshore rig labour 150 equals the old oilfield). The lead approved these engine-derived figures and corrected §1 of `analysis/war-economy-followups.md`.
+
+After one month the stocks are — Emutopia: 425,000 t metals, 40,500 t rare materials, 60,000 t parts, **118,780 t Oil / Gas** (100,000 start + 5,000 WA onshore + 5,000 SA onshore + 9,000 QLD offshore − 220 burnt by 11 power plants); Kiwiland: 125,000 / 12,500 / 20,000 / **34,940** (30,000 + 5,000 Taranaki − 60); Kaguland: 5,000 / 500 / 1,000 / **7,480** (3,000 + 4,500 Kagu Isles offshore − 20). Kaguland is deliberately a minor economy: its two offices house 100,000 people, so it produces a small GDP, covers 750,000 people with welfare and does not grow until more offices are built.
 
 ---
 
@@ -125,7 +171,7 @@ The ledger is **constrained** and **engine-only**: the engine owns production, p
 Open **Timeline** (top right) and pick a length — **1 month** is exactly one 30-day ledger tick (`1/1/2016 → 1/31/2016`). With the economy feature on and no model configured, the skip runs the engine-only branch: the ledger state is created if absent, the month is forecast and committed once, and the calendar and events update. You can also use the custom length + **Go**, or **Auto-jump**.
 
 ### Ledger
-The **Ledger** drawer (book icon, right edge) is read-only: treasury, revenue, spending, workforce & payroll (GDP monthly, tax revenue, office/cost-centre workers, unemployed), welfare (coverage, housing, growth), factory pool, production lines, equipment stock, stocks & demand, economy sites and bottlenecks. After the first skip it shows `Ticks 1`, `Last tick 2016-01-31` and the figures above.
+The **Ledger** drawer (book icon, right edge) is read-only: treasury, revenue, spending, workforce & payroll (GDP monthly, tax revenue, office/cost-centre workers, unemployed), welfare (coverage, housing, growth), factory pool, production lines, equipment stock, stocks & demand (including **Oil / Gas**), economy sites and bottlenecks. After the first skip it shows `Ticks 1`, `Last tick 2016-01-31` and the figures above. The Sites cards show sites under occupation as idle, owner changes after capture, and drop destroyed or demolished sites; new capture/demolition events appear in the Events panel.
 
 ### Industry drawer — production lines and tax rate
 Open **Industry** (gear/factory icon, above Construction) to run your factories:
@@ -136,27 +182,28 @@ Open **Industry** (gear/factory icon, above Construction) to run your factories:
 - **Tax rate:** set a percentage (0–100%) and apply. Emutopia and Kiwiland start at 28%, Kaguland at 15%. Higher tax funds payroll but reduces private take; the ledger shows current and projected revenue. Tax is on GDP × rate, with no double-count; payroll is the only modern spending line and is funded from treasury + tax revenue, with borrowing headroom if needed.
 - **Queued industry orders** are listed separately from construction orders.
 
-### Construction drawer — build, expand and retool sites
+### Construction drawer — build, expand, retool and demolish sites
 Open **Construction** (hammer icon, right edge) to grow capacity through the factory pool:
 
-- **Build a new site:** pick a type (office, welfare, factory, power plant, metal mine, rare-materials mine, oil/gas field), a region, capacity, IC/day and an optional label. The recipe fixes IC-days and materials per capacity (e.g. a factory costs 100 IC-days and 1,200 t metals + 40 t rare + 100 t parts per capacity; an office costs 1,000 IC-days); you only pay in IC-days, materials and workers, not cash up front.
-- **Expand or retool an owned existing site:** expand adds capacity to an existing token; retool changes its type and capacity. Both are queued as construction projects sharing the factory pool with production lines; completion events are written to the timeline and the site keeps its token id.
+- **Build a new site:** pick one of the 8 buildable types — office, welfare, factory, power plant, metal mine, rare-materials mine, **Onshore Oil Rig**, **Offshore Oil Rig** — a region, capacity, IC/day and an optional label. Offshore rigs need a coastal region (all 15 scenario regions are coastal). The recipe fixes IC-days and materials per capacity (e.g. a factory costs 100 IC-days and 1,200 t metals + 40 t rare + 100 t parts per capacity; an office costs 1,000 IC-days; an onshore rig 400 IC-days and 6,000 t metals + 100 t rare + 1,200 t parts per capacity; an offshore rig 700 IC-days and 12,000 t metals + 220 t rare + 2,000 t parts); you only pay in IC-days, materials and workers, not cash up front.
+- **Manage an existing site:** expand adds capacity to an existing token; retool changes its type and capacity; **demolish** removes an owned site on the next tick with **no refund**. Occupied sites cannot be worked or demolished. Expand, retool and demolish are queued as projects/orders sharing the factory pool; completion and demolition events are written to the timeline and the site keeps its token id for expand/retool.
 - Active projects show progress, efficiency, allocated IC/day and last-tick inputs/workers; you can **Update**, **Pause/Resume** or **Cancel** them. Cancelling leaves an expanded/retooled target untouched and refunds nothing.
 - Construction only advances when factories are staffed and funded; a new site starts producing on the tick after it completes.
 
 ### A simple opening for Emutopia
 1. Open **Industry** and start a **parts** line at 2 IC/day and a **cruise-2** line at 2 IC/day (or a destroyer/frigate line if you want a long naval programme). Leave at least a few IC/day spare for construction.
-2. Open **Construction** and order a factory expansion, a new office district in a region you want to grow, or a power plant if you plan new mines.
-3. Skip **1 month** on the Timeline and read the Ledger: GDP, tax, payroll, welfare coverage, stocks and bottlenecks.
+2. Open **Construction** and order a factory expansion, a new office district in a region you want to grow, an **Onshore Oil Rig** in any owned region or an **Offshore Oil Rig** in a coastal region (or expand Taranaki Oil / Cassowary Shelf Gas), or a power plant if you plan new mines and rigs.
+3. Skip **1 month** on the Timeline and read the Ledger: GDP, tax, payroll, welfare coverage, stocks (watch **Oil / Gas** rise), and bottlenecks.
 4. Raise or lower the tax rate if payroll or treasury becomes tight; fund more offices to raise housing and GDP; fund welfare to raise coverage and growth (base growth 0.05%/month + 0.1% × welfare coverage).
 
-A complete five-month opening verified through the real UI — Parts at 4 IC/day and SAM Interceptor at 8 IC/day, tax 28% → 32%, Cassowary Shipyard expanded by +1, then Cassowary Shelf Gas retooled from oilfield to metal mine at 2→10 IC/day — is recorded with screenshots and figures in [playable-modern-followups.md §7.2](../../analysis/playable-modern-followups.md). The Industry drawer and the Construction expand/retool controls are part of this branch/build; the real-UI evidence lives in [analysis/playable-modern-ui/](../../analysis/playable-modern-ui/).
-
 ### Notes and limitations
-- The map is a fictional overlay on the built-in unlabelled ocean-relief basemap: no Earth labels or stock cities are drawn (`customRegions: true`, `customCities: true`), but Earth's coastlines remain visible underneath. Change the basemap/background if you want a pure fictional sea.
-- The first tick records **zero bottlenecks**: offices, welfare, power and mines run at full capacity, welfare covers the whole population in Emutopia and Kiwiland, and Kaguland's welfare sites run at full installed capacity (covering 750k of 1.2M people).
-- **Mines and oil/gas fields follow the land.** Their owner is resolved on the first tick, so they enter the Construction expand/retool picker from month two onward; buildings (offices, welfare, power plants, factories) are available immediately. This folder ships scenario data, verification and scenario-level UI screenshots; the full player-UI playthrough is in [analysis/playable-modern-ui/](../../analysis/playable-modern-ui/).
+- The map is **real Australia / New Zealand / New Caledonia geometry** on the built-in unlabelled ocean-relief basemap (`world.basemap = 'ocean'`, `world.background = null`): no Earth labels or stock cities are drawn (`customRegions: true`, `customCities: true`), and Earth's coastlines underneath now match the regions. Tiny external Australian territories and outlying NZ islands are not separate regions (dropped as listed above).
+- Coastal cities whose exact centre falls in water in the coarse stock polygons (**Darwin, Port Kagu**) and a few coastal ports were moved a few kilometres inland to the nearest interior point; all other cities use their real coordinates. Every site, landmark, city and unit coordinate is distinct (minimum separation ~2.5 km).
+- The two offshore rig markers are intentionally **outside all region polygons** (just offshore, ~28 km and ~9 km from their bound coast) while carrying `regionId` `EMU-QLD` / `KAG-I`; every other marker, city and unit is inside its region. The 7 port markers all sit inside their regions and are detected by MapFacts `hasPort`.
+- The first tick records **zero bottlenecks**: offices, welfare, power, mines and rigs run at full capacity, welfare covers the whole population in Emutopia and Kiwiland, and Kaguland's welfare sites run at full installed capacity (covering 750k of 1.2M people).
+- **Mines and rigs follow the land.** Their owner is resolved on the first tick, so they enter the Construction expand/retool picker from month two onward; buildings (offices, welfare, power plants, factories) are available immediately.
 - A retooled site starts producing on the tick after its retool completes; on the completion tick its output reads 0.
+- Buildings are captured with the region and stop operating while occupied; capture/combat can destroy them (per `analysis/war-economy-followups.md` §3). This scenario folder ships scenario data, verification and scenario-level UI screenshots; full real-UI evidence for the war-economy controls lives in [analysis/war-economy-ui/](../../analysis/war-economy-ui/).
 - This scenario is not the default Modern Day map and is not hardcoded into the engine or ledger.
 
 ---
@@ -167,14 +214,14 @@ A complete five-month opening verified through the real UI — Parts at 4 IC/day
 |---|---|
 | [`emutopia-kiwiland.bundle.json`](emutopia-kiwiland.bundle.json) | The importable scenario bundle (`open-historia-scenario-bundle/2`): embedded `regionsGeojson`, `citiesGeojson`, `colors`, plus world (economy definition, markers, units, region types), game and scenario metadata. |
 | [`source/`](source) | The same authored pieces written out separately for review: `scenario.json`, `game.json`, `colors.json`, `world.json`, `regions.geojson`, `cities.geojson`. Regenerated by the build script. |
-| [`verification.json`](verification.json) | Full verification report: bundle facts, map fingerprint/adjacency/coasts, site distribution and power balance, isolated import/game/runtime results, first-tick metrics, checks and limitations, headless UI evidence. |
-| [`ui/`](ui) | Screenshots from the headless scenario UI probe (library card, custom map views, Industry and Construction drawers, ledger after the engine-only skip). |
-| [`../../analysis/emutopia-scenario-build.mjs`](../../analysis/emutopia-scenario-build.mjs) | The self-contained build + verify script. The identical workspace copy lives at `C:/Python/Open Megalomania/analysis/emutopia-scenario-build.mjs`. |
-| [`../../analysis/playable-modern-ui/`](../../analysis/playable-modern-ui/) | Real-UI evidence of the full Emutopia playable loop: production lines, tax, expand/retool with completion events, Ledger, events panel and phone layouts (from [`playable-modern-ui-shot.mjs`](../../analysis/playable-modern-ui-shot.mjs)). |
+| [`verification.json`](verification.json) | Full verification report: bundle facts, geography sources, map fingerprint/adjacency/coasts, offshore rig marker distances, site distribution by polity and region, power balance with rig electricity, isolated import/game/runtime results, first-tick metrics, checks and limitations, headless UI evidence. |
+| [`ui/`](ui) | Screenshots from the headless scenario UI probe (library card, real-geography map views of Australia, Canberra/Sydney, the Northern Territory, New Zealand and Kaguland, Industry and Construction drawers, ledger after the engine-only skip). |
+| [`../../analysis/emutopia-scenario-build.mjs`](../../analysis/emutopia-scenario-build.mjs) | The self-contained build + verify script. |
+| [`../../analysis/war-economy-ui/`](../../analysis/war-economy-ui/) | Root's real-UI evidence of the war-economy update: rigs, Oil/Gas stockpile, demolition, occupied/captured sites, events and phone layouts. |
 
 ## Rebuild and verify
 
-From `C:/Python/Open Megalomania` (workspace copy) or from the repo root (repo copy):
+From the repo root (or with the workspace copy of the script):
 
 ```powershell
 node analysis/emutopia-scenario-build.mjs                # build bundle + isolated verification (port 3022)
@@ -184,3 +231,5 @@ node analysis/emutopia-scenario-build.mjs --ui           # also run the headless
 ```
 
 The script never reads the live save: it copies `open-megalomania/server/data` into `C:/Python/Open Megalomania/analysis/emutopia-data` omitting `ai-secrets.json`, logs, agent and games, starts its own server on `127.0.0.1:3022`, imports the bundle, creates `emutopia-session`, checks the served region/city/colour assets and recomputed fingerprint against `economyDefinition.mapFingerprint`, then forecasts and commits one engine-only month offline and asserts the exact first-tick figures above. It stops the server before returning unless `--keep-server` is passed.
+
+Verification checks (35 offline, plus 3 when `--ui` runs): 15 regions / all coastal / exact adjacency and names, expected fingerprint, 58 sites and 5 rigs, per-region and per-polity capacity tables, power balances with rig electricity, 72 markers / 17 cities / 8 units with distinct coordinates, offshore rig marker placement, ports detected by `hasPort`, the first engine-only tick metrics, Oil/Gas stock 118,780 / 34,940 / 7,480, zero bottlenecks/events, and the headless UI on the real map (library card, custom-regions map, 1-month skip, Ledger with Oil / Gas, Construction rig options).

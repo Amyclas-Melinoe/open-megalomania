@@ -497,6 +497,7 @@ import { getLibraryState, readGameParkedTurn, removeGameParkedTurn, writeGamePar
 import { getActivePlayerFocus, getActiveWorldDirection, idleDiplomacyChancePerMinute, isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
 import { describeIntervention, journalTurn, truncateTurn } from "./intervene.js";
 import { buildLedgerPromptBlock, buildTurnMapFacts, commitLedgerForTurn, engineEventsForTimeline, forecastLedgerForSkip, isEngineEconomyEvent, ledgerForecastForTurn, ledgerTurnSettings, prepareEngineOnlyTurn } from "./economyTurn.js";
+import { reconcileCommittedEconomySites } from "../../runtime/economySiteSync.js";
 import { applyChatActionBatch, describeChatActionFeedback } from "./chatActions.js";
 import { partitionInstitutionChatActions } from "./institutionChatActions.js";
 import { parseInstitutionLifecycleResponsesJson, partitionInstitutionLifecycleChatActions } from "./institutionLifecycleChatActions.js";
@@ -10818,6 +10819,12 @@ const applySimulationResult = async ({
   // left as it stands and the native events are withdrawn with it, never
   // half-applied. Commit needs no MapFacts: the forecast already carries the
   // absolute state it produces.
+  // War-economy fork (§3.5): keep the world as the turn's combat/narrative
+  // hooks left it. The forecast was taken from the pre-turn base, so its
+  // absolute state still holds any economy token those hooks removed; the
+  // reconcile after the commit re-applies those removals (and syncs markers)
+  // without touching tokens the ledger itself built.
+  const worldBeforeLedgerCommit = nextWorld;
   if (ledgerPlan?.forecast) {
     let committedLedger = null;
     try {
@@ -10837,6 +10844,7 @@ const applySimulationResult = async ({
         // skipped by the prior-event check above).
         logDebugEvent("turn", "Economy ledger already holds this forecast; the commit is a no-op.", undefined, { verbose: true });
       }
+      nextWorld = reconcileCommittedEconomySites(nextWorld, baseWorld, worldBeforeLedgerCommit);
     } else if (ledgerEventIds.length) {
       // Never leave native ledger events on the timeline for a ledger that did
       // not advance: take them out of the turn's events and its history entry.

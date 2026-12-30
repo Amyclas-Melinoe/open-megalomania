@@ -26,6 +26,17 @@ export const MAX_PENDING_ORDERS = 32;
 // drawer shows only its own queue.
 export const INDUSTRY_ORDER_TYPES = Object.freeze(["setLine", "cancelLine", "setPolicy"]);
 
+// The Factory pool note shown when owned factory sites are under enemy
+// occupation (their capacity is already excluded from the pool's live total).
+// Empty when none are. Both wordings are in the English catalog.
+export const occupiedFactoryNote = (count) => {
+  const n = Math.max(0, Math.floor(Number(count) || 0));
+  if (!n) return "";
+  return n === 1
+    ? "1 owned factory site is under enemy occupation and adds nothing to the factory pool."
+    : `${n} owned factory sites are under enemy occupation and add nothing to the factory pool.`;
+};
+
 // Player-facing messages the panel shows when a write or the form is refused.
 // Kept in a display constant so the English catalog extracts them with the rest
 // of the Industry panel's strings.

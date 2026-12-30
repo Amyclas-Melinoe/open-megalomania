@@ -87,6 +87,16 @@ const effectiveOwnerOf = (feature, id, world) => {
   return clean(props.owner ?? props.COUNTRY ?? props.gid0 ?? props.GID_0 ?? "");
 };
 
+// Legal sovereign of a region: the explicit sparse `regionSovereigntyOverrides`
+// entry when non-empty (an occupation or other legal-vs-effective split), else
+// the region's controller. Region objects keep their shape; sovereigns live in
+// the top-level `sovereigns` map (regionId -> sovereign) next to `regions`.
+const sovereigntyOverrideOf = (world, id) => {
+  const overrides = world?.regionSovereigntyOverrides;
+  if (!overrides || typeof overrides !== "object" || !Object.prototype.hasOwnProperty.call(overrides, id)) return "";
+  return clean(overrides[id]);
+};
+
 // Projection-aware ring area. Flat sheets use the drawn plane at the map's
 // scale line; world projections convert displayed points back to true lon/lat
 // and use the spherical excess, times any scale-line factor.
@@ -379,6 +389,7 @@ export const buildMapFacts = ({
     }
   }
   const regionMap = {};
+  const sovereigns = {};
   for (let index = 0; index < features.length; index += 1) {
     const feature = features[index];
     const id = ids[index];
@@ -388,6 +399,7 @@ export const buildMapFacts = ({
     const centroid = centroidOf(feature, projection, flat);
     const bounds = boundsOf(feature);
     const owner = ownerOf ? clean(ownerOf(id, feature)) : effectiveOwnerOf(feature, id, world);
+    sovereigns[id] = sovereigntyOverrideOf(world, id) || owner;
     regionMap[id] = {
       id,
       name: regionNameOf(feature, id),
@@ -414,6 +426,7 @@ export const buildMapFacts = ({
     measure,
     builtInMap: clean(world?.builtInMap ?? ""),
     regions: regionMap,
+    sovereigns,
     regionIds,
     stats: {
       regionCount: ids.length,
@@ -432,6 +445,7 @@ export const buildMapFacts = ({
 export const withMapOwners = (facts, world = null, ownerOf = null) => {
   if (!world && !ownerOf) return facts;
   const regions = {};
+  const sovereigns = {};
   for (const id of facts.regionIds) {
     const region = facts.regions[id];
     const override = ownerOf
@@ -439,9 +453,13 @@ export const withMapOwners = (facts, world = null, ownerOf = null) => {
       : world?.regionOwnershipOverrides && Object.prototype.hasOwnProperty.call(world.regionOwnershipOverrides, id)
         ? clean(world.regionOwnershipOverrides[id])
         : undefined;
-    regions[id] = { ...region, owner: override !== undefined && override !== "" ? override : region.baseOwner || region.owner };
+    const owner = override !== undefined && override !== "" ? override : region.baseOwner || region.owner;
+    regions[id] = { ...region, owner };
+    // A plain ownership change is a legal transfer, so the new controller is
+    // also the legal sovereign unless a sparse sovereignty override remains.
+    sovereigns[id] = (world ? sovereigntyOverrideOf(world, id) : "") || owner;
   }
-  return { ...facts, regions };
+  return { ...facts, regions, sovereigns };
 };
 
 export const regionDistanceKm = (facts, from, to) => {

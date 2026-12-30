@@ -166,3 +166,5 @@ Script: [`playable-modern-ui-shot.mjs`](playable-modern-ui-shot.mjs) against the
 - **No AI narrative**: all evidence is engine-only with no provider configured; an AI provider is neither required nor used by the scenario.
 - **Kaguland is a minor economy** (deliberate); the fictional landmasses sit on the stock unlabelled ocean-relief basemap, so Earth coastlines remain visible underneath.
 - Not tackled in this slice: forecast/in-flight locking of queued orders, demolition, a construction-specific workforce, inflation/interest modelling, and a themed major notice for the whole modern-economy arc.
+
+> **Follow-up (same day, `v2.5.6-open-megalomania.6`):** [war-economy-followups.md](war-economy-followups.md) replaces the fictional map with real **Australia / New Zealand / New Caledonia** geography, adds **Onshore / Offshore Oil Rigs** feeding the **Oil / Gas** stockpile, and adds **player demolition** plus **occupation / capture / capture-and-combat destruction** rules for buildings. Real-UI evidence is in [war-economy-ui/](war-economy-ui/).

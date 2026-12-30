@@ -54,6 +54,7 @@ import {
   lineRetoolOf,
   lineStatusOf,
   normalizeEquipmentList,
+  occupiedFactoryNote,
   parseLineAllocation,
   parseProductChange,
   parseStartLineForm,
@@ -180,6 +181,14 @@ test("readEquipmentCatalog reads full inputs and manpower from the world definit
   // Garbage in, empty out (never throws).
   assert.deepEqual(readEquipmentCatalog(null, null), []);
   assert.deepEqual(normalizeEquipmentList([null, "junk", { id: "" }], RAW_RESOURCES), []);
+});
+
+test("occupiedFactoryNote explains an occupied factory site and stays empty when none are", () => {
+  assert.equal(occupiedFactoryNote(0), "");
+  assert.equal(occupiedFactoryNote(-1), "");
+  assert.equal(occupiedFactoryNote("x"), "");
+  assert.equal(occupiedFactoryNote(1), "1 owned factory site is under enemy occupation and adds nothing to the factory pool.");
+  assert.equal(occupiedFactoryNote(2), "2 owned factory sites are under enemy occupation and add nothing to the factory pool.");
 });
 
 test("the modern preset exposes 90 products with full inputs and manpower, grouped by category", () => {
@@ -982,6 +991,10 @@ test("the panel reads world, game identity and active features and projects the 
   assert.match(industry, /const lines = useMemo\(\(\) => \(Array\.isArray\(modern\?\.lines\) \? modern\.lines : \[\]\), \[modern\]\);/);
   assert.match(industry, /filterIndustryPendingOrders\(rawPendingOrders, country\)/);
   assert.match(industry, /const pool = useMemo\(\(\) => readFactoryPool\(modern\), \[modern\]\);/);
+  // Occupied factory sites are already left out of the live pool total; the
+  // drawer counts them from the focused row's tokens for its short note.
+  assert.match(industry, /import \{ occupiedOwnedSites \} from "\.\/constructionModel\.js";/);
+  assert.match(industry, /const occupiedFactories = useMemo\(\s*\(\) => occupiedOwnedSites\(\{ tokens: ownedTokens, owner: focusedRow\?\.polity \|\| country, role: "factory" \}\),\s*\[ownedTokens, focusedRow, country\],?\s*\);/);
   assert.match(industry, /readProductionLine\(line, \{ pendingOrders, bottlenecks: rowBottlenecks, unitLabel \}\)/);
   assert.match(industry, /readTaxPolicy\(focusedRow\)/);
   assert.match(industry, /const focusedRow = projection\.polities\.find\(\(row\) => row\.isPlayer\)/);
@@ -1031,6 +1044,8 @@ test("the sections cover pool, lines, start form, tax rate and the industry-only
   }
   assert.match(industry, /data-industry-pool=""/);
   assert.match(industry, /data-industry-pool-metric=\{metric\}/);
+  assert.match(industry, /data-industry-occupied-note=""/);
+  assert.match(industry, /occupiedFactoryNote\(occupiedFactories\.length\)/);
   assert.match(industry, /pool\.productionAllocatedIC/);
   assert.match(industry, /pool\.constructionAllocatedIC/);
   assert.match(industry, /pool\.spareIC/);
@@ -1259,7 +1274,12 @@ test("main.jsx wires the Industry button above Construction, lazily and exclusiv
 test("the Industry notice sits at the top and tells players what changed", () => {
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-industry-orders");
   assert.ok(notice, "the notice entry exists");
-  assert.equal(NOTICE_UPDATES[0].id, "2026-12-industry-orders", "it sits at the top of the notice list");
+  const noticeIndex = NOTICE_UPDATES.findIndex((update) => update.id === "2026-12-industry-orders");
+  assert.ok(noticeIndex >= 0 && noticeIndex <= 1, "only a newer update notice sits above it");
+  assert.ok(
+    NOTICE_UPDATES.slice(0, noticeIndex).every((update) => update.id === "2026-12-war-economy"),
+    "the war economy notice is the only newer one",
+  );
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");
   assert.equal(notice.channel, "beta");

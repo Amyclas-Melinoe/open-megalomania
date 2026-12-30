@@ -15,6 +15,7 @@ import {
 import { summarizeLedgerForecast } from "../../engine/economy/summary.js";
 import { normalizeEventEntry } from "../../runtime/gameState.js";
 import { getActiveEconomy } from "../../runtime/gameFeatures.js";
+import { syncEconomySiteMarkers } from "../../runtime/economySiteSync.js";
 
 const ACTIVE_LEDGER_MODES = Object.freeze(["shadow", "constrained", "abundant"]);
 const MAX_LEDGER_PROMPT_CHARS = 2400;
@@ -211,7 +212,11 @@ export const commitLedgerForTurn = (world, forecast, { mapFacts = null } = {}) =
   if (!forecast) return { world, events: [], reports: [], committed: false, alreadyCommitted: false };
   const committed = commitWorldLedger(world, forecast, mapFacts ? { mapFacts } : {});
   return {
-    world: committed.world,
+    // War-economy fork (§3.5): after a ledger advance, captured/occupied/
+    // demolished/destroyed sites update the map: bound markers follow their
+    // token's owner and a missing token marks its marker destroyed. A world
+    // with no economy state (or no bound markers) comes back unchanged.
+    world: syncEconomySiteMarkers(committed.world),
     events: committed.events,
     reports: committed.reports,
     committed: committed.committed,

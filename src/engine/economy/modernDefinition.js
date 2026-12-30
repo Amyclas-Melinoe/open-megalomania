@@ -64,6 +64,7 @@ export const MODERN_DEFAULTS = Object.freeze({
   welfareCoveragePerToken: 250000,
   baseGrowthRate: 0.0005,
   welfareGrowthBonus: 0.001,
+  captureDestructionChance: 0.25,
   initialStockpileByPolity: Object.freeze({}),
   equipment: Object.freeze([]),
 });
@@ -261,6 +262,13 @@ export const normalizeModernBlock = (value, { resources = [], polities = [] } = 
     max: RATE_MAX,
     fallback: MODERN_DEFAULTS.welfareGrowthBonus,
   });
+  // Probability (0..1) that a building is destroyed when its region is
+  // captured or newly occupied; read by the modern tick's deterministic roll.
+  const captureDestructionChance = requireFinite(record.captureDestructionChance, "modern.captureDestructionChance", {
+    min: 0,
+    max: 1,
+    fallback: MODERN_DEFAULTS.captureDestructionChance,
+  });
   const initialStockpileByPolity = normalizeInitialStockpile(record.initialStockpileByPolity, polityNames, equipmentIds);
 
   return {
@@ -276,6 +284,7 @@ export const normalizeModernBlock = (value, { resources = [], polities = [] } = 
     welfareCoveragePerToken,
     baseGrowthRate,
     welfareGrowthBonus,
+    captureDestructionChance,
     initialStockpileByPolity,
     equipment,
   };

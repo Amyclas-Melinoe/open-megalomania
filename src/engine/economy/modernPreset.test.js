@@ -25,7 +25,7 @@ import {
 
 const facts = buildMapFacts({ regions: syntheticRegionsFeatureCollection(), world: SYNTHETIC_WORLD });
 
-const ECONOMIC_IDS = ["office", "welfare", "factory", "power-plant", "metal-mine", "rare-mine", "oilfield", "port"];
+const ECONOMIC_IDS = ["office", "welfare", "factory", "power-plant", "metal-mine", "rare-mine", "onshore-rig", "offshore-rig", "port"];
 const RESOURCE_IDS = ["metals", "rare_materials", "parts", "fuel", "electricity"];
 
 const fixtureOptions = () => ({
@@ -49,7 +49,8 @@ const fixtureOptions = () => ({
     { id: "ali-power", type: "power", region: "reg-ali-2", capacity: 1, owner: "Aland", label: "Aland Grid" },
     { id: "ali-metal", type: "metal_mine", region: "reg-ali-3", capacity: 1, reserve: 90000 },
     { id: "ali-rare", type: "rare_mine", region: "reg-ali-4", capacity: 1, reserve: 40000 },
-    { id: "ali-oil", type: "oilfield", region: "reg-ali-1", capacity: 1, reserve: 50000 },
+    { id: "ali-oil", type: "onshore_rig", region: "reg-ali-1", capacity: 1, reserve: 50000 },
+    { id: "ali-offshore", type: "offshore_rig", region: "reg-ali-2", capacity: 1, reserve: 100000 },
     { id: "ali-welfare", type: "welfare", region: "reg-ali-2", capacity: 1 },
     { id: "ali-factory", type: "factory", region: "reg-ali-2", capacity: 10, owner: "Borland" },
     { type: "office", region: "reg-bor-1", capacity: 1 },
@@ -159,7 +160,7 @@ test("buildModernEconomyDefinition returns a complete normalized definition with
     { id: "metals", label: "Metals", unit: "t", category: "materials", storable: true },
     { id: "rare_materials", label: "Rare materials", unit: "t", category: "materials", storable: true },
     { id: "parts", label: "Parts", unit: "t", category: "components", storable: true },
-    { id: "fuel", label: "Fuel", unit: "t", category: "energy", storable: true },
+    { id: "fuel", label: "Oil / Gas", unit: "t", category: "energy", storable: true },
     { id: "electricity", label: "Electricity", unit: "MWh", category: "energy", storable: false },
   ]);
   assert.deepEqual(built.sectors, []);
@@ -192,6 +193,7 @@ test("buildModernEconomyDefinition returns a complete normalized definition with
   };
   assert.deepEqual(built.modern, expectedModern);
   assert.equal(built.modern.gdpPerPerson, 20000);
+  assert.equal(built.modern.captureDestructionChance, 0.25, "capture destruction defaults to a 25% chance");
   assert.equal(built.modern.equipment.length, 90);
   assert.equal(built.modern.equipment, built.modern.equipment, "equipment is present");
   assert.notEqual(built.modern.equipment, MODERN_EQUIPMENT, "the builder clones the catalogue instead of sharing it");
@@ -215,16 +217,17 @@ const construction = (icDaysPerCapacity, metals, rareMaterials, parts, reservePe
 test("token types carry the contract roles, input recipes, priorities, marker kinds and interim build costs", () => {
   const built = buildModernEconomyDefinition(facts, fixtureOptions());
   const types = built.tokens.types;
-  assert.deepEqual(types.map((type) => type.id), ["office", "welfare", "factory", "power", "metal_mine", "rare_mine", "oilfield"]);
+  assert.deepEqual(types.map((type) => type.id), ["office", "welfare", "factory", "power", "metal_mine", "rare_mine", "onshore_rig", "offshore_rig"]);
 
   const expected = {
-    office: { role: "office", output: "", outputPerCapacity: 0, inputs: [{ resource: "electricity", perCapacity: 10 }], laborPerCapacity: 0, priority: 60, markerKind: "office district", buildCost: 1e9, buildTicks: 12 },
-    welfare: { role: "welfare", output: "", outputPerCapacity: 0, inputs: [{ resource: "electricity", perCapacity: 30 }], laborPerCapacity: 500, priority: 70, markerKind: "welfare site", buildCost: 1e9, buildTicks: 12 },
-    factory: { role: "factory", output: "", outputPerCapacity: 0, inputs: [{ resource: "electricity", perCapacity: 25 }], laborPerCapacity: 0, priority: 40, markerKind: "factory", buildCost: 1e7, buildTicks: 6 },
-    power: { role: "transform", output: "electricity", outputPerCapacity: 1000, inputs: [{ resource: "fuel", perCapacity: 20 }], laborPerCapacity: 150, priority: 100, markerKind: "power plant", buildCost: 5e8, buildTicks: 6 },
-    metal_mine: { role: "source", output: "metals", outputPerCapacity: 5000, inputs: [{ resource: "electricity", perCapacity: 50 }], laborPerCapacity: 200, priority: 80, markerKind: "mine", buildCost: 3e8, buildTicks: 6 },
-    rare_mine: { role: "source", output: "rare_materials", outputPerCapacity: 500, inputs: [{ resource: "electricity", perCapacity: 60 }], laborPerCapacity: 200, priority: 78, markerKind: "mine", buildCost: 4e8, buildTicks: 6 },
-    oilfield: { role: "source", output: "fuel", outputPerCapacity: 5000, inputs: [{ resource: "electricity", perCapacity: 30 }], laborPerCapacity: 150, priority: 82, markerKind: "oil field", buildCost: 3e8, buildTicks: 6 },
+    office: { role: "office", output: "", outputPerCapacity: 0, inputs: [{ resource: "electricity", perCapacity: 10 }], laborPerCapacity: 0, priority: 60, markerKind: "office district", buildCost: 1e9, buildTicks: 12, coastalOnly: false },
+    welfare: { role: "welfare", output: "", outputPerCapacity: 0, inputs: [{ resource: "electricity", perCapacity: 30 }], laborPerCapacity: 500, priority: 70, markerKind: "welfare site", buildCost: 1e9, buildTicks: 12, coastalOnly: false },
+    factory: { role: "factory", output: "", outputPerCapacity: 0, inputs: [{ resource: "electricity", perCapacity: 25 }], laborPerCapacity: 0, priority: 40, markerKind: "factory", buildCost: 1e7, buildTicks: 6, coastalOnly: false },
+    power: { role: "transform", output: "electricity", outputPerCapacity: 1000, inputs: [{ resource: "fuel", perCapacity: 20 }], laborPerCapacity: 150, priority: 100, markerKind: "power plant", buildCost: 5e8, buildTicks: 6, coastalOnly: false },
+    metal_mine: { role: "source", output: "metals", outputPerCapacity: 5000, inputs: [{ resource: "electricity", perCapacity: 50 }], laborPerCapacity: 200, priority: 80, markerKind: "mine", buildCost: 3e8, buildTicks: 6, coastalOnly: false },
+    rare_mine: { role: "source", output: "rare_materials", outputPerCapacity: 500, inputs: [{ resource: "electricity", perCapacity: 60 }], laborPerCapacity: 200, priority: 78, markerKind: "mine", buildCost: 4e8, buildTicks: 6, coastalOnly: false },
+    onshore_rig: { role: "source", output: "fuel", outputPerCapacity: 5000, inputs: [{ resource: "electricity", perCapacity: 30 }], laborPerCapacity: 150, priority: 82, markerKind: "oil field", buildCost: 2e8, buildTicks: 5, coastalOnly: false },
+    offshore_rig: { role: "source", output: "fuel", outputPerCapacity: 9000, inputs: [{ resource: "electricity", perCapacity: 40 }], laborPerCapacity: 200, priority: 83, markerKind: "oil field", buildCost: 4e8, buildTicks: 8, coastalOnly: true },
   };
   for (const type of types) {
     for (const [key, value] of Object.entries(expected[type.id])) {
@@ -237,9 +240,14 @@ test("token types carry the contract roles, input recipes, priorities, marker ki
     if (type.output) assert.ok(RESOURCE_IDS.includes(type.output), `${type.id} outputs a declared resource`);
     for (const input of type.inputs) assert.ok(RESOURCE_IDS.includes(input.resource), `${type.id} input resource declared`);
   }
-  // Power, mines and oilfields produce electricity/fuel/metals/rare; offices,
+  // Power, mines and rigs produce electricity/fuel/metals/rare; offices,
   // welfare and factories carry no stock output.
   assert.deepEqual(types.filter((type) => !type.output).map((type) => type.id), ["office", "welfare", "factory"]);
+  // Rig labels and the coastal restriction: only the offshore rig needs a coast.
+  assert.equal(types.find((type) => type.id === "onshore_rig").label, "Onshore Oil Rig");
+  assert.equal(types.find((type) => type.id === "offshore_rig").label, "Offshore Oil Rig");
+  assert.deepEqual(types.filter((type) => type.coastalOnly).map((type) => type.id), ["offshore_rig"]);
+  for (const type of types) assert.equal(typeof type.coastalOnly, "boolean", `${type.id}.coastalOnly is a boolean`);
   // Offices consume electricity: 10 MWh per office capacity per tick (spec §7).
   const office = types.find((type) => type.id === "office");
   assert.deepEqual(office.inputs, [{ resource: "electricity", perCapacity: 10 }]);
@@ -263,7 +271,8 @@ test("every token type carries the economic construction table recipe, with rese
     power: construction(500, 20000, 600, 3000),
     metal_mine: construction(600, 10000, 200, 1500, 300000),
     rare_mine: construction(800, 8000, 300, 2000, 60000),
-    oilfield: construction(500, 8000, 150, 1500, 300000),
+    onshore_rig: construction(400, 6000, 100, 1200, 250000),
+    offshore_rig: construction(700, 12000, 220, 2000, 500000),
   };
   const built = buildModernEconomyDefinition(facts, fixtureOptions());
   assert.deepEqual(built.tokens.types.map((type) => type.id), Object.keys(expected));
@@ -295,13 +304,14 @@ test("sites become token instances: explicit owner stays, omitted owner follows 
     { id: "ali-power", type: "power", label: "Aland Grid", owner: "Aland", region: "reg-ali-2", capacity: 1, variables: {}, links: [] },
     { id: "ali-metal", type: "metal_mine", label: "Metal Mine", owner: "", region: "reg-ali-3", capacity: 1, reserve: 90000, variables: {}, links: [] },
     { id: "ali-rare", type: "rare_mine", label: "Rare-materials Mine", owner: "", region: "reg-ali-4", capacity: 1, reserve: 40000, variables: {}, links: [] },
-    { id: "ali-oil", type: "oilfield", label: "Oil / Gas Field", owner: "", region: "reg-ali-1", capacity: 1, reserve: 50000, variables: {}, links: [] },
+    { id: "ali-oil", type: "onshore_rig", label: "Onshore Oil Rig", owner: "", region: "reg-ali-1", capacity: 1, reserve: 50000, variables: {}, links: [] },
+    { id: "ali-offshore", type: "offshore_rig", label: "Offshore Oil Rig", owner: "", region: "reg-ali-2", capacity: 1, reserve: 100000, variables: {}, links: [] },
     { id: "ali-welfare", type: "welfare", label: "Welfare / Services", owner: "", region: "reg-ali-2", capacity: 1, variables: {}, links: [] },
     { id: "ali-factory", type: "factory", label: "Factory", owner: "Borland", region: "reg-ali-2", capacity: 10, variables: {}, links: [] },
     { id: "site-office-2", type: "office", label: "Office / City", owner: "", region: "reg-bor-1", capacity: 1, variables: {}, links: [] },
   ]);
   for (const instance of built.tokens.instances) {
-    if (instance.type === "metal_mine" || instance.type === "rare_mine" || instance.type === "oilfield") {
+    if (instance.type === "metal_mine" || instance.type === "rare_mine" || instance.type === "onshore_rig" || instance.type === "offshore_rig") {
       assert.equal(typeof instance.reserve, "number", `${instance.id} source reserve`);
     } else {
       assert.equal("reserve" in instance, false, `${instance.id} non-source has no reserve key`);
@@ -387,6 +397,7 @@ test("modern, fiscal, unit and equipment options override the defaults and are r
       workersPerIC: 40,
       retoolTicks: 3,
       efficiencyGainPerTick: 0.1,
+      captureDestructionChance: 0.4,
       gdpPerPersonByPolity: { Aland: 27000 },
       initialStockpileByPolity: { Aland: { gadget: 7 } },
     },
@@ -397,6 +408,7 @@ test("modern, fiscal, unit and equipment options override the defaults and are r
   assert.equal(built.modern.workersPerIC, 40);
   assert.equal(built.modern.retoolTicks, 3);
   assert.equal(built.modern.efficiencyGainPerTick, 0.1);
+  assert.equal(built.modern.captureDestructionChance, 0.4, "captureDestructionChance can be overridden");
   assert.equal(built.modern.peoplePerOfficeCapacity, 50000, "untouched modern fields keep their defaults");
   assert.deepEqual(built.modern.gdpPerPersonByPolity, { Aland: 27000 });
   assert.deepEqual(built.modern.initialStockpileByPolity, { Aland: { gadget: 7, widget: 3 } });
@@ -521,6 +533,17 @@ test("malformed preset input is rejected with a clear EconomyDefinitionError", (
   rejects({ polities: [{ polity: "Aland", population: 10 }], modern: { efficiencyStart: Number.NaN } }, /modern\.efficiencyStart must be a finite number/);
   rejects({ polities: [{ polity: "Aland", population: 10 }], modern: { retoolTicks: -1 } }, /modern\.retoolTicks must be between 0/);
   rejects({ polities: [{ polity: "Aland", population: 10 }], modern: { retoolTicks: 121 } }, /modern\.retoolTicks must be between 0 and 120/);
+  rejects({ polities: [{ polity: "Aland", population: 10 }], modern: { captureDestructionChance: -0.01 } }, /modern\.captureDestructionChance must be between 0 and 1/);
+  rejects({ polities: [{ polity: "Aland", population: 10 }], modern: { captureDestructionChance: 1.01 } }, /modern\.captureDestructionChance must be between 0 and 1/);
+  rejects({ polities: [{ polity: "Aland", population: 10 }], modern: { captureDestructionChance: Number.NaN } }, /modern\.captureDestructionChance must be a finite number/);
+  rejects({ polities: [{ polity: "Aland", population: 10 }], modern: { captureDestructionChance: "always" } }, /modern\.captureDestructionChance must be a finite number/);
+  for (const chance of [0, 0.25, 1]) {
+    assert.equal(
+      buildModernEconomyDefinition(facts, { polities: [{ polity: "Aland", population: 10 }], modern: { captureDestructionChance: chance } }).modern.captureDestructionChance,
+      chance,
+      `captureDestructionChance ${chance} is accepted at the inclusive bounds`,
+    );
+  }
   assert.equal(
     buildModernEconomyDefinition(facts, { polities: [{ polity: "Aland", population: 10 }], modern: { retoolTicks: 2.9 } }).modern.retoolTicks,
     2,
@@ -597,12 +620,14 @@ test("the built definition is accepted by normalizeEconomyDefinition once modern
     power: "transform",
     metal_mine: "source",
     rare_mine: "source",
-    oilfield: "source",
+    onshore_rig: "source",
+    offshore_rig: "source",
   });
   for (const builtType of built.tokens.types) {
     const type = normalized.tokens.types.find((candidate) => candidate.id === builtType.id);
     assert.ok(type, `token type ${builtType.id} survives normalization`);
     assert.equal(type.markerKind, builtType.markerKind, `${builtType.id}.markerKind`);
+    assert.equal(type.coastalOnly, builtType.coastalOnly, `${builtType.id}.coastalOnly survives normalization`);
     assert.equal(type.output, builtType.output, `${builtType.id}.output`);
     assert.equal(type.outputPerCapacity, builtType.outputPerCapacity, `${builtType.id}.outputPerCapacity`);
     assert.deepEqual(type.inputs, builtType.inputs, `${builtType.id}.inputs`);
@@ -625,6 +650,7 @@ test("the built definition is accepted by normalizeEconomyDefinition once modern
   assert.equal(modern.welfareCoveragePerToken, 250000);
   assert.equal(modern.baseGrowthRate, 0.0005);
   assert.equal(modern.welfareGrowthBonus, 0.001);
+  assert.equal(modern.captureDestructionChance, 0.25, "old definitions without captureDestructionChance normalize to 0.25");
   assert.deepEqual(modern.gdpPerPersonByPolity, { Aland: 30000, Borland: 18000 });
   assert.deepEqual(modern.initialStockpileByPolity, { Aland: { destroyer: 1, parts: 50 } });
   assert.equal(modern.equipment.length, 90);
@@ -663,7 +689,7 @@ test("smoke tick: the modern preset runs one deterministic tick once engine-core
       { id: "s-power", type: "power", region: "reg-ali-1", capacity: 1 },
       { id: "s-metal", type: "metal_mine", region: "reg-ali-2", capacity: 1, reserve: 50000 },
       { id: "s-rare", type: "rare_mine", region: "reg-ali-3", capacity: 1, reserve: 50000 },
-      { id: "s-oil", type: "oilfield", region: "reg-ali-4", capacity: 1, reserve: 50000 },
+      { id: "s-oil", type: "onshore_rig", region: "reg-ali-4", capacity: 1, reserve: 50000 },
       { id: "s-welfare", type: "welfare", region: "reg-ali-1", capacity: 1 },
       { id: "s-factory", type: "factory", region: "reg-ali-2", capacity: 10 },
     ],
@@ -708,7 +734,7 @@ test("smoke tick: the modern preset runs one deterministic tick once engine-core
   const stocks = first.state.polities.Aland.stocks;
   assert.ok(stocks.metals > 200000, `metal mine produced and the parts line consumed some (metals ${stocks.metals})`);
   assert.ok(stocks.rare_materials > 20000, `rare mine produced and the parts line consumed some (rare ${stocks.rare_materials})`);
-  assert.ok(stocks.fuel > 50000, `oilfield produced fuel and the power plant burned some (fuel ${stocks.fuel})`);
+  assert.ok(stocks.fuel > 50000, `onshore rig produced fuel and the power plant burned some (fuel ${stocks.fuel})`);
   assert.ok(stocks.parts > 30000, `parts line produced parts from metals and rare materials (parts ${stocks.parts})`);
   assert.equal(stocks.electricity, 0, "electricity is a non-storable flow and is cleared after the tick");
   assert.ok(row.officeWorkers > 0, "office workers are assigned");

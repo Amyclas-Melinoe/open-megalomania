@@ -11,10 +11,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { buildM1Fixture } from "../../engine/economy/m1Fixture.js";
+import { normalizeEconomyDefinition } from "../../engine/economy/definitions.js";
+import { createEconomyState } from "../../engine/economy/state.js";
 import { SYNTHETIC_WORLD, syntheticRegionsFeatureCollection } from "../../engine/map/syntheticMap.js";
 import { LEDGER_ENGINE_PHRASE } from "../../engine/economy/schema.js";
 import { getActiveEconomy } from "../../runtime/gameFeatures.js";
 import { applyEventImpactsToWorld, normalizeEvents, normalizeWorldState } from "../../runtime/gameState.js";
+import { reconcileCommittedEconomySites, syncEconomySiteMarkers } from "../../runtime/economySiteSync.js";
+import { withAirStrikes } from "./frontApply.js";
 import {
   buildLedgerPromptBlock,
   buildTurnMapFacts,
@@ -273,6 +277,119 @@ test("a world with a definition but no ledger state yet starts from the initial 
   assert.equal(committed.events.length, 1);
 });
 
+const economySiteWorld = async () => {
+  const fixture = buildM1Fixture();
+  const definition = normalizeEconomyDefinition({
+    ...fixture.definition,
+    tokens: {
+      types: [{ id: "factory", label: "Factory", role: "factory", inputs: [], laborPerCapacity: 1, priority: 60 }],
+      instances: [
+        { id: "site-alpha", type: "factory", label: "Alpha Works", owner: "Aland", region: "reg-ali-1", capacity: 2 },
+        { id: "site-beta", type: "factory", label: "Beta Works", owner: "Borland", region: "reg-bor-1", capacity: 1 },
+      ],
+    },
+  });
+  const world = {
+    ...SYNTHETIC_WORLD,
+    worldRules: { schemaVersion: 1, economy: { mode: "constrained", plan: "engine-only" } },
+    economyDefinition: definition,
+    economy: createEconomyState(definition, { startDate: "2016-01-01" }),
+    polityOverrides: {
+      Aland: { code: "Aland", name: "Aland", aliases: [], color: "", note: "" },
+      Borland: { code: "Borland", name: "Borland", aliases: [], color: "", note: "" },
+    },
+    countryStats: { Aland: { indices: { internationalReputation: 10 } } },
+    markers: [
+      { id: "m-alpha", name: "Alpha Works", kind: "factory", ownerCode: "Aland", status: "active", lng: 2, lat: 2, economySite: { tokenId: "site-alpha", type: "factory" } },
+      { id: "m-beta", name: "Beta Works", kind: "factory", ownerCode: "Borland", status: "active", lng: 22, lat: 2, economySite: { tokenId: "site-beta", type: "factory" } },
+      { id: "m-ghost", name: "Ghost Works", kind: "factory", ownerCode: "Cisland", status: "active", lng: 52, lat: 2, economySite: { tokenId: "site-ghost", type: "factory" } },
+      { id: "m-fort", name: "Fort", kind: "fort", ownerCode: "Aland", status: "active", lng: 5, lat: 5 },
+    ],
+  };
+  const built = await buildTurnMapFacts(world, syntheticRegionsFeatureCollection());
+  const prepared = forecastLedgerForSkip({ world, game, fromDate: "2016-01-01", toDate: "2016-01-31", mode: "constrained", mapFacts: built.mapFacts, round: 4 });
+  assert.ok(prepared);
+  return { world, built, prepared };
+};
+
+test("commitLedgerForTurn syncs economy-bound markers with the committed ledger after a capture", async () => {
+  const { world, built, prepared } = await economySiteWorld();
+
+  // Synthetic capture inside the forecast's absolute state: site-alpha belongs
+  // to Borland while the map marker still says Aland.
+  const captured = {
+    ...prepared.forecast,
+    state: {
+      ...prepared.forecast.state,
+      tokens: {
+        ...prepared.forecast.state.tokens,
+        "site-alpha": { ...prepared.forecast.state.tokens["site-alpha"], owner: "Borland" },
+      },
+    },
+  };
+  const before = JSON.stringify(world);
+  const committed = commitLedgerForTurn(world, captured);
+  assert.equal(committed.committed, true);
+  assert.equal(JSON.stringify(world), before, "sync never mutates the base world");
+  assert.equal(committed.world.economy.tokens["site-alpha"].owner, "Borland");
+  const marker = (id) => committed.world.markers.find((entry) => entry.id === id);
+  assert.equal(marker("m-alpha").ownerCode, "Borland", "marker ownership follows the committed token");
+  assert.equal(marker("m-alpha").status, "active");
+  assert.equal(marker("m-beta").ownerCode, "Borland");
+  assert.equal(marker("m-ghost").status, "destroyed", "bound marker with no token reads as destroyed");
+  assert.equal(marker("m-ghost").ownerCode, "Cisland");
+  assert.equal(marker("m-fort").status, "active");
+  assert.equal(marker("m-fort").ownerCode, "Aland");
+
+  // With no bound markers the committed world is not given an extra rewrite.
+  const plain = { ...world, markers: [] };
+  const plainPrepared = forecastLedgerForSkip({ world: plain, game, fromDate: "2016-01-01", toDate: "2016-01-31", mode: "constrained", mapFacts: built.mapFacts, round: 4 });
+  const plainCommitted = commitLedgerForTurn(plain, plainPrepared.forecast);
+  assert.equal(plainCommitted.world.markers.length, 0);
+  assert.equal(syncEconomySiteMarkers(plainCommitted.world), plainCommitted.world);
+});
+
+test("a site destroyed by an air strike before the commit is not restored by the forecast, while ledger-built tokens stay", async () => {
+  const { world, prepared } = await economySiteWorld();
+  const struck = withAirStrikes(world, {
+    airStrikes: [{
+      id: "air:s-site-alpha", owner: "Aland", kind: "structure", outcome: "unopposed",
+      lng: 2, lat: 2, marker: "m-alpha", target: "Alpha Works", status: "destroyed",
+    }],
+  }, { round: 4, date: "2016-01-05" });
+  assert.equal(struck.markers.find((entry) => entry.id === "m-alpha").status, "destroyed");
+  assert.equal("site-alpha" in struck.economy.tokens, false, "the air strike removed the bound token");
+
+  // The ledger also completes a new build this tick: a token that exists only
+  // in the forecast's absolute state, never in the pre-turn base.
+  const builtToken = { owner: "Aland", type: "factory", label: "New Works", region: "reg-ali-2", capacity: 1 };
+  const forecast = {
+    ...prepared.forecast,
+    state: {
+      ...prepared.forecast.state,
+      tokens: { ...prepared.forecast.state.tokens, "site-new": builtToken },
+    },
+  };
+  const committed = commitLedgerForTurn(struck, forecast);
+  const reconciled = reconcileCommittedEconomySites(committed.world, world, struck);
+  assert.equal("site-alpha" in reconciled.economy.tokens, false, "the struck site stays destroyed after the commit");
+  assert.equal(reconciled.economy.tokens["site-beta"].owner, "Borland", "other ledger tokens remain");
+  assert.equal(reconciled.economy.tokens["site-new"]?.owner, "Aland", "a token built by the ledger is kept");
+  const marker = (id) => reconciled.markers.find((entry) => entry.id === id);
+  assert.equal(marker("m-alpha").status, "destroyed");
+  assert.equal(marker("m-beta").ownerCode, "Borland");
+  assert.equal(marker("m-fort").status, "active");
+  // The reconciled ledger survives the canonical save normalizer: the struck
+  // token stays gone and the ledger-built token stays present.
+  const persisted = normalizeWorldState(reconciled);
+  assert.equal("site-alpha" in persisted.economy.tokens, false);
+  assert.equal(persisted.economy.tokens["site-beta"].owner, "Borland");
+  assert.equal(persisted.economy.tokens["site-new"]?.owner, "Aland");
+
+  // Nothing removed before the commit: the committed world is returned as-is.
+  const untouched = commitLedgerForTurn(world, prepared.forecast);
+  assert.equal(reconcileCommittedEconomySites(untouched.world, world, world), untouched.world);
+});
 test("an early stop or Intervene re-forecasts the span actually applied (and only that span) from the same base", async () => {
   const { world } = fixtureWorld();
   const built = await buildTurnMapFacts(world, syntheticRegionsFeatureCollection());
