@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Country panel: in ledger-mode games the legacy AI-assessed Economy tab is
+    // hidden (its separate estimate conflicted with the engine's books) and a
+    // Ledger shortcut in the same row opens the engine economy instead.
+    id: "2026-12-country-economy-ledger",
+    kind: "minor",
+    date: "2026-12-30",
+    channel: "beta",
+    banners: [
+      {
+        title: "The economy lives in the Ledger",
+        items: [
+          "In modern-economy games, the Country panel no longer shows the old Economy tab with its separately estimated national figures.",
+          "A Ledger button takes its place and opens the real economy: treasury, GDP, stocks, sites and production, worked out by the game itself.",
+          "The Politics, Diplomacy and Ranking tabs are unchanged.",
+        ],
+      },
+    ],
+  },
+  {
     // Map and region site shortcuts (analysis/map-site-actions.md): Expand /
     // Retool / Demolish on a site's map card, Construction on an owned region's
     // card, and a searchable existing-site list grouped by region.

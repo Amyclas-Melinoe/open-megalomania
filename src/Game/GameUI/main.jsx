@@ -37,6 +37,7 @@ import { dismissUnitPopup } from "../Selection/Units.jsx";
 import { dismissFeaturePopup } from "../Selection/Features.jsx";
 import { OPEN_COUNTRY_STATS_EVENT, openCountryPanel } from "../Selection/CountryPanel.jsx";
 import { onConstructionRequest } from "./constructionOpen.js";
+import { OPEN_LEDGER_EVENT } from "./ledgerOpen.js";
 import { logDebugEvent, logSettingChange } from "../../runtime/debugLog.js";
 import {
   DEFAULT_PROVIDER,
@@ -972,6 +973,23 @@ const Main = ({
     };
     window.addEventListener(OPEN_COUNTRY_STATS_EVENT, openCountryStats);
     return () => window.removeEventListener(OPEN_COUNTRY_STATS_EVENT, openCountryStats);
+  }, []);
+
+  // A ledger-mode Country panel's "Ledger" shortcut (stats.jsx → ledgerOpen.js)
+  // closes the panel and opens the engine Ledger on the same footing as its HUD
+  // button, so the country's economy is read from one place only.
+  useEffect(() => {
+    const openLedger = () => {
+      setShouldLoadLedger(true);
+      setIsWarRoomOpen(false);
+      setIsCountryOpen(false);
+      setIsAdvisorOpen(false);
+      setIsConstructionOpen(false);
+      setIsIndustryOpen(false);
+      setIsLedgerOpen(true);
+    };
+    window.addEventListener(OPEN_LEDGER_EVENT, openLedger);
+    return () => window.removeEventListener(OPEN_LEDGER_EVENT, openLedger);
   }, []);
 
   // "Expand / Retool / Demolish" on a site's map card and "Construction" on a

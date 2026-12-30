@@ -351,10 +351,14 @@ test("main.jsx and the Construction drawer consume the request once and scroll t
   assert.equal(breakpoint.includes("window.dispatchEvent"), false);
 });
 
-test("the map-site-actions notice is the newest minor notice and tells players what changed", () => {
+test("the map-site-actions notice sits just below the newest minor notice and tells players what changed", () => {
   const notice = NOTICE_UPDATES.find((update) => update.id === "2026-12-map-site-actions");
   assert.ok(notice, "the notice entry exists");
-  assert.equal(NOTICE_UPDATES[0].id, "2026-12-map-site-actions", "it is the newest notice");
+  assert.deepEqual(
+    NOTICE_UPDATES.slice(0, NOTICE_UPDATES.indexOf(notice)).map((update) => update.id),
+    ["2026-12-country-economy-ledger"],
+    "only the newer country-economy-ledger notice sits above it",
+  );
   assert.equal(notice.kind, "minor");
   assert.equal(notice.date, "2026-12-30");
   assert.equal(notice.channel, "beta");

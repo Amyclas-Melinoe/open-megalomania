@@ -157,10 +157,10 @@ test("the tab is in the Stats pane, opens a country from a row, and asks no mode
   const pane = read("stats.jsx");
   assert.ok(pane.includes(">🏆 Ranking</button>"));
   assert.ok(pane.includes("aria-pressed={statsView === \"ranking\"}"));
-  assert.ok(pane.includes("{statsView === \"ranking\" && (\n                <RankingSection"));
+  assert.ok(pane.includes("{paneView === \"ranking\" && (\n                <RankingSection"));
   assert.ok(pane.includes("onPick={setTargetCountry}"));
   // Going down the list assesses nobody: the tab loads what is there and generates nothing.
-  assert.ok(pane.includes("} else if (statsView === \"ranking\") {\n            // (Going down a ranking is not asking for each country it lists to be assessed: no request is made.)\n            void loadSheet({ generate: false });"));
+  assert.ok(pane.includes("} else if (paneView === \"ranking\") {\n            // (Going down a ranking is not asking for each country it lists to be assessed: no request is made.)\n            void loadSheet({ generate: false });"));
   const section = pane.slice(pane.indexOf("const RankingSection = "), pane.indexOf("const StatsPaneBody = "));
   for (const call of ["ensureCountryAssessed", "generateCountryStatSheet", "writeWorldState("]) assert.equal(section.includes(call), false, call);
   // Names and figures are not the translator's to touch; the wording is.

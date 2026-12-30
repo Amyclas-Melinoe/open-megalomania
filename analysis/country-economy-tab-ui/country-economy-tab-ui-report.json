@@ -1,0 +1,587 @@
+{
+  "ok": true,
+  "error": null,
+  "steps": [
+    {
+      "name": "country-panel-ledger-tab.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\country-economy-tab-ui\\country-panel-ledger-tab.png"
+    },
+    {
+      "name": "country-panel-ledger-opened.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\country-economy-tab-ui\\country-panel-ledger-opened.png"
+    },
+    {
+      "name": "country-panel-narrative-economy-tab.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\country-economy-tab-ui\\country-panel-narrative-economy-tab.png"
+    },
+    {
+      "name": "country-panel-ledger-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\country-economy-tab-ui\\country-panel-ledger-phone.png"
+    },
+    {
+      "name": "country-panel-ledger-phone-opened.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\country-economy-tab-ui\\country-panel-ledger-phone-opened.png"
+    },
+    {
+      "name": "update-notice-country-economy.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\country-economy-tab-ui\\update-notice-country-economy.png"
+    },
+    {
+      "name": "update-notice-country-economy-phone.png",
+      "file": "C:\\Python\\Open Megalomania\\open-megalomania\\analysis\\country-economy-tab-ui\\update-notice-country-economy-phone.png"
+    }
+  ],
+  "consoleErrors": [],
+  "consoleWarnings": [
+    "You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.",
+    "[ai] pregame bootstrap failed; the next open retries. Error: AI task \"pregameHistory\" failed: No model in your Fallback list can answer. default model (OpenAI Compatible): no endpoint set. Fix it in Settings → AI.\n    at pn (http://127.0.0.1:3023/assets/gameplay-TEOTNjLo.js:572:11652)\n    at async _R (http://127.0.0.1:3023/assets/gameplay-TEOTNjLo.js:841:155)\n    at async Module.Xae (http://127.0.0.1:3023/assets/gameplay-TEOTNjLo.js:843:867)",
+    "You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.",
+    "You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.",
+    "[ai] pregame bootstrap failed; the next open retries. Error: AI task \"pregameHistory\" failed: No model in your Fallback list can answer. default model (OpenAI Compatible): no endpoint set. Fix it in Settings → AI.\n    at pn (http://127.0.0.1:3023/assets/gameplay-TEOTNjLo.js:572:11652)\n    at async _R (http://127.0.0.1:3023/assets/gameplay-TEOTNjLo.js:841:155)\n    at async Module.Xae (http://127.0.0.1:3023/assets/gameplay-TEOTNjLo.js:843:867)"
+  ],
+  "aiRequests": [],
+  "postRequests": [],
+  "assertions": [
+    {
+      "name": "copy server is up on 3023 with the active Emutopia playtest copy",
+      "ok": true,
+      "detail": {
+        "active": "emutopia-playtest"
+      }
+    },
+    {
+      "name": "Emutopia copy has a live ledger economy with tokens",
+      "ok": true,
+      "detail": {
+        "tokens": 58,
+        "ticks": 0
+      }
+    },
+    {
+      "name": "Emutopia copy carries the legacy countryStats sheet that must stay hidden",
+      "ok": true,
+      "detail": {
+        "gdp": 1946071680104,
+        "gdpPerCapita": 70000,
+        "currency": "Emu Dollar",
+        "leader": "President Tjarra Windlow",
+        "government": "Federal parliamentary republic; centre-left governing coalition in a wartime rearmament posture",
+        "population": 27801023
+      }
+    },
+    {
+      "name": "browser entered the Emutopia playtest copy",
+      "ok": true,
+      "detail": {
+        "active": "emutopia-playtest"
+      }
+    },
+    {
+      "name": "Emutopia Country panel is open with four tabs",
+      "ok": true,
+      "detail": {
+        "tabs": [
+          "🏛 Politics",
+          "🤝 Diplomacy",
+          "📒 Ledger",
+          "🏆 Ranking"
+        ]
+      }
+    },
+    {
+      "name": "legacy Economy/National tab is NOT offered in ledger mode",
+      "ok": true,
+      "detail": {
+        "tabTexts": [
+          "🏛 Politics",
+          "🤝 Diplomacy",
+          "📒 Ledger",
+          "🏆 Ranking"
+        ],
+        "economyTabPresent": false
+      }
+    },
+    {
+      "name": "a Ledger shortcut takes its place in the same row",
+      "ok": true,
+      "detail": {
+        "text": "📒 Ledger",
+        "title": "Open the Ledger"
+      }
+    },
+    {
+      "name": "politics, diplomacy and ranking remain around it",
+      "ok": true,
+      "detail": {
+        "tabs": [
+          "🏛 Politics",
+          "🤝 Diplomacy",
+          "📒 Ledger",
+          "🏆 Ranking"
+        ]
+      }
+    },
+    {
+      "name": "the pane stays on Politics and never shows the legacy compiling/error state",
+      "ok": true,
+      "detail": {
+        "contentView": "politics",
+        "compiling": false,
+        "tryAgain": false
+      }
+    },
+    {
+      "name": "desktop tabs fit the drawer with no horizontal overflow",
+      "ok": true,
+      "detail": {
+        "tabsScrollWidth": 319,
+        "tabsClientWidth": 319,
+        "drawerScrollWidth": 319,
+        "drawerClientWidth": 319
+      }
+    },
+    {
+      "name": "real mouse click on the Ledger shortcut",
+      "ok": true
+    },
+    {
+      "name": "the engine Ledger opens from the Country panel",
+      "ok": true,
+      "detail": {
+        "ledgerVisible": true,
+        "hasEmutopia": true,
+        "hasTreasury": true,
+        "hasGdp": true,
+        "treasurySnippet": "TREASURY 60,000,000,000 Dollars Revenue 0 Dollars Spending 0 Dollars of 0 Dollars planned TOP BOTT",
+        "gdpSnippet": "GDP (monthly) 0 Dollars Tax revenue 0 Dollars Payroll 0 Dollars Interest 0 Dollars Office wor"
+      }
+    },
+    {
+      "name": "the Country panel closes when the Ledger opens",
+      "ok": true,
+      "detail": {
+        "countryVisible": false,
+        "countryTransform": "matrix(1, 0, 0, 1, 320, 0)"
+      }
+    },
+    {
+      "name": "the Ledger shows the real engine economy, not the legacy national statistics view",
+      "ok": true,
+      "detail": {
+        "compiling": false,
+        "legacyEconomyTab": false
+      }
+    },
+    {
+      "name": "opening the Country panel and the Ledger leaves the economy, legacy stats sheet and date untouched",
+      "ok": true,
+      "detail": {
+        "economySame": true,
+        "countryStatsSame": true,
+        "economyTicksBefore": 0,
+        "economyTicksAfter": 0,
+        "pendingOrdersBefore": 1,
+        "pendingOrdersAfter": 1,
+        "tokensBefore": 58,
+        "tokensAfter": 58,
+        "gameDateBefore": "2016-01-01",
+        "gameDateAfter": "2016-01-01"
+      }
+    },
+    {
+      "name": "narrative game keeps the legacy Economy tab (and no Ledger shortcut)",
+      "ok": true,
+      "detail": {
+        "tabTexts": [
+          "🏛 Politics",
+          "🤝 Diplomacy",
+          "📈 Economy",
+          "🏆 Ranking"
+        ],
+        "economyTabPresent": true,
+        "ledgerTabPresent": false
+      }
+    },
+    {
+      "name": "phone 390: no legacy Economy tab, Ledger shortcut present in the row",
+      "ok": true,
+      "detail": {
+        "tabs": [
+          "🏛 Politics",
+          "🤝 Diplomacy",
+          "📒 Ledger",
+          "🏆 Ranking"
+        ],
+        "viewport": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "phone 390: tabs and drawer do not overflow horizontally",
+      "ok": true,
+      "detail": {
+        "tabsScrollWidth": 390,
+        "tabsClientWidth": 390,
+        "drawerScrollWidth": 390,
+        "drawerClientWidth": 390,
+        "docOverflow": false,
+        "viewport": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "phone 390: real click on the Ledger shortcut",
+      "ok": true
+    },
+    {
+      "name": "phone 390: Ledger opens from the Country panel and fits the screen",
+      "ok": true,
+      "detail": {
+        "ledgerVisible": true,
+        "docOverflow": false,
+        "drawerScrollWidth": 390,
+        "drawerClientWidth": 390,
+        "viewport": {
+          "w": 390,
+          "h": 844
+        }
+      }
+    },
+    {
+      "name": "desktop notice shows the title and 3 lines with no overflow",
+      "ok": true,
+      "detail": {
+        "ariaLabel": "The economy lives in the Ledger",
+        "titleSeen": true,
+        "lineCount": 3,
+        "lines": [
+          "In modern-economy games, the Country panel no longer shows the old Economy tab with its separately estimated national figures.",
+          "A Ledger button takes its place and opens the real economy: treasury, GDP, stocks, sites and production, worked out by the game itself.",
+          "The Politics, Diplomacy and Ranking tabs are unchanged."
+        ],
+        "text": "UPDATE · DECEMBER 30, 2026 The economy lives in the Ledger In modern-economy games, the Country panel no longer shows the old Economy tab with its separately estimated national figures. A Ledger button takes its place and opens the real economy: treasury, GDP, stocks, sites and production, worked out by the game itself. The Politics, Diplomacy and Ranking tabs are unchanged. Continue",
+        "innerWidth": 1424,
+        "dialogScrollWidth": 1424,
+        "dialogClientWidth": 1424,
+        "horizontalOverflow": false,
+        "docOverflow": false,
+        "hasContinueButton": true
+      }
+    },
+    {
+      "name": "phone notice shows the title and 3 lines with no overflow",
+      "ok": true,
+      "detail": {
+        "ariaLabel": "The economy lives in the Ledger",
+        "titleSeen": true,
+        "lineCount": 3,
+        "lines": [
+          "In modern-economy games, the Country panel no longer shows the old Economy tab with its separately estimated national figures.",
+          "A Ledger button takes its place and opens the real economy: treasury, GDP, stocks, sites and production, worked out by the game itself.",
+          "The Politics, Diplomacy and Ranking tabs are unchanged."
+        ],
+        "text": "UPDATE · DECEMBER 30, 2026 The economy lives in the Ledger In modern-economy games, the Country panel no longer shows the old Economy tab with its separately estimated national figures. A Ledger button takes its place and opens the real economy: treasury, GDP, stocks, sites and production, worked out by the game itself. The Politics, Diplomacy and Ranking tabs are unchanged. Continue",
+        "innerWidth": 390,
+        "dialogScrollWidth": 390,
+        "dialogClientWidth": 390,
+        "horizontalOverflow": false,
+        "docOverflow": false,
+        "hasContinueButton": true
+      }
+    },
+    {
+      "name": "no AI provider requests were made during capture",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no browser console errors were recorded",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "setup": {
+    "app": "http://127.0.0.1:3023",
+    "activeGameIdBefore": "emutopia-playtest",
+    "gameName": "Emutopia / 2016-01-01",
+    "gameDate": "2016-01-01",
+    "country": "Emutopia",
+    "hasEconomy": true,
+    "ticks": 0,
+    "tokens": 58,
+    "pendingOrders": 1,
+    "legacySheetPresent": true,
+    "legacySummary": {
+      "gdp": 1946071680104,
+      "gdpPerCapita": 70000,
+      "currency": "Emu Dollar",
+      "leader": "President Tjarra Windlow",
+      "government": "Federal parliamentary republic; centre-left governing coalition in a wartime rearmament posture",
+      "population": 27801023
+    },
+    "ledgerMode": "constrained (scenario feature)",
+    "activeAfterEnter": "emutopia-playtest"
+  },
+  "emutopia": {
+    "drawerOpen": true,
+    "drawerRect": {
+      "left": 1104,
+      "top": 0,
+      "width": 320,
+      "height": 905
+    },
+    "viewport": {
+      "w": 1424,
+      "h": 905
+    },
+    "tabTexts": [
+      "🏛 Politics",
+      "🤝 Diplomacy",
+      "📒 Ledger",
+      "🏆 Ranking"
+    ],
+    "tabAria": [
+      "",
+      "",
+      "Open the Ledger",
+      ""
+    ],
+    "economyTabPresent": false,
+    "ledgerTabPresent": true,
+    "ledgerTabText": "📒 Ledger",
+    "ledgerTabTitle": "Open the Ledger",
+    "contentView": "politics",
+    "contentText": "GOVERNMENT Federal parliamentary republic; centre-left governing coalition in a wartime rearmament posture HEAD OF STATE President Tjarra Windlow Its parties' seats, roles and ideologies have not been filled in yet. Filling them in asks the AI once. Compile parties Click any country on the map to inspect it, or open its card and choose Stats.",
+    "compiling": false,
+    "tryAgain": false,
+    "legacyStatsCards": false,
+    "tabsScrollWidth": 319,
+    "tabsClientWidth": 319,
+    "tabsRect": {
+      "left": 1105,
+      "right": 1424,
+      "width": 319
+    },
+    "drawerScrollWidth": 319,
+    "drawerClientWidth": 319,
+    "docOverflow": false,
+    "docScrollWidth": 1424,
+    "aiToast": false
+  },
+  "ledger": {
+    "ledgerVisible": true,
+    "ledgerRect": {
+      "left": 1104,
+      "top": 0,
+      "width": 320,
+      "height": 905
+    },
+    "ledgerText": "Ledger ✕ Engine-computed · read only Constrained ledger Unit Dollars Ticks 0 Last tick None yet Carry (days) 0 YOUR COUNTRY Emutopia TREASURY 60,000,000,000 Dollars Revenue 0 Dollars Spending 0 Dollars of 0 Dollars planned TOP BOTTLENECKS 0 No bottlenecks are recorded. WORKFORCE & PAYROLL GDP (monthly) 0 Dollars Tax revenue 0 Dollars Payroll 0 Dollars Interest 0 Dollars Office workers 0 Cost-centre workers 0 Unemployed 0 Factory capacity 22 IC/day Factory allocated 0 IC/day Factory used 0 IC/day Factory workers 0 WELFARE Coverage 0% Covered people 0 / 27,801,023 Housing capacity 0 Growth rate 0% Population 0 → 0 PRODUCTION LINES 0 No production lines are set for this economy. EQUIPMENT STOCK 4 MBT (Western) Battalion 2 1 battalion Light Infantry Battalion (motorized) 3 1 battalion Cruise Missile Gen 2 18 1 missile 155 mm Artillery Shell 12,000 1 round STOCKS & DEMAND Metals t Stock 400,000 t Demand 0 Supplied 0 Rare materials t Stock 40,000 t Demand 0 Supplied 0 Parts t Stock 60,000 t Demand 0 Supplied 0 Oil / Gas t Stock 100,000 t Demand 0 Supplied 0 Electricity MWh Stock 0 MWh Demand 0 Supplied 0 SITES 24 Swan River Office District Office / City Active EMU-WA Owner Emutopia Capacity used 0 / 70 Output 0 units Inputs used 0 MWh Electricity Western Australia Welfare Welfare / Services Active EMU-WA Owner Emutopia Capacity used 0 / 14 Output 0 units Inputs used 0 MWh Electricity Pilbara Power Grid Power Plant Active EMU-WA Owner Emutopia Capacity used 0 / 2 Output 0 MWh Electricity Inputs used 0 t Oil / Gas Top End Office District Office / City Active EMU-NT Owner Emutopia Capacity used 0 / 55 Output 0 units Inputs used 0 MWh Electricity Top End Welfare Welfare / Services Active EMU-NT Owner Emutopia Capacity used 0 / 12 Output 0 units Inputs used 0 MWh Electricity Top E",
+    "ledgerTitle": true,
+    "hasEmutopia": true,
+    "hasTreasury": true,
+    "hasGdp": true,
+    "treasurySnippet": "TREASURY 60,000,000,000 Dollars Revenue 0 Dollars Spending 0 Dollars of 0 Dollars planned TOP BOTT",
+    "gdpSnippet": "GDP (monthly) 0 Dollars Tax revenue 0 Dollars Payroll 0 Dollars Interest 0 Dollars Office wor",
+    "countryVisible": false,
+    "countryTransform": "matrix(1, 0, 0, 1, 320, 0)",
+    "legacyEconomyTab": false,
+    "compiling": false,
+    "viewport": {
+      "w": 1424,
+      "h": 905
+    },
+    "drawerScrollWidth": 319,
+    "drawerClientWidth": 319,
+    "docOverflow": false
+  },
+  "worldDiff": {
+    "economySame": true,
+    "countryStatsSame": true,
+    "economyTicksBefore": 0,
+    "economyTicksAfter": 0,
+    "pendingOrdersBefore": 1,
+    "pendingOrdersAfter": 1,
+    "tokensBefore": 58,
+    "tokensAfter": 58,
+    "gameDateBefore": "2016-01-01",
+    "gameDateAfter": "2016-01-01"
+  },
+  "phone": {
+    "tabs": {
+      "drawerOpen": true,
+      "drawerRect": {
+        "left": 0,
+        "top": 0,
+        "width": 390,
+        "height": 844
+      },
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "tabTexts": [
+        "🏛 Politics",
+        "🤝 Diplomacy",
+        "📒 Ledger",
+        "🏆 Ranking"
+      ],
+      "tabAria": [
+        "",
+        "",
+        "Open the Ledger",
+        ""
+      ],
+      "economyTabPresent": false,
+      "ledgerTabPresent": true,
+      "ledgerTabText": "📒 Ledger",
+      "ledgerTabTitle": "Open the Ledger",
+      "contentView": "politics",
+      "contentText": "GOVERNMENT Federal parliamentary republic; centre-left governing coalition in a wartime rearmament posture HEAD OF STATE President Tjarra Windlow Its parties' seats, roles and ideologies have not been filled in yet. Filling them in asks the AI once. Compile parties Click any country on the map to inspect it, or open its card and choose Stats.",
+      "compiling": false,
+      "tryAgain": false,
+      "legacyStatsCards": false,
+      "tabsScrollWidth": 390,
+      "tabsClientWidth": 390,
+      "tabsRect": {
+        "left": 0,
+        "right": 390,
+        "width": 390
+      },
+      "drawerScrollWidth": 390,
+      "drawerClientWidth": 390,
+      "docOverflow": false,
+      "docScrollWidth": 390,
+      "aiToast": false
+    },
+    "ledger": {
+      "ledgerVisible": true,
+      "ledgerRect": {
+        "left": 0,
+        "top": 0,
+        "width": 390,
+        "height": 844
+      },
+      "ledgerText": "Ledger ✕ Engine-computed · read only Constrained ledger Unit Dollars Ticks 0 Last tick None yet Carry (days) 0 YOUR COUNTRY Emutopia TREASURY 60,000,000,000 Dollars Revenue 0 Dollars Spending 0 Dollars of 0 Dollars planned TOP BOTTLENECKS 0 No bottlenecks are recorded. WORKFORCE & PAYROLL GDP (monthly) 0 Dollars Tax revenue 0 Dollars Payroll 0 Dollars Interest 0 Dollars Office workers 0 Cost-centre workers 0 Unemployed 0 Factory capacity 22 IC/day Factory allocated 0 IC/day Factory used 0 IC/day Factory workers 0 WELFARE Coverage 0% Covered people 0 / 27,801,023 Housing capacity 0 Growth rate 0% Population 0 → 0 PRODUCTION LINES 0 No production lines are set for this economy. EQUIPMENT STOCK 4 MBT (Western) Battalion 2 1 battalion Light Infantry Battalion (motorized) 3 1 battalion Cruise Missile Gen 2 18 1 missile 155 mm Artillery Shell 12,000 1 round STOCKS & DEMAND Metals t Stock 400,000 t Demand 0 Supplied 0 Rare materials t Stock 40,000 t Demand 0 Supplied 0 Parts t Stock 60,000 t Demand 0 Supplied 0 Oil / Gas t Stock 100,000 t Demand 0 Supplied 0 Electricity MWh Stock 0 MWh Demand 0 Supplied 0 SITES 24 Swan River Office District Office / City Active EMU-WA Owner Emutopia Capacity used 0 / 70 Output 0 units Inputs used 0 MWh Electricity Western Australia Welfare Welfare / Services Active EMU-WA Owner Emutopia Capacity used 0 / 14 Output 0 units Inputs used 0 MWh Electricity Pilbara Power Grid Power Plant Active EMU-WA Owner Emutopia Capacity used 0 / 2 Output 0 MWh Electricity Inputs used 0 t Oil / Gas Top End Office District Office / City Active EMU-NT Owner Emutopia Capacity used 0 / 55 Output 0 units Inputs used 0 MWh Electricity Top End Welfare Welfare / Services Active EMU-NT Owner Emutopia Capacity used 0 / 12 Output 0 units Inputs used 0 MWh Electricity Top E",
+      "ledgerTitle": true,
+      "hasEmutopia": true,
+      "hasTreasury": true,
+      "hasGdp": true,
+      "treasurySnippet": "TREASURY 60,000,000,000 Dollars Revenue 0 Dollars Spending 0 Dollars of 0 Dollars planned TOP BOTT",
+      "gdpSnippet": "GDP (monthly) 0 Dollars Tax revenue 0 Dollars Payroll 0 Dollars Interest 0 Dollars Office wor",
+      "countryVisible": false,
+      "countryTransform": "matrix(1, 0, 0, 1, 390, 0)",
+      "legacyEconomyTab": false,
+      "compiling": false,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "drawerScrollWidth": 390,
+      "drawerClientWidth": 390,
+      "docOverflow": false
+    }
+  },
+  "narrative": {
+    "created": true,
+    "tabs": {
+      "drawerOpen": true,
+      "drawerRect": {
+        "left": 1104,
+        "top": 0,
+        "width": 320,
+        "height": 905
+      },
+      "viewport": {
+        "w": 1424,
+        "h": 905
+      },
+      "tabTexts": [
+        "🏛 Politics",
+        "🤝 Diplomacy",
+        "📈 Economy",
+        "🏆 Ranking"
+      ],
+      "tabAria": [
+        "",
+        "",
+        "",
+        ""
+      ],
+      "economyTabPresent": true,
+      "ledgerTabPresent": false,
+      "ledgerTabText": "",
+      "ledgerTabTitle": "",
+      "contentView": "politics",
+      "contentText": "Its parties' seats, roles and ideologies have not been filled in yet. Filling them in asks the AI once. Compile parties Click any country on the map to inspect it, or open its card and choose Stats.",
+      "compiling": false,
+      "tryAgain": false,
+      "legacyStatsCards": false,
+      "tabsScrollWidth": 319,
+      "tabsClientWidth": 319,
+      "tabsRect": {
+        "left": 1105,
+        "right": 1424,
+        "width": 319
+      },
+      "drawerScrollWidth": 319,
+      "drawerClientWidth": 319,
+      "docOverflow": false,
+      "docScrollWidth": 1424,
+      "aiToast": false
+    },
+    "ok": true,
+    "probeDeleted": true,
+    "activeRestored": true
+  },
+  "notice": {
+    "desktop": {
+      "ariaLabel": "The economy lives in the Ledger",
+      "titleSeen": true,
+      "lineCount": 3,
+      "lines": [
+        "In modern-economy games, the Country panel no longer shows the old Economy tab with its separately estimated national figures.",
+        "A Ledger button takes its place and opens the real economy: treasury, GDP, stocks, sites and production, worked out by the game itself.",
+        "The Politics, Diplomacy and Ranking tabs are unchanged."
+      ],
+      "text": "UPDATE · DECEMBER 30, 2026 The economy lives in the Ledger In modern-economy games, the Country panel no longer shows the old Economy tab with its separately estimated national figures. A Ledger button takes its place and opens the real economy: treasury, GDP, stocks, sites and production, worked out by the game itself. The Politics, Diplomacy and Ranking tabs are unchanged. Continue",
+      "innerWidth": 1424,
+      "dialogScrollWidth": 1424,
+      "dialogClientWidth": 1424,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "hasContinueButton": true
+    },
+    "phone": {
+      "ariaLabel": "The economy lives in the Ledger",
+      "titleSeen": true,
+      "lineCount": 3,
+      "lines": [
+        "In modern-economy games, the Country panel no longer shows the old Economy tab with its separately estimated national figures.",
+        "A Ledger button takes its place and opens the real economy: treasury, GDP, stocks, sites and production, worked out by the game itself.",
+        "The Politics, Diplomacy and Ranking tabs are unchanged."
+      ],
+      "text": "UPDATE · DECEMBER 30, 2026 The economy lives in the Ledger In modern-economy games, the Country panel no longer shows the old Economy tab with its separately estimated national figures. A Ledger button takes its place and opens the real economy: treasury, GDP, stocks, sites and production, worked out by the game itself. The Politics, Diplomacy and Ranking tabs are unchanged. Continue",
+      "innerWidth": 390,
+      "dialogScrollWidth": 390,
+      "dialogClientWidth": 390,
+      "horizontalOverflow": false,
+      "docOverflow": false,
+      "hasContinueButton": true
+    },
+    "ok": true
+  },
+  "cleanup": {
+    "activeGameId": "emutopia-playtest",
+    "games": [
+      "emutopia-playtest"
+    ],
+    "gameDate": "2016-01-01",
+    "economyTicks": 0,
+    "serverStillRunning": true
+  }
+}

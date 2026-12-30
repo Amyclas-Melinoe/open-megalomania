@@ -219,6 +219,7 @@ Open **Construction** (hammer icon, right edge) to grow capacity through the fac
 | [`../../analysis/emutopia-scenario-build.mjs`](../../analysis/emutopia-scenario-build.mjs) | The self-contained build + verify script. |
 | [`../../analysis/war-economy-ui/`](../../analysis/war-economy-ui/) | Root's real-UI evidence of the war-economy update: rigs, Oil/Gas stockpile, demolition, occupied/captured sites, events and phone layouts. |
 | [`../../analysis/map-site-actions-ui/`](../../analysis/map-site-actions-ui/) | Root's real-UI evidence of the map/region site shortcuts on this scenario: map-card Expand/Retool/Demolish, region-card Construction, searchable site picker, occupied/busy/foreign/destroyed cards, map-queued demolition and the notice. |
+| [`../../analysis/country-economy-tab-ui/`](../../analysis/country-economy-tab-ui/) | Root's real-UI evidence that the ledger-mode Country panel hides the legacy AI-assessed Economy tab and opens the engine Ledger instead (desktop + phone), while a narrative game keeps the old tab. |
 
 ## Rebuild and verify
 

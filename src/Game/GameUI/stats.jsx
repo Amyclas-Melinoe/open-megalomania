@@ -5,7 +5,7 @@ import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import { createPortal } from "react-dom";
 import { JSON_URLS, getNationFlags, getNationTags, getPrimedScenarioRegionCatalog, readJson, reportPerfOperation } from "../../runtime/assets.js";
-import { useActiveFeatures } from "../../runtime/gameFeatures.js";
+import { economyOf, useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { groupsOnTerritory } from "../../runtime/groups.js";
 import { extendBounds } from "./eventFocus.js";
 import { showEventOnTimeline, warTimelineEventId, warTimelineEventOpensWar } from "./turnReveal.js";
@@ -61,6 +61,8 @@ import {
     hasRecordedCustomStatValues,
 } from "../../runtime/statsSheet.js";
 import { formatCustomStatValue } from "./customStatFormatting.js";
+import { countryEconomyTabMode } from "./countryEconomyMode.js";
+import { requestLedgerOpen } from "./ledgerOpen.js";
 import { onMemoryPressure } from "../../runtime/memoryPressure.js";
 
 // Sheets are regenerated when the game date moves; within a date they persist
@@ -1680,6 +1682,19 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
     const [statSheetDefinitionReady, setStatSheetDefinitionReady] = useState(false);
     const [statSheetDefinitionError, setStatSheetDefinitionError] = useState("");
     const [indexRows, setIndexRows] = useState(() => DEFAULT_STAT_INDEX_ROWS.map((row) => ({ ...row })));
+    // Ledger-mode games keep the legacy AI-assessed Economy tab out of the
+    // Country panel and offer the engine Ledger in its place; a scenario's own
+    // (custom) National stat sheet stays because it is authored scenario data.
+    // See countryEconomyMode.js.
+    const activeFeatures = useActiveFeatures();
+    const ledgerOwnsEconomy = countryEconomyTabMode({
+        economyEnabled: economyOf(activeFeatures).enabled,
+        customSheet: statSheetDefinition.custom === true,
+    }) === "ledger";
+    // If the hidden legacy view was selected (for example across a scenario
+    // change), the pane falls back to Politics and can never render or trigger
+    // the legacy Economy sheet in ledger mode.
+    const paneView = ledgerOwnsEconomy && statsView === "economy" ? "politics" : statsView;
 
     useEffect(() => {
         if (!active) return undefined;
@@ -1703,6 +1718,10 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
         });
         return () => { cancelled = true; };
     }, [active, player.gameKey, runtimeScenario?.id, libraryToken]);
+
+    useEffect(() => {
+        if (ledgerOwnsEconomy && statsView === "economy") setStatsView("politics");
+    }, [ledgerOwnsEconomy, statsView]);
 
     useEffect(() => {
         worldSnapshotRef.current = worldSnapshot;
@@ -2125,11 +2144,11 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
     useEffect(() => {
         if (!active || !targetCountry || !statSheetDefinitionReady) return undefined;
         let cancelled = false;
-        if (statsView === "economy") {
+        if (paneView === "economy") {
             loadSheet().finally(() => {
                 if (!cancelled) void ensureIntelligenceRated(targetCountry, { reason: "stats pane" });
             });
-        } else if (statsView === "ranking") {
+        } else if (paneView === "ranking") {
             // (Going down a ranking is not asking for each country it lists to be assessed: no request is made.)
             void loadSheet({ generate: false });
         } else {
@@ -2139,7 +2158,7 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
             });
         }
         return () => { cancelled = true; };
-    }, [active, targetCountry, loadSheet, statSheetDefinitionReady, statsView]);
+    }, [active, targetCountry, loadSheet, statSheetDefinitionReady, paneView]);
 
     useEffect(() => {
         if (!active || typeof window === "undefined") return undefined;
@@ -2249,7 +2268,7 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
     }, [active, advancedOpen, targetCountry, player.date, player.round, state.sheet]);
 
     const sheet = state.sheet;
-    const refreshMenuStep = refreshMenu.target === targetCountry && statsView === "economy" && state.status !== "loading"
+    const refreshMenuStep = refreshMenu.target === targetCountry && paneView === "economy" && state.status !== "loading"
         ? refreshMenu.step
         : "";
     // Header identity can safely use the already-loaded canonical world's shallow
@@ -2392,7 +2411,7 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
                 </div>
             )}
             </div>
-            {statsView === "economy" && state.status !== "loading" && (
+            {paneView === "economy" && state.status !== "loading" && (
                 <button
                 type="button"
                 className="oh-tap"
@@ -2478,12 +2497,27 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
             onClick={() => setStatsView("diplomacy")}
             style={statsSubtabStyle(statsView === "diplomacy", touch)}
             >🤝 Diplomacy</button>
+            {!ledgerOwnsEconomy && (
             <button
             type="button"
+            className="oh-country-economy-tab"
+            data-country-economy-tab=""
             aria-pressed={statsView === "economy"}
             onClick={() => setStatsView("economy")}
             style={statsSubtabStyle(statsView === "economy", touch)}
             >{statSheetDefinition.custom ? "📊 National" : "📈 Economy"}</button>
+            )}
+            {ledgerOwnsEconomy && (
+            <button
+            type="button"
+            className="oh-country-ledger-tab"
+            data-country-ledger-tab=""
+            title="Open the Ledger"
+            aria-label="Open the Ledger"
+            onClick={() => requestLedgerOpen()}
+            style={statsSubtabStyle(false, touch)}
+            >📒 Ledger</button>
+            )}
             <button
             type="button"
             aria-pressed={statsView === "ranking"}
@@ -2492,8 +2526,8 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
             >🏆 Ranking</button>
             </div>
 
-            <div className="oh-country-content" data-view={statsView}>
-            {statsView === "politics" && (
+            <div className="oh-country-content" data-view={paneView}>
+            {paneView === "politics" && (
                 <PoliticalOverview
                     profile={publicPoliticalProfile}
                     fallbackGovernment={headerSheet?.government || ""}
@@ -2505,23 +2539,23 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
                     compileError={partiesCompile.error}
                 />
             )}
-            {statsView === "politics" && (
+            {paneView === "politics" && (
                 <GroupsOnTerritory world={worldSnapshot} targetCountry={targetCountry} isPlayer={Boolean(player.code) && targetCountry === player.code} mapRef={mapRef} />
             )}
 
-            {statsView === "economy" && statSheetDefinitionError && (
+            {paneView === "economy" && statSheetDefinitionError && (
                 <div style={{ backgroundColor: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "10px", fontSize: "0.8rem", marginTop: "1rem", padding: "0.7rem 0.8rem" }}>
                 {statSheetDefinitionError}
                 </div>
             )}
 
-            {statsView === "economy" && !statSheetDefinitionError && state.status === "loading" && (
+            {paneView === "economy" && !statSheetDefinitionError && state.status === "loading" && (
                 <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.82rem", marginTop: "1rem" }}>
                 {state.waiting ? "Waiting for the world to finish updating, then compiling national statistics…" : "Compiling national statistics…"}
                 </p>
             )}
 
-            {statsView === "economy" && state.status === "error" && (
+            {paneView === "economy" && state.status === "error" && (
                 <div style={{ backgroundColor: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "10px", fontSize: "0.8rem", marginTop: "1rem", padding: "0.7rem 0.8rem" }}>
                 {state.error}
                 <button
@@ -2532,11 +2566,11 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
                 </div>
             )}
 
-            {statsView === "diplomacy" && worldSnapshot && (
+            {paneView === "diplomacy" && worldSnapshot && (
                 <DiplomacySection key={targetCountry} world={worldSnapshot} identity={polityIndex} targetCountry={targetCountry} viewerPolity={player.code} onPick={setTargetCountry} />
             )}
 
-            {statsView === "ranking" && (
+            {paneView === "ranking" && (
                 <RankingSection
                     world={worldSnapshot}
                     definition={statSheetDefinition}
@@ -2549,13 +2583,13 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
                 />
             )}
 
-            {statsView !== "economy" && !worldSnapshot && (
+            {paneView !== "economy" && !worldSnapshot && (
                 <p style={{ color: "rgba(255,255,255,0.42)", fontSize: "0.76rem", marginTop: "1rem" }}>
                 Loading diplomatic state…
                 </p>
             )}
 
-            {statsView === "economy" && !statSheetDefinitionError && sheet && state.status === "ready" && (
+            {paneView === "economy" && !statSheetDefinitionError && sheet && state.status === "ready" && (
                 <>
                 {statSheetDefinition.custom ? (
                     <>
