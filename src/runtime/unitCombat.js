@@ -363,7 +363,13 @@ export const resolveOperationalLand = (world, {
     addEvent(`war-open-${clean(war.warId)}`, {
       code: "OP_WAR_OPEN",
       title: `War begins: ${clean(war.aggressor)} attacks ${clean(war.target)}`,
-      description: `${clean(war.aggressor)} opens hostilities against ${clean(war.target)}. ${clean(war.cause) === "capture" ? "The capture order is issued" : "The attack order is issued"} and war is now in force.`,
+      description: `${clean(war.aggressor)} opens hostilities against ${clean(war.target)}. ${
+        clean(war.cause) === "capture"
+          ? "The capture order is issued"
+          : ["declare", "declaration", "diplomacy"].includes(clean(war.cause))
+            ? "War is declared"
+            : "The attack order is issued"
+      } and war is now in force.`,
       importance: "major",
       warId: clean(war.warId),
       combatants: [clean(war.aggressor), clean(war.target)],

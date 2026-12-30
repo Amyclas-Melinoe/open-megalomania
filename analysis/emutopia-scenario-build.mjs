@@ -1892,6 +1892,26 @@ const verifyIsolated = async (built, { runUi = false } = {}) => {
     }
     verification.passed = verification.checks.every((check) => check.pass);
 
+    // ---- Stage 4: AI command, self-acting nations, engine-first skips --------
+    // Offline, on clones of the served world: forecast/staff parity, staff
+    // captures/raises, a staff war declaration with calls-to-arms, an
+    // engine-opened war by a player Capture at peace, Actions plan execution
+    // against a real modern economy state, manual precedence, the story spawn
+    // restriction and the save round-trip.
+    try {
+      const stage4 = await stage4Checks({ servedWorld: gameWorld });
+      verification.stage4 = stage4.report;
+      verification.checks.push(...stage4.checks);
+    } catch (error) {
+      verification.stage4 = { error: String(error?.message || error) };
+      verification.checks.push({
+        name: "Stage 4: forecast/staff, AI wars and calls-to-arms, Actions plan execution, spawn restriction and save round-trip checks ran on the served world",
+        pass: false,
+        detail: String(error?.stack || error).slice(0, 1200),
+      });
+    }
+    verification.passed = verification.checks.every((check) => check.pass);
+
     // ---- optional headless UI probe -------------------------------------------
     if (runUi) {
       try {
@@ -2709,6 +2729,314 @@ const stage3Checks = async ({ servedWorld, tickedWorld, mapFacts }) => {
     nswC1Ok && nswC2Ok, JSON.stringify(report.controlRightsNsw));
 
   report.sources = { baseline: baseSources };
+  return { checks, report };
+};
+
+// ---------------------------------------------------------------------------
+// Stage 4 checks: AI command, self-acting nations and engine-first skips.
+// Offline, on clones of the served Emutopia world (the verification server's
+// files are never written): forecast/staff parity on a seeded Kiwiland-Emutopia
+// war, the staff's capture and raise, a staff war declaration with calls-to-arms
+// (AI ally joins / breaks), an engine-opened war from a player Capture at peace,
+// Actions plan execution against a real modern economy state, manual precedence,
+// the story spawn restriction and the save round-trip. The real-browser AI
+// Command flow is exercised separately by analysis/stage4-command-ui-shot.mjs.
+// ---------------------------------------------------------------------------
+const stage4Checks = async ({ servedWorld }) => {
+  const { planOperationalForecast } = await load("src/Game/AI/operationalForecast.js");
+  const { planOperationalStaff } = await load("src/runtime/operationalStaff.js");
+  const { evaluateWarDeclaration } = await load("src/runtime/coalitionPolicy.js");
+  const { applyOperationalOrderRequests, applyStrategicPlan, describeStrategicPlan, validateStrategicPlan } = await load("src/runtime/strategicCommand.js");
+  const { normalizeWorldState, normalizePendingUnitOrders } = await load("src/runtime/gameState.js");
+  const { normalizeKeySettlements, normalizeSupplyRules, ensureSupplyState } = await load("src/runtime/supply.js");
+  const { normalizeEconomyDefinition } = await load("src/engine/economy/definitions.js");
+  const { createEconomyState } = await load("src/engine/economy/state.js");
+  const { applyUnitCaptureOrder, applyUnitMoveOrder } = await load("src/runtime/unitMapOrders.js");
+  const { decodeOperationalOrders } = await load("src/Game/AI/operationalOrderLines.js");
+  const { splitStoryUnitOps, sanitizeOperationalStoryOps, gmOperationalStoryOps } = await load("src/Game/AI/operationalUnitOps.js");
+  const { turnWarAndPeace } = await load("src/Game/AI/warAndPeace.js");
+  const { resolveOperationalTurn } = await load("src/runtime/operationalTurn.js");
+  const { withPlayerCommand, normalizePlayerCommand } = await load("src/runtime/playerCommand.js");
+  const clone = (value) => JSON.parse(JSON.stringify(value));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const checks = [];
+  const add = (name, pass, detail = "") => checks.push({ name, pass: Boolean(pass), ...(detail ? { detail: String(detail) } : {}) });
+  const report = {};
+  const STAMP = "2016-01-01T00:00:00.000Z";
+  const POLITIES = ["Emutopia", "Kiwiland", "Kaguland", "Cassowary Rebels"];
+  const warOf = (a, b) => ({ id: `qa-war-${a}-${b}`.toLowerCase().replace(/[^a-z0-9-]/g, "-"), title: `${a}-${b} War`, status: "active", sideA: [a], sideB: [b], startedDate: "2016-01-01", lastUpdatedDate: "2016-01-01" });
+  const pact = (id, parties) => ({ id, title: "QA Pact", type: "mutual_defense", status: "active", parties, startedDate: "2010-01-01", lastUpdatedDate: "2010-01-01", terms: "Each defends the other." });
+  const rel = (a, b, score) => ({ id: `qa-rel-${a}-${b}`.toLowerCase(), a, b, score, status: "neutral", summary: "", lastUpdatedDate: "2016-01-01" });
+  const span = (over = {}) => ({ game: { country: "Emutopia", gameId: "stage4-emu-verify" }, campaignId: "stage4-emu-verify", fromDate: "2016-01-01", toDate: "2016-01-31", date: "2016-01-31", elapsedDays: 30, round: 3, ...over });
+  const outcome = (world) => ({
+    units: (world.units ?? []).map((unit) => [unit.id, unit.ownerCode, round4(unit.lng), round4(unit.lat), round4(unit.strength), round4(unit.readiness ?? 100)]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    keys: Object.values(world.keySettlements ?? {}).flat().map((key) => [key.id, key.controller || "", key.ownerCode, key.capturedBy || ""]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    wars: (world.wars ?? []).map((entry) => [entry.id, entry.status, entry.sideA, entry.sideB]).sort(),
+    supply: POLITIES.map((name) => [name, world.supply?.[name]?.manpowerPool ?? null]),
+  });
+  // Production-shaped clones: strip any legacy polity code defensively, stamp
+  // units so the forecast is a pure function of the world, reset the queues.
+  const prepared = (mutate) => {
+    const raw = clone(servedWorld);
+    for (const override of Object.values(raw.polityOverrides ?? {})) if (override && typeof override === "object") delete override.code;
+    raw.ownerCodes = POLITIES.slice();
+    raw.units = (raw.units ?? []).map((unit) => ({ ...unit, createdAt: unit.createdAt || STAMP, updatedAt: unit.updatedAt || STAMP }));
+    raw.keySettlements = normalizeKeySettlements(raw.keySettlements ?? {});
+    raw.supplyRules = normalizeSupplyRules(raw.supplyRules ?? {});
+    Object.assign(raw, { pendingUnitOrders: [], wars: [], warOpenings: [], engagements: [], agreements: [], relations: [], supply: {}, institutions: { byId: {} } });
+    delete raw.economy;
+    if (mutate) mutate(raw);
+    return ensureSupplyState(normalizeWorldState(raw));
+  };
+  const withEconomy = (world) => {
+    const definition = normalizeEconomyDefinition(clone(servedWorld.economyDefinition));
+    return { ...world, economyDefinition: definition, economy: createEconomyState(definition, { startDate: "2016-01-01" }) };
+  };
+  const unitIds = new Map(POLITIES.map((name) => [name, new Set((servedWorld.units ?? []).filter((unit) => unit.ownerCode === name).map((unit) => unit.id))]));
+  const makePlan = (over = {}) => ({ summary: "Test plan", command: "Test command", troopOrders: [], raises: [], construction: [], wars: [], notes: [], ...over });
+
+  // ---- 1. Forecast determinism/parity + AI staff on a seeded war ------------
+  const warBase = prepared((raw) => { raw.wars = [warOf("Kiwiland", "Emutopia")]; });
+  const engine = planOperationalForecast({ world: warBase, ...span() });
+  const engineAgain = planOperationalForecast({ world: warBase, ...span() });
+  const decoded = decodeOperationalOrders('ORDER owner="Kiwiland" unit="kiw-auckland-rifles" kind="move" toLng="160" toLat="-30" targetLabel="Coral Sea" reason="next period"');
+  const next = applyOperationalOrderRequests(engine.world, decoded.requests, { player: "Emutopia", allowedOwners: ["Kiwiland"], warOwners: [], raiseOwners: [], replaceManualOwners: [], gameDate: "2016-01-31", round: 4, origin: "model" });
+  const staffPlan = planOperationalStaff(warBase, { player: "Emutopia", gameDate: "2016-01-01", round: 3, elapsedDays: 30 });
+  const kiwManpowerBefore = warBase.supply?.Kiwiland?.manpowerPool ?? null;
+  const kiwRaise = (staffPlan.raises ?? []).find((entry) => entry.owner === "Kiwiland" && entry.ok);
+  const kiwStaffOrders = staffPlan.world.pendingUnitOrders ?? [];
+  const kiwCapture = (engine.staff.orders ?? []).find((entry) => entry.ok && entry.kind === "capture" && entry.unitId === "kiw-auckland-rifles");
+  const sydney = (engine.world.keySettlements?.["EMU-NSW"] ?? []).find((key) => key.id === "key-sydney");
+  const nextPending = next.world?.pendingUnitOrders ?? [];
+  const firstPeriodOk = same(engine, engineAgain)
+    && same(outcome(next.world), outcome(engine.world))
+    && next.ok === true && next.applied.length === 1 && nextPending.length === 1
+    && nextPending[0].unitId === "kiw-auckland-rifles" && nextPending[0].kind === "move" && nextPending[0].origin === "model"
+    && (engine.world.pendingUnitOrders ?? []).length === 0;
+  const staffOk = (engine.staff.orders ?? []).length > 0
+    && engine.staff.orders.every((entry) => entry.owner !== "Emutopia" && !unitIds.get("Emutopia").has(entry.unitId))
+    && kiwStaffOrders.length > 0 && kiwStaffOrders.every((order) => order.origin === "staff" && unitIds.get("Kiwiland").has(order.unitId))
+    && Boolean(kiwCapture) && Boolean(sydney) && sydney.controller === "Kiwiland" && Boolean(sydney.capturedBy)
+    && (engine.events ?? []).some((event) => event.code === "OP_CAPTURE_COMPLETE" && /Kiwiland captures Sydney/.test(`${event.title} ${event.description ?? ""}`))
+    && Boolean(kiwRaise) && kiwRaise.cost === 1000
+    && typeof kiwManpowerBefore === "number" && staffPlan.world.supply?.Kiwiland?.manpowerPool === kiwManpowerBefore - 1000
+    && staffPlan.world.units.some((unit) => unit.id === kiwRaise.unitId && unit.ownerCode === "Kiwiland")
+    && !(staffPlan.world.pendingUnitOrders ?? []).some((order) => unitIds.get("Emutopia").has(order.unitId))
+    && (staffPlan.wars ?? []).length === 0;
+  report.forecastStaff = { forecastKey: engine.key, staffOrders: (engine.staff.orders ?? []).map((entry) => `${entry.owner}:${entry.unitId}:${entry.kind}:${entry.targetId || ""}`), events: (engine.events ?? []).map((event) => event.code), sydney: sydney ? { controller: sydney.controller, capturedBy: sydney.capturedBy } : null, raises: (engine.staff.raises ?? []).map((entry) => `${entry.owner}:${entry.kind}:${entry.ok}:${entry.cost}`), kiwilandManpower: { before: kiwManpowerBefore, afterStaffPlan: staffPlan.world.supply?.Kiwiland?.manpowerPool, afterForecast: engine.world.supply?.Kiwiland?.manpowerPool }, nextPending: nextPending.map((order) => [order.unitId, order.kind, order.origin]) };
+  add("Stage 4 forecast/staff (Emutopia): seeded Kiwiland-Emutopia war - planOperationalForecast is deterministic and engine-only vs AI-style next-period orders resolve the same first period (events, units, keys, wars, supply); the decoded model order queues origin model; Kiwiland's staff captures Sydney and raises a battalion (1,000 manpower); no Emutopia formation is ever ordered",
+    firstPeriodOk && staffOk, JSON.stringify(report.forecastStaff));
+
+  // ---- 2. Staff war declaration + calls-to-arms (AI ally joins / breaks) ----
+  const diplo = prepared((raw) => {
+    raw.relations = [rel("Kiwiland", "Cassowary Rebels", -80), rel("Kaguland", "Cassowary Rebels", 60), rel("Kiwiland", "Kaguland", 20), rel("Emutopia", "Cassowary Rebels", 60)];
+    raw.agreements = [pact("qa-pact", ["Cassowary Rebels", "Kaguland"])];
+  });
+  const verdict = evaluateWarDeclaration(diplo, { aggressor: "Kiwiland", target: "Cassowary Rebels", player: "Emutopia" });
+  const staffB = planOperationalStaff(diplo, { player: "Emutopia", gameDate: "2016-01-10", round: 3, elapsedDays: 30 });
+  const warB = (staffB.world.wars ?? []).find((w) => w.sideA?.includes("Kiwiland") && w.sideB?.includes("Cassowary Rebels"));
+  const openingB = (staffB.world.warOpenings ?? []).find((o) => o.warId === warB?.id);
+  const resolvedB = resolveOperationalTurn(staffB.world, { elapsedDays: 30, fromDate: "2016-01-10", toDate: "2016-02-09", date: "2016-02-09", round: 3, seed: "stage4-emu" });
+  const warEventB = resolvedB.events.find((e) => e.code === "OP_WAR_OPEN" && /Kiwiland attacks Cassowary Rebels/.test(`${e.title} ${e.description ?? ""}`));
+  const calledB = turnWarAndPeace({ world: resolvedB.world, baseWorld: diplo, days: 30, date: "2016-02-09", round: 3, players: ["Emutopia"] });
+  const callB = (calledB.callsToArms ?? []).find((c) => c.ally === "Kaguland" && c.defender === "Cassowary Rebels");
+  const joinedB = (calledB.wars ?? []).find((w) => w.id === warB?.id);
+  const retryB = turnWarAndPeace({ world: resolvedB.world, baseWorld: diplo, days: 30, date: "2016-02-09", round: 3, players: ["Emutopia"] });
+  const laterB = turnWarAndPeace({ world: calledB, baseWorld: calledB, days: 30, date: "2016-03-11", round: 4, players: ["Emutopia"] });
+  const callCountB = (list, id) => (list.callsToArms ?? []).filter((c) => c.warId === id).length;
+  const joinOk = verdict.eligible === true && verdict.declare === true && verdict.score >= 8 && (staffB.wars ?? []).length === 1 && staffB.wars[0].ok === true
+    && Boolean(warB) && Boolean(openingB) && openingB.aggressor === "Kiwiland" && openingB.target === "Cassowary Rebels"
+    && (resolvedB.world.warOpenings ?? []).length === 0 && Boolean(warEventB)
+    && callB?.status === "honoured" && (joinedB?.sideB ?? []).includes("Kaguland")
+    && callCountB(calledB, warB.id) === 1 && same(retryB.callsToArms, calledB.callsToArms) && callCountB(laterB, warB.id) === 1
+    && (laterB.wars.find((w) => w.id === warB.id)?.sideB ?? []).includes("Kaguland");
+  const sour = prepared((raw) => {
+    raw.relations = [rel("Kiwiland", "Cassowary Rebels", -80), rel("Kaguland", "Cassowary Rebels", -60), rel("Kiwiland", "Kaguland", 20), rel("Emutopia", "Cassowary Rebels", 60)];
+    raw.agreements = [pact("qa-pact-sour", ["Cassowary Rebels", "Kaguland"])];
+  });
+  const staffS = planOperationalStaff(sour, { player: "Emutopia", gameDate: "2016-01-10", round: 3, elapsedDays: 30 });
+  const warS = (staffS.world.wars ?? []).find((w) => w.sideA?.includes("Kiwiland") && w.sideB?.includes("Cassowary Rebels"));
+  const resS = resolveOperationalTurn(staffS.world, { elapsedDays: 30, fromDate: "2016-01-10", toDate: "2016-02-09", date: "2016-02-09", round: 3, seed: "stage4-emu" });
+  const brokeS = turnWarAndPeace({ world: resS.world, baseWorld: sour, days: 30, date: "2016-02-09", round: 3, players: ["Emutopia"] });
+  const callS = (brokeS.callsToArms ?? []).find((c) => c.ally === "Kaguland" && c.defender === "Cassowary Rebels");
+  const breakOk = Boolean(warS) && callS?.status === "refused" && !(brokeS.wars.find((w) => w.id === warS.id)?.sideB ?? []).includes("Kaguland")
+    && brokeS.agreements.find((a) => a.id === "qa-pact-sour")?.status === "ended"
+    && same(turnWarAndPeace({ world: resS.world, baseWorld: sour, days: 30, date: "2016-02-09", round: 3, players: ["Emutopia"] }).callsToArms, brokeS.callsToArms);
+  report.staffWar = {
+    verdict: { eligible: verdict.eligible, declare: verdict.declare, score: verdict.score, relation: verdict.relation, attackerStrength: verdict.attackerStrength, defenderStrength: verdict.defenderStrength, coalitionRisk: verdict.coalitionRisk },
+    staffWars: (staffB.wars ?? []).map((entry) => [entry.aggressor, entry.target, entry.ok, entry.score]),
+    join: { call: callB ? [callB.ally, callB.defender, callB.attackers, callB.status] : null, sideB: joinedB?.sideB ?? null },
+    break: { call: callS ? [callS.ally, callS.defender, callS.status] : null, sideB: brokeS.wars.find((w) => w.id === warS?.id)?.sideB ?? null, pact: brokeS.agreements.find((a) => a.id === "qa-pact-sour")?.status ?? null },
+  };
+  add("Stage 4 AI war declaration + calls-to-arms (Emutopia): seeded low relations (Kiwiland-Cassowary Rebels -80) and a weaker target with Kaguland bound by pact (4.5 vs 2.4, risk 33.3, score 18) - the staff declares, its opening becomes OP_WAR_OPEN, Kaguland is called once and joins side B (honoured; no duplicate on retry or next turn); on sour terms (-60) Kaguland refuses and the pact ends",
+    joinOk && breakOk, JSON.stringify(report.staffWar));
+
+  // ---- 3. Engine-opened war from a player Capture at peace ----------------
+  const pactWorld = prepared((raw) => {
+    raw.agreements = [pact("qa-pact-kag-kiw", ["Kiwiland", "Kaguland"])];
+    raw.relations = [rel("Kaguland", "Kiwiland", 60), rel("Kiwiland", "Emutopia", -40)];
+  });
+  const ordered = applyUnitCaptureOrder(pactWorld, { unitId: "emu-sunward-armoured", targetId: "key-auckland", player: "Emutopia", gameDate: "2016-01-05", round: 2, confirmWar: true });
+  const warC = (ordered.world?.wars ?? []).find((w) => w.sideA?.includes("Emutopia") && w.sideB?.includes("Kiwiland"));
+  const openingC = (ordered.world?.warOpenings ?? []).find((o) => o.warId === warC?.id);
+  const baseWorldC = normalizeWorldState(clone(ordered.world));
+  const resolvedC = resolveOperationalTurn(ordered.world, { elapsedDays: 0.25, fromDate: "2016-01-05", toDate: "2016-01-05", date: "2016-01-05", round: 2, seed: "stage4-emu-c" });
+  const worldC = normalizeWorldState(clone(resolvedC.world));
+  const calledC = turnWarAndPeace({ world: worldC, baseWorld: baseWorldC, days: 1, date: "2016-01-06", round: 2, players: ["Emutopia"] });
+  const warCAfter = (calledC.wars ?? []).find((w) => w.id === warC?.id);
+  const callC = (calledC.callsToArms ?? []).find((c) => c.ally === "Kaguland" && c.defender === "Kiwiland");
+  const retryC = turnWarAndPeace({ world: worldC, baseWorld: baseWorldC, days: 1, date: "2016-01-06", round: 2, players: ["Emutopia"] });
+  const laterC = turnWarAndPeace({ world: calledC, baseWorld: calledC, days: 1, date: "2016-01-07", round: 3, players: ["Emutopia"] });
+  const captureCallsOk = ordered.ok === true && Boolean(warC) && /capture/i.test(warC.cause || "") && Boolean(openingC) && openingC.cause === "capture"
+    && resolvedC.events.some((event) => event.code === "OP_WAR_OPEN") && (resolvedC.world.warOpenings ?? []).length === 0
+    && callC?.status === "honoured" && (warCAfter?.sideB ?? []).includes("Kiwiland") && (warCAfter?.sideB ?? []).includes("Kaguland")
+    && (calledC.callsToArms ?? []).length === 1 && same(retryC.callsToArms, calledC.callsToArms) && (laterC.callsToArms ?? []).length === 1
+    && (laterC.wars.find((w) => w.id === warC.id)?.sideB ?? []).includes("Kaguland");
+  report.captureCalls = {
+    captureOrder: ordered.ok === true, war: warC ? [warC.sideA, warC.sideB, warC.cause] : null, opening: openingC ? [openingC.cause, openingC.target] : null,
+    events: resolvedC.events.map((event) => event.code), call: callC ? [callC.ally, callC.defender, callC.attackers, callC.status] : null, sideB: warCAfter?.sideB ?? null,
+  };
+  add("Stage 4 engine-opened war calls (Emutopia): a player Capture order at peace (Emutopia takes Auckland; Kiwiland bound to Kaguland, on good terms) opens the war with cause capture and a queued opening; the resolver emits OP_WAR_OPEN, turnWarAndPeace calls Kaguland exactly once (honoured, joins side B) with no duplicate on retry or next turn",
+    captureCallsOk, JSON.stringify(report.captureCalls));
+
+  // ---- 4. Actions plan execution against the real modern economy -----------
+  const planWorld = withEconomy(prepared());
+  const buildPlan = makePlan({
+    summary: "Build up the economy and open the front",
+    command: "Build up the economy, raise a battalion at Canberra and open a front against Kiwiland",
+    troopOrders: [{ unitId: "emu-canberra-capital-guards", kind: "move", toLng: 140, toLat: -34, targetLabel: "Mildura" }],
+    raises: [{ kind: "raise", cityId: "key-canberra", echelon: "battalion", maneuverClass: "infantry", name: "Plan Guards" }],
+    construction: [{ type: "orderConstruction", tokenType: "factory", region: "EMU-NSW", capacity: 1, ic: 2, label: "Plan Works" }],
+    wars: [{ target: "Kiwiland", reason: "Open the front" }],
+  });
+  const planOpts = { player: "Emutopia", gameDate: "2016-01-05", round: 2 };
+  const constructionOnly = makePlan({ construction: [{ type: "orderConstruction", tokenType: "factory", region: "EMU-NSW", capacity: 1, ic: 2 }] });
+  const defaultOff = applyStrategicPlan(planWorld, constructionOnly, planOpts);
+  const previewPlan = validateStrategicPlan(planWorld, buildPlan, { ...planOpts, permissions: { construction: true } });
+  const described = describeStrategicPlan(buildPlan);
+  const treasuryBefore = planWorld.economy.polities.Emutopia.treasury;
+  const manpowerBeforePlan = planWorld.supply?.Emutopia?.manpowerPool;
+  const applied = applyStrategicPlan(planWorld, buildPlan, { ...planOpts, permissions: { construction: true } });
+  const pendingUnitP = (applied.world?.pendingUnitOrders ?? []).find((order) => order.unitId === "emu-canberra-capital-guards");
+  const warP = (applied.world?.wars ?? []).find((w) => w.sideA?.includes("Emutopia") && w.sideB?.includes("Kiwiland"));
+  const openingP = (applied.world?.warOpenings ?? []).find((o) => o.warId === warP?.id);
+  const ledgerP = (applied.world?.economy?.modern?.pendingOrders ?? []).find((order) => order.type === "orderConstruction");
+  const raisedP = (applied.world?.units ?? []).find((unit) => unit.name === "Plan Guards");
+  const planOk = defaultOff.ok === false && defaultOff.world === planWorld && /Construction and industry orders are turned off/.test(defaultOff.refused?.[0]?.reason || "")
+    && previewPlan.ok === true && previewPlan.ready === true && previewPlan.entries.length === 4
+    && described.lines.includes("Will open war with: Kiwiland") && described.warTargets.includes("Kiwiland")
+    && applied.ok === true && applied.refused.length === 0 && applied.applied.length === 4
+    && pendingUnitP?.kind === "move" && pendingUnitP?.origin === "ai-command" && pendingUnitP?.toLng === 140
+    && Boolean(warP) && warP.status === "active" && Boolean(openingP) && openingP.cause === "declare"
+    && ledgerP?.origin === "ai-command" && ledgerP?.polity === "Emutopia" && ledgerP?.tokenType === "factory" && ledgerP?.region === "EMU-NSW" && ledgerP?.capacity === 1 && ledgerP?.ic === 2 && ledgerP?.label === "Plan Works"
+    && Boolean(raisedP) && raisedP.ownerCode === "Emutopia" && raisedP.lng === 149.13 && raisedP.lat === -35.28
+    && manpowerBeforePlan === 171000 && applied.world.supply?.Emutopia?.manpowerPool === 170000
+    && planWorld.economy.polities.Emutopia.treasury === treasuryBefore && applied.world.economy.polities.Emutopia.treasury === treasuryBefore
+    && (planWorld.pendingUnitOrders ?? []).length === 0 && (planWorld.economy.modern.pendingOrders ?? []).length === 0
+    && Object.keys(applied.world.economy.modern.constructions ?? {}).length === 0;
+  report.planExecution = {
+    defaultOff: { ok: defaultOff.ok, worldUnchanged: defaultOff.world === planWorld, reason: defaultOff.refused?.[0]?.reason ?? "" },
+    preview: { ok: previewPlan.ok, ready: previewPlan.ready, entries: previewPlan.entries.map((entry) => `${entry.domain}:${entry.ok}:${entry.label}`), lines: described.lines, warTargets: described.warTargets },
+    applied: applied.applied?.map((entry) => entry.label) ?? [], refused: applied.refused ?? [],
+    pendingOrders: (applied.world?.pendingUnitOrders ?? []).map((order) => [order.unitId, order.kind, order.origin]), ledgerPending: applied.world?.economy?.modern?.pendingOrders ?? [],
+    wars: (applied.world?.wars ?? []).map((w) => [w.id, w.sideA, w.sideB, w.cause]), openings: (applied.world?.warOpenings ?? []).map((o) => [o.warId, o.cause, o.target]),
+    manpower: { before: manpowerBeforePlan, after: applied.world.supply?.Emutopia?.manpowerPool }, treasury: { before: treasuryBefore, after: applied.world.economy.polities.Emutopia.treasury },
+    raised: raisedP ? [raisedP.id, raisedP.ownerCode, raisedP.lng, raisedP.lat] : null,
+  };
+  add("Stage 4 Actions plan execution (Emutopia): construction is refused by default (toggle off, world returned unchanged); with the permission on a confirmed plan's preview (war warning 'Will open war with: Kiwiland') applies 4 entries: Move Canberra's guards (origin ai-command), raise 'Plan Guards' at Canberra (manpower 171,000 -> 170,000), build a factory in EMU-NSW queued in economy.modern.pendingOrders with origin ai-command, and declare war on Kiwiland (war + warOpenings cause declare); treasury is untouched until the next tick",
+    planOk, JSON.stringify(report.planExecution));
+
+  // ---- 5. Manual precedence + manual ledger orders win ---------------------
+  const manualWorld = { ...planWorld, pendingUnitOrders: [{ id: "manual-move-1", unitId: "emu-canberra-capital-guards", kind: "move", toLng: 145, toLat: -37, targetLabel: "Manual Hills" }] };
+  const movePlan = makePlan({ troopOrders: [{ unitId: "emu-canberra-capital-guards", kind: "move", toLng: 140, toLat: -34, targetLabel: "Mildura" }] });
+  const manualRefused = applyStrategicPlan(manualWorld, movePlan, planOpts);
+  const manualReplaced = applyStrategicPlan(manualWorld, movePlan, { ...planOpts, replaceManual: true });
+  const manualPending = (manualReplaced.world?.pendingUnitOrders ?? []).filter((order) => order.unitId === "emu-canberra-capital-guards");
+  const manualLedgerWorld = { ...planWorld, economy: { ...planWorld.economy, modern: { ...planWorld.economy.modern, pendingOrders: [{ type: "orderConstruction", polity: "Emutopia", tokenType: "factory", region: "EMU-NSW", capacity: 1, ic: 2, id: "manual-build", tokenId: "site-manual" }] } } };
+  const conflict = applyStrategicPlan(manualLedgerWorld, makePlan({ construction: [{ type: "orderConstruction", tokenType: "factory", region: "EMU-NSW", capacity: 1, ic: 2, id: "manual-build", tokenId: "site-plan" }] }), { ...planOpts, permissions: { construction: true } });
+  const added = applyStrategicPlan(manualLedgerWorld, makePlan({ construction: [{ type: "orderConstruction", tokenType: "factory", region: "EMU-NSW", capacity: 1, ic: 2, id: "plan-ok", tokenId: "site-plan-ok", label: "Plan Works" }] }), { ...planOpts, permissions: { construction: true } });
+  const forbiddenResults = [{ type: "cancelConstruction", tokenId: "x" }, { type: "cancelLine", id: "line-1" }, { type: "setConstructionAllocation", tokenId: "x" }]
+    .map((command) => applyStrategicPlan(planWorld, makePlan({ construction: [command] }), { ...planOpts, permissions: { construction: true } }));
+  const pendingOf = (world) => world.economy?.modern?.pendingOrders ?? [];
+  const manualOk = manualRefused.ok === false && manualRefused.world === manualWorld && /manual order takes precedence/.test(manualRefused.refused?.[0]?.reason || "")
+    && manualReplaced.ok === true && manualPending.length === 1 && manualPending[0].toLng === 140 && manualPending[0].origin === "ai-command"
+    && conflict.ok === false && conflict.world === manualLedgerWorld && /already exists/.test(conflict.refused?.[0]?.reason || "") && pendingOf(conflict.world).map((order) => order.id).join(",") === "manual-build"
+    && added.ok === true && pendingOf(added.world).map((order) => `${order.id}:${order.origin ?? "manual"}`).join(",") === "manual-build:manual,plan-ok:ai-command"
+    && forbiddenResults.every((result) => result.ok === false && result.world === planWorld && /may not cancel or reallocate/.test(result.refused?.[0]?.reason || ""));
+  report.manualPrecedence = {
+    refused: { ok: manualRefused.ok, reason: manualRefused.refused?.[0]?.reason ?? "" },
+    replaced: manualPending.map((order) => [order.unitId, order.toLng, order.toLat, order.origin]),
+    ledgerConflict: conflict.refused?.[0]?.reason ?? "", manualLedger: pendingOf(conflict.world).map((order) => [order.id, order.origin ?? "manual"]),
+    appended: pendingOf(added.world).map((order) => [order.id, order.tokenId, order.origin ?? "manual"]),
+    forbidden: forbiddenResults.map((result) => [result.ok, result.refused?.[0]?.reason ?? ""]),
+  };
+  add("Stage 4 manual precedence (Emutopia): a manual pending order beats a plan order unless replaceManual is on (then origin ai-command replaces it); manual queued Construction orders win - a plan reusing a manual id is refused ('already exists') while a unique order is appended AFTER the manual one with origin ai-command; cancelConstruction/cancelLine/setConstructionAllocation are refused with 'may not cancel or reallocate' and nothing changes",
+    manualOk, JSON.stringify(report.manualPrecedence));
+
+  // ---- 6. Story spawn restriction -------------------------------------------
+  const storyWorld = prepared();
+  const storyOps = [
+    { op: "move", unitId: "kiw-auckland-rifles", toLng: 170, toLat: -40, targetLabel: "South" },
+    { op: "attack", unitId: "kiw-wellington-city-rifles", targetUnitId: "emu-1st-cassowary-guards" },
+    { op: "capture", unitId: "kiw-wellington-city-rifles", targetId: "key-darwin" },
+    { op: "spawn", unit: { name: "2nd Auckland Rifles", type: "infantry", ownerCode: "Kiwiland", strength: 100, lng: 174.9, lat: -37.1 } },
+    { op: "strength", unitId: "kiw-auckland-rifles", strength: 35 },
+    { op: "remove", unitId: "kiw-wellington-city-rifles" },
+    { op: "move", unitId: "emu-coral-sea-fleet", toLng: 160, toLat: -30, targetLabel: "Coral Sea" },
+  ];
+  const split = splitStoryUnitOps(storyOps, storyWorld);
+  const gmSplit = splitStoryUnitOps(storyOps, storyWorld, { allowSpawn: true });
+  const spawnOk = split.requests.length === 3
+    && same(split.requests.map((request) => [request.kind, request.unitId, request.owner, request.targetId || request.targetUnitId || ""]), [
+      ["move", "kiw-auckland-rifles", "Kiwiland", ""],
+      ["attack", "kiw-wellington-city-rifles", "Kiwiland", "emu-1st-cassowary-guards"],
+      ["capture", "kiw-wellington-city-rifles", "Kiwiland", "key-darwin"],
+    ])
+    && split.apply.length === 1 && split.apply[0] === storyOps[6]
+    && split.dropped.length === 3 && same(split.dropped.map((entry) => entry.op.op), ["spawn", "strength", "remove"])
+    && same(sanitizeOperationalStoryOps(storyOps, storyWorld), [storyOps[6]])
+    && gmOperationalStoryOps(storyOps).length === storyOps.length
+    && gmSplit.apply.length === 2 && same(gmSplit.apply.map((op) => op.op), ["spawn", "move"]) && gmSplit.requests.length === 3 && same(gmSplit.dropped.map((entry) => entry.op.op), ["strength", "remove"]);
+  report.spawnRestriction = {
+    requests: split.requests.map((request) => [request.kind, request.unitId, request.owner, request.targetId || request.targetUnitId || ""]),
+    apply: split.apply.map((op) => `${op.op}:${op.unitId || op.unit?.name || ""}`),
+    dropped: split.dropped.map((entry) => [entry.op.op, entry.op.unitId || entry.op.unit?.name || "", entry.reason.slice(0, 90)]),
+    allowSpawnApply: gmSplit.apply.map((op) => op.op), allowSpawnDropped: gmSplit.dropped.map((entry) => entry.op.op),
+  };
+  add("Stage 4 spawn restriction (Emutopia): in an operational world splitStoryUnitOps converts land move/attack/capture to next-skip requests for the bridge, drops land spawn/strength/remove with reasons, keeps the non-land naval move for direct application; only allowSpawn: true (GM/scenario path) keeps the land spawn; sanitizeOperationalStoryOps returns only the non-land op and gmOperationalStoryOps keeps all",
+    spawnOk, JSON.stringify(report.spawnRestriction));
+
+  // ---- 7. Save round-trip ---------------------------------------------------
+  const savedWorld = withEconomy(prepared());
+  const executedSaved = applyStrategicPlan(savedWorld, buildPlan, { ...planOpts, permissions: { construction: true } });
+  const withModel = applyUnitMoveOrder(executedSaved.world, { unitId: "kag-driftwood-volunteers", toLng: 168, toLat: -24, targetLabel: "North", player: "Kaguland", gameDate: "2016-01-05", round: 2, origin: "model" });
+  const withStaff = applyUnitMoveOrder(withModel.world, { unitId: "kiw-auckland-rifles", toLng: 170, toLat: -40, targetLabel: "South", player: "Kiwiland", gameDate: "2016-01-05", round: 2, origin: "staff" });
+  const withCommand = withPlayerCommand(withStaff.world, { directive: "Hold the coast and build up the economy", delegation: { troops: true, replaceManual: true, raising: true, war: true } }, { date: "2016-01-06", round: 4 });
+  const roundTripped = normalizeWorldState(JSON.parse(JSON.stringify(withCommand)));
+  const ordersByUnit = new Map((roundTripped.pendingUnitOrders ?? []).map((order) => [order.unitId, order]));
+  const ledgerAfter = roundTripped.economy?.modern?.pendingOrders ?? [];
+  const savedWar = (roundTripped.wars ?? []).find((w) => w.sideA?.includes("Emutopia") && w.sideB?.includes("Kiwiland"));
+  const savedOpening = (roundTripped.warOpenings ?? []).find((o) => o.warId === savedWar?.id);
+  const roundTripOk = withModel.ok === true && withStaff.ok === true
+    && ordersByUnit.get("emu-canberra-capital-guards")?.origin === "ai-command"
+    && ordersByUnit.get("kag-driftwood-volunteers")?.origin === "model"
+    && ordersByUnit.get("kiw-auckland-rifles")?.origin === "staff"
+    && roundTripped.playerCommand?.directive === "Hold the coast and build up the economy"
+    && same(roundTripped.playerCommand?.delegation, { troops: true, replaceManual: true, raising: true, war: true, construction: false })
+    && roundTripped.playerCommand?.updatedAt === "2016-01-06" && roundTripped.playerCommand?.updatedRound === 4
+    && ledgerAfter.length === 1 && ledgerAfter[0].type === "orderConstruction" && ledgerAfter[0].origin === "ai-command" && ledgerAfter[0].tokenType === "factory" && ledgerAfter[0].region === "EMU-NSW" && ledgerAfter[0].label === "Plan Works"
+    && Boolean(savedWar) && savedWar.status === "active" && Boolean(savedOpening) && savedOpening.cause === "declare"
+    && same(normalizePendingUnitOrders(roundTripped.pendingUnitOrders).map((order) => [order.unitId, order.origin ?? "manual"]).sort(), [["emu-canberra-capital-guards", "ai-command"], ["kag-driftwood-volunteers", "model"], ["kiw-auckland-rifles", "staff"]])
+    && normalizePlayerCommand(undefined).directive === "" && normalizePlayerCommand(undefined).delegation.troops === false;
+  report.saveRoundTrip = {
+    playerCommand: roundTripped.playerCommand,
+    pendingOrders: (roundTripped.pendingUnitOrders ?? []).map((order) => [order.unitId, order.kind, order.origin ?? "manual"]),
+    ledgerPending: ledgerAfter.map((order) => [order.type, order.region, order.label, order.origin]),
+    wars: (roundTripped.wars ?? []).map((w) => [w.id, w.sideA, w.sideB]), openings: (roundTripped.warOpenings ?? []).map((o) => [o.warId, o.cause]),
+  };
+  add("Stage 4 save round-trip (Emutopia): JSON + normalizeWorldState keeps world.playerCommand (directive, delegation, stamps), AI-origin pending unit orders (ai-command/model/staff), the AI-command ledger order, the war and its warOpenings; normalizePendingUnitOrders keeps AI origins and an older save without playerCommand reads as defaults",
+    roundTripOk, JSON.stringify(report.saveRoundTrip));
+
   return { checks, report };
 };
 

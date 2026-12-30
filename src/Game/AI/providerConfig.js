@@ -278,6 +278,7 @@ export const AI_TASK_ROUTING = [
     { key: "rostraFeed", label: "Rostra Refresh", hint: "Small/mid-tier: short posts by public figures", group: "Player" },
     { key: "placeFeed", label: "Rostra Search", hint: "Small/mid-tier: short posts in everyday voices", group: "Player" },
     { key: "warRoom", label: "War room", hint: "Mid-tier: the generals' answers and the orders they take", group: "Player" },
+    { key: "strategicCommand", label: "Strategic command", hint: "Mid/high-tier: advice and confirmed plans for the Actions panel", group: "Player" },
     { key: "politicalLandscape", label: "Political parties", hint: "Mid-tier model", group: "Player" },
     { key: "goalProgress", label: "Goal progress", hint: "Mid-tier model", group: "Player" },
     { key: "interactiveCreation", label: "Interactive event creation", hint: "Mid-tier model", group: "Player" },

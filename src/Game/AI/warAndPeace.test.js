@@ -13,10 +13,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { TREATY_BROKEN_REPUTATION } from "../../runtime/alliances.js";
+import { TREATY_BROKEN_REPUTATION, openCallsFor } from "../../runtime/alliances.js";
 import { normalizeWorldState } from "../../runtime/gameState.js";
 import { TERRITORY_AS_HELD, TERRITORY_RESTORED, readTermsLine } from "../../runtime/peaceTerms.js";
 import { WEARINESS_A_YEAR, wearinessOf } from "../../runtime/warWeariness.js";
+import { normalizeKeySettlements, normalizeSupplyRules } from "../../runtime/supply.js";
+import { applyUnitAttackOrder } from "../../runtime/unitMapOrders.js";
+import { resolveOperationalTurn } from "../../runtime/operationalTurn.js";
 import { playerFronts } from "../GameUI/warRoomData.js";
 import {
   acceptPeaceOffer,
@@ -500,4 +503,178 @@ test("a skip's line accepting a player's offer is taken in whichever twin war th
   assert.deepEqual(refused, []);
   assert.deepEqual(made.wars.map((entry) => [entry.id, entry.status]).sort(), [["war-1", "ended"], ["war-2", "ended"]]);
   assert.equal(made.peaceOffers.find((entry) => entry.id === "peace:war-2:aland:3")?.status, "accepted");
+});
+
+// ---- Stage 4: engine-opened wars call the defender's allies -------------------------------
+// A war the engine opens at order issue (a player's Attack/Capture order at
+// peace, a staff declaration, an Actions-panel declaration) is already in
+// baseWorld.wars before the skip. Its opening waits in baseWorld.warOpenings;
+// the operational resolver consumes it into the OP_WAR_OPEN timeline event and
+// clears the queue. turnWarAndPeace must treat it as a war that began this turn.
+
+const OPENING = {
+  id: "war-open-war-1",
+  warId: "war-1",
+  aggressor: "Aland",
+  target: "Borduria",
+  cause: "attack",
+  unitId: "aland-1",
+  targetId: "borduria-1",
+  date: "1914-03-01",
+  round: 3,
+};
+
+// before: the war already exists and its opening is still queued (the world at
+// turn start); after: the same war with the queue consumed (the post-operational
+// world). `queuedAfter` leaves the opening unconsumed.
+const engineOpened = ({ opening = OPENING, queuedAfter = [], extra = {} } = {}) => {
+  const before = world({
+    wars: [WAR],
+    warOpenings: [opening],
+    agreements: [ALLIANCE],
+    regionSovereigntyOverrides: {},
+    regionOwnershipOverrides: { ...regions("a", "Aland", 10), ...regions("b", "Borduria", 10), ...regions("c", "Cisland", 4) },
+    ...extra,
+  });
+  const after = normalizeWorldState({ ...before, warOpenings: queuedAfter });
+  return { before, after };
+};
+
+test("an engine-opened war whose opening the skip consumed calls the defender's AI allies in", () => {
+  const { before, after } = engineOpened();
+  assert.equal(before.warOpenings.length, 1, "the opening was queued before the skip");
+  assert.equal(after.warOpenings.length, 0, "the operational resolver consumed it");
+  assert.deepEqual(before.wars.map((entry) => entry.id), ["war-1"], "the war was already in the ledger as the turn began");
+  const joined = turnWarAndPeace({ world: after, baseWorld: before, days: 30, date: "1914-04-01", round: 3, players: ["Aland"] });
+  assert.deepEqual(war(joined).sideB, ["Borduria", "Cisland"], "the ally comes in on the defender's side, as for a ledger-opened war");
+  assert.deepEqual(joined.callsToArms.map((call) => [call.ally, call.defender, call.status, call.warId]), [["Cisland", "Borduria", "honoured", "war-1"]]);
+  // Retrying the same turn (the same base and post-operational worlds) calls nobody twice.
+  const retry = turnWarAndPeace({ world: after, baseWorld: before, days: 30, date: "1914-04-01", round: 3, players: ["Aland"] });
+  assert.deepEqual(retry, joined);
+  assert.equal(retry.callsToArms.length, 1);
+  // The next turn the opening is gone and the war is no longer new: no repeated call, no second ally.
+  const later = turnWarAndPeace({ world: joined, baseWorld: joined, days: 30, date: "1914-05-01", round: 4, players: ["Aland"] });
+  assert.deepEqual(war(later).sideB, ["Borduria", "Cisland"]);
+  assert.deepEqual(later.callsToArms.map((call) => [call.id, call.status]), [["call:war-1:cisland", "honoured"]]);
+});
+
+test("a human ally gets the existing call card for an engine-opened war, once", () => {
+  const { before, after } = engineOpened();
+  const asked = turnWarAndPeace({ world: after, baseWorld: before, days: 30, date: "1914-04-01", round: 3, players: ["Cisland"] });
+  assert.deepEqual(war(asked).sideB, ["Borduria"], "nobody joins a war on a person's behalf");
+  const [call] = asked.callsToArms;
+  assert.deepEqual(
+    [call.id, call.warId, call.ally, call.defender, call.attackers, call.status, call.round, call.date, call.via.id],
+    ["call:war-1:cisland", "war-1", "Cisland", "Borduria", ["Aland"], "open", 3, "1914-04-01", "pact-1"],
+  );
+  // Retry: the same single open call, not a second one.
+  const retry = turnWarAndPeace({ world: after, baseWorld: before, days: 30, date: "1914-04-01", round: 3, players: ["Cisland"] });
+  assert.deepEqual(retry.callsToArms, asked.callsToArms);
+  assert.equal(openCallsFor(retry.callsToArms, "Cisland").length, 1);
+  // Next turn the call stands, still once, and the ally is still not in the war until they answer.
+  const later = turnWarAndPeace({ world: asked, baseWorld: asked, days: 30, date: "1914-05-01", round: 4, players: ["Cisland"] });
+  assert.deepEqual(later.callsToArms.map((entry) => [entry.id, entry.status]), [["call:war-1:cisland", "open"]]);
+  assert.deepEqual(war(later).sideB, ["Borduria"]);
+  // Replaying the opening with the call already on the world's ledger does not add a second call either.
+  const replayed = turnWarAndPeace({ world: { ...asked, callsToArms: asked.callsToArms }, baseWorld: before, days: 30, date: "1914-04-01", round: 3, players: ["Cisland"] });
+  assert.deepEqual(replayed.callsToArms.map((entry) => [entry.id, entry.status]), [["call:war-1:cisland", "open"]]);
+  // And the call answers as any other: honouring puts them in the war, once.
+  const honoured = answerCallToArms(asked, call.id, true, { date: "1914-04-05", round: 3 });
+  assert.deepEqual([war(honoured).sideB, honoured.callsToArms[0].status], [["Borduria", "Cisland"], "honoured"]);
+});
+
+test("an AI ally that will not come for an engine-opened war breaks the treaty and pays for it", () => {
+  const { before, after } = engineOpened({
+    extra: { relations: [{ id: "r1", a: "Borduria", b: "Cisland", score: -60, status: "strained", summary: "", lastUpdatedDate: "1914-01-01" }] },
+  });
+  const broke = turnWarAndPeace({ world: after, baseWorld: before, days: 30, date: "1914-04-01", round: 3, players: ["Aland"] });
+  assert.deepEqual(war(broke).sideB, ["Borduria"], "the ally on bad terms with the defender stays out");
+  assert.deepEqual(broke.callsToArms.map((call) => [call.ally, call.defender, call.status]), [["Cisland", "Borduria", "refused"]]);
+  assert.equal(broke.internationalReputation.Cisland, 50 - TREATY_BROKEN_REPUTATION);
+  assert.deepEqual(broke.agreements.map((entry) => [entry.id, entry.status, entry.endedDate]), [["pact-1", "ended", "1914-04-01"]]);
+  // A retry is the same world; the next turn neither breaks the treaty again nor calls the ally again.
+  assert.deepEqual(turnWarAndPeace({ world: after, baseWorld: before, days: 30, date: "1914-04-01", round: 3, players: ["Aland"] }), broke);
+  const later = turnWarAndPeace({ world: broke, baseWorld: broke, days: 30, date: "1914-05-01", round: 4, players: ["Aland"] });
+  assert.deepEqual(war(later).sideB, ["Borduria"]);
+  assert.equal(later.internationalReputation.Cisland, 50 - TREATY_BROKEN_REPUTATION);
+  assert.deepEqual(later.callsToArms.map((call) => [call.ally, call.status]), [["Cisland", "refused"]]);
+});
+
+test("an opening still queued after the turn calls the ally once, and a war that ended is not called", () => {
+  // A fronts-on world may leave baseWorld.warOpenings queued; the opening is
+  // still an engine-opened war of the world at turn start, so the ally is called.
+  const { before, after } = engineOpened({ queuedAfter: [OPENING] });
+  assert.equal(after.warOpenings.length, 1);
+  const joined = turnWarAndPeace({ world: after, baseWorld: before, days: 30, date: "1914-04-01", round: 3, players: ["Aland"] });
+  assert.deepEqual(war(joined).sideB, ["Borduria", "Cisland"]);
+  assert.deepEqual(joined.callsToArms.map((entry) => [entry.ally, entry.status]), [["Cisland", "honoured"]]);
+  assert.equal(joined.warOpenings.length, 1, "the queue is the engine's to consume, not this turn's");
+  // The next turn still sees the opening queued: the ally is already in and called once.
+  const later = turnWarAndPeace({ world: joined, baseWorld: joined, days: 30, date: "1914-05-01", round: 4, players: ["Aland"] });
+  assert.deepEqual(war(later).sideB, ["Borduria", "Cisland"]);
+  assert.deepEqual(later.callsToArms.map((entry) => [entry.id, entry.status]), [["call:war-1:cisland", "honoured"]]);
+  // A war that ended during the turn calls nobody, even with its opening still queued.
+  const ended = normalizeWorldState({ ...before, wars: [{ ...WAR, status: "ended", endedDate: "1914-04-01" }] });
+  const quiet = turnWarAndPeace({ world: ended, baseWorld: before, days: 30, date: "1914-04-01", round: 3, players: ["Aland"] });
+  assert.deepEqual(quiet.callsToArms, []);
+  assert.deepEqual(war(quiet).sideB, ["Borduria"]);
+});
+
+test("new wars against baseWorld and consumed engine openings both call allies in the same turn", () => {
+  const war2 = { id: "war-2", title: "The Eastern War", status: "active", sideA: ["Eland"], sideB: ["Fland"], startedDate: "1914-03-01", lastUpdatedDate: "1914-03-01" };
+  const pact2 = { id: "pact-2", title: "The Eastern Pact", type: "mutual_defense", status: "active", parties: ["Fland", "Gland"], startedDate: "1910-01-01", lastUpdatedDate: "1910-01-01", terms: "Each defends the other." };
+  const names = ["Aland", "Borduria", "Cisland", "Eland", "Fland", "Gland"];
+  const before = world({
+    wars: [WAR],
+    warOpenings: [OPENING],
+    agreements: [ALLIANCE, pact2],
+    polityOverrides: Object.fromEntries(names.map((name) => [name, { code: name, name, aliases: [], color: "", note: "" }])),
+    regionSovereigntyOverrides: {},
+    regionOwnershipOverrides: { ...regions("a", "Aland", 10), ...regions("b", "Borduria", 10), ...regions("c", "Cisland", 4), ...regions("d", "Eland", 4), ...regions("e", "Fland", 4), ...regions("f", "Gland", 4) },
+  });
+  const after = normalizeWorldState({ ...before, wars: [WAR, war2], warOpenings: [] });
+  const result = turnWarAndPeace({ world: after, baseWorld: before, days: 30, date: "1914-04-01", round: 3, players: [] });
+  assert.deepEqual(result.wars.find((entry) => entry.id === "war-1").sideB, ["Borduria", "Cisland"], "engine-opened war calls its ally");
+  assert.deepEqual(result.wars.find((entry) => entry.id === "war-2").sideB, ["Fland", "Gland"], "ledger-opened war calls its ally too");
+  assert.deepEqual(result.callsToArms.map((call) => [call.warId, call.ally, call.status]).sort(), [["war-1", "Cisland", "honoured"], ["war-2", "Gland", "honoured"]]);
+});
+
+test("a player's Attack order at peace, resolved by the operational engine, calls the target's defensive ally", () => {
+  const bundle = JSON.parse(fs.readFileSync(path.join(here, "../../../scenarios/tiny-planet-test-range/tiny-planet-test-range.bundle.json"), "utf8"));
+  const tiny = bundle.data.world;
+  const pact = { id: "pact-tiny", title: "The Island Pact", type: "mutual_defense", status: "active", parties: ["Blueland", "Cisland"], startedDate: "2010-01-01", lastUpdatedDate: "2010-01-01", terms: "Each defends the other." };
+  const raw = {
+    ...structuredClone(tiny),
+    keySettlements: normalizeKeySettlements(tiny.keySettlements),
+    supplyRules: normalizeSupplyRules(tiny.supplyRules),
+    pendingUnitOrders: [],
+    wars: [],
+    warOpenings: [],
+    engagements: [],
+    supply: {},
+    agreements: [pact],
+    institutions: { byId: {} },
+    relations: [],
+  };
+  // Redland attacks Blueland at peace: the war and its opening are created at order issue.
+  const ordered = applyUnitAttackOrder(raw, { unitId: "red-1st-rifles", targetUnitId: "blue-1st-infantry", player: "Redland", gameDate: "2026-01-01", round: 2, confirmWar: true });
+  assert.equal(ordered.ok, true);
+  assert.equal(ordered.world.wars.length, 1);
+  assert.equal(ordered.world.warOpenings.length, 1);
+  assert.equal(ordered.world.warOpenings[0].warId, ordered.world.wars[0].id);
+  const baseWorld = normalizeWorldState(ordered.world);
+  // The skip resolves the orders: the opening becomes the OP_WAR_OPEN event and leaves the queue.
+  const resolved = resolveOperationalTurn(ordered.world, { elapsedDays: 0.25, fromDate: "2026-01-01", toDate: "2026-01-01", date: "2026-01-01", round: 2, seed: "tiny-contact" });
+  assert.equal(resolved.world.warOpenings.length, 0, "the resolver consumed the queue");
+  assert.ok(resolved.events.some((event) => event.code === "OP_WAR_OPEN"), "the opening is on the record");
+  const world = normalizeWorldState(resolved.world);
+  const warId = ordered.world.wars[0].id;
+  const joined = turnWarAndPeace({ world, baseWorld, days: 1, date: "2026-01-02", round: 2, players: ["Redland"] });
+  assert.deepEqual(joined.wars.find((entry) => entry.id === warId).sideB, ["Blueland", "Cisland"], "Blueland's ally is called into the engine-opened war");
+  assert.deepEqual(joined.callsToArms.map((call) => [call.warId, call.ally, call.status]), [[warId, "Cisland", "honoured"]]);
+  // The same apply twice, and the next turn, do not call again.
+  assert.deepEqual(turnWarAndPeace({ world, baseWorld, days: 1, date: "2026-01-02", round: 2, players: ["Redland"] }), joined);
+  const later = turnWarAndPeace({ world: joined, baseWorld: joined, days: 1, date: "2026-01-03", round: 3, players: ["Redland"] });
+  assert.deepEqual(later.callsToArms.map((call) => [call.warId, call.ally, call.status]), [[warId, "Cisland", "honoured"]]);
+  assert.deepEqual(later.wars.find((entry) => entry.id === warId).sideB, ["Blueland", "Cisland"]);
 });

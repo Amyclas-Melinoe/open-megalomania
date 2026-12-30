@@ -364,7 +364,7 @@ const unitSchema = {
 };
 
 const unitOpSchema = {
-  description: "op spawn, move, strength or remove, with the fields that op needs.",
+  description: "op spawn, move, attack, capture, strength or remove, with the fields that op needs.",
   anyOf: [
     {
       type: "object",
@@ -425,6 +425,49 @@ const unitOpSchema = {
         op: { type: "string", enum: ["remove"] },
         unitId: nonEmptyTextSchema("The existing unit's NAME, exactly as Current Military Units lists it."),
         note: textSchema("Brief explanation of the operation."),
+      },
+      required: ["op", "unitId"],
+      additionalProperties: false,
+    },
+    // Stage 4: the story may send a land formation against a target formation.
+    // In a fronts-off operational world the lead's bridge converts this into an
+    // order for the NEXT skip; it never moves the formation directly. Target
+    // fields are optional in the schema (the bridge and director validate the
+    // real target); spawn/strength/remove stay for the existing paths.
+    {
+      type: "object",
+      properties: {
+        op: { type: "string", enum: ["attack"] },
+        unitId: nonEmptyTextSchema("The attacking formation's NAME, exactly as Current Military Units lists it."),
+        targetUnitId: textSchema("The enemy formation's id or name, when the contract names one."),
+        targetId: textSchema("The enemy formation's id or name (alias of targetUnitId)."),
+        target: textSchema("The enemy formation's id or name (alias)."),
+        targetLabel: textSchema("The enemy formation's display name, when known."),
+        at: atSchema,
+        toLng: { type: "number", minimum: -180, maximum: 180 },
+        toLat: { type: "number", minimum: -90, maximum: 90 },
+        note: textSchema("Brief explanation of the attack."),
+      },
+      required: ["op", "unitId"],
+      additionalProperties: false,
+    },
+    // Stage 4: the story may send a land formation to take a capturable site or
+    // key settlement; the operational bridge queues it for the NEXT skip.
+    {
+      type: "object",
+      properties: {
+        op: { type: "string", enum: ["capture"] },
+        unitId: nonEmptyTextSchema("The capturing formation's NAME, exactly as Current Military Units lists it."),
+        targetId: textSchema("The capturable site or key settlement's id or name."),
+        targetKeyId: textSchema("The key settlement's id (alias of targetId)."),
+        targetSiteId: textSchema("The site's id (alias of targetId)."),
+        target: textSchema("The site or key settlement's id or name (alias)."),
+        targetKind: textSchema("\"key\" or \"site\", when known."),
+        targetLabel: textSchema("The target's display name, when known."),
+        at: atSchema,
+        toLng: { type: "number", minimum: -180, maximum: 180 },
+        toLat: { type: "number", minimum: -90, maximum: 90 },
+        note: textSchema("Brief explanation of the capture."),
       },
       required: ["op", "unitId"],
       additionalProperties: false,
@@ -1072,6 +1115,12 @@ const JUMP_COMPACT_IMPACT_DESCRIPTIONS = new Set([
   "markerOps",
   "institutionLifecycleOps",
   "groupOps",
+  // Stage 4: unitOps gained the attack/capture branches. The jump tool keeps
+  // only their shapes (op enums, field names, required lists); what each field
+  // means is taught in the jump prompt, and Game Master / the director keep
+  // the full descriptions on unitOpSchema itself. This keeps the every-turn
+  // jump schema under its size guard.
+  "unitOps",
 ]);
 
 const jumpImpactsSchema = {
@@ -1432,6 +1481,16 @@ export const JUMP_FORWARD_SCHEMA = {
     [FRONT_ORDERS_FIELD]: {
       type: "string",
       description: "Fronts; format in prompt. Empty if none.",
+    },
+    // Stage 4: next-period land orders, raises and war declarations for AI
+    // nations (and the player's formations where delegated), one text request
+    // per line, decoded by operationalOrderLines.js and queued by the lead's
+    // bridge for the NEXT skip. Optional: older callers and fronts-on skips
+    // never send it, and an empty string (or no field) means no next-period
+    // orders. Never changes the period the report already covers.
+    operationalOrders: {
+      type: "string",
+      description: "Next-period land orders, raises and war declarations for the AI nations (and delegated player formations); format in prompt. Empty if none.",
     },
     // The figures the war needs of a country that fights and has none
     // (warFiguresPrompt.js), a line a country. SENT with fronts on, after the
@@ -3613,6 +3672,118 @@ const ROSTRA_FEED_SCHEMA = {
   additionalProperties: false,
 };
 
+// The Actions panel's AI Command task (strategicCommand, Stage 4): a reply and
+// mode, plus a plan only when the player gave a direction to act. The arrays are
+// required even when empty; validateGameplayPayload checks reply non-empty, mode
+// advice has no plan, and mode plan has a nonempty summary/command. Nothing is
+// executed by this answer: the player confirms the plan in the Actions panel,
+// where runtime/strategicCommand.js validates and applies each entry against
+// the real world (troops, raising, construction/industry, wars).
+export const STRATEGIC_COMMAND_SCHEMA = {
+  type: "object",
+  description: "A strategic command answer: advice when asked, or a concrete plan for the player to confirm. Nothing is executed by this answer.",
+  properties: {
+    reply: nonEmptyTextSchema("The answer or recommendation, or a short confirmation of the plan. Never claim an action has been executed: the player confirms first."),
+    mode: {
+      type: "string",
+      enum: ["advice", "plan"],
+      description: "\"advice\" for a question or a request for recommendations (no plan); \"plan\" only when the player gave a direction to act.",
+    },
+    plan: {
+      type: "object",
+      description: "Present only when mode is \"plan\". A proposal the player confirms; nothing is applied by this answer.",
+      properties: {
+        summary: nonEmptyTextSchema("One-line title of the plan."),
+        command: nonEmptyTextSchema("The player's command this plan answers, copied from their message."),
+        troopOrders: {
+          type: "array",
+          description: "Troop orders for your own land manoeuvre formations; empty when none.",
+          items: {
+            type: "object",
+            properties: {
+              unitId: nonEmptyTextSchema("The formation's real id from the state."),
+              kind: { type: "string", enum: ["move", "attack", "capture", "hold", "withdraw"] },
+              targetId: textSchema("Enemy formation id (attack) or capturable site/key settlement id (capture)."),
+              toLng: { type: "number", minimum: -180, maximum: 180 },
+              toLat: { type: "number", minimum: -90, maximum: 90 },
+              targetLabel: textSchema("Human place or target name for a move."),
+              reason: textSchema("Brief reason."),
+            },
+            required: ["unitId", "kind"],
+            additionalProperties: false,
+          },
+        },
+        raises: {
+          type: "array",
+          description: "Raises and reinforcements; empty when none.",
+          items: {
+            type: "object",
+            properties: {
+              kind: { type: "string", enum: ["raise", "reinforce"] },
+              cityId: textSchema("Key settlement id or name for a raise."),
+              echelon: { type: "string", enum: ["battalion", "brigade", "division"] },
+              maneuverClass: { type: "string", enum: ["infantry", "irregular", "armour", "mechanized", "artillery", "garrison"] },
+              unitId: textSchema("Existing formation id for a reinforce."),
+              name: textSchema("Optional name for a new formation."),
+              reason: textSchema("Brief reason."),
+            },
+            required: ["kind"],
+            additionalProperties: false,
+          },
+        },
+        construction: {
+          type: "array",
+          description: "Flat ledger commands for construction/industry; empty when none. Include only the fields the type needs.",
+          items: {
+            type: "object",
+            properties: {
+              type: {
+                type: "string",
+                enum: ["orderConstruction", "orderExpansion", "orderRetool", "orderDemolition", "setLine", "setPolicy"],
+              },
+              polity: textSchema("The player polity; the bridge forces it to the player."),
+              tokenType: textSchema("Buildable site type id (orderConstruction/orderRetool)."),
+              region: textSchema("Owned region id (orderConstruction)."),
+              capacity: { type: "number", minimum: 0 },
+              ic: { type: "number", minimum: 0 },
+              tokenId: textSchema("Existing site id (orderExpansion/orderRetool/orderDemolition)."),
+              label: textSchema("Optional new label for the site."),
+              id: textSchema("Existing production line id (setLine); omit for a new line."),
+              product: textSchema("Product/equipment id (setLine)."),
+              taxRate: { type: "number", minimum: 0, maximum: 1 },
+              reason: textSchema("Brief reason."),
+            },
+            required: ["type"],
+            additionalProperties: false,
+          },
+        },
+        wars: {
+          type: "array",
+          description: "War declarations; empty when none. Every target opens war when the player confirms.",
+          items: {
+            type: "object",
+            properties: {
+              target: nonEmptyTextSchema("A real polity's full name from the state."),
+              reason: textSchema("Brief reason."),
+            },
+            required: ["target"],
+            additionalProperties: false,
+          },
+        },
+        notes: {
+          type: "array",
+          description: "Caveats, costs or other things the player should know; empty when none.",
+          items: textSchema("A short note."),
+        },
+      },
+      required: ["summary", "command", "troopOrders", "raises", "construction", "wars", "notes"],
+      additionalProperties: false,
+    },
+  },
+  required: ["reply", "mode"],
+  additionalProperties: false,
+};
+
 // The war room (GameUI/warRoom.jsx): what the player's generals answer when he
 // speaks to them over a battlefield, the orders they took and, the first time,
 // what they are called. A general is named by his army ("1st Army"), never by
@@ -3843,6 +4014,7 @@ export const GAMEPLAY_SCHEMAS = Object.freeze({
   placeFeed: PLACE_FEED_SCHEMA,
   rostraFeed: ROSTRA_FEED_SCHEMA,
   warRoom: WAR_ROOM_SCHEMA,
+  strategicCommand: STRATEGIC_COMMAND_SCHEMA,
   actions: ACTIONS_SCHEMA,
   jumpForward: JUMP_ANSWER_CHECKED_SCHEMA,
   autoJumpForward: JUMP_ANSWER_CHECKED_SCHEMA,
@@ -4121,6 +4293,12 @@ export const WAR_ROOM_TOOL = makeTool(
   WAR_ROOM_SCHEMA,
 );
 
+export const STRATEGIC_COMMAND_TOOL = makeTool(
+  "submit_strategic_command",
+  "Submit the strategic command reply, and a plan only when the player gave a direction (nothing is executed until the player confirms).",
+  STRATEGIC_COMMAND_SCHEMA,
+);
+
 export const GAMEPLAY_TOOLS = Object.freeze({
   spyIntercept: SPY_INTERCEPT_TOOL,
   intelligenceAssessment: INTELLIGENCE_ASSESSMENT_TOOL,
@@ -4129,6 +4307,7 @@ export const GAMEPLAY_TOOLS = Object.freeze({
   placeFeed: PLACE_FEED_TOOL,
   rostraFeed: ROSTRA_FEED_TOOL,
   warRoom: WAR_ROOM_TOOL,
+  strategicCommand: STRATEGIC_COMMAND_TOOL,
   actions: ACTIONS_TOOL,
   jumpForward: JUMP_FORWARD_TOOL,
   autoJumpForward: AUTO_JUMP_FORWARD_TOOL,
@@ -4978,7 +5157,36 @@ const looksLikeBareEvent = (entry) => isPlainRecord(entry)
   && [entry.title, entry.headline].some((text) => typeof text === "string" && text.trim())
   && [entry.description, entry.summary, entry.date].some((text) => typeof text === "string" && text.trim());
 
+const STRATEGIC_PLAN_ARRAY_KEYS = Object.freeze(["troopOrders", "raises", "construction", "wars", "notes"]);
+
+// Lenient shaping for the Actions panel's strategic command: lowercase/trim the
+// mode, infer it when omitted (a plan with content means "plan"), fill missing
+// plan arrays with [] when mode is "plan" (the schema still declares them
+// required), and drop an empty plan in advice mode. A plan WITH content in
+// advice mode is kept so validateGameplayPayload refuses it with a clear reason.
+const normalizeStrategicCommandShape = (value) => {
+  if (!isPlainRecord(value)) return value;
+  const candidate = { ...value };
+  if (typeof candidate.mode === "string") candidate.mode = candidate.mode.trim().toLowerCase();
+  const plan = isPlainRecord(candidate.plan) ? { ...candidate.plan } : null;
+  const planHasContent = Boolean(plan) && (
+    ["summary", "command"].some((key) => typeof plan[key] === "string" && plan[key].trim())
+    || STRATEGIC_PLAN_ARRAY_KEYS.some((key) => Array.isArray(plan[key]) && plan[key].length > 0)
+  );
+  if (!candidate.mode) candidate.mode = planHasContent ? "plan" : "advice";
+  if (plan && candidate.mode === "plan") {
+    for (const key of STRATEGIC_PLAN_ARRAY_KEYS) if (!Array.isArray(plan[key])) plan[key] = [];
+    if (typeof plan.summary !== "string") plan.summary = "";
+    if (typeof plan.command !== "string") plan.command = "";
+    candidate.plan = plan;
+  } else if (plan && candidate.mode === "advice" && !planHasContent) {
+    delete candidate.plan;
+  }
+  return candidate;
+};
+
 export const normalizeGameplayPayload = (taskKey, value) => {
+  if (taskKey === "strategicCommand") return normalizeStrategicCommandShape(value);
   if (taskKey === "chatActions") return normalizeChatActionsShape(value);
   if (taskKey === "pregameHistory") return normalizePregameHistoryShape(value);
   if (taskKey === "idleDiplomacy") return normalizeIdleDiplomacyShape(value);
@@ -5093,6 +5301,33 @@ export const validateGameplayPayload = (taskKey, value) => {
         valid: false,
         error: "Jump payload must contain at least one event or a nonempty summary.",
       };
+    }
+  }
+
+  if (taskKey === "strategicCommand") {
+    // reply: non-empty; mode: advice has no plan, plan needs a nonempty
+    // summary/command. The schema already checks the enums and plan shape.
+    if (typeof value.reply !== "string" || !value.reply.trim()) {
+      return { valid: false, error: "$.reply must not be empty." };
+    }
+    if (value.mode === "advice" && value.plan !== undefined) {
+      return { valid: false, error: "$.plan must be omitted when $.mode is \"advice\"; advice carries no plan." };
+    }
+    if (value.mode === "plan") {
+      if (!value.plan) {
+        return { valid: false, error: "$.plan is required when $.mode is \"plan\"." };
+      }
+      if (typeof value.plan.summary !== "string" || !value.plan.summary.trim()) {
+        return { valid: false, error: "$.plan.summary must not be empty." };
+      }
+      if (typeof value.plan.command !== "string" || !value.plan.command.trim()) {
+        return { valid: false, error: "$.plan.command must not be empty: copy the player's command this plan answers." };
+      }
+      for (const key of STRATEGIC_PLAN_ARRAY_KEYS) {
+        if (!Array.isArray(value.plan[key])) {
+          return { valid: false, error: `$.plan.${key} must be an array (empty when nothing of that kind is proposed).` };
+        }
+      }
     }
   }
 

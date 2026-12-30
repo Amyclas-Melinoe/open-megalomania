@@ -2,7 +2,6 @@
 import React from "react";
 import { APP_HEIGHT, APP_HEIGHT_VAR, useCanHover, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { isComposerSendKey } from "../../runtime/composerKeys.js";
-import { useIsMobile } from "../../runtime/useIsMobile.js";
 import dayjs from "dayjs";
 import advancedFormat from "dayjs/plugin/advancedFormat";
 import { logDebugEvent } from "../../runtime/debugLog.js";
@@ -26,6 +25,7 @@ import { uiString } from "../../runtime/translator.js";
 import { useFailureReportButton } from "../../runtime/saveDebugLog.js";
 import { queuedActionIds, selectSavedSuggestions, suggestionsFellBack } from "./actionSuggestions.js";
 import { ProjectsBoard, ProjectsTabIcon } from "./projects.jsx";
+import { AiCommand } from "./aiCommand.jsx";
 import {
     PANEL_HEIGHT_VAR,
     actionsLayoutReducer,
@@ -846,12 +846,13 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
     }, []);
     const inputRef = React.useRef(null);
     const lastRoundRef = React.useRef(null);
-    const isMobile = useIsMobile();
     const isTouch = useTouchPrimary();
-    // On a phone, either way up, the body scrolls as one. With only the orders
-    // list scrolling, everything above it kept its full height and the list got
-    // what was left: on a short screen, with suggestions showing, nothing.
-    const scrollAsOne = isMobile || isTouch;
+    // The body scrolls as one, on a phone and on a desktop alike. With only the
+    // orders list scrolling, everything above it kept its full height and the
+    // list got what was left: on a short screen, with the standing goal, AI
+    // Command, suggestions and projects showing, nothing. The header and the
+    // composer stay pinned; everything between them scrolls in one column.
+    const scrollAsOne = true;
 
     React.useEffect(() => {
         if (!isOpen) {
@@ -1175,6 +1176,11 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
         <div style={{ display: "flex", flexDirection: "column", gap: "0.875rem", padding: "0.875rem 1.25rem", flex: 1, minHeight: 0, ...(scrollAsOne ? { overflowY: "auto", scrollbarWidth: "none" } : { overflow: "hidden" }) }}>
 
         <StandingGoal country={game.country} round={game.round} gameDate={game.gameDate} isOpen={isOpen} open={layout.goalOpen} onToggle={() => dispatchLayout({ type: "goal" })} />
+
+        {/* Stage 4: the AI Command section (aiCommand.jsx): directive, ask or
+            direct, plan preview with permission toggles, Execute/Dismiss, and
+            the standing skip delegation. */}
+        <AiCommand country={game.country} round={game.round} gameDate={game.gameDate} isOpen={isOpen} scrollAsOne={scrollAsOne} />
 
         {/* Brainstorm and AI Suggestions side by side, to leave the room to the
             submitted actions (the owner, 2026-10-14). */}

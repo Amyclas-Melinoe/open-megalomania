@@ -1,6 +1,6 @@
 {
   "schema": "open-megalomania-emutopia-kiwiland-verification/2",
-  "generatedAt": "2026-12-30T17:25:57.830Z",
+  "generatedAt": "2026-12-30T19:28:56.486Z",
   "scenario": {
     "id": "emutopia-kiwiland",
     "name": "Emutopia vs Kiwiland",
@@ -7738,7 +7738,7 @@
     "engineOnlySkip": {
       "attempted": true,
       "completed": true,
-      "elapsedMs": 1101,
+      "elapsedMs": 1074,
       "gameDate": "2016-01-31",
       "startDate": "2016-01-01",
       "round": 2,
@@ -8108,6 +8108,41 @@
       "name": "Stage 3 control rights (contested NSW): Kiwiland takes Canberra only → reconcile moves 732,704 people (Emutopia 27,842,724.53 → 27,110,021.53; Kiwiland 5,366,137.15 → 6,098,840.15) and the 3 Canberra-bound tokens (emu-office-canberra, emu-power-canberra, emu-welfare-canberra), while Sydney's 4 tokens stay with Emutopia; completing the set with Sydney moves 8,629,616 more (Emutopia → 18,480,405.53, Kiwiland → 14,728,456.15) and the remaining 4 NSW tokens (7 moved in total), region controlled by Kiwiland, sovereignty Emutopia, ownership override Kiwiland, sovereignty override Emutopia; idempotent",
       "pass": true,
       "detail": "{\"contested\":{\"population\":{\"Emutopia\":27110021.5345,\"Kiwiland\":6098840.15},\"movedTokens\":[\"emu-office-canberra:EMU-NSW:Kiwiland\",\"emu-power-canberra:EMU-NSW:Kiwiland\",\"emu-welfare-canberra:EMU-NSW:Kiwiland\"]},\"full\":{\"population\":{\"Emutopia\":18480405.5345,\"Kiwiland\":14728456.15},\"movedTokens\":[\"emu-factory-nsw\",\"emu-office-canberra\",\"emu-office-nsw\",\"emu-power-canberra\",\"emu-power-nsw\",\"emu-welfare-canberra\",\"emu-welfare-nsw\"],\"region\":{\"controller\":\"Kiwiland\",\"administeringPolity\":\"Kiwiland\",\"contested\":false,\"holders\":[\"Kiwiland\"],\"keyHolders\":{\"key-sydney\":\"Kiwiland\",\"key-canberra\":\"Kiwiland\"},\"sovereignty\":\"Emutopia\"}}}"
+    },
+    {
+      "name": "Stage 4 forecast/staff (Emutopia): seeded Kiwiland-Emutopia war - planOperationalForecast is deterministic and engine-only vs AI-style next-period orders resolve the same first period (events, units, keys, wars, supply); the decoded model order queues origin model; Kiwiland's staff captures Sydney and raises a battalion (1,000 manpower); no Emutopia formation is ever ordered",
+      "pass": true,
+      "detail": "{\"forecastKey\":\"stage4-emu-verify|3|2016-01-01|2016-01-31|30\",\"staffOrders\":[\"Kiwiland:kiw-auckland-rifles:capture:key-sydney\",\"Kiwiland:kiw-wellington-city-rifles:capture:key-sydney\"],\"events\":[\"OP_CAPTURE_START\",\"OP_CAPTURE_START\",\"OP_CAPTURE_COMPLETE\",\"OP_REGION_CONTESTED\",\"OP_CAPTURE_CANCELLED\"],\"sydney\":{\"controller\":\"Kiwiland\",\"capturedBy\":\"kiw-auckland-rifles\"},\"raises\":[\"Kiwiland:raise:true:1000\"],\"kiwilandManpower\":{\"before\":29400,\"afterStaffPlan\":28400,\"afterForecast\":81400},\"nextPending\":[[\"kiw-auckland-rifles\",\"move\",\"model\"]]}"
+    },
+    {
+      "name": "Stage 4 AI war declaration + calls-to-arms (Emutopia): seeded low relations (Kiwiland-Cassowary Rebels -80) and a weaker target with Kaguland bound by pact (4.5 vs 2.4, risk 33.3, score 18) - the staff declares, its opening becomes OP_WAR_OPEN, Kaguland is called once and joins side B (honoured; no duplicate on retry or next turn); on sour terms (-60) Kaguland refuses and the pact ends",
+      "pass": true,
+      "detail": "{\"verdict\":{\"eligible\":true,\"declare\":true,\"score\":18,\"relation\":-80,\"attackerStrength\":4.5,\"defenderStrength\":2.4,\"coalitionRisk\":33.3},\"staffWars\":[[\"Kiwiland\",\"Cassowary Rebels\",true,18]],\"join\":{\"call\":[\"Kaguland\",\"Cassowary Rebels\",[\"Kiwiland\"],\"honoured\"],\"sideB\":[\"Cassowary Rebels\",\"Kaguland\"]},\"break\":{\"call\":[\"Kaguland\",\"Cassowary Rebels\",\"refused\"],\"sideB\":[\"Cassowary Rebels\"],\"pact\":\"ended\"}}"
+    },
+    {
+      "name": "Stage 4 engine-opened war calls (Emutopia): a player Capture order at peace (Emutopia takes Auckland; Kiwiland bound to Kaguland, on good terms) opens the war with cause capture and a queued opening; the resolver emits OP_WAR_OPEN, turnWarAndPeace calls Kaguland exactly once (honoured, joins side B) with no duplicate on retry or next turn",
+      "pass": true,
+      "detail": "{\"captureOrder\":true,\"war\":[[\"Emutopia\"],[\"Kiwiland\"],\"War opened by a capture order\"],\"opening\":[\"capture\",\"Kiwiland\"],\"events\":[\"OP_WAR_OPEN\"],\"call\":[\"Kaguland\",\"Kiwiland\",[\"Emutopia\"],\"honoured\"],\"sideB\":[\"Kiwiland\",\"Kaguland\"]}"
+    },
+    {
+      "name": "Stage 4 Actions plan execution (Emutopia): construction is refused by default (toggle off, world returned unchanged); with the permission on a confirmed plan's preview (war warning 'Will open war with: Kiwiland') applies 4 entries: Move Canberra's guards (origin ai-command), raise 'Plan Guards' at Canberra (manpower 171,000 -> 170,000), build a factory in EMU-NSW queued in economy.modern.pendingOrders with origin ai-command, and declare war on Kiwiland (war + warOpenings cause declare); treasury is untouched until the next tick",
+      "pass": true,
+      "detail": "{\"defaultOff\":{\"ok\":false,\"worldUnchanged\":true,\"reason\":\"Construction and industry orders are turned off for this plan.\"},\"preview\":{\"ok\":true,\"ready\":true,\"entries\":[\"war:true:Declare war on Kiwiland\",\"troops:true:Move Canberra Capital Guards to Mildura\",\"raising:true:Raise infantry battalion at Canberra\",\"construction:true:Build factory as \\\"Plan Works\\\" in EMU-NSW (capacity 1, 2 IC/day)\"],\"lines\":[\"Move emu-canberra-capital-guards to Mildura\",\"Raise infantry battalion at key-canberra\",\"Build factory as \\\"Plan Works\\\" in EMU-NSW (capacity 1, 2 IC/day)\",\"Will open war with: Kiwiland\"],\"warTargets\":[\"Kiwiland\"]},\"applied\":[\"Declare war on Kiwiland\",\"Move Canberra Capital Guards to Mildura\",\"Raise infantry battalion at Canberra\",\"Build factory as \\\"Plan Works\\\" in EMU-NSW (capacity 1, 2 IC/day)\"],\"refused\":[],\"pendingOrders\":[[\"emu-canberra-capital-guards\",\"move\",\"ai-command\"]],\"ledgerPending\":[{\"type\":\"orderConstruction\",\"polity\":\"Emutopia\",\"id\":\"build-factory-1\",\"tokenId\":\"site-factory-1\",\"tokenType\":\"factory\",\"region\":\"EMU-NSW\",\"capacity\":1,\"ic\":2,\"label\":\"Plan Works\",\"origin\":\"ai-command\"}],\"wars\":[[\"war-emutopia-kiwiland-2016-01-05\",[\"Emutopia\"],[\"Kiwiland\"],\"War declared\"]],\"openings\":[[\"war-emutopia-kiwiland-2016-01-05\",\"declare\",\"Kiwiland\"]],\"manpower\":{\"before\":171000,\"after\":170000},\"treasury\":{\"before\":60000000000,\"after\":60000000000},\"raised\":[\"unit-emutopia-plan-guards-r2\",\"Emutopia\",149.13,-35.28]}"
+    },
+    {
+      "name": "Stage 4 manual precedence (Emutopia): a manual pending order beats a plan order unless replaceManual is on (then origin ai-command replaces it); manual queued Construction orders win - a plan reusing a manual id is refused ('already exists') while a unique order is appended AFTER the manual one with origin ai-command; cancelConstruction/cancelLine/setConstructionAllocation are refused with 'may not cancel or reallocate' and nothing changes",
+      "pass": true,
+      "detail": "{\"refused\":{\"ok\":false,\"reason\":\"A manual order takes precedence over this plan; enable \\\"Replace my manual orders\\\" to replace it.\"},\"replaced\":[[\"emu-canberra-capital-guards\",140,-34,\"ai-command\"]],\"ledgerConflict\":\"construction \\\"manual-build\\\" already exists\",\"manualLedger\":[[\"manual-build\",\"manual\"]],\"appended\":[[\"manual-build\",\"site-manual\",\"manual\"],[\"plan-ok\",\"site-plan-ok\",\"ai-command\"]],\"forbidden\":[[false,\"AI plans may not cancel or reallocate existing orders; use the Construction/Industry drawer.\"],[false,\"AI plans may not cancel or reallocate existing orders; use the Construction/Industry drawer.\"],[false,\"AI plans may not cancel or reallocate existing orders; use the Construction/Industry drawer.\"]]}"
+    },
+    {
+      "name": "Stage 4 spawn restriction (Emutopia): in an operational world splitStoryUnitOps converts land move/attack/capture to next-skip requests for the bridge, drops land spawn/strength/remove with reasons, keeps the non-land naval move for direct application; only allowSpawn: true (GM/scenario path) keeps the land spawn; sanitizeOperationalStoryOps returns only the non-land op and gmOperationalStoryOps keeps all",
+      "pass": true,
+      "detail": "{\"requests\":[[\"move\",\"kiw-auckland-rifles\",\"Kiwiland\",\"\"],[\"attack\",\"kiw-wellington-city-rifles\",\"Kiwiland\",\"emu-1st-cassowary-guards\"],[\"capture\",\"kiw-wellington-city-rifles\",\"Kiwiland\",\"key-darwin\"]],\"apply\":[\"move:emu-coral-sea-fleet\"],\"dropped\":[[\"spawn\",\"2nd Auckland Rifles\",\"spawn is reserved for the GM console/scenario commands; raise through raiseFormation\"],[\"strength\",\"kiw-auckland-rifles\",\"the land engine owns losses and removals\"],[\"remove\",\"kiw-wellington-city-rifles\",\"the land engine owns losses and removals\"]],\"allowSpawnApply\":[\"spawn\",\"move\"],\"allowSpawnDropped\":[\"strength\",\"remove\"]}"
+    },
+    {
+      "name": "Stage 4 save round-trip (Emutopia): JSON + normalizeWorldState keeps world.playerCommand (directive, delegation, stamps), AI-origin pending unit orders (ai-command/model/staff), the AI-command ledger order, the war and its warOpenings; normalizePendingUnitOrders keeps AI origins and an older save without playerCommand reads as defaults",
+      "pass": true,
+      "detail": "{\"playerCommand\":{\"directive\":\"Hold the coast and build up the economy\",\"delegation\":{\"troops\":true,\"replaceManual\":true,\"raising\":true,\"war\":true,\"construction\":false},\"updatedAt\":\"2016-01-06\",\"updatedRound\":4},\"pendingOrders\":[[\"emu-canberra-capital-guards\",\"move\",\"ai-command\"],[\"kag-driftwood-volunteers\",\"move\",\"model\"],[\"kiw-auckland-rifles\",\"move\",\"staff\"]],\"ledgerPending\":[[\"orderConstruction\",\"EMU-NSW\",\"Plan Works\",\"ai-command\"]],\"wars\":[[\"war-emutopia-kiwiland-2016-01-05\",[\"Emutopia\"],[\"Kiwiland\"]]],\"openings\":[[\"war-emutopia-kiwiland-2016-01-05\",\"declare\"]]}"
     },
     {
       "name": "headless UI: Scenarios lists the scenario, game opens, custom-regions map renders the 16 real Australia/NZ/Kaguland/North-East Australia regions, engine-only 1-month skip completes (2016-01-31, ticks=1, zero console errors)",
@@ -8646,6 +8681,356 @@
           ]
         }
       }
+    }
+  },
+  "stage4": {
+    "forecastStaff": {
+      "forecastKey": "stage4-emu-verify|3|2016-01-01|2016-01-31|30",
+      "staffOrders": [
+        "Kiwiland:kiw-auckland-rifles:capture:key-sydney",
+        "Kiwiland:kiw-wellington-city-rifles:capture:key-sydney"
+      ],
+      "events": [
+        "OP_CAPTURE_START",
+        "OP_CAPTURE_START",
+        "OP_CAPTURE_COMPLETE",
+        "OP_REGION_CONTESTED",
+        "OP_CAPTURE_CANCELLED"
+      ],
+      "sydney": {
+        "controller": "Kiwiland",
+        "capturedBy": "kiw-auckland-rifles"
+      },
+      "raises": [
+        "Kiwiland:raise:true:1000"
+      ],
+      "kiwilandManpower": {
+        "before": 29400,
+        "afterStaffPlan": 28400,
+        "afterForecast": 81400
+      },
+      "nextPending": [
+        [
+          "kiw-auckland-rifles",
+          "move",
+          "model"
+        ]
+      ]
+    },
+    "staffWar": {
+      "verdict": {
+        "eligible": true,
+        "declare": true,
+        "score": 18,
+        "relation": -80,
+        "attackerStrength": 4.5,
+        "defenderStrength": 2.4,
+        "coalitionRisk": 33.3
+      },
+      "staffWars": [
+        [
+          "Kiwiland",
+          "Cassowary Rebels",
+          true,
+          18
+        ]
+      ],
+      "join": {
+        "call": [
+          "Kaguland",
+          "Cassowary Rebels",
+          [
+            "Kiwiland"
+          ],
+          "honoured"
+        ],
+        "sideB": [
+          "Cassowary Rebels",
+          "Kaguland"
+        ]
+      },
+      "break": {
+        "call": [
+          "Kaguland",
+          "Cassowary Rebels",
+          "refused"
+        ],
+        "sideB": [
+          "Cassowary Rebels"
+        ],
+        "pact": "ended"
+      }
+    },
+    "captureCalls": {
+      "captureOrder": true,
+      "war": [
+        [
+          "Emutopia"
+        ],
+        [
+          "Kiwiland"
+        ],
+        "War opened by a capture order"
+      ],
+      "opening": [
+        "capture",
+        "Kiwiland"
+      ],
+      "events": [
+        "OP_WAR_OPEN"
+      ],
+      "call": [
+        "Kaguland",
+        "Kiwiland",
+        [
+          "Emutopia"
+        ],
+        "honoured"
+      ],
+      "sideB": [
+        "Kiwiland",
+        "Kaguland"
+      ]
+    },
+    "planExecution": {
+      "defaultOff": {
+        "ok": false,
+        "worldUnchanged": true,
+        "reason": "Construction and industry orders are turned off for this plan."
+      },
+      "preview": {
+        "ok": true,
+        "ready": true,
+        "entries": [
+          "war:true:Declare war on Kiwiland",
+          "troops:true:Move Canberra Capital Guards to Mildura",
+          "raising:true:Raise infantry battalion at Canberra",
+          "construction:true:Build factory as \"Plan Works\" in EMU-NSW (capacity 1, 2 IC/day)"
+        ],
+        "lines": [
+          "Move emu-canberra-capital-guards to Mildura",
+          "Raise infantry battalion at key-canberra",
+          "Build factory as \"Plan Works\" in EMU-NSW (capacity 1, 2 IC/day)",
+          "Will open war with: Kiwiland"
+        ],
+        "warTargets": [
+          "Kiwiland"
+        ]
+      },
+      "applied": [
+        "Declare war on Kiwiland",
+        "Move Canberra Capital Guards to Mildura",
+        "Raise infantry battalion at Canberra",
+        "Build factory as \"Plan Works\" in EMU-NSW (capacity 1, 2 IC/day)"
+      ],
+      "refused": [],
+      "pendingOrders": [
+        [
+          "emu-canberra-capital-guards",
+          "move",
+          "ai-command"
+        ]
+      ],
+      "ledgerPending": [
+        {
+          "type": "orderConstruction",
+          "polity": "Emutopia",
+          "id": "build-factory-1",
+          "tokenId": "site-factory-1",
+          "tokenType": "factory",
+          "region": "EMU-NSW",
+          "capacity": 1,
+          "ic": 2,
+          "label": "Plan Works",
+          "origin": "ai-command"
+        }
+      ],
+      "wars": [
+        [
+          "war-emutopia-kiwiland-2016-01-05",
+          [
+            "Emutopia"
+          ],
+          [
+            "Kiwiland"
+          ],
+          "War declared"
+        ]
+      ],
+      "openings": [
+        [
+          "war-emutopia-kiwiland-2016-01-05",
+          "declare",
+          "Kiwiland"
+        ]
+      ],
+      "manpower": {
+        "before": 171000,
+        "after": 170000
+      },
+      "treasury": {
+        "before": 60000000000,
+        "after": 60000000000
+      },
+      "raised": [
+        "unit-emutopia-plan-guards-r2",
+        "Emutopia",
+        149.13,
+        -35.28
+      ]
+    },
+    "manualPrecedence": {
+      "refused": {
+        "ok": false,
+        "reason": "A manual order takes precedence over this plan; enable \"Replace my manual orders\" to replace it."
+      },
+      "replaced": [
+        [
+          "emu-canberra-capital-guards",
+          140,
+          -34,
+          "ai-command"
+        ]
+      ],
+      "ledgerConflict": "construction \"manual-build\" already exists",
+      "manualLedger": [
+        [
+          "manual-build",
+          "manual"
+        ]
+      ],
+      "appended": [
+        [
+          "manual-build",
+          "site-manual",
+          "manual"
+        ],
+        [
+          "plan-ok",
+          "site-plan-ok",
+          "ai-command"
+        ]
+      ],
+      "forbidden": [
+        [
+          false,
+          "AI plans may not cancel or reallocate existing orders; use the Construction/Industry drawer."
+        ],
+        [
+          false,
+          "AI plans may not cancel or reallocate existing orders; use the Construction/Industry drawer."
+        ],
+        [
+          false,
+          "AI plans may not cancel or reallocate existing orders; use the Construction/Industry drawer."
+        ]
+      ]
+    },
+    "spawnRestriction": {
+      "requests": [
+        [
+          "move",
+          "kiw-auckland-rifles",
+          "Kiwiland",
+          ""
+        ],
+        [
+          "attack",
+          "kiw-wellington-city-rifles",
+          "Kiwiland",
+          "emu-1st-cassowary-guards"
+        ],
+        [
+          "capture",
+          "kiw-wellington-city-rifles",
+          "Kiwiland",
+          "key-darwin"
+        ]
+      ],
+      "apply": [
+        "move:emu-coral-sea-fleet"
+      ],
+      "dropped": [
+        [
+          "spawn",
+          "2nd Auckland Rifles",
+          "spawn is reserved for the GM console/scenario commands; raise through raiseFormation"
+        ],
+        [
+          "strength",
+          "kiw-auckland-rifles",
+          "the land engine owns losses and removals"
+        ],
+        [
+          "remove",
+          "kiw-wellington-city-rifles",
+          "the land engine owns losses and removals"
+        ]
+      ],
+      "allowSpawnApply": [
+        "spawn",
+        "move"
+      ],
+      "allowSpawnDropped": [
+        "strength",
+        "remove"
+      ]
+    },
+    "saveRoundTrip": {
+      "playerCommand": {
+        "directive": "Hold the coast and build up the economy",
+        "delegation": {
+          "troops": true,
+          "replaceManual": true,
+          "raising": true,
+          "war": true,
+          "construction": false
+        },
+        "updatedAt": "2016-01-06",
+        "updatedRound": 4
+      },
+      "pendingOrders": [
+        [
+          "emu-canberra-capital-guards",
+          "move",
+          "ai-command"
+        ],
+        [
+          "kag-driftwood-volunteers",
+          "move",
+          "model"
+        ],
+        [
+          "kiw-auckland-rifles",
+          "move",
+          "staff"
+        ]
+      ],
+      "ledgerPending": [
+        [
+          "orderConstruction",
+          "EMU-NSW",
+          "Plan Works",
+          "ai-command"
+        ]
+      ],
+      "wars": [
+        [
+          "war-emutopia-kiwiland-2016-01-05",
+          [
+            "Emutopia"
+          ],
+          [
+            "Kiwiland"
+          ]
+        ]
+      ],
+      "openings": [
+        [
+          "war-emutopia-kiwiland-2016-01-05",
+          "declare"
+        ]
+      ]
     }
   }
 }

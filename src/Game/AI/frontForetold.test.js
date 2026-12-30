@@ -352,7 +352,9 @@ test("the skip fights its period before it asks, and the turn it writes says so"
   assert.match(skip, /const foughtBefore = await forecastTurnFronts\(\{\s*world: bundle\.world,\s*game: bundle\.game,\s*campaignId: activeCampaignId\(\),\s*toDate: targetDate,\s*requestedDays: safeDays,/);
   assert.match(skip, /const frontsForecast = foughtBefore \? \{ \.\.\.foughtBefore \} : null;/);
   assert.ok(skip.indexOf("await forecastTurnFronts(") < skip.indexOf("const jumpContext = {"));
-  assert.match(skip, /variables: frontsForecast \? \{ \.\.\.variables, frontsForecast \} : variables,/);
+  // Stage 4: the forecast variables block may carry the land forecast beside
+  // the fronts forecast (a fronts-off world never has the latter).
+  assert.match(skip, /variables: \{\s*\.\.\.variables,\s*\.\.\.\(frontsForecast \? \{ frontsForecast \} : \{\}\),\s*\.\.\.\(operationalForecast \? \{ operationalForecast \} : \{\}\),\s*\},/);
   assert.match(gameplay, /const fronts = frontsLiveBlock\(world, game, variables\.frontsForecast \?\? null, \{ orderLines: !rulesAbove \}\);/);
   // The turn carries whether it was, so that a turn kept and applied later is applied the same way.
   assert.match(gameplay, /frontsForetold: Boolean\(context\.variables\?\.frontsForecast\),/);

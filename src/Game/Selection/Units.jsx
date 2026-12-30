@@ -258,6 +258,13 @@ const describeOrder = (unit, order, captureJob = null) => {
   return `En route to ${destination} — about ${remaining} km to go`;
 };
 
+// Orders the AI placed on a formation (Stage 4): the Actions panel's plan, the
+// skip model or the national staff. A manual order never carries any of these,
+// and always replaces an AI pending order, so the card says plainly who ordered
+// and lets the player tell the two apart.
+const AI_ORDER_ORIGINS = new Set(["ai-command", "model", "staff"]);
+const isAiOrder = (order) => AI_ORDER_ORIGINS.has(String(order?.origin ?? "").trim().toLowerCase());
+
 // The war declaration dialog ("This will open war with <owner>."), shown when
 // an Attack or a Capture click lands on a power the player is at peace with.
 // It is a portal of its own because the card closes when Attack/Capture is
@@ -640,6 +647,7 @@ const UnitPopup = () => {
   // Strength is a percentage of established strength, so the bar is the value.
   const strengthPct = Math.max(2, Math.min(100, unit.strength));
   const orderText = describeOrder(unit, order, captureJob);
+  const aiOrder = isAiOrder(order);
   const postureText = POSTURE_LABEL[unit.posture] || "";
 
   // Formation role (runtime/unitEchelons.js): shown only when the record names
@@ -1088,7 +1096,30 @@ const UnitPopup = () => {
           </div>
 
           {postureText && <InfoRow label="Posture">{postureText}</InfoRow>}
-          {orderText && <InfoRow label="Orders">{orderText}</InfoRow>}
+          {orderText && (
+            <InfoRow label="Orders" data-unit-ai-order={aiOrder ? "" : undefined}>
+              {aiOrder && (
+                <span
+                  data-unit-badge="ai-order"
+                  title="This order came from the AI, not from you. A manual order replaces it."
+                  style={{
+                    background: "rgba(56,189,248,0.16)",
+                    border: "1px solid rgba(56,189,248,0.4)",
+                    borderRadius: "5px",
+                    color: "#bae6fd",
+                    fontSize: "9.5px",
+                    fontWeight: 700,
+                    letterSpacing: "0.02em",
+                    padding: "2px 6px",
+                  }}
+                >
+                  AI order
+                </span>
+              )}
+              {aiOrder ? " · " : ""}
+              {orderText}
+            </InfoRow>
+          )}
           {/* Capture job at this formation's target: progress in days out of
               the 2- or 3-day timer, or the pause reason while progress is kept.
               The site's name rides on the Capture row; the data-* hooks let the
@@ -1246,6 +1277,9 @@ const UnitPopup = () => {
               )}
               {/* Intent, not control: this queues an action for the AI to weigh on
                   the next jump. Nothing on the map moves now. */}
+              <div style={{ marginTop: "10px", fontSize: "10px", lineHeight: 1.4, color: "rgba(255,255,255,0.5)" }}>
+                This box asks the AI for orders. For real engine orders use AI Command in the Actions panel.
+              </div>
               <textarea
                 value={request}
                 onChange={(e) => {
@@ -1258,7 +1292,7 @@ const UnitPopup = () => {
                 style={{
                   width: "100%",
                   boxSizing: "border-box",
-                  marginTop: "10px",
+                  marginTop: "4px",
                   background: "rgba(0,0,0,0.3)",
                   border: "1px solid rgba(255,255,255,0.15)",
                   borderRadius: "6px",

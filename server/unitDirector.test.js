@@ -114,8 +114,9 @@ test("valid unit objectives, narrated casualties and new formations are attached
   assert.equal(advance[1].unitId, "u2", "distance alone no longer deletes a director objective");
 
   const clash = directed[2].impacts.unitOps;
-  assert.deepEqual(clash.map((op) => op.op), ["strength"], "narrated casualties pass; attack is not an op on this build; a pull-back is not destruction");
+  assert.deepEqual(clash.map((op) => op.op), ["strength", "attack"], "narrated casualties pass; an attack naming an existing enemy land formation is kept (Stage 4); a pull-back is not destruction");
   assert.equal(clash[0].strength, 70);
+  assert.equal(clash[1].targetUnitId, "u2");
 
   const spawns = directed[3].impacts.unitOps;
   assert.equal(spawns.length, 2, "an explicit new formation cue admits the spawns");

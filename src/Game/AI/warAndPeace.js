@@ -19,9 +19,10 @@
 // ledgers the story wrote are merged), in this order:
 //
 //   reparations   are paid for the period, out of the payer's sheet into the receiver's
-//   alliances     the wars that began this turn call on those bound to defend
-//                 whoever was attacked: countries nobody plays come in or break
-//                 the treaty, and a person is asked
+//   alliances     the wars that began this turn (opened by the ledger, or by the
+//                 engine at order issue: wars queued in baseWorld.warOpenings)
+//                 call on those bound to defend whoever was attacked: countries
+//                 nobody plays come in or break the treaty, and a person is asked
 //   weariness     every country's is moved by what the turn did to it
 //   peace         the peaces the skip says two sides nobody plays made are
 //                 made; offers whose war is over, or that stood too long,
@@ -435,6 +436,22 @@ export const turnWarAndPeace = ({ world = {}, baseWorld = {}, days = 0, date = "
   // ---- alliances come due ----
   const fought = new Set(list(baseWorld?.wars).filter(active).map((war) => clean(war.id)));
   const began = list(next.wars).filter((war) => active(war) && !fought.has(clean(war.id))).map((war) => clean(war.id));
+  // Stage 4: a war the engine opened at order issue (an Attack/Capture order at
+  // peace, a staff declaration, an Actions-panel declaration) is already in
+  // baseWorld.wars when the skip begins, so "new against baseWorld" does not see
+  // it. Its opening waits in baseWorld.warOpenings (the operational resolver
+  // consumes the queue into the OP_WAR_OPEN timeline event; a fronts-on world
+  // may leave it queued). Every opening from the world at turn start whose war
+  // is active as the turn ends is a war that began this turn, so the defender's
+  // allies are called exactly as for a war the ledger opened. callsForTurn's
+  // call ids (call:<warId>:<ally>) keep a retry or a later turn from asking the
+  // same ally twice.
+  for (const opening of list(baseWorld?.warOpenings)) {
+    const id = clean(opening?.warId);
+    if (!id || began.includes(id)) continue;
+    const war = list(next.wars).find((entry) => clean(entry?.id) === id);
+    if (war && active(war)) began.push(id);
+  }
   const before = normalizeWarWeariness(baseWorld?.warWeariness);
   // (What each weighs in a land war: its people and what its forces have to spend, never the land it holds.)
   const strengthOf = landWeightsOf(next);

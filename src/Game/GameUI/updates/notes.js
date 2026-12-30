@@ -54,6 +54,120 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Stage 4: computer nations give their own land orders (move, attack,
+    // capture, hold, withdraw), raise and reinforce through the normal system,
+    // and may declare war by a coalition-aware policy; engine-opened wars call
+    // defensive allies. AI Command in the Actions panel: ask for advice, give a
+    // direction for a plan, check it and Execute troops, raising,
+    // construction/industry and war. Manual orders always win; the engine
+    // resolves the period before the story is written; story land orders apply
+    // to the next skip and new land formations are raised, not spawned (spawn
+    // stays with the GM console / scenario setup). The theme is a command
+    // plotting table (themes/CommandTable.jsx). Copy for players:
+    // analysis/stage4-update.md.
+    id: "2026-12-ai-command",
+    kind: "major",
+    date: "2026-12-31",
+    channel: "beta",
+    banners: [
+      {
+        theme: "commandTable",
+        scene: "staff",
+        title: "The Nations Move Themselves",
+        subtitle: "Computer nations now give their own orders",
+        lead: "The other powers no longer wait for a story to tell them what to do. Their armies march, strike, take ground and raise fresh formations on their own, and they may choose to declare war.",
+        sections: [
+          {
+            heading: "Orders of their own",
+            icon: "chess",
+            items: [
+              "Computer nations now move, attack, capture, hold and withdraw their land formations on every time skip, without waiting for a story to direct them.",
+              "They raise and reinforce formations through the normal system, paying manpower at their own key settlements.",
+              "A skip with no story runs the same orders and reaches the same map, so the world keeps moving even with no writer connected.",
+            ],
+          },
+          {
+            heading: "Wars that make sense",
+            icon: "swords",
+            items: [
+              "A computer nation declares war only when it has a real quarrel, a weaker target and a fair chance, and never against an ally or on the first turn.",
+              "Tiny Planet stays a sandbox: with no quarrels on record, nobody there declares war unless attacked or called in by an ally.",
+              "Defensive allies are now called into every war, whether it began with your order, a computer nation's declaration or your own declaration in the Actions panel.",
+              "Computer allies answer the call by the usual rule, and you get the familiar Honour or Break choice when an ally calls on you.",
+            ],
+          },
+        ],
+      },
+      {
+        theme: "commandTable",
+        scene: "command",
+        title: "Your Command Post",
+        subtitle: "Ask, direct, plan and confirm — nothing moves until you say so",
+        lead: "A new AI Command section in the Actions panel is your staff desk. Ask what to build and get advice; give a direction and get a plan you can check, adjust and confirm before anything is ordered.",
+        sections: [
+          {
+            heading: "Ask or direct",
+            icon: "eye",
+            items: [
+              "Open AI Command in the Actions panel, ask a question such as \"What should we build?\", and get a straight recommendation.",
+              "Give a direction such as \"Build up the economy\" or \"Take Wellington\", and get a concrete plan instead of a reply.",
+              "Save a standing directive; it steers what the AI does for you on later skips, but is not itself an order.",
+            ],
+          },
+          {
+            heading: "Check before you commit",
+            icon: "note",
+            items: [
+              "A plan lists the troop orders, new formations, building and industry orders, and wars it proposes, with the costs it can see.",
+              "Choose what a plan may do: troops, raising, construction and industry, and war declarations. Construction is off unless you switch it on, because it spends real materials and factory time.",
+              "Every line says whether it can be carried out or why not. Wars are called out with \"Will open war with\" before you confirm.",
+              "Nothing happens until you click Execute plan. A confirmed plan then gives real orders and pays real manpower, materials and money; Dismiss clears it without a trace.",
+            ],
+          },
+          {
+            heading: "Your orders come first",
+            icon: "flag",
+            items: [
+              "Your manual orders always win: the AI will not touch a formation you have already ordered, and a manual order replaces any AI order on it.",
+              "You can let the AI order your un-ordered formations, raise and reinforce for you, or declare war for you, each with its own switch; all are off until you turn them on.",
+              "It may replace your manual orders only if you explicitly allow that, and any order it gives is marked \"AI order\" on the formation's card.",
+              "Building and industry orders from a plan queue like your own; the AI can never cancel or reallocate orders you have already placed.",
+            ],
+          },
+        ],
+      },
+      {
+        theme: "commandTable",
+        scene: "engine",
+        title: "Orders First, the Story After",
+        subtitle: "The map is settled before a word is written",
+        lead: "A time skip now works out the whole period before the story is asked to describe it. What happened is on the record first, and the story is written from it.",
+        sections: [
+          {
+            heading: "Resolved before it is told",
+            icon: "gear",
+            items: [
+              "When you skip time, the game first resolves movement, fighting, captures, supply, computer orders and new formations for the whole period.",
+              "The story is then handed the result and writes its reports and events from it, so it cannot march armies or change who holds a site behind the scenes.",
+              "Orders the story or the AI gives for land formations now apply to the next skip, not to the period just described.",
+            ],
+          },
+          {
+            heading: "Raised, not conjured",
+            icon: "people",
+            items: [
+              "New land formations for any nation come through the normal raising system, at a key settlement and paid for in manpower; the story cannot drop a formation onto the map.",
+              "The story also cannot change a land formation's strength or remove it; losses and recovery belong to the fighting.",
+              "Placing a land formation outright stays where it belongs: the GM console and scenario setup. Naval and air formations keep working as before.",
+              "Your older saves keep working: games with the old front lines run as they did, and existing games load without new setup.",
+            ],
+          },
+        ],
+        button: "Take command",
+      },
+    ],
+  },
+  {
     // Stage 3: site and key-settlement captures (Capture order, 3-day normal /
     // 2-day undefended timer, garrison assault, pauses), control rights that
     // follow the controller while sovereignty stays, and allied logistics access

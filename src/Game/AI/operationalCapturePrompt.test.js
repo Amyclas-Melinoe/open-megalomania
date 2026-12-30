@@ -6,8 +6,10 @@
 // the site's zone of control and is then pinned there while the land engine runs
 // the capture timer. The prompt readers must show it as its own standing order:
 // never drop it and never mistake it for a move ("en route", "about N km still
-// to go"), and the native unit director must not turn a story event into a
-// Capture order for the player.
+// to go"). Stage 4: the native unit director may now issue Attack and Capture
+// ops from the story (in operational worlds they become next-skip orders via
+// operationalUnitOps.js), so it keeps a Capture op for a valid target and drops
+// an Attack whose target formation is not on the map, with a reason.
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -107,7 +109,7 @@ test("force posture describes a capture as advancing to capture or holding and c
   assert.match(pinnedNoPosture, /holding and capturing Auckland/);
 });
 
-test("the native unit director sees a Capture order as a standing capture order and never issues one from the story", () => {
+test("the native unit director sees a Capture order as a standing capture order and may issue Attack/Capture from the story", () => {
   const input = buildUnitDirectorInput({
     events: [{
       title: "The 1st Cassowary Guards capture Auckland",
@@ -130,7 +132,9 @@ test("the native unit director sees a Capture order as a standing capture order 
   assert.equal(bare.units.find((unit) => unit.id === marching.id).standingOrder.kind, "capture");
   assert.equal(bare.units.find((unit) => unit.id === marching.id).standingOrder.target, "a hostile settlement or site");
 
-  // A story event cannot make the director write a Capture order (or an Attack order) for a player's formation.
+  // Stage 4: a story event can make the director write a Capture order for a
+  // real target; an Attack naming a formation that is not on the map is dropped
+  // with a reason that names it.
   const sanitized = sanitizeDirectorOrders({
     events: [{
       title: "The 1st Cassowary Guards capture Auckland",
@@ -150,11 +154,11 @@ test("the native unit director sees a Capture order as a standing capture order 
     game: {},
   });
   const accepted = sanitized.acceptedByEvent.get(0) || [];
-  assert.deepEqual(accepted.map((op) => op.op), ["move"], "only the director's own move op is kept");
+  assert.deepEqual(accepted.map((op) => op.op), ["capture", "move"], "the Capture and the move are kept; the unresolved Attack is not");
   const rejected = sanitized.diagnostics.filter((entry) => entry.action === "DROP").map((entry) => entry.op).sort();
-  assert.deepEqual(rejected, ["attack", "capture"]);
+  assert.deepEqual(rejected, ["attack"]);
   assert.match(
-    sanitized.diagnostics.find((entry) => entry.op === "capture" && entry.action === "DROP").reason,
-    /does not issue Capture orders from the story/,
+    sanitized.diagnostics.find((entry) => entry.op === "attack" && entry.action === "DROP").reason,
+    /attack target kiw-auckland-rifles does not identify a current unit/,
   );
 });

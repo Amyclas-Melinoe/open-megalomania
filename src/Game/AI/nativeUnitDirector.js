@@ -5,14 +5,22 @@
 // call proposes unit operations for the military events, deterministic rules
 // below sanitize them, and the accepted ops ride the same application path as
 // the simulator's own unitOps (a long move becomes a standing order of the unit
-// engine). This build resolves fighting through narrated strength changes and
-// postures, so there is no attack op here.
+// engine). Stage 4: the director may also issue `attack` and `capture` ops for
+// land formations. Their target and ownership are checked here (the target
+// exists, is not the formation itself or its own side, and is a land field
+// formation for an attack); whether a war must be opened for them, and whether
+// the acting polity may open one, belongs to the strategic bridge. In a
+// fronts-off operational world the story's land ops are converted to next-skip
+// orders by operationalUnitOps.js; the director's own `spawn`/`strength`/
+// `remove` rules are unchanged so the fronts-on legacy path keeps working.
 
 import { normalizePendingUnitOrders, normalizeUnitEntry, normalizeUnits } from "../../runtime/gameState.js";
+import { maneuverClassOf } from "../../runtime/unitEchelons.js";
 import { mentionCount, nameVariants } from "./regionFocus.js";
 
 const normalizeString = (value) => String(value ?? "").trim();
 const normalizeArray = (value) => (Array.isArray(value) ? value : []);
+const fold = (value) => normalizeString(value).toLowerCase();
 
 const cloneValue = (value) => {
   if (value == null) return value;
@@ -153,6 +161,60 @@ const summarizeUnit = (unit, standingOrder = null) => {
   };
 };
 
+// Stage 4: which formations a story Attack/Capture op may involve. The
+// strategic bridge and unitMapOrders own the war/alliance/site-list checks; the
+// director is handed units, not the map's sites, so here the target is checked
+// against the order of battle it can see.
+const LAND_MANEUVER_CLASSES = new Set(["infantry", "irregular", "armour", "mechanized"]);
+const LAND_FIELD_CLASSES = new Set(["infantry", "irregular", "armour", "mechanized", "artillery"]);
+const isLandManeuverFormation = (unit) => {
+  if (!unit || ["naval", "air", "garrison"].includes(fold(unit?.type))) return false;
+  return LAND_MANEUVER_CLASSES.has(fold(maneuverClassOf(unit)));
+};
+const isLandFieldFormation = (unit) => {
+  if (!unit || ["naval", "air", "garrison"].includes(fold(unit?.type))) return false;
+  return LAND_FIELD_CLASSES.has(fold(maneuverClassOf(unit)));
+};
+// A formation named by id (exactly, then ignoring case), else by its name when
+// exactly one current formation carries it.
+const findWorkingUnit = (unitMap, ref) => {
+  const key = normalizeString(ref);
+  if (!key) return null;
+  const exact = unitMap.get(key);
+  if (exact) return exact;
+  const lowered = fold(key);
+  const values = [...unitMap.values()];
+  const byId = values.find((unit) => fold(unit?.id) === lowered);
+  if (byId) return byId;
+  const byName = values.filter((unit) => fold(unit?.name) === lowered);
+  return byName.length === 1 ? byName[0] : null;
+};
+// The formation or site an Attack/Capture op points at. Both id and name are
+// read (the roster shows names; saved ops and the bridge use ids), and both
+// `targetUnitId`/`targetId` and a target written as a word or an object are
+// accepted.
+const targetRefOf = (op, { capture = false } = {}) => {
+  const target = op?.target;
+  if (typeof target === "string" && target.trim()) return normalizeString(target);
+  if (target && typeof target === "object") {
+    const order = capture
+      ? [target.targetId, target.id, target.name, target.label]
+      : [target.unitId, target.id, target.targetId, target.name, target.label];
+    for (const value of order) {
+      const nested = normalizeString(value);
+      if (nested) return nested;
+    }
+  }
+  const order = capture
+    ? [op?.targetId, op?.targetKeyId, op?.targetSiteId, op?.targetLabel]
+    : [op?.targetUnitId, op?.targetId, op?.targetLabel];
+  for (const value of order) {
+    const text = normalizeString(value);
+    if (text) return text;
+  }
+  return "";
+};
+
 const opKey = (op) => {
   const kind = normalizeString(op?.op).toLowerCase();
   if (kind === "spawn") {
@@ -168,7 +230,10 @@ const opKey = (op) => {
     return `move|${normalizeString(op?.unitId)}`;
   }
   if (kind === "attack") {
-    return `attack|${normalizeString(op?.unitId)}|${normalizeString(op?.targetUnitId)}`;
+    return `attack|${normalizeString(op?.unitId)}|${fold(targetRefOf(op))}`;
+  }
+  if (kind === "capture") {
+    return `capture|${normalizeString(op?.unitId)}|${fold(targetRefOf(op, { capture: true }))}`;
   }
   if (kind === "strength") {
     return `strength|${normalizeString(op?.unitId)}|${strengthGiven(op) ? Number(op.strength) : `kept|${normalizeString(op?.composition)}`}`;
@@ -337,15 +402,54 @@ export const sanitizeDirectorOrders = ({ events, orders, units, game }) => {
       }
 
       if (kind === "attack") {
-        reject("this build resolves fighting through narrated strength changes and postures; move the unit into contact with posture assaulting instead");
+        if (!isLandManeuverFormation(unit)) {
+          reject("attack requires a land manoeuvre formation");
+          continue;
+        }
+        const targetRef = targetRefOf(op);
+        if (!targetRef) {
+          reject("attack names no target unit");
+          continue;
+        }
+        const target = findWorkingUnit(unitMap, targetRef);
+        if (!target) {
+          reject(`attack target ${targetRef} does not identify a current unit`);
+          continue;
+        }
+        if (normalizeString(target.id) && normalizeString(target.id) === normalizeString(unit.id)) {
+          reject("attack cannot target the unit itself");
+          continue;
+        }
+        if (fold(target.ownerCode) && fold(target.ownerCode) === fold(unit.ownerCode)) {
+          reject(`attack target ${targetRef} belongs to the same owner (${normalizeString(unit.ownerCode) || "unknown"})`);
+          continue;
+        }
+        if (!isLandFieldFormation(target)) {
+          reject(`attack target ${targetRef} is not a land field formation`);
+          continue;
+        }
+        keep();
         continue;
       }
 
       if (kind === "capture") {
-        // Stage 3: the player gives Capture orders on the map card and the land
-        // engine runs the capture timer. The director moves and raises AI units
-        // only; it never converts a story event into a Capture order.
-        reject("this build does not issue Capture orders from the story; Capture orders are given by the player and run by the land engine");
+        if (!isLandManeuverFormation(unit)) {
+          reject("capture requires a land manoeuvre formation");
+          continue;
+        }
+        const targetRef = targetRefOf(op, { capture: true });
+        if (!targetRef) {
+          reject("capture names no target key settlement or site");
+          continue;
+        }
+        // A formation is not a place: a capture op naming a unit is a mistake.
+        // (The site/key itself is resolved against the world's capturable sites
+        // by operationalUnitOps / the strategic bridge, which hold the map.)
+        if (findWorkingUnit(unitMap, targetRef)) {
+          reject(`capture target ${targetRef} is a formation, not a key settlement or site`);
+          continue;
+        }
+        keep();
         continue;
       }
 

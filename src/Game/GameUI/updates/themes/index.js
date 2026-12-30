@@ -20,6 +20,7 @@ import { AI_OVERHAUL_CHROME } from "./aiOverhaulChrome.js";
 import { AIR_RAID_CHROME } from "./airRaidChrome.js";
 import { CHARTER_CHROME } from "./charterChrome.js";
 import { CHRONICLE_CHROME } from "./chronicleChrome.js";
+import { COMMAND_TABLE_CHROME } from "./commandTableChrome.js";
 import { ESPIONAGE_2_CHROME } from "./espionage2Chrome.js";
 import { FIELD_LINES_CHROME } from "./fieldLinesChrome.js";
 import { MUSIC_CHROME } from "./musicChrome.js";
@@ -41,5 +42,6 @@ export const THEMES = Object.freeze({
   music: { Page: lazy(() => import("./Music.jsx")), chrome: MUSIC_CHROME },
   fieldLines: { Page: lazy(() => import("./FieldLines.jsx")), chrome: FIELD_LINES_CHROME },
   charter: { Page: lazy(() => import("./Charter.jsx")), chrome: CHARTER_CHROME },
+  commandTable: { Page: lazy(() => import("./CommandTable.jsx")), chrome: COMMAND_TABLE_CHROME },
   chronicle: { Page: lazy(() => import("./Chronicle.jsx")), chrome: CHRONICLE_CHROME },
 });

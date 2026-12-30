@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MAX_RAISED_COMBATANTS, buildUnitDirectorInput, eventNeedsNativeUnitDirector, landHolders, missingCombatantSpawns, nativeCombatantSpawn, nearestOwnRegion, orderRaisesForces, pickCombatantPlace, pruneWarUnits, sanitizeDirectorOrders } from "./nativeUnitDirector.js";
+import { splitStoryUnitOps } from "./operationalUnitOps.js";
 import { normalizeUnitEntry } from "../../runtime/gameState.js";
 
 // Seen in a live game (2026-09-21): the jump moved the Falklands garrison to
@@ -357,4 +358,129 @@ test("a host that grows, or the slain rising to join it, reaches the unit direct
   ]) {
     assert.ok(buildUnitDirectorInput({ events: [gotEvent(title)], world: {} }), title);
   }
+});
+
+// Stage 4: the director may issue Attack and Capture ops from the story. The
+// strategic bridge decides whether a war must be opened; the director checks
+// the order of battle it is shown — the formations exist, the target is not the
+// formation itself or its own side, and for an attack the target is a land
+// field formation. Capture's site/key is resolved where the world's capturable
+// sites are known (operationalUnitOps.js / the bridge).
+const emuInf = { id: "emu-inf", name: "1st Cassowary Guards", type: "infantry", maneuverClass: "infantry", ownerCode: "Emutopia", strength: 100, lng: 174.76, lat: -36.85 };
+const emuArmor = { id: "emu-armor", name: "Sunward Armoured Group", type: "armor", maneuverClass: "armour", ownerCode: "Emutopia", strength: 100, lng: 153.03, lat: -27.47 };
+const emuArty = { id: "emu-arty", name: "7th Field Artillery", type: "artillery", maneuverClass: "artillery", ownerCode: "Emutopia", strength: 100, lng: 174.7, lat: -36.8 };
+const emuGarrison = { id: "emu-garr", name: "Darwin Garrison", type: "garrison", maneuverClass: "garrison", ownerCode: "Emutopia", strength: 100, lng: 130.84, lat: -12.46 };
+const kiwInf = { id: "kiw-inf", name: "Auckland Rifles", type: "infantry", maneuverClass: "infantry", ownerCode: "Kiwiland", strength: 100, lng: 174.88, lat: -36.86 };
+const kiwNavy = { id: "kiw-navy", name: "HMNZS Te Kaha", type: "naval", maneuverClass: "naval", ownerCode: "Kiwiland", strength: 100, lng: 175, lat: -37 };
+const battleUnits = [emuInf, emuArmor, emuArty, emuGarrison, kiwInf, kiwNavy];
+const battleEvent = {
+  title: "Emutopia Assaults and Captures Auckland",
+  description: "Emutopian infantry assault and capture Auckland, the Kiwiland defenders falling back after heavy fighting.",
+  kind: "military",
+  impacts: {},
+};
+const sanitizeBattle = (unitOps, units = battleUnits) => sanitizeDirectorOrders({
+  events: [battleEvent],
+  orders: [{ eventIndex: 0, unitOps }],
+  units,
+  game: {},
+});
+
+test("the director accepts an attack op against a real enemy land field formation", () => {
+  const byId = sanitizeBattle([{ op: "attack", unitId: "emu-inf", targetUnitId: "kiw-inf" }]);
+  assert.deepEqual(byId.acceptedByEvent.get(0)?.map((op) => op.op), ["attack"]);
+  assert.deepEqual(byId.diagnostics.filter((entry) => entry.action === "DROP"), []);
+
+  // The target may be named as the roster lists it, or through targetId.
+  const byName = sanitizeBattle([{ op: "attack", unitId: "emu-inf", targetUnitId: "Auckland Rifles" }]);
+  assert.equal(byName.acceptedByEvent.get(0)?.length, 1, JSON.stringify(byName.diagnostics));
+  const byAlias = sanitizeBattle([{ op: "attack", unitId: "emu-armor", targetId: "kiw-inf" }]);
+  assert.deepEqual(byAlias.acceptedByEvent.get(0)?.map((op) => op.op), ["attack"]);
+
+  // Armour and infantry may attack; an artillery piece may not.
+  assert.equal(sanitizeBattle([{ op: "attack", unitId: "emu-armor", targetUnitId: "kiw-inf" }]).acceptedByEvent.get(0)?.length, 1);
+});
+
+test("the director accepts a capture op for a site/key target", () => {
+  for (const op of [
+    { op: "capture", unitId: "emu-inf", targetId: "key-auckland", targetKind: "key" },
+    { op: "capture", unitId: "emu-inf", targetId: "marker-port-cairns" },
+    { op: "capture", unitId: "emu-armor", targetLabel: "Auckland" },
+    { op: "capture", unitId: "emu-armor", targetId: "", targetLabel: "Auckland" },
+  ]) {
+    const { acceptedByEvent, diagnostics } = sanitizeBattle([op]);
+    assert.deepEqual(acceptedByEvent.get(0)?.map((entry) => entry.op), ["capture"], JSON.stringify(diagnostics));
+    assert.deepEqual(diagnostics.filter((entry) => entry.action === "DROP"), [], JSON.stringify(op));
+  }
+});
+
+test("an attack with a missing, unknown, own, self or non-manoeuvre target is dropped with a useful reason", () => {
+  for (const [op, pattern] of [
+    [{ op: "attack", unitId: "emu-inf" }, /attack names no target unit/],
+    [{ op: "attack", unitId: "emu-inf", targetUnitId: "ghost" }, /attack target ghost does not identify a current unit/],
+    [{ op: "attack", unitId: "emu-inf", targetUnitId: "emu-inf" }, /attack cannot target the unit itself/],
+    [{ op: "attack", unitId: "emu-inf", targetUnitId: "emu-armor" }, /attack target emu-armor belongs to the same owner \(Emutopia\)/],
+    [{ op: "attack", unitId: "emu-inf", targetUnitId: "kiw-navy" }, /attack target kiw-navy is not a land field formation/],
+    [{ op: "attack", unitId: "emu-garr", targetUnitId: "kiw-inf" }, /attack requires a land manoeuvre formation/],
+    [{ op: "attack", unitId: "emu-arty", targetUnitId: "kiw-inf" }, /attack requires a land manoeuvre formation/],
+  ]) {
+    const { acceptedByEvent, diagnostics } = sanitizeBattle([op]);
+    assert.equal(acceptedByEvent.get(0), undefined, JSON.stringify(op));
+    const drop = diagnostics.find((entry) => entry.action === "DROP");
+    assert.equal(drop?.op, "attack", JSON.stringify(op));
+    assert.match(drop?.reason ?? "", pattern, JSON.stringify(op));
+  }
+});
+
+test("a capture with no target, a formation as target, or a non-manoeuvre formation is dropped", () => {
+  for (const [op, pattern] of [
+    [{ op: "capture", unitId: "emu-inf" }, /capture names no target key settlement or site/],
+    [{ op: "capture", unitId: "emu-inf", targetId: "kiw-inf" }, /capture target kiw-inf is a formation, not a key settlement or site/],
+    [{ op: "capture", unitId: "emu-garr", targetId: "key-auckland" }, /capture requires a land manoeuvre formation/],
+    [{ op: "capture", unitId: "emu-arty", targetId: "key-auckland" }, /capture requires a land manoeuvre formation/],
+    [{ op: "capture", unitId: "kiw-navy", targetId: "key-auckland" }, /capture requires a land manoeuvre formation/],
+  ]) {
+    const { acceptedByEvent, diagnostics } = sanitizeBattle([op]);
+    assert.equal(acceptedByEvent.get(0), undefined, JSON.stringify(op));
+    const drop = diagnostics.find((entry) => entry.action === "DROP");
+    assert.equal(drop?.op, "capture", JSON.stringify(op));
+    assert.match(drop?.reason ?? "", pattern, JSON.stringify(op));
+  }
+});
+
+test("a repeated attack or capture on one event is dropped as a duplicate", () => {
+  const { acceptedByEvent, diagnostics } = sanitizeBattle([
+    { op: "attack", unitId: "emu-inf", targetUnitId: "kiw-inf" },
+    { op: "attack", unitId: "emu-inf", targetUnitId: "kiw-inf" },
+    { op: "capture", unitId: "emu-inf", targetId: "key-auckland" },
+    { op: "capture", unitId: "emu-inf", targetId: "key-auckland" },
+  ]);
+  assert.deepEqual(acceptedByEvent.get(0)?.map((op) => op.op), ["attack", "capture"]);
+  const drops = diagnostics.filter((entry) => entry.action === "DROP");
+  assert.equal(drops.length, 2);
+  assert.ok(drops.every((entry) => /duplicate/.test(entry.reason)), JSON.stringify(drops));
+});
+
+test("director-approved attack/split ops become next-skip order requests for the operational bridge", () => {
+  const { acceptedByEvent } = sanitizeBattle([
+    { op: "attack", unitId: "emu-inf", targetUnitId: "kiw-inf", note: "Assault Auckland" },
+    { op: "capture", unitId: "emu-inf", targetId: "key-auckland", targetKind: "key" },
+  ]);
+  const acceptedOps = acceptedByEvent.get(0) || [];
+  const operationalWorld = {
+    units: battleUnits,
+    keySettlements: {
+      "EMU-NSW": [{ id: "key-auckland", name: "Auckland", regionId: "EMU-NSW", kind: "city", ownerCode: "Kiwiland", lng: 174.76, lat: -36.85 }],
+    },
+  };
+  const split = splitStoryUnitOps(acceptedOps, operationalWorld);
+  assert.deepEqual(split.apply, []);
+  assert.deepEqual(split.dropped, []);
+  assert.deepEqual(split.requests.map((request) => request.kind), ["attack", "capture"]);
+  assert.equal(split.requests[0].owner, "Emutopia");
+  assert.equal(split.requests[0].unitId, "emu-inf");
+  assert.equal(split.requests[0].targetUnitId, "kiw-inf");
+  assert.equal(split.requests[0].targetLabel, "Auckland Rifles");
+  assert.equal(split.requests[1].targetId, "key-auckland");
+  assert.equal(split.requests[1].targetLabel, "Auckland");
 });

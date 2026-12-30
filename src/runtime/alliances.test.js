@@ -154,3 +154,29 @@ test("a treaty broken costs standing, and the breaker is out of the agreement", 
   assert.equal(agreementsWithout(agreements, { kind: "institution", id: "nato" }, "Aland", when), agreements);
   assert.deepEqual(agreementsWithout(agreements, { kind: "agreement", id: "entente" }, "Nobody", when), agreements);
 });
+
+test("a call already made for a war is not made again when the turn is retried", () => {
+  // An AI ally has come in, and a person's call sits open: the retry adds neither a join nor a second call.
+  const due = turn({ players: ["Cisland"] });
+  assert.deepEqual(due.joins.map((join) => join.ally), ["Borduria"]);
+  assert.deepEqual(due.calls.map((call) => [call.id, call.status]), [["call:war-1:cisland", "open"], ["call:war-1:borduria", "honoured"]]);
+  const retried = turn({ players: ["Cisland"], calls: due.calls });
+  assert.deepEqual(retried.joins, []);
+  assert.deepEqual(retried.broken, []);
+  assert.deepEqual(retried.calls.map((call) => [call.id, call.status]), due.calls.map((call) => [call.id, call.status]));
+  // Nobody plays the person's country: the open call is left exactly as it was and still not duplicated.
+  const open = turn({ calls: due.calls });
+  assert.deepEqual(open.joins, []);
+  assert.deepEqual(open.broken, []);
+  assert.equal(open.calls.filter((call) => call.id === "call:war-1:cisland").length, 1);
+  assert.equal(openCallsFor(open.calls, "Cisland").length, 1);
+  // And the same is true when the person's call was the only one made (no AI ally in the pact).
+  const asked = callsForTurn({ ...turnInput(), began: ["war-1"], players: ["Cisland"], world: world([pact("pair", "alliance", ["Aland", "Cisland"])]), honours: () => true });
+  assert.equal(asked.joins.length, 0);
+  assert.deepEqual(openCallsFor(asked.calls, "Cisland").map((call) => call.id), ["call:war-1:cisland"]);
+  const again = callsForTurn({ ...turnInput(), began: ["war-1"], players: ["Cisland"], world: world([pact("pair", "alliance", ["Aland", "Cisland"])]), honours: () => true, calls: asked.calls });
+  assert.deepEqual(again.joins, []);
+  assert.deepEqual(again.broken, []);
+  assert.equal(again.calls.length, 1);
+  assert.equal(openCallsFor(again.calls, "Cisland").length, 1);
+});

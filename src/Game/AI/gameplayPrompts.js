@@ -310,6 +310,12 @@ export const PROMPT_SECTION_DEFINITIONS = [
     label: "War Room",
     type: "task",
   },
+  {
+    description: "The Actions panel's AI Command: advice or a concrete plan for the player to confirm, from the real state of the treasury, industry, formations, wars and control. It proposes only; the player confirms and the engine applies.",
+    key: "strategicCommand",
+    label: "Strategic Command",
+    type: "task",
+  },
 ];
 
 export const PROMPT_TASK_KEYS = Object.keys(PROMPT_TASK_DEFAULTS);

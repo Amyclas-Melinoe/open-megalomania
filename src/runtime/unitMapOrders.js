@@ -29,6 +29,20 @@ const fold = (value) => clean(value).toLowerCase();
 const finite = (value) => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
 const round4 = (value) => Math.round(Number(value) * 10000) / 10000;
 const slug = (value) => fold(value).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "x";
+// Stage 4: who issued a pending order. Manual orders from the unit card are
+// "player"; AI plans, model-issued orders and the deterministic staff mark
+// their own so manual precedence and the "AI order" badge can tell them apart.
+// An order without an origin (or an unknown one) is a player's manual order.
+export const UNIT_ORDER_ORIGINS = Object.freeze(["player", "ai-command", "model", "staff"]);
+const normalizeOrderOrigin = (value) => {
+  const origin = fold(value);
+  return UNIT_ORDER_ORIGINS.includes(origin) ? origin : "player";
+};
+// A manual order carries no origin field (as before Stage 4); AI-issued ones do.
+const orderOriginField = (value) => {
+  const origin = normalizeOrderOrigin(value);
+  return origin === "player" ? {} : { origin };
+};
 
 // The engine's own arrival radius (gameState.js PENDING_ORDER_ARRIVAL_KM): an
 // order within this of the formation's current place would be pruned at once,
@@ -322,6 +336,7 @@ export const applyUnitMoveOrder = (world, {
   player = "",
   gameDate = "",
   round = 0,
+  origin = "player",
 } = {}) => {
   const unit = findUnit(world, unitId);
   const blocked = unitMapMoveBlockReason(unit, player);
@@ -350,6 +365,7 @@ export const applyUnitMoveOrder = (world, {
     targetLabel: clean(targetLabel, 160),
     issuedAt: clean(gameDate, 40),
     issuedRound: Math.max(0, Math.trunc(Number(round) || 0)),
+    ...orderOriginField(origin),
   };
   const nextOrders = [...ordersOf(world).filter((entry) => clean(entry.unitId) !== id), order];
   const stamp = new Date().toISOString();
@@ -407,7 +423,11 @@ export const openWarAtOrderIssue = (world, {
     sideB: [b],
     startedDate: stamp,
     lastUpdatedDate: stamp,
-    cause: clean(cause === "capture" ? "War opened by a capture order" : "War opened by an attack order", 200),
+    cause: clean(cause === "capture"
+      ? "War opened by a capture order"
+      : (cause === "declare" || cause === "declaration" || cause === "diplomacy")
+        ? "War declared"
+        : "War opened by an attack order", 200),
     note: "",
     sourceEventIds: [],
     storylineIds: [],
@@ -450,6 +470,7 @@ export const applyUnitAttackOrder = (world, {
   round = 0,
   confirmWar = false,
   confirmed = false,
+  origin = "player",
 } = {}) => {
   const unit = findUnit(world, unitId);
   const wanted = clean(targetUnitId || targetId, 80);
@@ -500,6 +521,7 @@ export const applyUnitAttackOrder = (world, {
     untilRound: 0,
     issuedAt: clean(gameDate, 40),
     issuedRound: Math.max(0, Math.trunc(Number(round) || 0)),
+    ...orderOriginField(origin),
   };
   const nextOrders = [...ordersOf(nextWorld).filter((entry) => clean(entry.unitId) !== id), order];
   const stamp = new Date().toISOString();
@@ -542,6 +564,7 @@ export const applyUnitCaptureOrder = (world, {
   round = 0,
   confirmWar = false,
   confirmed = false,
+  origin = "player",
 } = {}) => {
   const unit = findUnit(world, unitId);
   const wanted = clean(targetId, 80);
@@ -594,6 +617,7 @@ export const applyUnitCaptureOrder = (world, {
     untilRound: 0,
     issuedAt: clean(gameDate, 40),
     issuedRound: Math.max(0, Math.trunc(Number(round) || 0)),
+    ...orderOriginField(origin),
   };
   const nextOrders = [...ordersOf(nextWorld).filter((entry) => clean(entry.unitId) !== id), order];
   const stamp = new Date().toISOString();
@@ -629,6 +653,7 @@ export const applyUnitWithdrawOrder = (world, {
   player = "",
   gameDate = "",
   round = 0,
+  origin = "player",
 } = {}) => {
   const unit = findUnit(world, unitId);
   const blocked = unitMapWithdrawBlockReason(unit, player);
@@ -641,6 +666,7 @@ export const applyUnitWithdrawOrder = (world, {
     targetLabel: clean(unit.committedTo, 160),
     issuedAt: clean(gameDate, 40),
     issuedRound: Math.max(0, Math.trunc(Number(round) || 0)),
+    ...orderOriginField(origin),
   };
   const nextOrders = [...ordersOf(world).filter((entry) => clean(entry.unitId) !== id), order];
   const stamp = new Date().toISOString();

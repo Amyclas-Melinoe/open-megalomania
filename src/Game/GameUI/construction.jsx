@@ -277,6 +277,31 @@ const Pill = ({ children, tone = "neutral" }) => {
   );
 };
 
+// Stage 4: a queued order that came from an AI Command plan the player
+// confirmed in the Actions panel (world.economy.modern.pendingOrders entry with
+// origin "ai-command"). Manual orders carry no origin and show no tag.
+const AiOrderTag = () => (
+  <span
+    data-construction-ai-order=""
+    title="Queued by the AI Command plan you confirmed in the Actions panel."
+    style={{
+      display: "inline-flex",
+      alignItems: "center",
+      flexShrink: 0,
+      border: "1px solid rgba(96,165,250,.26)",
+      background: "rgba(96,165,250,.12)",
+      color: "#bfdbfe",
+      borderRadius: "999px",
+      padding: ".14rem .46rem",
+      fontSize: ".62rem",
+      fontWeight: 750,
+      lineHeight: 1.25,
+    }}
+  >
+    AI order
+  </span>
+);
+
 // A flat meter: one grey track and one solid fill. No gradients, no animation.
 const Bar = ({ value, tone = "good" }) => {
   const pct = Math.max(0, Math.min(100, Math.round((Number(value) || 0) * 100)));
@@ -516,6 +541,7 @@ const ProjectCard = ({
 
       {queuedOrders.map((order) => (
         <div key={order.index} data-construction-project-queued={order.index} style={{ marginTop: ".32rem", display: "flex", alignItems: "center", gap: ".3rem .45rem", flexWrap: "wrap", border: "1px solid var(--oh-grey-border, rgba(255,255,255,.1))", borderRadius: "8px", background: "rgba(255,255,255,.03)", padding: ".34rem .45rem" }}>
+          {order.origin === "ai-command" && <AiOrderTag />}
           <Pill tone="info">Queued</Pill>
           <span data-no-translate style={{ flex: "1 1 8rem", minWidth: 0, fontSize: ".64rem", lineHeight: 1.45, color: "var(--oh-grey-muted, rgba(231,231,234,.6))", overflowWrap: "anywhere" }}>{describePendingOrder(order, orderContext)}</span>
           <button
@@ -1937,6 +1963,7 @@ const ConstructionPanel = ({ open, onClose, width, onResize, onResizeEnd, reques
                         data-construction-pending-type={order.type}
                         style={{ display: "flex", alignItems: "center", gap: ".3rem .45rem", flexWrap: "wrap", border: "1px solid var(--oh-grey-border, rgba(255,255,255,.1))", borderRadius: "8px", background: "rgba(255,255,255,.03)", padding: ".38rem .45rem", minWidth: 0 }}
                       >
+                        {order.origin === "ai-command" && <AiOrderTag />}
                         <span data-no-translate style={{ flex: "1 1 9rem", minWidth: 0, fontSize: ".66rem", lineHeight: 1.45, color: "var(--oh-grey-text, #e7e7ea)", overflowWrap: "anywhere" }}>{describePendingOrder(order, orderContext)}</span>
                         <button
                           type="button"

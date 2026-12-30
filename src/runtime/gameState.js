@@ -37,6 +37,7 @@ import { normalizeFiledEvents } from "./filedEvents.js";
 import { applyReportOps, normalizeReportOp, normalizeReports } from "./reports.js";
 import { normalizeGmChanges, normalizeReminders } from "./gmChanges.js";
 import { normalizePlayerGoals } from "./playerGoal.js";
+import { DEFAULT_PLAYER_COMMAND, normalizePlayerCommand } from "./playerCommand.js";
 import { normalizeInteractiveOffer } from "./interactiveOffer.js";
 import { normalizeSpyOp, spyTasking } from "./spycraft.js";
 import { eventsFromLegacyChat, normalizeChatEvents, projectChatThread, withUnloggedMessages } from "./chatThreads.js";
@@ -149,6 +150,10 @@ export const WORLD_DEFAULTS = {
   // polity name -> { text, round, date }. Told to the advisor, the time skip and
   // the suggestions, never to a foreign leader. See playerGoal.js.
   playerGoals: {},
+  // Stage 4: the player's AI Command settings (runtime/playerCommand.js): a
+  // standing directive for delegated play and the delegation switches. Like
+  // the standing goal, it is the player's and rolls back with nothing.
+  playerCommand: DEFAULT_PLAYER_COMMAND,
   // Persisted per-country stat sheets (code -> the full sheet), seeded on first view
   // and thereafter changed ONLY by the AI (polityChanges.stats), so a country's stats
   // stop regenerating/drifting every date change.
@@ -1535,6 +1540,7 @@ const normalizePendingUnitOrderEntry = (entry, index = 0) => {
   if (kind === "attack" && !targetId) return null;
   const numberOr = (value, fallback) =>
     Number.isFinite(Number(value)) ? Math.max(0, Math.trunc(Number(value))) : fallback;
+  const orderOrigin = normalizeOptionalString(entry.origin).toLowerCase();
 
   return {
     id: normalizeOptionalString(entry.id) || generateId(`unitorder-${index}`),
@@ -1560,6 +1566,11 @@ const normalizePendingUnitOrderEntry = (entry, index = 0) => {
     note: normalizeOptionalString(entry.note),
     issuedAt: normalizeOptionalString(entry.issuedAt),
     issuedRound: numberOr(entry.issuedRound, 0),
+    // Stage 4: who issued the order. A manual order carries no origin (as
+    // before); AI plans, model-issued orders and the deterministic staff mark
+    // their own ("ai-command" / "model" / "staff") so manual precedence and the
+    // "AI order" badge can tell them apart. An unknown origin is a manual one.
+    ...(["ai-command", "model", "staff"].includes(orderOrigin) ? { origin: orderOrigin } : {}),
     // The part of the way that is over water, which paces a redeployment
     // (unitMotion.js kmPerDay). Absent on an order nobody worked it out for.
     ...(entry.seaShare !== null && entry.seaShare !== undefined && Number.isFinite(Number(entry.seaShare))
@@ -4813,6 +4824,7 @@ export const normalizeWorldState = (world) => {
     gmChanges: normalizeGmChanges(nextWorld.gmChanges),
     simulationReminders: normalizeReminders(nextWorld.simulationReminders),
     playerGoals: normalizePlayerGoals(nextWorld.playerGoals),
+    playerCommand: normalizePlayerCommand(nextWorld.playerCommand),
     labelFont: normalizeOptionalString(nextWorld.labelFont),
     labelHaloColor: normalizeOptionalString(nextWorld.labelHaloColor),
     labelTextColor: normalizeOptionalString(nextWorld.labelTextColor),
@@ -5669,7 +5681,7 @@ export const readGameStateBundle = async ({ force = false } = {}) => {
 // What of the finished world belongs to no turn: the Game Master's standing
 // facts and log, the seal, what each leader has been shown, the player's goal.
 // The world as seen keeps today's.
-const STATE_OUTSIDE_THE_TURN = ["simulationReminders", "gmChanges", "spySeal", "chatKnowledgeCursors", "playerGoals"];
+const STATE_OUTSIDE_THE_TURN = ["simulationReminders", "gmChanges", "spySeal", "chatKnowledgeCursors", "playerGoals", "playerCommand"];
 
 // The campaign as the player has been shown it (runtime/unseenEvents.js). While
 // a skip is being revealed the save already holds all of it, and whatever

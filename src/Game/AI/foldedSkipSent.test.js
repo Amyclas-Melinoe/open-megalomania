@@ -78,9 +78,10 @@ test("every skip a game can send, with every rider it can want, goes out under t
   }
 });
 
-// The worst cases the review measured, as each is now sent: the agents' reports
-// and the board both ride, and only one of a due history fold and the agents
-// waits a skip when all three are wanted.
+// The worst cases the review measured, as each is now sent: the compact jump
+// function (Stage 4's compacted unitOps descriptions) leaves every rider fitting
+// under the ceiling, and the board and the agents always ride; if a rider ever
+// has to wait, it is at most one of the fold and the agents.
 test("the worst cases: a player with agents, a board, a fold due and Rostra, and a shared game's host", () => {
   const all = { board: true, agentReports: true, history: true };
   for (const game of [{ host: false }, { host: true }]) {
@@ -92,9 +93,13 @@ test("the worst cases: a player with agents, a board, a fold due and Rostra, and
       assert.ok(size <= FOLDED_SKIP_SCHEMA_BUDGET, `${JSON.stringify(game)} with ${JSON.stringify(pair)}: ${size} characters`);
     }
     const quiet = fitSkipRiders({ wanted: all, historyDue: false, sizeOf });
-    assert.deepEqual(quiet.leftOut, ["history"], "with no fold due, the empty history field is what goes");
+    assert.equal(quiet.fits, true, "the worst case fits under the ceiling");
+    assert.deepEqual(quiet.leftOut, [], "with the compact jump function nothing has to wait");
+    assert.equal(quiet.riders.board, true);
+    assert.equal(quiet.riders.agentReports, true);
     const due = fitSkipRiders({ wanted: all, historyDue: true, sizeOf });
-    assert.equal(due.leftOut.length, 1, "with a fold due, one of the fold and the agents waits a skip");
+    assert.equal(due.fits, true, "the worst case fits under the ceiling");
+    assert.ok(due.leftOut.length <= 1, "if a rider must wait, at most one of the fold and the agents waits a skip");
     assert.equal(due.riders.board, true);
   }
 });

@@ -1,0 +1,1719 @@
+{
+  "ok": true,
+  "error": null,
+  "generatedAt": "2026-12-30T19:23:57.849Z",
+  "distEntry": {
+    "referencedByIndexHtml": "index-Bw0l2K42.js",
+    "bytes": 4440927,
+    "mtime": "2026-12-30T19:10:00.385Z",
+    "expected": "index-Bw0l2K42.js",
+    "matchesExpected": true
+  },
+  "expectedDistEntry": "index-Bw0l2K42.js",
+  "steps": [
+    {
+      "name": "enter:Stage 4 Emutopia Command Evidence"
+    },
+    {
+      "name": "emu-01-game-actions-ready.png",
+      "file": "analysis\\stage4-command-ui\\emu-01-game-actions-ready.png"
+    },
+    {
+      "name": "emu-02-ai-command-advice-reply.png",
+      "file": "analysis\\stage4-command-ui\\emu-02-ai-command-advice-reply.png"
+    },
+    {
+      "name": "emu-03-plan-preview-war-warning.png",
+      "file": "analysis\\stage4-command-ui\\emu-03-plan-preview-war-warning.png"
+    },
+    {
+      "name": "emu-04-plan-executed-result.png",
+      "file": "analysis\\stage4-command-ui\\emu-04-plan-executed-result.png"
+    },
+    {
+      "name": "emu-05-construction-queued-ai-order.png",
+      "file": "analysis\\stage4-command-ui\\emu-05-construction-queued-ai-order.png"
+    },
+    {
+      "name": "enter:Stage 4 Emutopia Command Evidence"
+    },
+    {
+      "name": "emu-06-after-skip-timeline.png",
+      "file": "analysis\\stage4-command-ui\\emu-06-after-skip-timeline.png"
+    },
+    {
+      "name": "emu-07-phone-390-ai-command.png",
+      "file": "analysis\\stage4-command-ui\\emu-07-phone-390-ai-command.png"
+    },
+    {
+      "name": "enter:Stage 4 Tiny Command Evidence"
+    },
+    {
+      "name": "tiny-01-plan-preview-war-warning.png",
+      "file": "analysis\\stage4-command-ui\\tiny-01-plan-preview-war-warning.png"
+    },
+    {
+      "name": "tiny-02-plan-executed-result.png",
+      "file": "analysis\\stage4-command-ui\\tiny-02-plan-executed-result.png"
+    },
+    {
+      "name": "tiny-03-unit-card-ai-order-badge.png",
+      "file": "analysis\\stage4-command-ui\\tiny-03-unit-card-ai-order-badge.png"
+    },
+    {
+      "name": "enter:Stage 4 Tiny Command Evidence"
+    },
+    {
+      "name": "tiny-04-after-skip-engine-events.png",
+      "file": "analysis\\stage4-command-ui\\tiny-04-after-skip-engine-events.png"
+    }
+  ],
+  "screenshots": [
+    "emu-01-game-actions-ready.png",
+    "emu-02-ai-command-advice-reply.png",
+    "emu-03-plan-preview-war-warning.png",
+    "emu-04-plan-executed-result.png",
+    "emu-05-construction-queued-ai-order.png",
+    "emu-06-after-skip-timeline.png",
+    "emu-07-phone-390-ai-command.png",
+    "tiny-01-plan-preview-war-warning.png",
+    "tiny-02-plan-executed-result.png",
+    "tiny-03-unit-card-ai-order-badge.png",
+    "tiny-04-after-skip-engine-events.png"
+  ],
+  "assertions": [
+    {
+      "name": "local AI stub key stored through the product secret broker",
+      "ok": true,
+      "detail": {
+        "configured": true,
+        "persisted": true
+      }
+    },
+    {
+      "name": "Emutopia game opened for player Emutopia with the seeded economy state",
+      "ok": true,
+      "detail": {
+        "hasEconomy": true,
+        "hasDefinition": true
+      }
+    },
+    {
+      "name": "Emutopia starts at peace with the seeded pact in the world",
+      "ok": true,
+      "detail": {
+        "wars": [],
+        "agreements": [
+          [
+            "pact-kiw-kag",
+            [
+              "Kiwiland",
+              "Kaguland"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "Actions launcher (button[title='Actions and Projects']) found",
+      "ok": true
+    },
+    {
+      "name": "Emutopia: AI Command section is visible in the Actions panel",
+      "ok": true
+    },
+    {
+      "name": "AI Command input accepts the message (What should we build?)",
+      "ok": true
+    },
+    {
+      "name": "Send is enabled after typing",
+      "ok": true
+    },
+    {
+      "name": "Emutopia advice: the model's advice reply is shown",
+      "ok": true,
+      "detail": "Advice (stub): your treasury is healthy and a factory in New South Wales would pay back over time. Ask me to build up the economy and I will draw up a plan for you to confirm."
+    },
+    {
+      "name": "Emutopia advice: a question yields no plan preview",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "Emutopia advice: nothing was written to the world",
+      "ok": true
+    },
+    {
+      "name": "AI Command input accepts the message (Build up the economy, raise a battalion )",
+      "ok": true
+    },
+    {
+      "name": "Send is enabled after typing",
+      "ok": true
+    },
+    {
+      "name": "Emutopia plan: plan preview is shown (data-testid=ai-command-plan)",
+      "ok": true,
+      "detail": {
+        "text": "PLAN Build up the economy and open the front Will open war with: Kiwiland TROOP ORDERS • Move emu-canberra-capital-guards to Mildura RAISING & REINFORCEMENTS • Raise infantry battalion at key-canberra CONSTRUCTION & INDUSTRY • Build factory as \"Plan Works\" in EMU-NSW (capacity 1, 2 IC/day) PLAN NOTES • Note: Your manual orders always win. • Note: The factory's cost is charged at the next ledger tick. ALLOW THIS PLAN TO Troops Raising Construction & industry Real cost: treasury, materials and IC are spent at the next tick. War declarations Replace my manual orders",
+        "source": "bridge"
+      }
+    },
+    {
+      "name": "Emutopia plan: explicit war warning reads 'Will open war with: Kiwiland'",
+      "ok": true,
+      "detail": "Will open war with: Kiwiland"
+    },
+    {
+      "name": "Emutopia plan: preview lists the construction order, the move and the raise",
+      "ok": true,
+      "detail": "PLAN Build up the economy and open the front Will open war with: Kiwiland TROOP ORDERS • Move emu-canberra-capital-guards to Mildura RAISING & REINFORCEMENTS • Raise infantry battalion at key-canberra CONSTRUCTION & INDUSTRY • Build factory as \"Plan Works\" in EMU-NSW (capacity 1, 2 IC/day) PLAN NOTES • Note: Your manual orders always win. • Note: The factory's cost is charged at the next ledger tick. ALLOW THIS PLAN TO Troops Raising Construction & industry Real cost: treasury, materials and IC are spent at the next tick. War declarations Replace my manual orders"
+    },
+    {
+      "name": "Emutopia plan: plan notes are shown",
+      "ok": true,
+      "detail": "PLAN Build up the economy and open the front Will open war with: Kiwiland TROOP ORDERS • Move emu-canberra-capital-guards to Mildura RAISING & REINFORCEMENTS • Raise infantry battalion at key-canberra CONSTRUCTION & INDUSTRY • Build factory as \"Plan Works\" in EMU-NSW (capacity 1, 2 IC/day) PLAN NOTES • Note: Your manual orders always win. • Note: The factory's cost is charged at the next ledger tick. ALLOW THIS PLAN TO Troops Raising Construction & industry Real cost: treasury, materials and IC are spent at the next tick. War declarations Replace my manual orders"
+    },
+    {
+      "name": "Emutopia plan: construction permission is OFF by default",
+      "ok": true,
+      "detail": {
+        "troops": true,
+        "raising": true,
+        "construction": false,
+        "war": true,
+        "replaceManual": false
+      }
+    },
+    {
+      "name": "Emutopia plan preview wrote nothing before Execute",
+      "ok": true
+    },
+    {
+      "name": "Emutopia plan: construction toggle can be switched on for this plan",
+      "ok": true,
+      "detail": {
+        "troops": true,
+        "raising": true,
+        "construction": true,
+        "war": true,
+        "replaceManual": false
+      }
+    },
+    {
+      "name": "Emutopia plan: Execute button is enabled and clicked",
+      "ok": true
+    },
+    {
+      "name": "Emutopia Execute: the result box reports 'Plan applied'",
+      "ok": true,
+      "detail": {
+        "ok": "applied",
+        "text": "Plan applied APPLIED Declare war on Kiwiland — Will open war with: Kiwiland. The target's defensive allies are called. Move Canberra Capital Guards to Mildura — March distance: 853 km. Raise infantry battalion at Canberra — Costs 1,000 manpower at Canberra. Build factory as \"Plan Works\" in EMU-NSW (capacity 1, 2 IC/day) — Queued for the next ledger tick; its cost is charged then."
+      }
+    },
+    {
+      "name": "Emutopia Execute: applied list names the war, move, raise and construction",
+      "ok": true,
+      "detail": "Plan applied APPLIED Declare war on Kiwiland — Will open war with: Kiwiland. The target's defensive allies are called. Move Canberra Capital Guards to Mildura — March distance: 853 km. Raise infantry battalion at Canberra — Costs 1,000 manpower at Canberra. Build factory as \"Plan Works\" in EMU-NSW (capacity 1, 2 IC/day) — Queued for the next ledger tick; its cost is charged then."
+    },
+    {
+      "name": "Emutopia after Execute: the move order is queued on emu-canberra-capital-guards with origin ai-command",
+      "ok": true,
+      "detail": {
+        "id": "player-move-emu-canberra-capital-guards",
+        "unitId": "emu-canberra-capital-guards",
+        "kind": "move",
+        "toLng": 140,
+        "toLat": -34,
+        "radiusKm": 0,
+        "untilRound": 0,
+        "targetId": "",
+        "targetLabel": "Mildura",
+        "note": "",
+        "issuedAt": "2016-01-01",
+        "issuedRound": 1,
+        "origin": "ai-command"
+      }
+    },
+    {
+      "name": "Emutopia after Execute: war Emutopia -> Kiwiland is opened in the war ledger",
+      "ok": true,
+      "detail": [
+        {
+          "id": "war-emutopia-kiwiland-2016-01-01",
+          "title": "Emutopia–Kiwiland War",
+          "status": "active",
+          "sideA": [
+            "Emutopia"
+          ],
+          "sideB": [
+            "Kiwiland"
+          ],
+          "startedDate": "2016-01-01",
+          "endedDate": "",
+          "lastUpdatedDate": "2016-01-01",
+          "cause": "War declared",
+          "note": "",
+          "sourceEventIds": [],
+          "storylineIds": [],
+          "createdRound": 1,
+          "updatedRound": 1
+        }
+      ]
+    },
+    {
+      "name": "Emutopia after Execute: its opening is queued for the skip (cause declare)",
+      "ok": true,
+      "detail": [
+        {
+          "id": "war-open-war-emutopia-kiwiland-2016-01-01",
+          "warId": "war-emutopia-kiwiland-2016-01-01",
+          "aggressor": "Emutopia",
+          "target": "Kiwiland",
+          "cause": "declare",
+          "unitId": "",
+          "targetId": "",
+          "date": "2016-01-01",
+          "round": 1
+        }
+      ]
+    },
+    {
+      "name": "Emutopia after Execute: the factory is appended to economy.modern.pendingOrders with origin ai-command",
+      "ok": true,
+      "detail": [
+        {
+          "type": "orderConstruction",
+          "polity": "Emutopia",
+          "id": "build-factory-1",
+          "tokenId": "site-factory-1",
+          "tokenType": "factory",
+          "region": "EMU-NSW",
+          "capacity": 1,
+          "ic": 2,
+          "label": "Plan Works",
+          "origin": "ai-command"
+        }
+      ]
+    },
+    {
+      "name": "Emutopia after Execute: the raise paid 1,000 manpower (171,000 -> 170,000)",
+      "ok": true,
+      "detail": 170000
+    },
+    {
+      "name": "Emutopia after Execute: the raised 'Plan Guards' formation stands at Canberra",
+      "ok": true,
+      "detail": {
+        "id": "unit-emutopia-plan-guards-r1",
+        "name": "Plan Guards",
+        "type": "infantry",
+        "ownerCode": "Emutopia",
+        "strength": 100,
+        "lng": 149.13,
+        "lat": -35.28,
+        "regionId": "EMU-NSW",
+        "status": "idle",
+        "composition": "1 infantry battalion",
+        "note": "",
+        "posture": "holding",
+        "readiness": 100,
+        "supplyState": "supplied",
+        "upkeepPerDay": 10,
+        "covert": false,
+        "echelon": "battalion",
+        "maneuverClass": "infantry",
+        "eventId": "",
+        "source": "player",
+        "orderId": "",
+        "createdAt": "2026-12-30T19:24:25.910Z",
+        "updatedAt": "2026-12-30T19:24:25.910Z"
+      }
+    },
+    {
+      "name": "Emutopia after Execute: treasury/materials are not yet charged (cost at the next tick)",
+      "ok": true,
+      "detail": {
+        "treasury": 60000000000,
+        "metals": 400000
+      }
+    },
+    {
+      "name": "Emutopia: Construction HUD button found",
+      "ok": true
+    },
+    {
+      "name": "Emutopia Construction drawer: the queued factory order is listed under Queued orders",
+      "ok": true,
+      "detail": "Orders take effect on the next tick. Withdraw before time advances. This list shows construction orders only. Production line and tax policy orders are in the Industry drawer. AI order Start Factory as “Plan Works” @ New South Wales (capacity 1, 2 IC/day) Withdraw"
+    },
+    {
+      "name": "Emutopia Construction drawer: the queued order carries the 'AI order' tag (data-construction-ai-order)",
+      "ok": true,
+      "detail": {
+        "hasTag": true,
+        "aiTagText": "AI order",
+        "rows": [
+          {
+            "list": "0",
+            "type": "orderConstruction",
+            "text": "AI order Start Factory as “Plan Works” @ New South Wales (capacity 1, 2 IC/day) Withdraw",
+            "hasAiTag": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "Emutopia skip setup: the stub provider is removed from the browser before the skip",
+      "ok": true,
+      "detail": {
+        "connections": [
+          {
+            "id": "conn_myaixkpx_ev2jmq",
+            "provider": "openai-compatible",
+            "keyRef": ""
+          }
+        ],
+        "fallback": [
+          {
+            "connectionId": "conn_myaixkpx_ev2jmq",
+            "model": ""
+          }
+        ],
+        "rawHasStub": false
+      }
+    },
+    {
+      "name": "Emutopia after reload: the world still carries the queued war, move and ledger order",
+      "ok": true
+    },
+    {
+      "name": "Emutopia engine-only skip made zero AI relay calls",
+      "ok": true,
+      "detail": {
+        "before": 3,
+        "after": 3
+      }
+    },
+    {
+      "name": "Emutopia skip advanced the round",
+      "ok": true,
+      "detail": {
+        "before": 1,
+        "after": 2
+      }
+    },
+    {
+      "name": "Emutopia skip wrote engine events to the timeline",
+      "ok": true,
+      "detail": [
+        {
+          "code": "OP_WAR_OPEN",
+          "title": "War begins: Emutopia attacks Kiwiland",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_WAR_OPEN",
+          "title": "War begins: Kaguland attacks Cassowary Rebels",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_START",
+          "title": "Capture of Townsville begins — Kaguland",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_START",
+          "title": "Capture of Sydney begins — Kiwiland",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_START",
+          "title": "Capture of Reefwatch begins — Cassowary Rebels",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_START",
+          "title": "Capture of Sydney begins — Kiwiland",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_COMPLETE",
+          "title": "Kaguland captures Townsville",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_REGION_CONTESTED",
+          "title": "CSW-NE contested",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_COMPLETE",
+          "title": "Kiwiland captures Sydney",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_REGION_CONTESTED",
+          "title": "EMU-NSW contested",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_CANCELLED",
+          "title": "Capture of Sydney called off",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_COMPLETE",
+          "title": "Cassowary Rebels captures Reefwatch",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CONTROL_CHANGED",
+          "title": "Cassowary Rebels controls KAG-S",
+          "source": "engine",
+          "date": "2016-01-31"
+        }
+      ]
+    },
+    {
+      "name": "Emutopia engine-opened war: the opening was consumed and the war is in the ledger",
+      "ok": true,
+      "detail": {
+        "war": {
+          "id": "war-emutopia-kiwiland-2016-01-01",
+          "title": "Emutopia–Kiwiland War",
+          "status": "active",
+          "sideA": [
+            "Emutopia"
+          ],
+          "sideB": [
+            "Kiwiland",
+            "Kaguland"
+          ],
+          "startedDate": "2016-01-01",
+          "endedDate": "",
+          "lastUpdatedDate": "2016-01-31",
+          "cause": "War declared",
+          "note": "",
+          "sourceEventIds": [],
+          "storylineIds": [],
+          "createdRound": 1,
+          "updatedRound": 2
+        },
+        "openings": []
+      }
+    },
+    {
+      "name": "Emutopia calls-to-arms: Kiwiland's defensive ally Kaguland was called and joined the war (side B)",
+      "ok": true,
+      "detail": {
+        "call": {
+          "id": "call:war-emutopia-kiwiland-2016-01-01:kaguland",
+          "warId": "war-emutopia-kiwiland-2016-01-01",
+          "ally": "Kaguland",
+          "defender": "Kiwiland",
+          "attackers": [
+            "Emutopia"
+          ],
+          "via": {
+            "kind": "agreement",
+            "id": "pact-kiw-kag",
+            "title": "The Tasman Pact"
+          },
+          "date": "2016-01-31",
+          "round": 2,
+          "status": "honoured",
+          "answeredRound": 2
+        },
+        "sideB": [
+          "Kiwiland",
+          "Kaguland"
+        ]
+      }
+    },
+    {
+      "name": "Emutopia calls-to-arms: the call is recorded exactly once",
+      "ok": true,
+      "detail": [
+        {
+          "id": "call:war-emutopia-kiwiland-2016-01-01:kaguland",
+          "warId": "war-emutopia-kiwiland-2016-01-01",
+          "ally": "Kaguland",
+          "defender": "Kiwiland",
+          "attackers": [
+            "Emutopia"
+          ],
+          "via": {
+            "kind": "agreement",
+            "id": "pact-kiw-kag",
+            "title": "The Tasman Pact"
+          },
+          "date": "2016-01-31",
+          "round": 2,
+          "status": "honoured",
+          "answeredRound": 2
+        }
+      ]
+    },
+    {
+      "name": "Emutopia AI staff declared its own war during the skip (Kaguland -> Cassowary Rebels)",
+      "ok": true,
+      "detail": [
+        [
+          "war-emutopia-kiwiland-2016-01-01",
+          [
+            "Emutopia"
+          ],
+          [
+            "Kiwiland",
+            "Kaguland"
+          ]
+        ],
+        [
+          "war-kaguland-cassowary-rebels-2016-01-01",
+          [
+            "Kaguland"
+          ],
+          [
+            "Cassowary Rebels"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Emutopia skip timeline includes OP_WAR_OPEN engine events",
+      "ok": true,
+      "detail": [
+        {
+          "code": "OP_WAR_OPEN",
+          "title": "War begins: Emutopia attacks Kiwiland",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_WAR_OPEN",
+          "title": "War begins: Kaguland attacks Cassowary Rebels",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_START",
+          "title": "Capture of Townsville begins — Kaguland",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_START",
+          "title": "Capture of Sydney begins — Kiwiland",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_START",
+          "title": "Capture of Reefwatch begins — Cassowary Rebels",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_START",
+          "title": "Capture of Sydney begins — Kiwiland",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_COMPLETE",
+          "title": "Kaguland captures Townsville",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_REGION_CONTESTED",
+          "title": "CSW-NE contested",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_COMPLETE",
+          "title": "Kiwiland captures Sydney",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_REGION_CONTESTED",
+          "title": "EMU-NSW contested",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_CANCELLED",
+          "title": "Capture of Sydney called off",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_COMPLETE",
+          "title": "Cassowary Rebels captures Reefwatch",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CONTROL_CHANGED",
+          "title": "Cassowary Rebels controls KAG-S",
+          "source": "engine",
+          "date": "2016-01-31"
+        }
+      ]
+    },
+    {
+      "name": "Emutopia skip: the pending construction order was consumed and the factory project exists",
+      "ok": true,
+      "detail": {
+        "pending": [],
+        "constructions": [
+          "build-factory-1"
+        ]
+      }
+    },
+    {
+      "name": "Emutopia skip: the factory project is the build ordered by the AI plan (build-factory-1, EMU-NSW, Emutopia)",
+      "ok": true,
+      "detail": {
+        "id": "build-factory-1",
+        "kind": "build",
+        "polity": "Emutopia",
+        "tokenType": "factory",
+        "tokenId": "site-factory-1",
+        "region": "EMU-NSW",
+        "capacity": 1,
+        "label": "Plan Works",
+        "icAllocated": 2,
+        "progressICDays": 30,
+        "efficiency": 0.58,
+        "status": "active",
+        "last": {
+          "workICDays": 30,
+          "inputs": {
+            "metals": 360,
+            "rare_materials": 12,
+            "parts": 30
+          },
+          "workers": 100,
+          "payroll": 346041.67
+        }
+      }
+    },
+    {
+      "name": "Emutopia skip: treasury or materials moved with the real ledger tick",
+      "ok": true,
+      "detail": {
+        "treasury": {
+          "before": 60000000000,
+          "after": 108665682664.17
+        },
+        "metals": {
+          "before": 400000,
+          "after": 424640
+        }
+      }
+    },
+    {
+      "name": "Emutopia skip: the queued move order was consumed",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "Emutopia skip: the raised formation survived the skip",
+      "ok": true,
+      "detail": [
+        "unit-emutopia-plan-guards-r1"
+      ]
+    },
+    {
+      "name": "phone 390 px: AI Command section fits the viewport",
+      "ok": true,
+      "detail": {
+        "left": 21,
+        "right": 353,
+        "top": 304,
+        "bottom": 781,
+        "width": 332,
+        "height": 477
+      }
+    },
+    {
+      "name": "phone 390 px: AI Command input and Send are on screen",
+      "ok": true,
+      "detail": {
+        "input": true,
+        "send": true
+      }
+    },
+    {
+      "name": "Tiny Planet game opened for player Redland at peace with the seeded pact",
+      "ok": true,
+      "detail": {
+        "player": "Redland",
+        "wars": [],
+        "agreements": [
+          [
+            "pact-island",
+            [
+              "Blueland",
+              "Cisland"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "Actions launcher (button[title='Actions and Projects']) found",
+      "ok": true
+    },
+    {
+      "name": "AI Command input accepts the message (Move the 1st Rifles on Bluehaven and ope)",
+      "ok": true
+    },
+    {
+      "name": "Send is enabled after typing",
+      "ok": true
+    },
+    {
+      "name": "Tiny plan: explicit war warning reads 'Will open war with: Blueland'",
+      "ok": true,
+      "detail": "Will open war with: Blueland"
+    },
+    {
+      "name": "Tiny plan: preview lists the capture and the raise",
+      "ok": true,
+      "detail": "PLAN Take Bluehaven and open the front Will open war with: Blueland TROOP ORDERS • Capture key-bluehaven with red-1st-rifles RAISING & REINFORCEMENTS • Raise infantry battalion at key-redport PLAN NOTES • Note: Your manual orders always win. ALLOW THIS PLAN TO Troops Raising Construction & industry Real cost: treasury, materials and IC are spent at the next tick. War declarations Replace my manual orders"
+    },
+    {
+      "name": "Tiny plan: construction stays off by default (Tiny has no economy)",
+      "ok": true,
+      "detail": {
+        "troops": true,
+        "raising": true,
+        "construction": false,
+        "war": true,
+        "replaceManual": false
+      }
+    },
+    {
+      "name": "Tiny plan: Execute button is enabled and clicked",
+      "ok": true
+    },
+    {
+      "name": "Tiny Execute: the result box reports 'Plan applied' and names the war/capture/raise",
+      "ok": true,
+      "detail": "Plan applied APPLIED Declare war on Blueland — Will open war with: Blueland. The target's defensive allies are called. Capture Bluehaven with 1st Redland Rifles Raise infantry battalion at Redport — Costs 1,000 manpower at Redport."
+    },
+    {
+      "name": "Tiny after Execute: capture order queued on red-1st-rifles with target Bluehaven and origin ai-command",
+      "ok": true,
+      "detail": {
+        "id": "player-capture-red-1st-rifles",
+        "unitId": "red-1st-rifles",
+        "kind": "capture",
+        "toLng": 5,
+        "toLat": 0.25,
+        "radiusKm": 0,
+        "untilRound": 0,
+        "targetId": "key-bluehaven",
+        "targetKind": "key",
+        "targetOwner": "Blueland",
+        "targetLabel": "Bluehaven",
+        "note": "",
+        "issuedAt": "2026-01-01",
+        "issuedRound": 1,
+        "origin": "ai-command"
+      }
+    },
+    {
+      "name": "Tiny after Execute: war Redland -> Blueland opened with its opening queued",
+      "ok": true,
+      "detail": {
+        "war": {
+          "id": "war-redland-blueland-2026-01-01",
+          "title": "Redland–Blueland War",
+          "status": "active",
+          "sideA": [
+            "Redland"
+          ],
+          "sideB": [
+            "Blueland"
+          ],
+          "startedDate": "2026-01-01",
+          "endedDate": "",
+          "lastUpdatedDate": "2026-01-01",
+          "cause": "War declared",
+          "note": "",
+          "sourceEventIds": [],
+          "storylineIds": [],
+          "createdRound": 1,
+          "updatedRound": 1
+        },
+        "opening": {
+          "id": "war-open-war-redland-blueland-2026-01-01",
+          "warId": "war-redland-blueland-2026-01-01",
+          "aggressor": "Redland",
+          "target": "Blueland",
+          "cause": "declare",
+          "unitId": "",
+          "targetId": "",
+          "date": "2026-01-01",
+          "round": 1
+        }
+      }
+    },
+    {
+      "name": "Tiny after Execute: the raise paid 1,000 manpower (8,500 -> 7,500) and added 'Plan Guards'",
+      "ok": true,
+      "detail": {
+        "manpower": 7500,
+        "raised": "unit-redland-plan-guards-r1"
+      }
+    },
+    {
+      "name": "Tiny: red-1st-rifles is on the map",
+      "ok": true,
+      "detail": "red-1st-rifles"
+    },
+    {
+      "name": "Tiny unit card: the pending capture order is shown with the AI order badge (data-unit-badge=ai-order)",
+      "ok": true,
+      "detail": {
+        "cardText": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Orders AI order · On the way to Bluehaven Status Moving Upkeep/day 10 supply Supply state Supplied Location -0.5, -3.8 Move Hold position Attack Capture This box asks the AI for orders. For real engine orders use AI Command in the Actions panel. Request orders Disband",
+        "badgeText": "AI order",
+        "hasBadge": true,
+        "hasOrderRow": true,
+        "orderRowText": "Orders AI order · On the way to Bluehaven"
+      }
+    },
+    {
+      "name": "Tiny unit card: the order row names the AI-ordered capture of Bluehaven",
+      "ok": true,
+      "detail": "Orders AI order · On the way to Bluehaven"
+    },
+    {
+      "name": "Tiny unit card: closes again",
+      "ok": true
+    },
+    {
+      "name": "Tiny before skip: the world still carries the opened war, its opening and the player's AI-ordered capture",
+      "ok": true
+    },
+    {
+      "name": "Tiny engine-only skip made zero AI relay calls",
+      "ok": true,
+      "detail": {
+        "before": 5,
+        "after": 5
+      }
+    },
+    {
+      "name": "Tiny skip advanced the round",
+      "ok": true,
+      "detail": {
+        "before": 1,
+        "after": 2
+      }
+    },
+    {
+      "name": "Tiny skip wrote engine events to the timeline",
+      "ok": true,
+      "detail": [
+        {
+          "code": "OP_WAR_OPEN",
+          "title": "War begins: Redland attacks Blueland",
+          "description": "Redland opens hostilities against Blueland. War is declared and war is now in force.",
+          "source": "engine",
+          "date": "2026-01-31"
+        },
+        {
+          "code": "OP_CONTACT",
+          "title": "Contact near 0.62, -0.47",
+          "description": "Redland and Blueland come into contact with 13 formation(s). Fighting begins.",
+          "source": "engine",
+          "date": "2026-01-31"
+        },
+        {
+          "code": "OP_PUSHBACK",
+          "title": "Push-back — Blueland gives ground",
+          "description": "1st Blueland Armoured, 1st Blueland Armoured Division, 1st Blueland Infantry, 2nd Blueland Mechanised, 4th Blu",
+          "source": "engine",
+          "date": "2026-01-31"
+        },
+        {
+          "code": "OP_ENGAGEMENT_END",
+          "title": "Engagement ends — Redland",
+          "description": "The engagement at 0.62, -0.47 ends: no hostile pair remains in contact. Survivors hold their ground.",
+          "source": "engine",
+          "date": "2026-01-31"
+        }
+      ]
+    },
+    {
+      "name": "Tiny skip engine events include the opened war (OP_WAR_OPEN)",
+      "ok": true,
+      "detail": [
+        {
+          "code": "OP_WAR_OPEN",
+          "title": "War begins: Redland attacks Blueland",
+          "description": "Redland opens hostilities against Blueland. War is declared and war is now in force.",
+          "source": "engine",
+          "date": "2026-01-31"
+        },
+        {
+          "code": "OP_CONTACT",
+          "title": "Contact near 0.62, -0.47",
+          "description": "Redland and Blueland come into contact with 13 formation(s). Fighting begins.",
+          "source": "engine",
+          "date": "2026-01-31"
+        },
+        {
+          "code": "OP_PUSHBACK",
+          "title": "Push-back — Blueland gives ground",
+          "description": "1st Blueland Armoured, 1st Blueland Armoured Division, 1st Blueland Infantry, 2nd Blueland Mechanised, 4th Blu",
+          "source": "engine",
+          "date": "2026-01-31"
+        },
+        {
+          "code": "OP_ENGAGEMENT_END",
+          "title": "Engagement ends — Redland",
+          "description": "The engagement at 0.62, -0.47 ends: no hostile pair remains in contact. Survivors hold their ground.",
+          "source": "engine",
+          "date": "2026-01-31"
+        }
+      ]
+    },
+    {
+      "name": "Tiny skip engine events include combat/capture under staff orders (OP_CONTACT / OP_CAPTURE_* / OP_ENGAGEMENT_*)",
+      "ok": true,
+      "detail": [
+        "OP_WAR_OPEN",
+        "OP_CONTACT",
+        "OP_PUSHBACK",
+        "OP_ENGAGEMENT_END"
+      ]
+    },
+    {
+      "name": "Tiny skip: Blueland's AI acted at war under staff orders - its attacks damaged Redland's land formations (or its formations moved)",
+      "ok": true,
+      "detail": {
+        "bluelandMoved": [],
+        "bluelandDamaged": [],
+        "redlandDamaged": [
+          "red-1st-rifles:99",
+          "red-1st-armoured:97",
+          "red-2nd-mechanised:97",
+          "red-3rd-brigade:95",
+          "red-1st-armoured-division:38",
+          "red-7th-artillery:98"
+        ]
+      }
+    },
+    {
+      "name": "Tiny skip: fighting happened - Blueland or Redland land formations took damage",
+      "ok": true,
+      "detail": {
+        "blueland": [],
+        "redland": [
+          "red-1st-rifles:99",
+          "red-1st-armoured:97",
+          "red-2nd-mechanised:97",
+          "red-3rd-brigade:95",
+          "red-1st-armoured-division:38",
+          "red-7th-artillery:98"
+        ]
+      }
+    },
+    {
+      "name": "Tiny calls-to-arms: Blueland's defensive ally Cisland was called and joined the war (side B)",
+      "ok": true,
+      "detail": {
+        "call": {
+          "id": "call:war-redland-blueland-2026-01-01:cisland",
+          "warId": "war-redland-blueland-2026-01-01",
+          "ally": "Cisland",
+          "defender": "Blueland",
+          "attackers": [
+            "Redland"
+          ],
+          "via": {
+            "kind": "agreement",
+            "id": "pact-island",
+            "title": "The Island Pact"
+          },
+          "date": "2026-01-31",
+          "round": 2,
+          "status": "honoured",
+          "answeredRound": 2
+        },
+        "sideB": [
+          "Blueland",
+          "Cisland"
+        ]
+      }
+    },
+    {
+      "name": "Tiny calls-to-arms: the call is recorded exactly once",
+      "ok": true,
+      "detail": [
+        {
+          "id": "call:war-redland-blueland-2026-01-01:cisland",
+          "warId": "war-redland-blueland-2026-01-01",
+          "ally": "Cisland",
+          "defender": "Blueland",
+          "attackers": [
+            "Redland"
+          ],
+          "via": {
+            "kind": "agreement",
+            "id": "pact-island",
+            "title": "The Island Pact"
+          },
+          "date": "2026-01-31",
+          "round": 2,
+          "status": "honoured",
+          "answeredRound": 2
+        }
+      ]
+    },
+    {
+      "name": "Tiny skip: the opening was consumed and the war is in the ledger",
+      "ok": true,
+      "detail": {
+        "openings": [],
+        "war": {
+          "id": "war-redland-blueland-2026-01-01",
+          "title": "Redland–Blueland War",
+          "status": "active",
+          "sideA": [
+            "Redland"
+          ],
+          "sideB": [
+            "Blueland",
+            "Cisland"
+          ],
+          "startedDate": "2026-01-01",
+          "endedDate": "",
+          "lastUpdatedDate": "2026-01-31",
+          "cause": "War declared",
+          "note": "",
+          "sourceEventIds": [],
+          "storylineIds": [],
+          "createdRound": 1,
+          "updatedRound": 2
+        }
+      }
+    },
+    {
+      "name": "Tiny skip: the player's AI-ordered capture resolved (order consumed, key in play)",
+      "ok": true,
+      "detail": {
+        "pending": [],
+        "key": {
+          "id": "key-bluehaven",
+          "name": "Bluehaven",
+          "regionId": "BLU-W",
+          "kind": "city",
+          "city": "Bluehaven",
+          "lng": 5,
+          "lat": 0.25,
+          "population": 470000,
+          "administrative": true,
+          "ownerCode": "Blueland",
+          "controller": "",
+          "controllerSince": "",
+          "capturedBy": ""
+        }
+      }
+    },
+    {
+      "name": "Tiny skip: key-bluehaven state",
+      "ok": true,
+      "informational": true,
+      "detail": {
+        "controller": "",
+        "ownerCode": "Blueland",
+        "capturedBy": ""
+      }
+    },
+    {
+      "name": "zero console errors across both games and all steps",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "zero external AI provider requests (all relay calls went to the local stub)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "the AI Command requests went through the real relay to the local stub (3 strategicCommand calls: advice, Emutopia plan, Tiny plan)",
+      "ok": true,
+      "detail": {
+        "stubCalls": 3,
+        "relayCalls": 5
+      }
+    },
+    {
+      "name": "the built app entry observed is the final candidate",
+      "ok": true,
+      "detail": {
+        "referencedByIndexHtml": "index-Bw0l2K42.js",
+        "bytes": 4440927,
+        "mtime": "2026-12-30T19:10:00.385Z",
+        "expected": "index-Bw0l2K42.js",
+        "matchesExpected": true
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "consoleWarnings": [
+    "You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.",
+    "You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.",
+    "[ai] canonical war-state check on the merged turn: Event \"War begins: Kaguland attacks Cassowary Rebels\" references warId war-kaguland-cassowary-rebels-2016-01-01, but no such canonical war exists at that point in the timeline.",
+    "You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality."
+  ],
+  "ai": {
+    "stubCalls": [
+      {
+        "kind": "advice",
+        "playerMessage": "What should we build?",
+        "tool": "submit_strategic_command"
+      },
+      {
+        "kind": "plan",
+        "playerMessage": "Build up the economy, raise a battalion at Canberra and open a front against Kiwiland",
+        "tool": "submit_strategic_command"
+      },
+      {
+        "kind": "plan",
+        "playerMessage": "Move the 1st Rifles on Bluehaven and open a front against Blueland",
+        "tool": "submit_strategic_command"
+      }
+    ],
+    "relayCalls": [
+      {
+        "target": "stub:/v1/chat/completions"
+      },
+      {
+        "target": "stub:/v1/chat/completions"
+      },
+      {
+        "target": "stub:/v1/chat/completions"
+      },
+      {
+        "target": "stub:/v1/chat/completions"
+      },
+      {
+        "target": "stub:/v1/chat/completions"
+      }
+    ],
+    "externalRequests": [],
+    "relayCallsAtSkip": 3,
+    "relayCallsAtTinySkip": 5
+  },
+  "fixtures": {
+    "tiny": {
+      "gameId": "stage4-tiny",
+      "wars": 0,
+      "agreements": [
+        "Blueland-Cisland (mutual_defense)"
+      ],
+      "relations": 3
+    },
+    "emutopia": {
+      "gameId": "stage4-emutopia",
+      "agreements": [
+        "Kiwiland-Kaguland (mutual_defense)"
+      ],
+      "economyStateSeeded": true,
+      "startingTreasury": 60000000000,
+      "startingMetals": 400000
+    },
+    "stub": {
+      "base": "http://127.0.0.1:62210/v1",
+      "provider": "openai-compatible",
+      "model": "stub-local-model",
+      "keyIsFake": true
+    }
+  },
+  "emutopia": {
+    "onEnter": {
+      "game": {
+        "country": "Emutopia",
+        "gameDate": "2016-01-01",
+        "round": 1
+      }
+    },
+    "initial": {
+      "sectionText": "▶ AI COMMAND Ask, plan, confirm Ask a question for advice, or give a direction to get a plan you confirm before anything happens. Your manual orders always win. STANDING DIRECTIVE A standing direction for delegated skips and plans. It steers the AI; it is not itself an order. Save directive ASK OR DIRECT Send STANDING DELEGATION ON TIME SKIPS Let AI order my un-ordered formations on skips Let AI replace my manual orders Let AI raise/reinforce for me Let AI declare war for me Construction & industry is allowed only for a plan you confirm in AI Command; skips never place construction orders in this version.",
+      "toggles": {}
+    },
+    "advice": {
+      "reply": "Advice (stub): your treasury is healthy and a factory in New South Wales would pay back over time. Ask me to build up the economy and I will draw up a plan for you to confirm.",
+      "plan": null,
+      "warWarning": "",
+      "error": ""
+    },
+    "preview": {
+      "reply": "Here is the plan I propose: build a factory in New South Wales, move the Canberra guards toward Mildura, raise an infantry battalion at Canberra, and open a front against Kiwiland. Confirm it and the engine will carry it out.",
+      "planText": "PLAN Build up the economy and open the front Will open war with: Kiwiland TROOP ORDERS • Move emu-canberra-capital-guards to Mildura RAISING & REINFORCEMENTS • Raise infantry battalion at key-canberra CONSTRUCTION & INDUSTRY • Build factory as \"Plan Works\" in EMU-NSW (capacity 1, 2 IC/day) PLAN NOTES • Note: Your manual orders always win. • Note: The factory's cost is charged at the next ledger tick. ALLOW THIS PLAN TO Troops Raising Construction & industry Real cost: treasury, materials and IC are spent at the next tick. War declarations Replace my manual orders",
+      "planSource": "bridge",
+      "warWarning": "Will open war with: Kiwiland",
+      "toggles": {
+        "troops": true,
+        "raising": true,
+        "construction": false,
+        "war": true,
+        "replaceManual": false
+      }
+    },
+    "applied": {
+      "result": {
+        "ok": "applied",
+        "text": "Plan applied APPLIED Declare war on Kiwiland — Will open war with: Kiwiland. The target's defensive allies are called. Move Canberra Capital Guards to Mildura — March distance: 853 km. Raise infantry battalion at Canberra — Costs 1,000 manpower at Canberra. Build factory as \"Plan Works\" in EMU-NSW (capacity 1, 2 IC/day) — Queued for the next ledger tick; its cost is charged then."
+      },
+      "reply": "Here is the plan I propose: build a factory in New South Wales, move the Canberra guards toward Mildura, raise an infantry battalion at Canberra, and open a front against Kiwiland. Confirm it and the engine will carry it out.",
+      "error": ""
+    },
+    "afterExecute": {
+      "pendingUnitOrders": [
+        {
+          "unitId": "emu-canberra-capital-guards",
+          "kind": "move",
+          "origin": "ai-command",
+          "toLng": 140,
+          "toLat": -34
+        }
+      ],
+      "wars": [
+        {
+          "id": "war-emutopia-kiwiland-2016-01-01",
+          "sideA": [
+            "Emutopia"
+          ],
+          "sideB": [
+            "Kiwiland"
+          ],
+          "cause": "War declared",
+          "status": "active"
+        }
+      ],
+      "openings": [
+        {
+          "warId": "war-emutopia-kiwiland-2016-01-01",
+          "aggressor": "Emutopia",
+          "target": "Kiwiland",
+          "cause": "declare"
+        }
+      ],
+      "ledgerPending": [
+        {
+          "type": "orderConstruction",
+          "polity": "Emutopia",
+          "tokenType": "factory",
+          "region": "EMU-NSW",
+          "capacity": 1,
+          "ic": 2,
+          "id": "build-factory-1",
+          "tokenId": "site-factory-1",
+          "label": "Plan Works",
+          "origin": "ai-command"
+        }
+      ],
+      "emutopiaManpower": 170000,
+      "treasury": 60000000000,
+      "metals": 400000,
+      "raisedUnit": {
+        "id": "unit-emutopia-plan-guards-r1",
+        "name": "Plan Guards",
+        "ownerCode": "Emutopia",
+        "lng": 149.13,
+        "lat": -35.28
+      }
+    },
+    "constructionDrawer": {
+      "pendingListText": "Orders take effect on the next tick. Withdraw before time advances. This list shows construction orders only. Production line and tax policy orders are in the Industry drawer. AI order Start Factory as “Plan Works” @ New South Wales (capacity 1, 2 IC/day) Withdraw",
+      "rows": [
+        {
+          "list": "0",
+          "type": "orderConstruction",
+          "text": "AI order Start Factory as “Plan Works” @ New South Wales (capacity 1, 2 IC/day) Withdraw",
+          "hasAiTag": true
+        }
+      ],
+      "aiTagText": "AI order",
+      "hasTag": true
+    },
+    "providerAfterClear": {
+      "connections": [
+        {
+          "id": "conn_myaixkpx_ev2jmq",
+          "provider": "openai-compatible",
+          "keyRef": ""
+        }
+      ],
+      "fallback": [
+        {
+          "connectionId": "conn_myaixkpx_ev2jmq",
+          "model": ""
+        }
+      ],
+      "rawHasStub": false
+    },
+    "afterSkip": {
+      "roundBefore": 1,
+      "roundAfter": 2,
+      "dateAfter": "2016-01-31",
+      "engineEventCount": 13,
+      "engineEvents": [
+        {
+          "code": "OP_WAR_OPEN",
+          "title": "War begins: Emutopia attacks Kiwiland",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_WAR_OPEN",
+          "title": "War begins: Kaguland attacks Cassowary Rebels",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_START",
+          "title": "Capture of Townsville begins — Kaguland",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_START",
+          "title": "Capture of Sydney begins — Kiwiland",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_START",
+          "title": "Capture of Reefwatch begins — Cassowary Rebels",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_START",
+          "title": "Capture of Sydney begins — Kiwiland",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_COMPLETE",
+          "title": "Kaguland captures Townsville",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_REGION_CONTESTED",
+          "title": "CSW-NE contested",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_COMPLETE",
+          "title": "Kiwiland captures Sydney",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_REGION_CONTESTED",
+          "title": "EMU-NSW contested",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_CANCELLED",
+          "title": "Capture of Sydney called off",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CAPTURE_COMPLETE",
+          "title": "Cassowary Rebels captures Reefwatch",
+          "source": "engine",
+          "date": "2016-01-31"
+        },
+        {
+          "code": "OP_CONTROL_CHANGED",
+          "title": "Cassowary Rebels controls KAG-S",
+          "source": "engine",
+          "date": "2016-01-31"
+        }
+      ],
+      "wars": [
+        {
+          "id": "war-emutopia-kiwiland-2016-01-01",
+          "sideA": [
+            "Emutopia"
+          ],
+          "sideB": [
+            "Kiwiland",
+            "Kaguland"
+          ],
+          "cause": "War declared",
+          "status": "active"
+        },
+        {
+          "id": "war-kaguland-cassowary-rebels-2016-01-01",
+          "sideA": [
+            "Kaguland"
+          ],
+          "sideB": [
+            "Cassowary Rebels"
+          ],
+          "cause": "War declared",
+          "status": "active"
+        }
+      ],
+      "callsToArms": [
+        {
+          "ally": "Kaguland",
+          "defender": "Kiwiland",
+          "attackers": [
+            "Emutopia"
+          ],
+          "status": "honoured",
+          "warId": "war-emutopia-kiwiland-2016-01-01",
+          "round": 2,
+          "date": "2016-01-31"
+        }
+      ],
+      "warOpenings": 0,
+      "pendingUnitOrders": [],
+      "constructions": [
+        {
+          "id": "build-factory-1",
+          "kind": "build",
+          "tokenType": "factory",
+          "polity": "Emutopia",
+          "region": "EMU-NSW",
+          "capacity": 1
+        }
+      ],
+      "ledgerPending": 0,
+      "treasury": {
+        "before": 60000000000,
+        "after": 108665682664.17
+      },
+      "metals": {
+        "before": 400000,
+        "after": 424640
+      },
+      "manpower": 117000,
+      "timelineText": "Open Historia\nStage 4 Emutopia Command Evidence / Emutopia / 2016-01-01\n⌂ Exit Game\nTimeline\n↩ Undo last turn\n1 turn can be undone\n1/31/2016\n1/31/2016\n6 hours\n2/1/2016\n1 day\n2/3/2016\n3 days\n2/7/2016\n1 week\n3/1/2016\n1 month\n4/30/2016\n3 months\n7/29/2016\n6 months\n1/30/2017\n1 year\nAuto-jump\nhours\ndays\nweeks\nmonths\nyears\nGo\n3 AI requests used today\na skip uses 1 request, at most 8 when the model looks things up\nEvents\n‹\nRound 2\n·\nJan 1, 2016 -> Jan 31, 2016\n›\nMilitary\nJan 31, 2016\nMilitary\n⚑\nEmutopia\n⚑\nKiwiland\nWAR BEGINS: EMUTOPIA ATTACKS KIWILAND\n\nEmutopia opens hostilities against Kiwiland. War is declared and war is now in force.\n\nNext event\nSkip to end (12 more)\n«\nEMUTOPIA\nJanuary 31st, 2016\n»\nPolitical\nDiplomatic\n🏳️\n☰"
+    }
+  },
+  "tiny": {
+    "preview": {
+      "reply": "Here is the plan I propose: raise a battalion at Redport, take Bluehaven with the 1st Rifles, and open a front against Blueland. Confirm it and the engine will carry it out.",
+      "planText": "PLAN Take Bluehaven and open the front Will open war with: Blueland TROOP ORDERS • Capture key-bluehaven with red-1st-rifles RAISING & REINFORCEMENTS • Raise infantry battalion at key-redport PLAN NOTES • Note: Your manual orders always win. ALLOW THIS PLAN TO Troops Raising Construction & industry Real cost: treasury, materials and IC are spent at the next tick. War declarations Replace my manual orders",
+      "warWarning": "Will open war with: Blueland",
+      "toggles": {
+        "troops": true,
+        "raising": true,
+        "construction": false,
+        "war": true,
+        "replaceManual": false
+      }
+    },
+    "applied": {
+      "result": {
+        "ok": "applied",
+        "text": "Plan applied APPLIED Declare war on Blueland — Will open war with: Blueland. The target's defensive allies are called. Capture Bluehaven with 1st Redland Rifles Raise infantry battalion at Redport — Costs 1,000 manpower at Redport."
+      }
+    },
+    "afterExecute": {
+      "pendingUnitOrders": [
+        {
+          "unitId": "red-1st-rifles",
+          "kind": "capture",
+          "targetId": "key-bluehaven",
+          "targetLabel": "Bluehaven",
+          "origin": "ai-command"
+        }
+      ],
+      "wars": [
+        {
+          "id": "war-redland-blueland-2026-01-01",
+          "sideA": [
+            "Redland"
+          ],
+          "sideB": [
+            "Blueland"
+          ],
+          "cause": "War declared"
+        }
+      ],
+      "openings": [
+        {
+          "warId": "war-redland-blueland-2026-01-01",
+          "cause": "declare"
+        }
+      ],
+      "manpower": 7500,
+      "raisedUnit": {
+        "id": "unit-redland-plan-guards-r1",
+        "name": "Plan Guards"
+      }
+    },
+    "unitCard": {
+      "hit": {
+        "x": 712,
+        "y": 452,
+        "exact": true
+      },
+      "cardText": "🛡 1st Redland Rifles Infantry · Redland ✕ Battalion · Infantry Holds the Redland side of the border facing Blueland West. 1 infantry battalion Strength 100% Readiness 100% Orders AI order · On the way to Bluehaven Status Moving Upkeep/day 10 supply Supply state Supplied Location -0.5, -3.8 Move Hold position Attack Capture This box asks the AI for orders. For real engine orders use AI Command in the Actions panel. Request orders Disband",
+      "badgeText": "AI order",
+      "hasBadge": true,
+      "hasOrderRow": true,
+      "orderRowText": "Orders AI order · On the way to Bluehaven"
+    },
+    "afterSkip": {
+      "roundBefore": 1,
+      "roundAfter": 2,
+      "dateAfter": "2026-01-31",
+      "engineEventCount": 4,
+      "engineEvents": [
+        {
+          "code": "OP_WAR_OPEN",
+          "title": "War begins: Redland attacks Blueland",
+          "description": "Redland opens hostilities against Blueland. War is declared and war is now in force.",
+          "source": "engine",
+          "date": "2026-01-31"
+        },
+        {
+          "code": "OP_CONTACT",
+          "title": "Contact near 0.62, -0.47",
+          "description": "Redland and Blueland come into contact with 13 formation(s). Fighting begins.",
+          "source": "engine",
+          "date": "2026-01-31"
+        },
+        {
+          "code": "OP_PUSHBACK",
+          "title": "Push-back — Blueland gives ground",
+          "description": "1st Blueland Armoured, 1st Blueland Armoured Division, 1st Blueland Infantry, 2nd Blueland Mechanised, 4th Blu",
+          "source": "engine",
+          "date": "2026-01-31"
+        },
+        {
+          "code": "OP_ENGAGEMENT_END",
+          "title": "Engagement ends — Redland",
+          "description": "The engagement at 0.62, -0.47 ends: no hostile pair remains in contact. Survivors hold their ground.",
+          "source": "engine",
+          "date": "2026-01-31"
+        }
+      ],
+      "wars": [
+        {
+          "id": "war-redland-blueland-2026-01-01",
+          "sideA": [
+            "Redland"
+          ],
+          "sideB": [
+            "Blueland",
+            "Cisland"
+          ],
+          "cause": "War declared",
+          "status": "active"
+        }
+      ],
+      "callsToArms": [
+        {
+          "ally": "Cisland",
+          "defender": "Blueland",
+          "attackers": [
+            "Redland"
+          ],
+          "status": "honoured",
+          "warId": "war-redland-blueland-2026-01-01",
+          "round": 2,
+          "date": "2026-01-31"
+        }
+      ],
+      "warOpenings": 0,
+      "pendingUnitOrders": [],
+      "bluelandMoved": [],
+      "bluelandDamaged": [],
+      "redlandDamaged": [
+        "red-1st-rifles:99",
+        "red-1st-armoured:97",
+        "red-2nd-mechanised:97",
+        "red-3rd-brigade:95",
+        "red-1st-armoured-division:38",
+        "red-7th-artillery:98"
+      ],
+      "keyBluehaven": {
+        "controller": "",
+        "ownerCode": "Blueland",
+        "capturedBy": ""
+      },
+      "timelineText": "Open Historia\nStage 4 Tiny Command Evidence / Redland / 2026-01-01\n⌂ Exit Game\nTimeline\n↩ Undo last turn\n1 turn can be undone\n1/31/2026\n1/31/2026\n6 hours\n2/1/2026\n1 day\n2/3/2026\n3 days\n2/7/2026\n1 week\n3/2/2026\n1 month\n5/1/2026\n3 months\n7/30/2026\n6 months\n1/31/2027\n1 year\nAuto-jump\nhours\ndays\nweeks\nmonths\nyears\nGo\n5 AI requests used today\na skip uses 1 request, at most 8 when the model looks things up\nEvents\n‹\nRound 2\n·\nJan 1, 2026 -> Jan 31, 2026\n›\nMilitary\nJan 31, 2026\nMilitary\n⚑\nRedland\n⚑\nBlueland\nWAR BEGINS: REDLAND ATTACKS BLUELAND\n\nRedland opens hostilities against Blueland. War is declared and war is now in force.\n\nNext event\nSkip to end (3 more)\n«\nREDLAND\nJanuary 31st, 2026\n»\nPolitical\nDiplomatic\n🏳️\n☰"
+    }
+  },
+  "phone": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "sectionRect": {
+      "left": 21,
+      "right": 353,
+      "top": 304,
+      "bottom": 781,
+      "width": 332,
+      "height": 477
+    },
+    "sectionInViewport": true,
+    "inputVisible": true,
+    "sendVisible": true,
+    "sectionText": "▶ AI COMMAND Ask, plan, confirm Ask a question for advice, or give a direction to get a plan you confirm before anything happens. Your manual orders always win. STANDING DIRECTIVE A standing direction for delegated skips and plans. It steers the AI; it is not itself an order. Save directive ASK OR DIRECT Send STANDING DELEGATION ON TIME SKIPS Let AI order my un-ordered formations on skips Let AI replace my manual orders Let AI raise/reinforce for me Let AI declare war for me Construction & industry is allowed only for a plan you confirm in AI Command; skips never place construction orders in this version."
+  },
+  "cleanup": {
+    "isolatedPort": 3039,
+    "tempDataDir": "analysis\\stage4-command-ui-data",
+    "serverStopped": true,
+    "dataDirRemoved": true,
+    "live3022": "up (read only, never written)"
+  },
+  "summary": {
+    "ok": true,
+    "assertions": 82,
+    "passed": 82,
+    "failed": 0,
+    "screenshots": 11,
+    "consoleErrors": 0,
+    "externalAiRequests": 0,
+    "stubCalls": 3,
+    "relayCalls": 5,
+    "distEntry": {
+      "referencedByIndexHtml": "index-Bw0l2K42.js",
+      "bytes": 4440927,
+      "mtime": "2026-12-30T19:10:00.385Z",
+      "expected": "index-Bw0l2K42.js",
+      "matchesExpected": true
+    }
+  }
+}

@@ -90,6 +90,11 @@ export const processPendingEventOutreach = async (...args) => (await gameplay())
 // --- Actions ----------------------------------------------------------------
 export const generateActionSuggestions = async (...args) => (await gameplay()).generateActionSuggestions(...args);
 export const refinePlayerAction = async (...args) => (await gameplay()).refinePlayerAction(...args);
+// The Actions panel's AI Command: one request that answers a question or
+// drafts a strategic plan (it writes nothing), and one that applies a plan the
+// player has confirmed, with the UI's permission toggles.
+export const requestStrategicCommand = async (...args) => (await gameplay()).requestStrategicCommand(...args);
+export const executeStrategicCommandPlan = async (...args) => (await gameplay()).executeStrategicCommandPlan(...args);
 
 // --- Game master (cheats panel, itself already lazy) -------------------------
 export const previewGameMasterCommand = async (...args) => (await gameplay()).previewGameMasterCommand(...args);

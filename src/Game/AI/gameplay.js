@@ -231,7 +231,12 @@ import { placeRostraLines, readSkipPollResults, readSkipPosts, rostraRefreshRule
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { operationalSkipAvailable, resolveOperationalTurn } from "../../runtime/operationalTurn.js";
-import { buildOperationalPromptBlock } from "./operationalPrompt.js";
+import { planOperationalForecast } from "./operationalForecast.js";
+import { buildStrategicCommandPromptBlock, fallbackStrategicCommandReply } from "./strategicCommandPrompt.js";
+import { buildOperationalOrdersPromptBlock, buildOperationalPromptBlock } from "./operationalPrompt.js";
+import { decodeOperationalOrders } from "./operationalOrderLines.js";
+import { splitStoryUnitOps } from "./operationalUnitOps.js";
+import { applyOperationalOrderRequests, applyStrategicPlan, normalizeStrategicPlan } from "../../runtime/strategicCommand.js";
 import { placeStrikes } from "./frontTurn.js";
 import { engineerLines } from "../../runtime/fronts/engineer.js";
 import { foreseeFronts } from "./foreseenFronts.js";
@@ -531,6 +536,7 @@ import { resolveInstitutionRecord } from "../../runtime/institutions.js";
 import { buildOpenInstitutionalMandatesBlock, consumeEventInstitutionMandates } from "../../runtime/institutionalAuthority.js";
 import { gmChangesForRound, normalizeReminders, recordGmChange, renderGmChangeNarration, renderReminders } from "../../runtime/gmChanges.js";
 import { describeGoalForSimulation, describeGoalForSuggestions, playerGoalEntryOf, playerGoalOf, withGoalProgress } from "../../runtime/playerGoal.js";
+import { playerCommandOf } from "../../runtime/playerCommand.js";
 import { createSkipPhases, describeReviewJobs, formatSkipPhases } from "./skipPhases.js";
 import { createStreamedEventReader } from "./streamedEvents.js";
 import { deliveryEventId, documentExchange, documentNote, documentNotices, isDocumentExchange, markIntercepted, planReportDeliveries, withoutOrphanedDocuments, withoutOrphanedNotices } from "../../runtime/reportDelivery.js";
@@ -3171,8 +3177,33 @@ ${brief}`);
   if (warParts) blocks.push(warParts);
   // Fork: what the engine's operational land/supply phase is doing, and the
   // rule that the model narrates it rather than deciding it. "" with fronts on.
-  const operational = frontsOn() ? "" : buildOperationalPromptBlock(world, { player: normalizeString(game?.country), operational: true });
+  // Stage 4 (forecast-before-story): in a fronts-off operational world the engine
+  // has ALREADY resolved this period (operationalForecast, built before the
+  // request). The report names what happened and the story is written from it;
+  // any `operationalOrders` the model writes are for the NEXT period.
+  const operationalForecast = !frontsOn() && variables.operationalForecast && typeof variables.operationalForecast === "object"
+    ? variables.operationalForecast
+    : null;
+  const operationalWorld = operationalForecast?.world ?? world;
+  const operational = frontsOn() ? "" : buildOperationalPromptBlock(operationalWorld, {
+    player: normalizeString(game?.country),
+    operational: true,
+    forecast: operationalForecast,
+  });
   if (operational) blocks.push(operational);
+  if (!frontsOn() && operationalForecast) {
+    const ordersBlock = buildOperationalOrdersPromptBlock({
+      world: operationalWorld,
+      game,
+      player: normalizeString(game?.country),
+      delegation: playerCommandOf(world).delegation,
+      operational: true,
+      // Larger than the report block: the order block must list the AI nations'
+      // land formations with ids and the key settlements the model may name.
+      maxChars: 8000,
+    });
+    if (ordersBlock) blocks.push(ordersBlock);
+  }
   // Stage 3: in a fronts-off operational world the engine owns capture and
   // control. The general territory rules above still ask the model to write
   // regionControlOps for any capture it narrates; override that plainly so the
@@ -3248,7 +3279,7 @@ ${brief}`);
 // The tasks that speak for, to or about the player's side.
 const PLAYER_GROUP_TASKS = new Set([
   "actions", "chatActions", "descriptionToAction", "interactiveCreation", "interactiveExecutor",
-  "interactiveSummary", "idleDiplomacy", "gameMaster", "warRoom",
+  "interactiveSummary", "idleDiplomacy", "gameMaster", "warRoom", "strategicCommand",
 ]);
 
 // The statistics a task's prompt and its output function are built with: the
@@ -9827,6 +9858,99 @@ const applySimulationResult = async ({
       }
     }
   }
+  // Stage 4: forecast-before-story. In a fronts-off operational world the engine
+  // resolves the period BEFORE any narrative impact: the staff's orders, wars and
+  // raises, then movement, contact, combat, capture, control and supply
+  // (operationalForecast.js). This is the same deterministic call the prompt's
+  // forecast came from (same base world, span and seed), so an engine-only skip
+  // and an AI-driven skip resolve identically. Narrative impacts below apply on
+  // top of the world the engine leaves; the old phase after the impacts does not
+  // run again (except as a fallback when no forecast could be built).
+  const operationalWorldActive = !frontsOn() && operationalSkipAvailable(baseWorld);
+  const operationalTimePasses = operationalWorldActive && (result.mode === "jump" || result.mode === "auto");
+  const operationalDaysForApply = Number.isFinite(Number(result.requestedDays))
+    ? Number(result.requestedDays)
+    : turnDays(baseGame, nextGame);
+  let operationalForecast = null;
+  if (operationalTimePasses && operationalDaysForApply > 0) {
+    try {
+      operationalForecast = planOperationalForecast({
+        world: baseWorld,
+        game: baseGame,
+        campaignId: campaignId || baseGame.gameId || "",
+        fromDate: baseGame.gameDate,
+        toDate: nextGame.gameDate,
+        date: nextGame.gameDate,
+        elapsedDays: operationalDaysForApply,
+        round: nextGame.round,
+      });
+    } catch (error) {
+      operationalForecast = null;
+      console.warn("[operational] the land phase could not be resolved before the impacts; the turn is applied without it.", error);
+      logDebugEvent("turn", "Operational land phase could not be resolved; the turn is applied without it.", {
+        message: normalizeString(error?.message),
+      }, { problem: true });
+    }
+  }
+  // Story land unitOps in an operational world become next-skip order requests
+  // (validated and queued after the engine phase below); Spawn/Strength/Remove on
+  // land formations are not the story's to make there. Non-land ops pass through
+  // as before. Engine events from the forecast join the timeline now, before the
+  // impacts are applied, so nothing model-written moves land units on top of the
+  // engine's result.
+  const storyOperationalRequests = [];
+  let operationalEvents = [];
+  let operationalSkipIds = [];
+  const impactWorldBase = operationalForecast?.world ?? baseWorld;
+  if (operationalWorldActive) {
+    for (const event of freshEvents) {
+      const unitOps = Array.isArray(event?.impacts?.unitOps) ? event.impacts.unitOps : [];
+      if (!unitOps.length) continue;
+      // Resolve the acting formation on the world the engine leaves, so an op
+      // naming a formation the period destroyed is dropped as unknown rather
+      // than queued for a unit that is gone.
+      const split = splitStoryUnitOps(unitOps, impactWorldBase, { allowSpawn: false });
+      if (split.requests.length) storyOperationalRequests.push(...split.requests.map((request) => ({ ...request, eventId: event.id })));
+      if (split.dropped.length) {
+        const reasons = [...new Set(split.dropped.map((entry) => normalizeString(entry?.reason)).filter(Boolean))];
+        noteReceipt(
+          receipt,
+          "dropped",
+          `Event "${normalizeString(event.title)}": land formation changes the engine owns were not applied${reasons.length ? ` - ${reasons.join("; ")}` : ""}.`,
+          receiptPlayerNote("operationalUnitOps", {}, normalizeString(event.title)),
+        );
+      }
+      event.impacts = { ...event.impacts, unitOps: split.apply };
+    }
+  }
+  if (operationalForecast?.events?.length) {
+    const onRecord = new Set(freshEvents.map((event) => normalizeString(event?.id)).filter(Boolean));
+    for (const entry of operationalForecast.events) {
+      const normalized = normalizeEventEntry({
+        source: "engine",
+        kind: "engine",
+        tags: ["Military"],
+        ...entry,
+      }, freshEvents.length);
+      if (!normalized || onRecord.has(normalized.id)) continue;
+      onRecord.add(normalized.id);
+      freshEvents.push(normalized);
+      operationalEvents.push(normalized);
+    }
+    if (operationalEvents.length) {
+      const operationalOrder = { events: [...freshEvents] };
+      if (sortTimelineEventsChronologically(operationalOrder)) {
+        freshEvents.splice(0, freshEvents.length, ...operationalOrder.events);
+      }
+      logDebugEvent("turn", `Operational land phase (before the story): ${operationalEvents.length} engine event(s), ${operationalDaysForApply} day(s).`, {
+        events: operationalEvents.length,
+        elapsedDays: operationalDaysForApply,
+      }, { verbose: true });
+    }
+    operationalSkipIds = (operationalForecast.world?.units ?? [])
+      .filter((unit) => unit && !["naval", "air"].includes(normalizeString(unit.type).toLowerCase()))
+      .map((unit) => unit.id);
+  }
   const impactMerge = applyEventImpactsToWorld({
     colors: baseColors,
     events: freshEvents,
@@ -9837,7 +9961,7 @@ const applySimulationResult = async ({
     //
     motion: { originDate: baseGame.gameDate, round: nextGame.round, tick: 0 },
     world: {
-      ...baseWorld,
+      ...impactWorldBase,
       // The battlefields as the front engine left them. Written before the
       // events are applied, so that a country or a group an event renames is
       // renamed on its battlefields with everything else.
@@ -9895,7 +10019,7 @@ const applySimulationResult = async ({
           storylineIds: [...new Set(normalizeArray(storylineUpdates).map((entry) => normalizeString(entry?.id)).filter(Boolean))],
           toDate: nextGame.gameDate,
         },
-        ...normalizeWorldState(baseWorld).simulationHistory,
+        ...normalizeWorldState(impactWorldBase).simulationHistory,
       ].slice(0, 12),
     },
   });
@@ -10010,52 +10134,51 @@ const applySimulationResult = async ({
   // only by the days after their last move; a unit that merely took losses or
   // reinforcements was not moved and advances like any other.
   const movedThisTurn = lastUnitMoveDates(freshEvents, baseGame.gameDate);
-  // Fork: operational land phase (Stages 1/2). With battlefields off the
-  // fronts engine does nothing; land formations move, meet, fight and draw
-  // supply here, once per skip (AI-driven or engine-only). Fleets, aircraft
-  // and standing patrols still advance below in advanceStandingOrders; land
-  // units are skipped there so nothing marches twice or tunnels through a ZoC.
-  let operationalEvents = [];
-  let operationalSkipIds = [];
-  if (!frontsOn() && operationalSkipAvailable(impactedWorld)) {
-    const operationalDays = Number.isFinite(Number(result.requestedDays))
-      ? Number(result.requestedDays)
-      : turnDays(baseGame, nextGame);
-    const operational = resolveOperationalTurn(impactedWorld, {
-      elapsedDays: operationalDays,
-      fromDate: baseGame.gameDate,
-      toDate: nextGame.gameDate,
-      date: nextGame.gameDate,
-      round: nextGame.round,
-      seed: `${campaignId || baseGame.gameId || ""}|${nextGame.round}|${baseGame.gameDate}`,
-    });
-    impactedWorld = operational.world;
-    const onRecord = new Set(freshEvents.map((event) => normalizeString(event?.id)).filter(Boolean));
-    for (const entry of operational.events) {
-      const normalized = normalizeEventEntry({
-        source: "engine",
-        kind: "engine",
-        tags: ["Military"],
-        ...entry,
-      }, freshEvents.length);
-      if (!normalized || onRecord.has(normalized.id)) continue;
-      onRecord.add(normalized.id);
-      freshEvents.push(normalized);
-      operationalEvents.push(normalized);
-    }
-    if (operationalEvents.length) {
-      const operationalOrder = { events: [...freshEvents] };
-      if (sortTimelineEventsChronologically(operationalOrder)) {
-        freshEvents.splice(0, freshEvents.length, ...operationalOrder.events);
+  // Stage 4: the operational land phase already ran BEFORE the narrative impacts
+  // (forecast-before-story, above) and its events are on the timeline. This is
+  // only the fallback for a forecast that could not be built: resolve the land
+  // phase here, from the impacted world, exactly as the old path did, so a
+  // failure never costs the turn its engine phase.
+  if (!operationalForecast && operationalTimePasses && operationalDaysForApply > 0) {
+    try {
+      const operational = resolveOperationalTurn(impactedWorld, {
+        elapsedDays: operationalDaysForApply,
+        fromDate: baseGame.gameDate,
+        toDate: nextGame.gameDate,
+        date: nextGame.gameDate,
+        round: nextGame.round,
+        seed: `${campaignId || baseGame.gameId || ""}|${nextGame.round}|${baseGame.gameDate}`,
+      });
+      impactedWorld = operational.world;
+      const onRecord = new Set(freshEvents.map((event) => normalizeString(event?.id)).filter(Boolean));
+      for (const entry of operational.events) {
+        const normalized = normalizeEventEntry({
+          source: "engine",
+          kind: "engine",
+          tags: ["Military"],
+          ...entry,
+        }, freshEvents.length);
+        if (!normalized || onRecord.has(normalized.id)) continue;
+        onRecord.add(normalized.id);
+        freshEvents.push(normalized);
+        operationalEvents.push(normalized);
       }
-      logDebugEvent("turn", `Operational land phase: ${operationalEvents.length} engine event(s), ${operationalDays} day(s).`, {
-        events: operationalEvents.length,
-        elapsedDays: operationalDays,
-      }, { verbose: true });
+      if (operationalEvents.length) {
+        const operationalOrder = { events: [...freshEvents] };
+        if (sortTimelineEventsChronologically(operationalOrder)) {
+          freshEvents.splice(0, freshEvents.length, ...operationalOrder.events);
+        }
+        logDebugEvent("turn", `Operational land phase (fallback): ${operationalEvents.length} engine event(s), ${operationalDaysForApply} day(s).`, {
+          events: operationalEvents.length,
+          elapsedDays: operationalDaysForApply,
+        }, { verbose: true });
+      }
+      operationalSkipIds = (impactedWorld.units ?? [])
+        .filter((unit) => unit && !["naval", "air"].includes(normalizeString(unit.type).toLowerCase()))
+        .map((unit) => unit.id);
+    } catch (error) {
+      console.warn("[operational] the fallback land phase failed; the turn is applied without it.", error);
     }
-    operationalSkipIds = (impactedWorld.units ?? [])
-      .filter((unit) => unit && !["naval", "air"].includes(normalizeString(unit.type).toLowerCase()))
-      .map((unit) => unit.id);
   }
   // A deployment the player asked for and this skip resolved without removing
   // it has been accepted (gameState.js confirmResolvedDeployments), and so has a
@@ -10088,7 +10211,141 @@ const applySimulationResult = async ({
     { playerCode: baseGame.country, playerCodes: humanCountriesOf(baseGame) },
   );
   if (operationalEvents.length) {
-    worldWithImpacts = withLatestTurnEventIds(worldWithImpacts, (ids) => [...ids, ...operationalEvents.map((event) => event.id)]);
+    // The forecast's engine events joined freshEvents before the turn history
+    // was written, so their ids are usually already there; union (never
+    // duplicate) so the timeline shows each engine event once.
+    worldWithImpacts = withLatestTurnEventIds(worldWithImpacts, (ids) => [...new Set([...ids, ...operationalEvents.map((event) => event.id)])]);
+  }
+
+  // Stage 4: the model's decisions are for the NEXT period. Story land unitOps
+  // (converted above) and the jump's `operationalOrders` lines are validated and
+  // queued now - after this period's engine phase, so they cannot resolve in
+  // the skip that issued them. Manual orders and the player's delegation
+  // switches decide what the AI may touch (runtime/strategicCommand.js). Wars
+  // opened here are in the world before turnWarAndPeace below, so their
+  // defensive allies are called this same turn; their OP_WAR_OPEN events are
+  // written now and the opening queue entries cleared so the next skip does not
+  // repeat them.
+  if (operationalWorldActive) {
+    try {
+      const decodedOrders = decodeOperationalOrders(result.operationalOrders);
+      const requests = [...storyOperationalRequests, ...normalizeArray(decodedOrders?.requests)];
+      for (const entry of normalizeArray(decodedOrders?.rejected).slice(0, 8)) {
+        noteReceipt(
+          receipt,
+          "dropped",
+          `Operational order line ${entry.index} was not understood: ${normalizeString(entry.reason)}.`,
+          receiptPlayerNote("operationalOrderRejected", {}, `line ${entry.index}`),
+        );
+      }
+      if (requests.length) {
+        const player = normalizeString(baseGame?.country);
+        const foldName = (value) => normalizeString(value).toLowerCase();
+        const delegation = playerCommandOf(baseWorld).delegation;
+        const ownerSet = new Set();
+        const addOwner = (value) => {
+          const name = normalizeString(value);
+          if (name) ownerSet.add(name);
+        };
+        for (const unit of normalizeArray(worldWithImpacts.units)) addOwner(unit?.ownerCode);
+        for (const value of Object.values(worldWithImpacts.keySettlements ?? {})) {
+          for (const key of Array.isArray(value) ? value : [value]) {
+            if (!key || typeof key !== "object") continue;
+            addOwner(key.ownerCode);
+            addOwner(key.owner);
+            addOwner(key.controller);
+          }
+        }
+        for (const name of Object.keys(worldWithImpacts.supply ?? {})) addOwner(name);
+        for (const war of normalizeArray(worldWithImpacts.wars)) {
+          for (const side of [war?.sideA, war?.sideB]) for (const name of normalizeArray(side)) addOwner(name);
+        }
+        for (const relation of normalizeArray(worldWithImpacts.relations)) {
+          addOwner(relation?.a);
+          addOwner(relation?.b);
+        }
+        const aiOwners = [...ownerSet].filter((name) => foldName(name) !== foldName(player));
+        const allowedOwners = [...aiOwners, ...(delegation.troops && player ? [player] : [])];
+        const warOwners = [...aiOwners, ...(delegation.war && player ? [player] : [])];
+        const raiseOwners = [...aiOwners, ...(delegation.raising && player ? [player] : [])];
+        const replaceManualOwners = delegation.replaceManual && delegation.troops && player ? [player] : [];
+        const requested = applyOperationalOrderRequests(worldWithImpacts, requests, {
+          player,
+          allowedOwners,
+          warOwners,
+          raiseOwners,
+          replaceManualOwners,
+          gameDate: nextGame.gameDate,
+          round: nextGame.round,
+          origin: "model",
+        });
+        worldWithImpacts = requested.world;
+        const appliedNext = normalizeArray(requested.applied);
+        const refusedNext = normalizeArray(requested.refused);
+        if (appliedNext.length) {
+          logDebugEvent("turn", `Next-period orders queued: ${appliedNext.map((entry) => normalizeString(entry.label || entry.unitName || entry.type)).join(", ")}.`, {
+            applied: appliedNext.length,
+            refused: refusedNext.length,
+          }, { verbose: true });
+        }
+        for (const entry of refusedNext.slice(0, 8)) {
+          noteReceipt(
+            receipt,
+            "dropped",
+            `An order for the next period was refused: ${normalizeString(entry.label || entry.unitName || entry.type)} - ${normalizeString(entry.reason)}.`,
+            receiptPlayerNote("nextOrderRefused", {}, normalizeString(entry.label || entry.type)),
+          );
+        }
+      }
+      // OP_WAR_OPEN for wars these AI orders/declarations opened: a timeline
+      // event now, and the opening queue cleared (the war is already in
+      // worldWithImpacts before turnWarAndPeace, which sees it as new against
+      // baseWorld and calls its defensive allies this same turn).
+      const openings = normalizeArray(worldWithImpacts.warOpenings);
+      if (openings.length) {
+        const onRecord = new Set(freshEvents.map((event) => normalizeString(event?.id)).filter(Boolean));
+        const newWarEventIds = [];
+        for (const opening of openings) {
+          const warId = normalizeString(opening?.warId);
+          if (!warId) continue;
+          const eventId = `engine-op-war-open-${warId}`;
+          if (onRecord.has(eventId)) continue;
+          const cause = normalizeString(opening.cause);
+          const normalized = normalizeEventEntry({
+            id: eventId,
+            date: nextGame.gameDate,
+            source: "engine",
+            kind: "engine",
+            tags: ["Military"],
+            importance: "major",
+            code: "OP_WAR_OPEN",
+            warId,
+            title: `War begins: ${normalizeString(opening.aggressor)} attacks ${normalizeString(opening.target)}`,
+            description: `${normalizeString(opening.aggressor)} opens hostilities against ${normalizeString(opening.target)}. ${
+              cause === "capture"
+                ? "The capture order is issued"
+                : ["declare", "declaration", "diplomacy"].includes(cause)
+                  ? "War is declared"
+                  : "The attack order is issued"
+            } and war is now in force.`,
+          }, freshEvents.length);
+          if (!normalized) continue;
+          onRecord.add(eventId);
+          freshEvents.push(normalized);
+          operationalEvents.push(normalized);
+          newWarEventIds.push(normalized.id);
+        }
+        worldWithImpacts = { ...worldWithImpacts, warOpenings: [] };
+        if (newWarEventIds.length) {
+          worldWithImpacts = withLatestTurnEventIds(worldWithImpacts, (ids) => [...new Set([...ids, ...newWarEventIds])]);
+        }
+      }
+    } catch (error) {
+      console.warn("[operational] the next-period orders could not be applied; the turn stands as the engine and story left it.", error);
+      logDebugEvent("turn", "Next-period orders could not be applied; the turn stands without them.", {
+        message: normalizeString(error?.message),
+      }, { problem: true });
+    }
   }
 
   // The war ledger merges BEFORE espionage, so a war declared this turn already
@@ -14726,6 +14983,120 @@ export const assessGoalProgress = async ({ signal } = {}) => {
   return playerGoalEntryOf(next, player)?.progress ?? null;
 };
 
+// ---- Stage 4: Actions-panel AI Command --------------------------------------
+//
+// The Actions panel's strategic command surface (analysis/stage4-contracts.md):
+// `requestStrategicCommand` asks the model for advice or a concrete plan from
+// the real state (treasury, materials, IC, construction options, supply, land
+// formations, wars, relations, allies, control, standing goal and directive).
+// It writes nothing. `executeStrategicCommandPlan` applies the plan the player
+// confirmed through runtime/strategicCommand.js: real orders, real raises
+// (paying manpower), real construction/industry ledger commands (paying
+// treasury/materials/IC at the next tick) and real war declarations routed
+// through the war-opening path so allies are called. Manual orders always win
+// unless the player explicitly allowed replacement.
+export const requestStrategicCommand = async ({ message, signal } = {}) => {
+  const text = normalizeString(message);
+  if (!text) throw new Error("Type a question or a direction for AI Command first.");
+  const campaign = activeCampaignId();
+  await waitForSimulationIdle({ signal });
+  const bundle = await readGameStateBundle({ force: true });
+  const world = normalizeWorldState(bundle.world);
+  const player = normalizeString(bundle.game?.country);
+  if (!player) throw new Error("No player country is set for this game.");
+  const command = playerCommandOf(world);
+  const variables = await buildTemplateVariables(bundle, { taskKey: "strategicCommand" });
+  const stateBlock = buildStrategicCommandPromptBlock({
+    world,
+    game: bundle.game,
+    player,
+    message: text,
+    command,
+  });
+  const { payload, generation } = await runJsonTask("strategicCommand", {
+    signal,
+    userMessage: stateBlock,
+    variables,
+    fallback: () => ({ reply: fallbackStrategicCommandReply(text), mode: "advice", plan: null }),
+  });
+  await waitForSimulationIdle({ signal });
+  throwIfAborted(signal);
+  if (activeCampaignId() !== campaign) throw new Error("The campaign changed while AI Command was thinking.");
+  const mode = normalizeString(payload?.mode).toLowerCase() === "plan" ? "plan" : "advice";
+  const plan = mode === "plan" ? normalizeStrategicPlan(payload?.plan) : null;
+  return {
+    reply: normalizeString(payload?.reply) || fallbackStrategicCommandReply(text),
+    mode: mode === "plan" && plan ? "plan" : "advice",
+    plan: mode === "plan" && plan ? plan : null,
+    source: generation?.source || "ai",
+    fallbackReason: normalizeString(generation?.fallbackReason),
+  };
+};
+
+export const executeStrategicCommandPlan = async ({ plan, permissions, replaceManual = false, signal } = {}) => {
+  const campaign = activeCampaignId();
+  await waitForSimulationIdle({ signal });
+  const bundle = await readGameStateBundle({ force: true });
+  const world = normalizeWorldState(bundle.world);
+  const player = normalizeString(bundle.game?.country);
+  if (!player) throw new Error("No player country is set for this game.");
+  const normalizedPlan = normalizeStrategicPlan(plan);
+  if (!normalizedPlan) throw new Error("There is no valid plan to execute.");
+  const options = {
+    player,
+    gameDate: normalizeString(bundle.game?.gameDate),
+    round: Math.max(0, Math.trunc(Number(bundle.game?.round) || 0)),
+    permissions: permissions && typeof permissions === "object" ? permissions : undefined,
+    replaceManual: replaceManual === true,
+  };
+  // Construction/industry commands validate against the rendered map (region
+  // ownership and coasts) when there are any to validate; other plans never
+  // read it. A failure to read it leaves the bridge's own checks to decide.
+  if (normalizeArray(normalizedPlan.construction).length) {
+    try {
+      const mapResult = await buildTurnMapFacts(world, createRenderedRegionsReader(), { signal });
+      options.mapFacts = mapResult?.mapFacts ?? null;
+    } catch {
+      options.mapFacts = null;
+    }
+  }
+  const checked = applyStrategicPlan(world, normalizedPlan, options);
+  throwIfAborted(signal);
+  if (activeCampaignId() !== campaign) throw new Error("The campaign changed while the plan was being applied.");
+  if (!checked?.applied?.length) {
+    return {
+      ok: false,
+      applied: [],
+      refused: normalizeArray(checked?.refused),
+      entries: normalizeArray(checked?.entries),
+      error: `Nothing was applied: ${normalizeString(checked?.refused?.[0]?.reason) || "every entry was refused."}`,
+    };
+  }
+  let outcome = checked;
+  let changed = false;
+  await mutateWorldState((latest) => {
+    const fresh = normalizeWorldState(latest);
+    const applied = applyStrategicPlan(fresh, normalizedPlan, options);
+    outcome = applied;
+    if (applied?.applied?.length) {
+      changed = true;
+      return applied.world;
+    }
+    return latest;
+  });
+  throwIfAborted(signal);
+  if (activeCampaignId() !== campaign) throw new Error("The campaign changed while the plan was being applied.");
+  const appliedEntries = normalizeArray(outcome?.applied);
+  const refusedEntries = normalizeArray(outcome?.refused);
+  return {
+    ok: appliedEntries.length > 0 && changed,
+    applied: appliedEntries,
+    refused: refusedEntries,
+    entries: normalizeArray(outcome?.entries),
+    ...(appliedEntries.length ? {} : { error: `Nothing was applied: ${normalizeString(refusedEntries[0]?.reason) || "every entry was refused."}` }),
+  };
+};
+
 const generateScenarioCustomStatSheet = async ({
   bundle,
   definition,
@@ -18598,6 +18969,9 @@ const finishTimelineJump = async ({ context, signal, state }) => {
     agreementUpdates: merged.agreementUpdates,
     puppetUpdates: merged.puppetUpdates,
     frontOrders: merged.frontOrders,
+    // Stage 4: the model's operational orders for the NEXT period (operationalOrderLines.js),
+    // validated and queued by applySimulationResult after the engine's operational phase.
+    operationalOrders: normalizeString(merged.operationalOrders),
     spiesOnPlayer: merged.spiesOnPlayer,
     // The peaces two countries nobody plays made, a line each (peaceTerms.js readTreatyLines).
     peaceTreaties: merged.peaceTreaties,
@@ -18788,6 +19162,43 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   // (For the map, which plays it at each event while the story is written: foreseenFronts.js.)
   foreseeFronts(foughtBefore);
   const frontsForecast = foughtBefore ? { ...foughtBefore } : null;
+  // Stage 4: forecast-before-story for the land engine. With fronts off and an
+  // operational world, the engine resolves the period's AI staff orders, wars,
+  // raises, movement, contact, combat, capture and supply BEFORE the model is
+  // asked for anything (operationalForecast.js; zero AI calls). The report goes
+  // into the prompt, the model writes the story from it, and its own
+  // `operationalOrders` are for the NEXT period. applySimulationResult resolves
+  // the same deterministic forecast from the same base world.
+  let operationalForecast = null;
+  if (!frontsOn() && operationalSkipAvailable(bundle.world)) {
+    try {
+      operationalForecast = planOperationalForecast({
+        world: bundle.world,
+        game: bundle.game,
+        campaignId: activeCampaignId(),
+        fromDate: originDate,
+        toDate: targetDate,
+        date: targetDate,
+        elapsedDays: safeDays,
+        round: (bundle.game?.round || 1) + 1,
+      });
+      if (operationalForecast) {
+        logDebugEvent("turn", `Operational land forecast before the story: ${normalizeArray(operationalForecast.events).length} engine event(s), ${normalizeArray(operationalForecast.staff?.orders).length} staff order(s), ${normalizeArray(operationalForecast.staff?.wars).length} staff war(s), ${normalizeArray(operationalForecast.staff?.raises).length} raise(s).`, {
+          events: normalizeArray(operationalForecast.events).length,
+          orders: normalizeArray(operationalForecast.staff?.orders).length,
+          wars: normalizeArray(operationalForecast.staff?.wars).length,
+          raises: normalizeArray(operationalForecast.staff?.raises).length,
+          elapsedDays: safeDays,
+        }, { verbose: true });
+      }
+    } catch (error) {
+      operationalForecast = null;
+      console.warn("[operational] the land forecast for this skip failed; the skip runs without it.", error);
+      logDebugEvent("turn", "Operational land forecast failed; the skip runs without it.", {
+        message: normalizeString(error?.message),
+      }, { problem: true });
+    }
+  }
   // Fork: the engine-owned economy ledger is forecast for the same span BEFORE
   // the skip is asked for, beside the land war and with zero AI calls, so the
   // story is written knowing the numbers the engine will commit (economyTurn.js).
@@ -18862,7 +19273,11 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
     safeDays,
     segmentDays,
     targetDate,
-    variables: frontsForecast ? { ...variables, frontsForecast } : variables,
+    variables: {
+      ...variables,
+      ...(frontsForecast ? { frontsForecast } : {}),
+      ...(operationalForecast ? { operationalForecast } : {}),
+    },
     // The native ledger forecast, its brief and the settings it was made under
     // (economyTurn.js). Kept on the jump context so a held segment's retry and
     // the finish/apply read the same forecast, never re-forecast mid-skip.

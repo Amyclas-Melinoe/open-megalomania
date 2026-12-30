@@ -1,6 +1,6 @@
 {
   "schema": "open-megalomania-tiny-planet-test-range-verification/1",
-  "generatedAt": "2026-12-30T17:27:10.894Z",
+  "generatedAt": "2026-12-30T19:28:37.878Z",
   "scenario": {
     "id": "tiny-planet-test-range",
     "name": "Tiny Planet Test Range",
@@ -6013,6 +6013,36 @@
       "detail": "{\"key\":{\"controller\":\"Blueland\",\"ownerCode\":\"Blueland\",\"controllerSince\":\"2026-01-06\",\"capturedBy\":\"qa-blue-2\"},\"region\":{\"controller\":\"Blueland\",\"administeringPolity\":\"Blueland\",\"contested\":false,\"holders\":[\"Blueland\"],\"keyHolders\":{\"key-bluehaven\":\"Blueland\"},\"sovereignty\":\"Blueland\"},\"ownershipOverride\":\"Blueland\",\"sovereigntyOverridePresent\":false,\"sources\":{\"Redland\":{\"cities\":[\"key-redport\",\"key-redford\"],\"cityCount\":2,\"cityYield\":240,\"facilityCount\":0,\"facilityYield\":0,\"dailyYield\":240,\"manpower\":8500},\"Blueland\":{\"cities\":[\"key-bluehaven\",\"key-bluestone\"],\"cityCount\":2,\"cityYield\":240,\"facilityCount\":0,\"facilityYield\":0,\"dailyYield\":240,\"manpower\":7500}},\"state\":{\"Redland\":{\"stock\":720,\"cap\":720,\"dailyYield\":240,\"dailyUpkeep\":240,\"manpowerPool\":8500,\"manpowerBase\":8500,\"shortfall\":0},\"Blueland\":{\"stock\":720,\"cap\":720,\"dailyYield\":240,\"dailyUpkeep\":240,\"manpowerPool\":7500,\"manpowerBase\":7500,\"shortfall\":0}}}"
     },
     {
+      "name": "Stage 4 forecast/staff (Tiny Planet): seeded Blueland-Redland war - the forecast is deterministic and engine-only vs AI-style next-period orders resolve the same first period (events, units, keys, wars, supply); the decoded model orders queue origin model; Blueland's staff orders/attacks, raises a battalion at a Blueland key (1,000 manpower: 7,500 -> 6,500), and never orders or raises for Redland's formations",
+      "pass": true,
+      "detail": "{\"forecastKey\":\"stage4-tiny-verify|3|2026-01-01|2026-01-31|30\",\"staffOrders\":[\"blue-1st-armoured:attack:red-border-irregulars:true\",\"blue-1st-armoured-division:capture:key-redport:true\",\"blue-1st-infantry:capture:key-redport:true\",\"blue-2nd-mechanised:capture:key-redport:true\",\"blue-4th-brigade:capture:key-redport:true\",\"blue-frontier-irregulars:capture:key-redport:true\"],\"events\":[\"OP_CONTACT:Contact near 0.62, -0.47\",\"OP_PUSHBACK:Push-back — Blueland gives ground\",\"OP_ENGAGEMENT_END:Engagement ends — Redland\"],\"staffPlanOrders\":[\"blue-1st-armoured:attack:defend-key-attack\",\"blue-1st-armoured-division:capture:capture-undefended-key\",\"blue-1st-infantry:capture:capture-key\",\"blue-2nd-mechanised:capture:capture-key\",\"blue-4th-brigade:capture:capture-undefended-key\",\"blue-frontier-irregulars:capture:capture-key\"],\"raises\":[\"Blueland:raise:true:1000:unit-blueland-2nd-armour-battalion-r3\"],\"raisedAt\":[\"key-bluestone\",17.5,-0.25],\"manpower\":{\"redBefore\":8500,\"bluelandAfterStaffPlan\":6500,\"redAfterForecast\":8500,\"bluelandAfterForecast\":6500},\"nextPending\":[[\"blue-1st-infantry\",\"move\",\"model\"],[\"blue-frontier-irregulars\",\"move\",\"model\"]],\"bluelandChanged\":[\"blue-1st-infantry:95.58\",\"blue-frontier-irregulars:97\",\"blue-1st-armoured:93.15\",\"blue-2nd-mechanised:93.15\",\"blue-4th-brigade:91.81\",\"blue-1st-armoured-division:31.94\"],\"redlandChanged\":[\"red-1st-rifles:99.03\",\"red-border-irregulars:100\",\"red-1st-armoured:96.51\",\"red-2nd-mechanised:96.51\",\"red-3rd-brigade:95.29\",\"red-1st-armoured-division:38.49\",\"red-7th-artillery:98.16\"]}"
+    },
+    {
+      "name": "Stage 4 AI staff capture (Tiny Planet): with Redland's land formations absent (undefended keys), Blueland's staff captures Redford inside 10 days - key-redford controller and RED-E region control flip to Blueland (sovereignty stays Redland), OP_CAPTURE_START/OP_CAPTURE_COMPLETE/OP_CONTROL_CHANGED events are written, Blueland formations march on Redford, and the raise + capture move 1,000 / 3,100 manpower (Blueland 7,500 -> 9,600, Redland 8,500 -> 5,400)",
+      "pass": true,
+      "detail": "{\"orders\":[\"blue-1st-armoured:capture:key-redford:true\",\"blue-1st-armoured-division:capture:key-redford:true\",\"blue-1st-infantry:capture:key-redford:true\",\"blue-2nd-mechanised:capture:key-redford:true\",\"blue-4th-brigade:capture:key-redford:true\",\"blue-frontier-irregulars:capture:key-redford:true\"],\"redford\":{\"controller\":\"Blueland\",\"capturedBy\":\"blue-2nd-mechanised\",\"ownerCode\":\"Redland\"},\"redEast\":{\"controller\":\"Blueland\",\"administeringPolity\":\"Blueland\",\"contested\":false,\"holders\":[\"Blueland\"],\"keyHolders\":{\"key-redford\":\"Blueland\"},\"sovereignty\":\"Redland\"},\"marchers\":[\"blue-1st-infantry\",\"blue-frontier-irregulars\",\"blue-1st-armoured\",\"blue-4th-brigade\",\"blue-1st-armoured-division\"],\"events\":[\"OP_CAPTURE_START:Capture of Redford begins — Blueland\",\"OP_CAPTURE_START:Capture of Redford begins — Blueland\",\"OP_CAPTURE_START:Capture of Redford begins — Blueland\",\"OP_CAPTURE_START:Capture of Redford begins — Blueland\",\"OP_CAPTURE_START:Capture of Redford begins — Blueland\",\"OP_CAPTURE_START:Capture of Redford begins — Blueland\",\"OP_CAPTURE_COMPLETE:Blueland captures Redford\",\"OP_CONTROL_CHANGED:Blueland controls RED-E\",\"OP_CAPTURE_CANCELLED:Capture of Redford called off\",\"OP_CAPTURE_CANCELLED:Capture of Redford called off\",\"OP_CAPTURE_CANCELLED:Capture of Redford called off\",\"OP_CAPTURE_CANCELLED:Capture of Redford called off\",\"OP_CAPTURE_CANCELLED:Capture of Redford called off\"],\"manpower\":{\"blueland\":9600,\"redland\":5400},\"raises\":[\"Blueland:true:1000\"]}"
+    },
+    {
+      "name": "Stage 4 sandbox rules (Tiny Planet): without relation data the staff declares no war; at peace there are no orders, raises, movements or OP_* events; a world that does have relation data still declares no war in round 1",
+      "pass": true,
+      "detail": "{\"noRelations\":{\"wars\":0,\"worldWars\":1},\"peace\":{\"orders\":0,\"raises\":0,\"forecastEvents\":0,\"moved\":0},\"round1\":{\"wars\":0,\"worldWars\":0,\"hasRelationData\":3}}"
+    },
+    {
+      "name": "Stage 4 manual precedence, plan execution and spawn restriction (Tiny Planet): a manual pending order beats a plan Move and a model request unless replaceManual / replaceManualOwners allows (then origin ai-command / model); a Capture plan at peace opens the war with cause capture + warOpenings and queues the capture, refused with 'would open war' when war is off; a war entry stamps 'Will open war with: Blueland' and lets the capture need no second war; a raise pays 1,000 manpower (8,500 -> 7,500); splitStoryUnitOps converts land move/attack/capture to requests, drops spawn/strength/remove, passes the naval move through, and only allowSpawn keeps the land spawn",
+      "pass": true,
+      "detail": "{\"manual\":{\"refused\":\"A manual order takes precedence over this plan; enable \\\"Replace my manual orders\\\" to replace it.\",\"replaced\":[[\"red-1st-rifles\",12,\"ai-command\"]],\"requestRefused\":\"A manual order takes precedence for this formation.\",\"requestReplaced\":[[\"red-1st-rifles\",\"move\",\"model\"]]},\"capture\":{\"ok\":true,\"applied\":[\"Capture Bluehaven with 1st Redland Rifles\"],\"war\":[[\"Redland\"],[\"Blueland\"],\"War opened by a capture order\"],\"opening\":[\"capture\",\"key-bluehaven\"],\"pending\":[\"red-1st-rifles\",\"capture\",\"ai-command\"],\"noWar\":{\"ok\":false,\"worldUnchanged\":true,\"reason\":\"This capture would open war with Blueland; war declarations are turned off for this plan.\"}},\"warPlan\":{\"lines\":[\"Capture key-bluehaven with red-1st-rifles\",\"Raise infantry battalion at key-redport\",\"Will open war with: Blueland\"],\"applied\":[\"Declare war on Blueland\",\"Capture Bluehaven with 1st Redland Rifles\",\"Raise infantry battalion at Redport\"],\"opening\":[\"declare\",\"Blueland\"],\"raise\":[\"unit-redland-plan-guards-r2\",\"Redland\",-17.5,0],\"manpower\":7500,\"capture\":[\"capture\",\"key-bluehaven\",\"ai-command\"]},\"spawn\":{\"requests\":[[\"move\",\"blue-1st-infantry\",\"Blueland\"],[\"attack\",\"blue-frontier-irregulars\",\"Blueland\"],[\"capture\",\"blue-1st-armoured\",\"Blueland\"]],\"apply\":[\"move:red-carrier\"],\"dropped\":[[\"spawn\",\"spawn is reserved for the GM console/scenario commands; raise through raiseForma\"],[\"strength\",\"the land engine owns losses and removals\"],[\"remove\",\"the land engine owns losses and removals\"]],\"allowSpawnApply\":[\"spawn\",\"move\"]}}"
+    },
+    {
+      "name": "Stage 4 engine-opened war calls-to-arms (Tiny Planet): a player Capture at peace (Redland takes Bluehaven with Blueland bound to Cisland by a seeded pact) opens the war with cause capture + opening; the resolver emits OP_WAR_OPEN; turnWarAndPeace calls Cisland exactly once (honoured, joins side B) with no duplicate on retry or the next turn",
+      "pass": true,
+      "detail": "{\"captureOrder\":true,\"war\":[[\"Redland\"],[\"Blueland\"],\"War opened by a capture order\"],\"opening\":[\"capture\",\"Blueland\"],\"events\":[\"OP_WAR_OPEN\",\"OP_CONTACT\"],\"call\":[\"Cisland\",\"Blueland\",[\"Redland\"],\"honoured\",\"2026-01-03\"],\"sideB\":[\"Blueland\",\"Cisland\"],\"retrySame\":true,\"laterCalls\":[[\"Cisland\",\"honoured\"]]}"
+    },
+    {
+      "name": "Stage 4 save round-trip (Tiny Planet): JSON + normalizeWorldState keeps world.playerCommand (directive, delegation, stamps), AI-origin pending orders (capture ai-command, model and staff moves), the war and its warOpenings and the raised formation; normalizePendingUnitOrders keeps AI origins and an older save without playerCommand reads as defaults",
+      "pass": true,
+      "detail": "{\"playerCommand\":{\"directive\":\"Take Bluehaven and hold the coast\",\"delegation\":{\"troops\":true,\"replaceManual\":true,\"raising\":true,\"war\":true,\"construction\":false},\"updatedAt\":\"2026-01-06\",\"updatedRound\":4},\"pendingOrders\":[[\"red-1st-rifles\",\"capture\",\"ai-command\"],[\"blue-1st-infantry\",\"move\",\"model\"],[\"blue-frontier-irregulars\",\"move\",\"staff\"]],\"wars\":[[\"war-redland-blueland-2026-01-05\",[\"Redland\"],[\"Blueland\"]]],\"openings\":[[\"war-redland-blueland-2026-01-05\",\"declare\"]]}"
+    },
+    {
       "name": "isolated verification used only port 3031 and the workspace temp data dir analysis/test-range-verify-data, then stopped the server and removed the temp dir (port 3022 and analysis/emutopia-data untouched)",
       "pass": true,
       "detail": "{\"port\":3031,\"dataDir\":\"C:\\\\Python\\\\Open Megalomania\\\\analysis\\\\test-range-verify-data\",\"serverStopped\":true,\"dataDirRemoved\":true}"
@@ -6349,6 +6379,353 @@
           "shortfall": 0
         }
       }
+    }
+  },
+  "stage4": {
+    "forecastStaff": {
+      "forecastKey": "stage4-tiny-verify|3|2026-01-01|2026-01-31|30",
+      "staffOrders": [
+        "blue-1st-armoured:attack:red-border-irregulars:true",
+        "blue-1st-armoured-division:capture:key-redport:true",
+        "blue-1st-infantry:capture:key-redport:true",
+        "blue-2nd-mechanised:capture:key-redport:true",
+        "blue-4th-brigade:capture:key-redport:true",
+        "blue-frontier-irregulars:capture:key-redport:true"
+      ],
+      "events": [
+        "OP_CONTACT:Contact near 0.62, -0.47",
+        "OP_PUSHBACK:Push-back — Blueland gives ground",
+        "OP_ENGAGEMENT_END:Engagement ends — Redland"
+      ],
+      "staffPlanOrders": [
+        "blue-1st-armoured:attack:defend-key-attack",
+        "blue-1st-armoured-division:capture:capture-undefended-key",
+        "blue-1st-infantry:capture:capture-key",
+        "blue-2nd-mechanised:capture:capture-key",
+        "blue-4th-brigade:capture:capture-undefended-key",
+        "blue-frontier-irregulars:capture:capture-key"
+      ],
+      "raises": [
+        "Blueland:raise:true:1000:unit-blueland-2nd-armour-battalion-r3"
+      ],
+      "raisedAt": [
+        "key-bluestone",
+        17.5,
+        -0.25
+      ],
+      "manpower": {
+        "redBefore": 8500,
+        "bluelandAfterStaffPlan": 6500,
+        "redAfterForecast": 8500,
+        "bluelandAfterForecast": 6500
+      },
+      "nextPending": [
+        [
+          "blue-1st-infantry",
+          "move",
+          "model"
+        ],
+        [
+          "blue-frontier-irregulars",
+          "move",
+          "model"
+        ]
+      ],
+      "bluelandChanged": [
+        "blue-1st-infantry:95.58",
+        "blue-frontier-irregulars:97",
+        "blue-1st-armoured:93.15",
+        "blue-2nd-mechanised:93.15",
+        "blue-4th-brigade:91.81",
+        "blue-1st-armoured-division:31.94"
+      ],
+      "redlandChanged": [
+        "red-1st-rifles:99.03",
+        "red-border-irregulars:100",
+        "red-1st-armoured:96.51",
+        "red-2nd-mechanised:96.51",
+        "red-3rd-brigade:95.29",
+        "red-1st-armoured-division:38.49",
+        "red-7th-artillery:98.16"
+      ]
+    },
+    "capture": {
+      "orders": [
+        "blue-1st-armoured:capture:key-redford:true",
+        "blue-1st-armoured-division:capture:key-redford:true",
+        "blue-1st-infantry:capture:key-redford:true",
+        "blue-2nd-mechanised:capture:key-redford:true",
+        "blue-4th-brigade:capture:key-redford:true",
+        "blue-frontier-irregulars:capture:key-redford:true"
+      ],
+      "redford": {
+        "controller": "Blueland",
+        "capturedBy": "blue-2nd-mechanised",
+        "ownerCode": "Redland"
+      },
+      "redEast": {
+        "controller": "Blueland",
+        "administeringPolity": "Blueland",
+        "contested": false,
+        "holders": [
+          "Blueland"
+        ],
+        "keyHolders": {
+          "key-redford": "Blueland"
+        },
+        "sovereignty": "Redland"
+      },
+      "marchers": [
+        "blue-1st-infantry",
+        "blue-frontier-irregulars",
+        "blue-1st-armoured",
+        "blue-4th-brigade",
+        "blue-1st-armoured-division"
+      ],
+      "events": [
+        "OP_CAPTURE_START:Capture of Redford begins — Blueland",
+        "OP_CAPTURE_START:Capture of Redford begins — Blueland",
+        "OP_CAPTURE_START:Capture of Redford begins — Blueland",
+        "OP_CAPTURE_START:Capture of Redford begins — Blueland",
+        "OP_CAPTURE_START:Capture of Redford begins — Blueland",
+        "OP_CAPTURE_START:Capture of Redford begins — Blueland",
+        "OP_CAPTURE_COMPLETE:Blueland captures Redford",
+        "OP_CONTROL_CHANGED:Blueland controls RED-E",
+        "OP_CAPTURE_CANCELLED:Capture of Redford called off",
+        "OP_CAPTURE_CANCELLED:Capture of Redford called off",
+        "OP_CAPTURE_CANCELLED:Capture of Redford called off",
+        "OP_CAPTURE_CANCELLED:Capture of Redford called off",
+        "OP_CAPTURE_CANCELLED:Capture of Redford called off"
+      ],
+      "manpower": {
+        "blueland": 9600,
+        "redland": 5400
+      },
+      "raises": [
+        "Blueland:true:1000"
+      ]
+    },
+    "sandbox": {
+      "noRelations": {
+        "wars": 0,
+        "worldWars": 1
+      },
+      "peace": {
+        "orders": 0,
+        "raises": 0,
+        "forecastEvents": 0,
+        "moved": 0
+      },
+      "round1": {
+        "wars": 0,
+        "worldWars": 0,
+        "hasRelationData": 3
+      }
+    },
+    "planManualSpawn": {
+      "manual": {
+        "refused": "A manual order takes precedence over this plan; enable \"Replace my manual orders\" to replace it.",
+        "replaced": [
+          [
+            "red-1st-rifles",
+            12,
+            "ai-command"
+          ]
+        ],
+        "requestRefused": "A manual order takes precedence for this formation.",
+        "requestReplaced": [
+          [
+            "red-1st-rifles",
+            "move",
+            "model"
+          ]
+        ]
+      },
+      "capture": {
+        "ok": true,
+        "applied": [
+          "Capture Bluehaven with 1st Redland Rifles"
+        ],
+        "war": [
+          [
+            "Redland"
+          ],
+          [
+            "Blueland"
+          ],
+          "War opened by a capture order"
+        ],
+        "opening": [
+          "capture",
+          "key-bluehaven"
+        ],
+        "pending": [
+          "red-1st-rifles",
+          "capture",
+          "ai-command"
+        ],
+        "noWar": {
+          "ok": false,
+          "worldUnchanged": true,
+          "reason": "This capture would open war with Blueland; war declarations are turned off for this plan."
+        }
+      },
+      "warPlan": {
+        "lines": [
+          "Capture key-bluehaven with red-1st-rifles",
+          "Raise infantry battalion at key-redport",
+          "Will open war with: Blueland"
+        ],
+        "applied": [
+          "Declare war on Blueland",
+          "Capture Bluehaven with 1st Redland Rifles",
+          "Raise infantry battalion at Redport"
+        ],
+        "opening": [
+          "declare",
+          "Blueland"
+        ],
+        "raise": [
+          "unit-redland-plan-guards-r2",
+          "Redland",
+          -17.5,
+          0
+        ],
+        "manpower": 7500,
+        "capture": [
+          "capture",
+          "key-bluehaven",
+          "ai-command"
+        ]
+      },
+      "spawn": {
+        "requests": [
+          [
+            "move",
+            "blue-1st-infantry",
+            "Blueland"
+          ],
+          [
+            "attack",
+            "blue-frontier-irregulars",
+            "Blueland"
+          ],
+          [
+            "capture",
+            "blue-1st-armoured",
+            "Blueland"
+          ]
+        ],
+        "apply": [
+          "move:red-carrier"
+        ],
+        "dropped": [
+          [
+            "spawn",
+            "spawn is reserved for the GM console/scenario commands; raise through raiseForma"
+          ],
+          [
+            "strength",
+            "the land engine owns losses and removals"
+          ],
+          [
+            "remove",
+            "the land engine owns losses and removals"
+          ]
+        ],
+        "allowSpawnApply": [
+          "spawn",
+          "move"
+        ]
+      }
+    },
+    "calls": {
+      "captureOrder": true,
+      "war": [
+        [
+          "Redland"
+        ],
+        [
+          "Blueland"
+        ],
+        "War opened by a capture order"
+      ],
+      "opening": [
+        "capture",
+        "Blueland"
+      ],
+      "events": [
+        "OP_WAR_OPEN",
+        "OP_CONTACT"
+      ],
+      "call": [
+        "Cisland",
+        "Blueland",
+        [
+          "Redland"
+        ],
+        "honoured",
+        "2026-01-03"
+      ],
+      "sideB": [
+        "Blueland",
+        "Cisland"
+      ],
+      "retrySame": true,
+      "laterCalls": [
+        [
+          "Cisland",
+          "honoured"
+        ]
+      ]
+    },
+    "saveRoundTrip": {
+      "playerCommand": {
+        "directive": "Take Bluehaven and hold the coast",
+        "delegation": {
+          "troops": true,
+          "replaceManual": true,
+          "raising": true,
+          "war": true,
+          "construction": false
+        },
+        "updatedAt": "2026-01-06",
+        "updatedRound": 4
+      },
+      "pendingOrders": [
+        [
+          "red-1st-rifles",
+          "capture",
+          "ai-command"
+        ],
+        [
+          "blue-1st-infantry",
+          "move",
+          "model"
+        ],
+        [
+          "blue-frontier-irregulars",
+          "move",
+          "staff"
+        ]
+      ],
+      "wars": [
+        [
+          "war-redland-blueland-2026-01-05",
+          [
+            "Redland"
+          ],
+          [
+            "Blueland"
+          ]
+        ]
+      ],
+      "openings": [
+        [
+          "war-redland-blueland-2026-01-05",
+          "declare"
+        ]
+      ]
     }
   }
 }

@@ -346,10 +346,15 @@ test("the prompt states engine ownership of captures/control and the model's lim
   const block = buildOperationalPromptBlock(world, { player: "Emutopia", operational: true });
   assert.match(block, /The engine also owns capture progress, key-settlement controllers, region control, supply, readiness and logistics\./);
   assert.match(block, /Do not invent, alter or narrate captures, control changes or region control the engine did not produce/);
-  assert.match(block, /do not write regionControlOps, transfer owners or change sovereignty, move land formations under orders, or issue Capture or Attack orders in this build/);
+  assert.match(block, /do not write regionControlOps, transfer owners or change sovereignty, or move land formations directly with unitOps/);
   assert.match(block, /the operational layer runs engine-owned and you narrate this report/);
   assert.match(block, /Orders for the player's formations are given on the map card \(Move, Attack, Hold, Withdraw, Capture\)/);
-  assert.match(block, /the model does not issue their Attack\/Withdraw\/Capture orders in this build/);
+  // Stage 4: AI nations may be given next-period orders; the story cannot move
+  // land formations directly and the player's formations are only the player's
+  // (or delegated AI Command's) to order.
+  assert.match(block, /AI nations may order their own land formations \(Move, Attack, Capture, Hold, Withdraw\), raise or reinforce at a controlled key settlement, and declare war\./);
+  assert.match(block, /Next-period orders go in operationalOrders \(story unitOps on land become orders\) and never change this report; the player's formations are ordered only by the player or delegated AI Command\./);
+  assert.match(block, /the model may give AI nations' land formations next-skip orders in operationalOrders \(see \[Operational Orders\]\), or through story unitOps on land\./);
   assert.doesNotMatch(block, /key-auckland|key-perth|emu-1st-cassowary-guards|cap-key-|la-kag-emu|kiw-auckland-rifles/);
   assert.doesNotMatch(block, /unitOps for the player|write Capture orders yourself/i);
 });

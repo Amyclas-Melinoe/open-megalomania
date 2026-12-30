@@ -256,6 +256,9 @@ export const mergeSegmentPayloads = (payloads, { targetDate = "" } = {}) => {
   const storylineUpdates = [];
   // The peaces two countries nobody plays made (peaceTerms.js readTreatyLines), a line each.
   const peaceTreaties = [];
+  // Stage 4: the model's operational orders for the NEXT skip (operationalOrderLines.js), one
+  // text block per segment, joined line by line. A family left out here never reaches the apply.
+  const operationalOrders = [];
   // The figures the war needs of the countries that fight (warFiguresPrompt.js), a line a country.
   const warFigures = [];
   // The polities the model says would try to plant an agent in the player
@@ -285,6 +288,7 @@ export const mergeSegmentPayloads = (payloads, { targetDate = "" } = {}) => {
     warFigures.push(...asLedgerRecords(payload.warFigures));
     socialPosts.push(...asArray(payload.socialPosts));
     pollResults.push(...asArray(payload.pollResults));
+    if (normalizeString(payload.operationalOrders)) operationalOrders.push(normalizeString(payload.operationalOrders));
     if (typeof payload.spiesOnPlayer === "string" || Array.isArray(payload.spiesOnPlayer)) {
       const named = (Array.isArray(payload.spiesOnPlayer) ? payload.spiesOnPlayer : String(payload.spiesOnPlayer).split(/[,\n;]/))
         .map(normalizeString)
@@ -310,6 +314,7 @@ export const mergeSegmentPayloads = (payloads, { targetDate = "" } = {}) => {
     storylineUpdates,
     warUpdates,
     spiesOnPlayer,
+    operationalOrders: operationalOrders.join("\n"),
     peaceTreaties,
     warFigures,
     socialPosts,

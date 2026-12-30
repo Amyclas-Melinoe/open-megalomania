@@ -1553,6 +1553,19 @@ const verifyIsolated = async (built) => {
         detail: String(error?.stack || error).slice(0, 1200),
       });
     }
+    // ---- Stage 4: AI command, self-acting nations and engine-first skips -----
+    try {
+      const stage4 = await stage4Checks(gameWorld);
+      verification.stage4 = stage4.report;
+      verification.checks.push(...stage4.checks);
+    } catch (error) {
+      verification.stage4 = { error: String(error?.message || error) };
+      verification.checks.push({
+        name: "Stage 4: forecast/staff, AI wars and calls-to-arms, Actions plan execution, spawn restriction and save round-trip checks ran on the served Tiny Planet world",
+        pass: false,
+        detail: String(error?.stack || error).slice(0, 1200),
+      });
+    }
   } finally {
     await stopServer(server);
     const removed = await removeIsolatedDataDir();
@@ -1763,6 +1776,300 @@ const stage3Checks = async (servedWorld) => {
   };
   add("Stage 3: Blueland recaptures Bluehaven — key and region controller Blueland, ownerCode Blueland, ownership override Blueland, BLU-W sovereignty override removed; supply returns to the baseline (Redland 240 / 8,500 in 2 cities, Blueland 240 / 7,500 in 2 cities; cap 720, pools 8,500 / 7,500)",
     backOk, JSON.stringify(report.recapture));
+
+  return { checks, report };
+};
+
+// ---------------------------------------------------------------------------
+// Stage 4 checks (Tiny Planet): AI command, self-acting nations and
+// engine-first skips. Offline, on clones of the served Tiny Planet world (the
+// verification server's files are never written):
+//   1. forecast determinism/parity and the AI staff at war on a seeded
+//      Blueland-Redland war: Blueland orders/attacks, raises a battalion
+//      (1,000 manpower), and Redland's formations are never ordered;
+//   2. undefended-key capture: with Redland's land formations absent,
+//      Blueland's staff takes Redford inside 10 days (key + region control);
+//   3. the sandbox rules: no war without relation data, no round-1 war, quiet
+//      at peace;
+//   4. manual precedence, plan execution (capture at peace opens the war,
+//      raise pays manpower), origins and the story spawn restriction;
+//   5. engine-opened war calls: a player Capture at peace with a seeded pacts
+//      calls Blueland's AI ally Cisland once (joins side B, no duplicates);
+//   6. the save round-trip.
+// The real-browser AI Command flow is exercised separately by
+// analysis/stage4-command-ui-shot.mjs.
+// ---------------------------------------------------------------------------
+const stage4Checks = async (servedWorld) => {
+  const { planOperationalForecast } = await load("src/Game/AI/operationalForecast.js");
+  const { planOperationalStaff } = await load("src/runtime/operationalStaff.js");
+  const { applyOperationalOrderRequests, applyStrategicPlan, describeStrategicPlan, validateStrategicPlan } = await load("src/runtime/strategicCommand.js");
+  const { normalizeWorldState, normalizePendingUnitOrders } = await load("src/runtime/gameState.js");
+  const { normalizeKeySettlements, normalizeSupplyRules, ensureSupplyState } = await load("src/runtime/supply.js");
+  const { applyUnitCaptureOrder, applyUnitMoveOrder } = await load("src/runtime/unitMapOrders.js");
+  const { decodeOperationalOrders } = await load("src/Game/AI/operationalOrderLines.js");
+  const { splitStoryUnitOps, sanitizeOperationalStoryOps, gmOperationalStoryOps } = await load("src/Game/AI/operationalUnitOps.js");
+  const { turnWarAndPeace } = await load("src/Game/AI/warAndPeace.js");
+  const { resolveOperationalTurn } = await load("src/runtime/operationalTurn.js");
+  const { regionControlMap } = await load("src/runtime/regionControl.js");
+  const { withPlayerCommand, normalizePlayerCommand } = await load("src/runtime/playerCommand.js");
+  const clone = (value) => JSON.parse(JSON.stringify(value));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const r4 = (value) => Math.round(Number(value) * 1e4) / 1e4;
+  const checks = [];
+  const add = (name, pass, detail = "") => checks.push({ name, pass: Boolean(pass), ...(detail ? { detail: String(detail) } : {}) });
+  const report = {};
+  const STAMP = "2026-01-01T00:00:00.000Z";
+  const warOf = (a, b) => ({ id: `qa-war-${a}-${b}`.toLowerCase(), title: `${a}-${b} War`, status: "active", sideA: [a], sideB: [b], startedDate: "2026-01-01", lastUpdatedDate: "2026-01-01" });
+  const pact = (id, parties) => ({ id, title: "QA Pact", type: "mutual_defense", status: "active", parties, startedDate: "2010-01-01", lastUpdatedDate: "2010-01-01", terms: "Each defends the other." });
+  const rel = (a, b, score) => ({ id: `qa-rel-${a}-${b}`.toLowerCase(), a, b, score, status: "neutral", summary: "", lastUpdatedDate: "2026-01-01" });
+  const span = (over = {}) => ({ game: { country: "Redland", gameId: "stage4-tiny-verify" }, campaignId: "stage4-tiny-verify", fromDate: "2026-01-01", toDate: "2026-01-31", date: "2026-01-31", elapsedDays: 30, round: 3, ...over });
+  const outcome = (world) => ({
+    units: (world.units ?? []).map((unit) => [unit.id, unit.ownerCode, r4(unit.lng), r4(unit.lat), r4(unit.strength), r4(unit.readiness ?? 100)]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    keys: Object.values(world.keySettlements ?? {}).flat().map((key) => [key.id, key.controller || "", key.ownerCode, key.capturedBy || ""]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    wars: (world.wars ?? []).map((entry) => [entry.id, entry.status, entry.sideA, entry.sideB]).sort(),
+    supply: ["Redland", "Blueland"].map((name) => [name, world.supply?.[name]?.manpowerPool ?? null]),
+  });
+  // Production-shaped clones: strip any legacy polity code defensively, stamp
+  // units so the forecast is a pure function of the world, reset the queues.
+  const prepared = (mutate) => {
+    const raw = clone(servedWorld);
+    for (const override of Object.values(raw.polityOverrides ?? {})) if (override && typeof override === "object") delete override.code;
+    raw.ownerCodes = ["Redland", "Blueland"];
+    raw.units = (raw.units ?? []).map((unit) => ({ ...unit, createdAt: unit.createdAt || STAMP, updatedAt: unit.updatedAt || STAMP }));
+    raw.keySettlements = normalizeKeySettlements(raw.keySettlements ?? {});
+    raw.supplyRules = normalizeSupplyRules(raw.supplyRules ?? {});
+    Object.assign(raw, { pendingUnitOrders: [], wars: [], warOpenings: [], engagements: [], agreements: [], relations: [], supply: {}, institutions: { byId: {} } });
+    delete raw.economy;
+    if (mutate) mutate(raw);
+    return ensureSupplyState(normalizeWorldState(raw));
+  };
+  const redIds = new Set((servedWorld.units ?? []).filter((unit) => unit.ownerCode === "Redland").map((unit) => unit.id));
+  const isLand = (unit) => unit && !["naval", "air"].includes(String(unit.maneuverClass || unit.type || "").toLowerCase());
+  const makePlan = (over = {}) => ({ summary: "Test plan", command: "Test command", troopOrders: [], raises: [], construction: [], wars: [], notes: [], ...over });
+  const planOpts = { player: "Redland", gameDate: "2026-01-05", round: 2 };
+
+  // ---- 1. Forecast determinism/parity + AI staff at war ---------------------
+  const warBase = prepared((raw) => { raw.wars = [warOf("Blueland", "Redland")]; });
+  const engine = planOperationalForecast({ world: warBase, ...span() });
+  const engineAgain = planOperationalForecast({ world: warBase, ...span() });
+  const decoded = decodeOperationalOrders([
+    'ORDER owner="Blueland" unit="blue-1st-infantry" kind="move" toLng="-5" toLat="0" reason="Fall back"',
+    'ORDER owner="Blueland" unit="blue-frontier-irregulars" kind="move" toLng="12" toLat="4" targetLabel="Eastern Hills"',
+  ].join("\n"));
+  const next = applyOperationalOrderRequests(engine.world, decoded.requests, { player: "Redland", allowedOwners: ["Blueland"], warOwners: [], raiseOwners: [], replaceManualOwners: [], gameDate: "2026-01-31", round: 4, origin: "model" });
+  const staffPlan = planOperationalStaff(warBase, { player: "Redland", gameDate: "2026-01-01", round: 3, elapsedDays: 30 });
+  const nextPending = next.world?.pendingUnitOrders ?? [];
+  const redManpowerBefore = warBase.supply?.Redland?.manpowerPool ?? null;
+  const raise = (staffPlan.raises ?? []).find((entry) => entry.owner === "Blueland" && entry.ok);
+  const raisedKey = raise ? Object.values(staffPlan.world.keySettlements ?? {}).flat().find((key) => key.id === raise.cityId) : null;
+  const raisedUnit = raise ? (staffPlan.world.units ?? []).find((unit) => unit.id === raise.unitId) : null;
+  const firstPeriodOk = same(engine, engineAgain)
+    && same(outcome(next.world), outcome(engine.world))
+    && next.ok === true && next.applied.length === 2 && nextPending.length === 2
+    && nextPending.every((order) => order.origin === "model" && order.kind === "move")
+    && (engine.world.pendingUnitOrders ?? []).length === 0;
+  const staffOk = (engine.staff.orders ?? []).length > 0
+    && engine.staff.orders.every((entry) => entry.owner === "Blueland" && !redIds.has(entry.unitId))
+    && engine.staff.orders.some((entry) => entry.ok && (entry.kind === "attack" || entry.kind === "capture"))
+    && (engine.staff.raises ?? []).some((entry) => entry.owner === "Blueland" && entry.ok && entry.cost === 1000)
+    && !(engine.staff.raises ?? []).some((entry) => entry.owner === "Redland")
+    && (staffPlan.world.pendingUnitOrders ?? []).length > 0
+    && staffPlan.world.pendingUnitOrders.every((order) => order.origin === "staff" && !redIds.has(order.unitId))
+    && (staffPlan.world.units ?? []).every((unit) => !redIds.has(unit.id) || !(staffPlan.world.pendingUnitOrders ?? []).some((order) => order.unitId === unit.id))
+    && Boolean(raise) && raise.cost === 1000 && redManpowerBefore === 8500
+    && staffPlan.world.supply?.Blueland?.manpowerPool === 6500
+    && Boolean(raisedUnit) && raisedUnit.ownerCode === "Blueland" && Boolean(raisedKey) && raisedKey.ownerCode === "Blueland" && raisedUnit.lng === raisedKey.lng && raisedUnit.lat === raisedKey.lat
+    && (engine.events ?? []).some((event) => event.code === "OP_CONTACT")
+    && (engine.events ?? []).some((event) => event.code === "OP_PUSHBACK")
+    && (staffPlan.wars ?? []).length === 0 && (staffPlan.world.wars ?? []).length === 1;
+  const landChanged = (world, owner) => (world.units ?? []).filter((unit) => isLand(unit) && unit.ownerCode === owner).filter((unit) => {
+    const before = (warBase.units ?? []).find((entry) => entry.id === unit.id);
+    return before && (Math.abs(Number(before.lng) - Number(unit.lng)) > 0.02 || Math.abs(Number(before.lat) - Number(unit.lat)) > 0.02 || Number(before.strength) - Number(unit.strength) > 0.05);
+  }).map((unit) => `${unit.id}:${r4(unit.strength)}`);
+  report.forecastStaff = {
+    forecastKey: engine.key, staffOrders: (engine.staff.orders ?? []).map((entry) => `${entry.unitId}:${entry.kind}:${entry.targetId || ""}:${entry.ok}`),
+    events: (engine.events ?? []).map((event) => `${event.code}:${event.title}`), staffPlanOrders: (staffPlan.orders ?? []).map((entry) => `${entry.unitId}:${entry.kind}:${entry.reason || ""}`),
+    raises: (staffPlan.raises ?? []).map((entry) => `${entry.owner}:${entry.kind}:${entry.ok}:${entry.cost}:${entry.unitId || ""}`), raisedAt: raisedUnit && raisedKey ? [raisedKey.id, raisedUnit.lng, raisedUnit.lat] : null,
+    manpower: { redBefore: redManpowerBefore, bluelandAfterStaffPlan: staffPlan.world.supply?.Blueland?.manpowerPool, redAfterForecast: engine.world.supply?.Redland?.manpowerPool, bluelandAfterForecast: engine.world.supply?.Blueland?.manpowerPool },
+    nextPending: nextPending.map((order) => [order.unitId, order.kind, order.origin]), bluelandChanged: landChanged(engine.world, "Blueland"), redlandChanged: landChanged(engine.world, "Redland"),
+  };
+  add("Stage 4 forecast/staff (Tiny Planet): seeded Blueland-Redland war - the forecast is deterministic and engine-only vs AI-style next-period orders resolve the same first period (events, units, keys, wars, supply); the decoded model orders queue origin model; Blueland's staff orders/attacks, raises a battalion at a Blueland key (1,000 manpower: 7,500 -> 6,500), and never orders or raises for Redland's formations",
+    firstPeriodOk && staffOk, JSON.stringify(report.forecastStaff));
+
+  // ---- 2. Undefended-key capture --------------------------------------------
+  const undefended = prepared((raw) => {
+    raw.wars = [warOf("Blueland", "Redland")];
+    raw.units = (raw.units ?? []).filter((unit) => ["naval", "air"].includes(unit.maneuverClass) || unit.ownerCode === "Blueland");
+  });
+  const tenDays = span({ toDate: "2026-01-11", date: "2026-01-11", elapsedDays: 10 });
+  const captureForecast = planOperationalForecast({ world: undefended, ...tenDays });
+  const captureOrders = (captureForecast.staff.orders ?? []).filter((entry) => entry.kind === "capture" && entry.ok);
+  const redford = (captureForecast.world.keySettlements?.["RED-E"] ?? []).find((key) => key.id === "key-redford");
+  const redEast = regionControlMap(captureForecast.world)["RED-E"] ?? {};
+  const marchers = (captureForecast.world.units ?? []).filter((unit) => isLand(unit) && unit.ownerCode === "Blueland").filter((unit) => {
+    const before = (undefended.units ?? []).find((entry) => entry.id === unit.id);
+    return before && Math.abs(Number(before.lng) - Number(unit.lng)) > 0.5;
+  });
+  const redLandAfter = (captureForecast.world.units ?? []).filter((unit) => isLand(unit) && unit.ownerCode === "Redland");
+  const captureRaise = (captureForecast.staff.raises ?? []).find((entry) => entry.owner === "Blueland" && entry.ok);
+  const captureOk = captureOrders.length > 0 && captureOrders.every((entry) => entry.owner === "Blueland" && entry.targetId === "key-redford")
+    && (captureForecast.staff.orders ?? []).every((entry) => entry.owner === "Blueland")
+    && Boolean(redford) && redford.controller === "Blueland" && Boolean(redford.capturedBy) && redford.ownerCode === "Redland"
+    && redEast.controller === "Blueland"
+    && (captureForecast.events ?? []).some((event) => event.code === "OP_CAPTURE_COMPLETE" && /Redford/.test(`${event.title} ${event.description ?? ""}`))
+    && (captureForecast.events ?? []).some((event) => event.code === "OP_CAPTURE_START")
+    && (captureForecast.events ?? []).some((event) => event.code === "OP_CONTROL_CHANGED")
+    && marchers.length > 0 && redLandAfter.length === 0
+    && Boolean(captureRaise) && captureRaise.cost === 1000
+    && captureForecast.world.supply?.Blueland?.manpowerPool === 9600 && captureForecast.world.supply?.Redland?.manpowerPool === 5400
+    && (captureForecast.world.pendingUnitOrders ?? []).length === 0;
+  report.capture = {
+    orders: (captureForecast.staff.orders ?? []).map((entry) => `${entry.unitId}:${entry.kind}:${entry.targetId || ""}:${entry.ok}`),
+    redford: redford ? { controller: redford.controller, capturedBy: redford.capturedBy, ownerCode: redford.ownerCode } : null, redEast, marchers: marchers.map((unit) => unit.id),
+    events: (captureForecast.events ?? []).map((event) => `${event.code}:${event.title}`),
+    manpower: { blueland: captureForecast.world.supply?.Blueland?.manpowerPool, redland: captureForecast.world.supply?.Redland?.manpowerPool }, raises: (captureForecast.staff.raises ?? []).map((entry) => `${entry.owner}:${entry.ok}:${entry.cost}`),
+  };
+  add("Stage 4 AI staff capture (Tiny Planet): with Redland's land formations absent (undefended keys), Blueland's staff captures Redford inside 10 days - key-redford controller and RED-E region control flip to Blueland (sovereignty stays Redland), OP_CAPTURE_START/OP_CAPTURE_COMPLETE/OP_CONTROL_CHANGED events are written, Blueland formations march on Redford, and the raise + capture move 1,000 / 3,100 manpower (Blueland 7,500 -> 9,600, Redland 8,500 -> 5,400)",
+    captureOk, JSON.stringify(report.capture));
+
+  // ---- 3. Sandbox: no relation data -> no war; no round-1 war; quiet at peace
+  const tinyStaff = planOperationalStaff(warBase, { player: "Redland", gameDate: "2026-01-01", round: 3, elapsedDays: 30 });
+  const peace = prepared();
+  const peaceFrozen = JSON.stringify(peace);
+  const staffPeace = planOperationalStaff(peace, { player: "Redland", gameDate: "2026-01-01", round: 3, elapsedDays: 30 });
+  const forecastPeace = planOperationalForecast({ world: peace, ...span() });
+  const movedAtPeace = (forecastPeace.world.units ?? []).filter((unit) => {
+    const before = (peace.units ?? []).find((entry) => entry.id === unit.id);
+    return before && (Math.abs(Number(before.lng) - Number(unit.lng)) > 0.01 || Math.abs(Number(before.lat) - Number(unit.lat)) > 0.01);
+  });
+  const related = prepared((raw) => {
+    raw.relations = [rel("Redland", "Blueland", -80), rel("Cisland", "Blueland", 60), rel("Redland", "Cisland", 20)];
+    raw.agreements = [pact("qa-pact", ["Blueland", "Cisland"])];
+  });
+  const round1 = planOperationalStaff(related, { player: "Redland", gameDate: "2026-01-10", round: 1, elapsedDays: 30 });
+  const sandboxOk = (tinyStaff.wars ?? []).length === 0 && (tinyStaff.world.wars ?? []).length === 1 && (tinyStaff.world.warOpenings ?? []).length === 0
+    && (staffPeace.orders ?? []).length === 0 && (staffPeace.raises ?? []).length === 0 && (staffPeace.wars ?? []).length === 0
+    && (staffPeace.world.pendingUnitOrders ?? []).length === 0 && same(staffPeace.world.units, peace.units) && JSON.stringify(peace) === peaceFrozen
+    && (forecastPeace.staff.orders ?? []).length === 0 && (forecastPeace.staff.wars ?? []).length === 0 && (forecastPeace.events ?? []).length === 0 && movedAtPeace.length === 0
+    && (round1.wars ?? []).length === 0 && (round1.world.wars ?? []).length === 0 && (round1.world.warOpenings ?? []).length === 0;
+  report.sandbox = {
+    noRelations: { wars: (tinyStaff.wars ?? []).length, worldWars: (tinyStaff.world.wars ?? []).length },
+    peace: { orders: (staffPeace.orders ?? []).length, raises: (staffPeace.raises ?? []).length, forecastEvents: (forecastPeace.events ?? []).length, moved: movedAtPeace.length },
+    round1: { wars: (round1.wars ?? []).length, worldWars: (round1.world.wars ?? []).length, hasRelationData: (related.relations ?? []).length },
+  };
+  add("Stage 4 sandbox rules (Tiny Planet): without relation data the staff declares no war; at peace there are no orders, raises, movements or OP_* events; a world that does have relation data still declares no war in round 1",
+    sandboxOk, JSON.stringify(report.sandbox));
+
+  // ---- 4. Manual precedence, plan execution, origins and spawn restriction --
+  const base = prepared();
+  const manualWorld = { ...base, pendingUnitOrders: [{ id: "manual-1", unitId: "red-1st-rifles", kind: "move", toLng: 8, toLat: 1, targetLabel: "Hills" }] };
+  const moveOrder = { unitId: "red-1st-rifles", kind: "move", toLng: 12, toLat: 4, targetLabel: "Eastern Hills" };
+  const movePlan = makePlan({ troopOrders: [moveOrder] });
+  const manualRefused = applyStrategicPlan(manualWorld, movePlan, planOpts);
+  const manualReplaced = applyStrategicPlan(manualWorld, movePlan, { ...planOpts, replaceManual: true });
+  const requestRefused = applyOperationalOrderRequests(manualWorld, [{ type: "order", owner: "Redland", unitId: "red-1st-rifles", kind: "move", toLng: 12, toLat: 4 }], { player: "Redland", allowedOwners: ["Redland"], gameDate: "2026-01-05", round: 2, origin: "model" });
+  const requestReplaced = applyOperationalOrderRequests(manualWorld, [{ type: "order", owner: "Redland", unitId: "red-1st-rifles", kind: "move", toLng: 12, toLat: 4 }], { player: "Redland", allowedOwners: ["Redland"], replaceManualOwners: ["Redland"], gameDate: "2026-01-05", round: 2, origin: "model" });
+  const capturePlan = makePlan({ troopOrders: [{ unitId: "red-1st-rifles", kind: "capture", targetId: "key-bluehaven" }] });
+  const captureApplied = applyStrategicPlan(base, capturePlan, planOpts);
+  const captureWar = (captureApplied.world?.wars ?? []).find((war) => war.sideA?.includes("Redland") && war.sideB?.includes("Blueland"));
+  const captureOpening = (captureApplied.world?.warOpenings ?? []).find((opening) => opening.warId === captureWar?.id);
+  const capturePending = (captureApplied.world?.pendingUnitOrders ?? []).find((order) => order.unitId === "red-1st-rifles" && order.kind === "capture");
+  const captureNoWar = applyStrategicPlan(base, capturePlan, { ...planOpts, permissions: { war: false } });
+  const warPlan = makePlan({ wars: [{ target: "Blueland", reason: "Open the front" }], troopOrders: [{ unitId: "red-1st-rifles", kind: "capture", targetId: "key-bluehaven" }], raises: [{ kind: "raise", cityId: "key-redport", echelon: "battalion", maneuverClass: "infantry", name: "Plan Guards" }] });
+  const warDescribed = describeStrategicPlan(warPlan);
+  const warApplied = applyStrategicPlan(base, warPlan, planOpts);
+  const warOpening = (warApplied.world?.warOpenings ?? []).find((opening) => opening.cause === "declare");
+  const warRaised = (warApplied.world?.units ?? []).find((unit) => unit.name === "Plan Guards");
+  const warCaptureOrder = (warApplied.world?.pendingUnitOrders ?? []).find((order) => order.unitId === "red-1st-rifles");
+  const warRaise = (warApplied.world?.supply?.Redland?.manpowerPool ?? null);
+  const spawnOps = [
+    { op: "move", unitId: "blue-1st-infantry", toLng: -5, toLat: 0, targetLabel: "Redford" },
+    { op: "attack", unitId: "blue-frontier-irregulars", targetUnitId: "red-1st-rifles" },
+    { op: "capture", unitId: "blue-1st-armoured", targetId: "key-redford" },
+    { op: "spawn", unit: { name: "2nd Blueland Guards", type: "infantry", ownerCode: "Blueland", strength: 100, lng: 5, lat: 0.5 } },
+    { op: "strength", unitId: "blue-1st-infantry", strength: 40 },
+    { op: "remove", unitId: "blue-frontier-irregulars" },
+    { op: "move", unitId: "red-carrier", toLng: -15, toLat: -6, targetLabel: "West Sea" },
+  ];
+  const split = splitStoryUnitOps(spawnOps, base);
+  const gmSplit = splitStoryUnitOps(spawnOps, base, { allowSpawn: true });
+  const planOk = manualRefused.ok === false && manualRefused.world === manualWorld && /manual order takes precedence/.test(manualRefused.refused?.[0]?.reason || "")
+    && manualReplaced.ok === true && (manualReplaced.world.pendingUnitOrders ?? []).length === 1 && manualReplaced.world.pendingUnitOrders[0].toLng === 12 && manualReplaced.world.pendingUnitOrders[0].origin === "ai-command" && /Replaces your manual order/.test(manualReplaced.applied?.[0]?.detail || "")
+    && requestRefused.ok === false && requestRefused.world === manualWorld && /manual order takes precedence/.test(requestRefused.refused?.[0]?.reason || "")
+    && requestReplaced.ok === true && (requestReplaced.world.pendingUnitOrders ?? []).length === 1 && requestReplaced.world.pendingUnitOrders[0].origin === "model"
+    && captureApplied.ok === true && Boolean(captureWar) && /capture/i.test(captureWar.cause || "") && Boolean(captureOpening) && captureOpening.cause === "capture" && captureOpening.targetId === "key-bluehaven" && capturePending?.origin === "ai-command" && capturePending?.targetId === "key-bluehaven"
+    && captureNoWar.ok === false && captureNoWar.world === base && /would open war with Blueland/.test(captureNoWar.refused?.[0]?.reason || "")
+    && warDescribed.lines.includes("Will open war with: Blueland") && warDescribed.warTargets.includes("Blueland")
+    && warApplied.ok === true && warApplied.refused.length === 0 && warApplied.applied.length === 3 && Boolean(warOpening) && warOpening.target === "Blueland"
+    && warCaptureOrder?.kind === "capture" && warCaptureOrder?.origin === "ai-command" && Boolean(warRaised) && warRaised.ownerCode === "Redland" && warRaise === 7500
+    && split.requests.length === 3
+    && same(split.requests.map((request) => [request.kind, request.unitId, request.owner, request.targetId || request.targetUnitId || ""]), [["move", "blue-1st-infantry", "Blueland", ""], ["attack", "blue-frontier-irregulars", "Blueland", "red-1st-rifles"], ["capture", "blue-1st-armoured", "Blueland", "key-redford"]])
+    && split.apply.length === 1 && split.apply[0] === spawnOps[6] && split.dropped.length === 3 && same(split.dropped.map((entry) => entry.op.op), ["spawn", "strength", "remove"])
+    && same(sanitizeOperationalStoryOps(spawnOps, base), [spawnOps[6]]) && gmOperationalStoryOps(spawnOps).length === spawnOps.length
+    && gmSplit.apply.length === 2 && same(gmSplit.apply.map((op) => op.op), ["spawn", "move"]) && gmSplit.requests.length === 3 && same(gmSplit.dropped.map((entry) => entry.op.op), ["strength", "remove"]);
+  report.planManualSpawn = {
+    manual: { refused: manualRefused.refused?.[0]?.reason ?? "", replaced: (manualReplaced.world.pendingUnitOrders ?? []).map((order) => [order.unitId, order.toLng, order.origin ?? "manual"]), requestRefused: requestRefused.refused?.[0]?.reason ?? "", requestReplaced: (requestReplaced.world.pendingUnitOrders ?? []).map((order) => [order.unitId, order.kind, order.origin ?? "manual"]) },
+    capture: { ok: captureApplied.ok, applied: captureApplied.applied?.map((entry) => entry.label) ?? [], war: captureWar ? [captureWar.sideA, captureWar.sideB, captureWar.cause] : null, opening: captureOpening ? [captureOpening.cause, captureOpening.targetId] : null, pending: capturePending ? [capturePending.unitId, capturePending.kind, capturePending.origin] : null, noWar: { ok: captureNoWar.ok, worldUnchanged: captureNoWar.world === base, reason: captureNoWar.refused?.[0]?.reason ?? "" } },
+    warPlan: { lines: warDescribed.lines, applied: warApplied.applied?.map((entry) => entry.label) ?? [], opening: warOpening ? [warOpening.cause, warOpening.target] : null, raise: warRaised ? [warRaised.id, warRaised.ownerCode, warRaised.lng, warRaised.lat] : null, manpower: warRaise, capture: warCaptureOrder ? [warCaptureOrder.kind, warCaptureOrder.targetId, warCaptureOrder.origin] : null },
+    spawn: { requests: split.requests.map((request) => [request.kind, request.unitId, request.owner]), apply: split.apply.map((op) => `${op.op}:${op.unitId || op.unit?.name || ""}`), dropped: split.dropped.map((entry) => [entry.op.op, entry.reason.slice(0, 80)]), allowSpawnApply: gmSplit.apply.map((op) => op.op) },
+  };
+  add("Stage 4 manual precedence, plan execution and spawn restriction (Tiny Planet): a manual pending order beats a plan Move and a model request unless replaceManual / replaceManualOwners allows (then origin ai-command / model); a Capture plan at peace opens the war with cause capture + warOpenings and queues the capture, refused with 'would open war' when war is off; a war entry stamps 'Will open war with: Blueland' and lets the capture need no second war; a raise pays 1,000 manpower (8,500 -> 7,500); splitStoryUnitOps converts land move/attack/capture to requests, drops spawn/strength/remove, passes the naval move through, and only allowSpawn keeps the land spawn",
+    planOk, JSON.stringify(report.planManualSpawn));
+
+  // ---- 5. Engine-opened war calls-to-arms on Tiny ---------------------------
+  const pactWorld = prepared((raw) => { raw.agreements = [pact("pact-tiny", ["Blueland", "Cisland"])]; raw.relations = [rel("Cisland", "Blueland", 60)]; });
+  const ordered = applyUnitCaptureOrder(pactWorld, { unitId: "red-1st-rifles", targetId: "key-bluehaven", player: "Redland", gameDate: "2026-01-02", round: 2, confirmWar: true });
+  const warT = (ordered.world?.wars ?? []).find((war) => war.sideA?.includes("Redland") && war.sideB?.includes("Blueland"));
+  const openingT = (ordered.world?.warOpenings ?? []).find((opening) => opening.warId === warT?.id);
+  const baseWorldT = normalizeWorldState(clone(ordered.world));
+  const resolvedT = resolveOperationalTurn(ordered.world, { elapsedDays: 0.25, fromDate: "2026-01-02", toDate: "2026-01-02", date: "2026-01-02", round: 2, seed: "stage4-tiny-calls" });
+  const worldT = normalizeWorldState(clone(resolvedT.world));
+  const calledT = turnWarAndPeace({ world: worldT, baseWorld: baseWorldT, days: 1, date: "2026-01-03", round: 2, players: ["Redland"] });
+  const warTAfter = (calledT.wars ?? []).find((war) => war.id === warT?.id);
+  const callT = (calledT.callsToArms ?? []).find((call) => call.ally === "Cisland" && call.defender === "Blueland");
+  const retryT = turnWarAndPeace({ world: worldT, baseWorld: baseWorldT, days: 1, date: "2026-01-03", round: 2, players: ["Redland"] });
+  const laterT = turnWarAndPeace({ world: calledT, baseWorld: calledT, days: 1, date: "2026-01-04", round: 3, players: ["Redland"] });
+  const callsOk = ordered.ok === true && Boolean(warT) && /capture/i.test(warT.cause || "") && Boolean(openingT) && openingT.cause === "capture"
+    && resolvedT.events.some((event) => event.code === "OP_WAR_OPEN") && (resolvedT.world.warOpenings ?? []).length === 0
+    && callT?.status === "honoured" && (warTAfter?.sideB ?? []).includes("Blueland") && (warTAfter?.sideB ?? []).includes("Cisland")
+    && (calledT.callsToArms ?? []).length === 1 && same(retryT.callsToArms, calledT.callsToArms)
+    && (laterT.callsToArms ?? []).length === 1 && (laterT.wars.find((war) => war.id === warT.id)?.sideB ?? []).includes("Cisland");
+  report.calls = {
+    captureOrder: ordered.ok === true, war: warT ? [warT.sideA, warT.sideB, warT.cause] : null, opening: openingT ? [openingT.cause, openingT.target] : null,
+    events: resolvedT.events.map((event) => event.code), call: callT ? [callT.ally, callT.defender, callT.attackers, callT.status, callT.date] : null,
+    sideB: warTAfter?.sideB ?? null, retrySame: same(retryT.callsToArms, calledT.callsToArms), laterCalls: (laterT.callsToArms ?? []).map((call) => [call.ally, call.status]),
+  };
+  add("Stage 4 engine-opened war calls-to-arms (Tiny Planet): a player Capture at peace (Redland takes Bluehaven with Blueland bound to Cisland by a seeded pact) opens the war with cause capture + opening; the resolver emits OP_WAR_OPEN; turnWarAndPeace calls Cisland exactly once (honoured, joins side B) with no duplicate on retry or the next turn",
+    callsOk, JSON.stringify(report.calls));
+
+  // ---- 6. Save round-trip ---------------------------------------------------
+  const savedBase = prepared();
+  const savedPlan = makePlan({ wars: [{ target: "Blueland" }], troopOrders: [{ unitId: "red-1st-rifles", kind: "capture", targetId: "key-bluehaven" }], raises: [{ kind: "raise", cityId: "key-redport", echelon: "battalion", maneuverClass: "infantry", name: "Plan Guards" }] });
+  const savedApplied = applyStrategicPlan(savedBase, savedPlan, planOpts);
+  const withModel = applyUnitMoveOrder(savedApplied.world, { unitId: "blue-1st-infantry", toLng: 12, toLat: 4, targetLabel: "Eastern Hills", player: "Blueland", gameDate: "2026-01-05", round: 2, origin: "model" });
+  const withStaff = applyUnitMoveOrder(withModel.world, { unitId: "blue-frontier-irregulars", toLng: 10, toLat: 3, targetLabel: "Hills", player: "Blueland", gameDate: "2026-01-05", round: 2, origin: "staff" });
+  const withCommand = withPlayerCommand(withStaff.world, { directive: "Take Bluehaven and hold the coast", delegation: { troops: true, replaceManual: true, raising: true, war: true } }, { date: "2026-01-06", round: 4 });
+  const roundTripped = normalizeWorldState(JSON.parse(JSON.stringify(withCommand)));
+  const ordersByUnit = new Map((roundTripped.pendingUnitOrders ?? []).map((order) => [order.unitId, order]));
+  const savedWar = (roundTripped.wars ?? []).find((war) => war.sideA?.includes("Redland") && war.sideB?.includes("Blueland"));
+  const savedOpening = (roundTripped.warOpenings ?? []).find((opening) => opening.warId === savedWar?.id);
+  const roundTripOk = savedApplied.ok === true && withModel.ok === true && withStaff.ok === true
+    && ordersByUnit.get("red-1st-rifles")?.origin === "ai-command" && ordersByUnit.get("red-1st-rifles")?.kind === "capture"
+    && ordersByUnit.get("blue-1st-infantry")?.origin === "model" && ordersByUnit.get("blue-frontier-irregulars")?.origin === "staff"
+    && roundTripped.playerCommand?.directive === "Take Bluehaven and hold the coast"
+    && same(roundTripped.playerCommand?.delegation, { troops: true, replaceManual: true, raising: true, war: true, construction: false })
+    && roundTripped.playerCommand?.updatedAt === "2026-01-06" && roundTripped.playerCommand?.updatedRound === 4
+    && Boolean(savedWar) && savedWar.status === "active" && Boolean(savedOpening) && savedOpening.cause === "declare"
+    && same(normalizePendingUnitOrders(roundTripped.pendingUnitOrders).map((order) => [order.unitId, order.origin ?? "manual"]).sort(), [["blue-1st-infantry", "model"], ["blue-frontier-irregulars", "staff"], ["red-1st-rifles", "ai-command"]])
+    && (roundTripped.units ?? []).some((unit) => unit.name === "Plan Guards" && unit.ownerCode === "Redland")
+    && normalizePlayerCommand(undefined).directive === "" && normalizePlayerCommand(undefined).delegation.troops === false;
+  report.saveRoundTrip = {
+    playerCommand: roundTripped.playerCommand,
+    pendingOrders: (roundTripped.pendingUnitOrders ?? []).map((order) => [order.unitId, order.kind, order.origin ?? "manual"]),
+    wars: (roundTripped.wars ?? []).map((war) => [war.id, war.sideA, war.sideB]), openings: (roundTripped.warOpenings ?? []).map((opening) => [opening.warId, opening.cause]),
+  };
+  add("Stage 4 save round-trip (Tiny Planet): JSON + normalizeWorldState keeps world.playerCommand (directive, delegation, stamps), AI-origin pending orders (capture ai-command, model and staff moves), the war and its warOpenings and the raised formation; normalizePendingUnitOrders keeps AI origins and an older save without playerCommand reads as defaults",
+    roundTripOk, JSON.stringify(report.saveRoundTrip));
 
   return { checks, report };
 };
